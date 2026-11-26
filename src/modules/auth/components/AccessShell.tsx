@@ -12,6 +12,7 @@ export function AccessShell({ title, footer, children }: AccessShellProps) {
   return (
     <main
       id="main-content"
+      tabIndex={-1}
       className="py-12 bg-card flex min-h-screen flex-col items-stretch justify-center px-4">
       <LanguageSelect />
       <Logo className="justify-center" href="/" />

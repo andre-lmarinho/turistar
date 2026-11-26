@@ -48,6 +48,14 @@ beforeEach(() => {
 });
 
 describe("auth translations", () => {
+  it("makes the main content a keyboard focus target on auth screens", () => {
+    const { rerender } = render(localized(<SignupView finalizeProfile={vi.fn()} />));
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
+
+    rerender(localized(<ForgotPasswordView />));
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
+  });
+
   it("keeps username availability errors and entered values when the language changes", async () => {
     mocks.available.mockResolvedValue({ available: false });
     const view = <SignupView finalizeProfile={vi.fn()} />;

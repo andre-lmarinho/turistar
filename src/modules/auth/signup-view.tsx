@@ -207,7 +207,10 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
   });
 
   return (
-    <main id="main-content" className="py-12 bg-card flex min-h-screen flex-col items-stretch justify-center">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="py-12 bg-card flex min-h-screen flex-col items-stretch justify-center">
       <LanguageSelect />
       <div className="2xl:border-border items-center 2xl:bg-background grid w-full max-w-360 mx-auto grid-cols-1 grid-rows-1 overflow-hidden lg:grid-cols-2 2xl:rounded-[20px] 2xl:border 2xl:py-6">
         <div className="mt-0 mr-auto ml-auto flex w-full max-w-xl flex-col px-4 pt-6 md:px-20 lg:mt-24 2xl:px-28">
@@ -269,6 +272,7 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
             ) : null}
             <Button
               type="submit"
+              disabled={isPending}
               aria-disabled={isPending}
               aria-busy={pendingAction === "signup"}
               className="min-h-11 gap-2 text-base font-semibold">
@@ -280,6 +284,7 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
             <Button
               variant="accent"
               onClick={handleDemo}
+              disabled={isPending}
               aria-disabled={isPending}
               aria-busy={pendingAction === "demo"}
               className="w-full gap-2 py-3 text-base font-semibold shadow-sm transition-colors">
