@@ -27,9 +27,11 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
   const [minutesLeft, setMinutesLeft] = useState(minutesUntilReset);
 
   useEffect(() => {
+    if (!isDemo) return;
+
     const interval = setInterval(() => setMinutesLeft(minutesUntilReset()), 10_000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isDemo]);
 
   if (!isDemo || dismissed) {
     return null;
