@@ -5,26 +5,23 @@ import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/config";
 import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
 import { isPlanInProgress } from "@/modules/user/lib/dashboardModel";
 
-import styles from "./UpcomingTripSection.module.css";
+import styles from "./HighlightedTrip.module.css";
 
-interface UpcomingTripSectionProps {
+interface HighlightedTripProps {
   plan: UserPlannerSummary;
   today?: Date;
 }
 
-export async function UpcomingTripSection({ plan, today = startOfToday() }: UpcomingTripSectionProps) {
+export async function HighlightedTrip({ plan, today = startOfToday() }: HighlightedTripProps) {
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
   const backgroundImage = plan.coverImage ?? DEFAULT_PLAN_COVER_IMAGE;
-  const destination = plan.destination ?? plan.title;
   const start = parseISO(plan.startDate ?? "");
   const end = parseISO(plan.endDate ?? "");
   const inProgress = isPlanInProgress(start, end, today);
   const dateLabel = (date: Date) =>
     isValid(date) ? format.dateTime(date, { month: "short", day: "numeric" }) : t("tbd");
   const duration =
-    isValid(start) && isValid(end) && end >= start
-      ? t("dayCount", { count: differenceInCalendarDays(end, start) + 1 })
-      : t("tbd");
+    end >= start ? t("dayCount", { count: differenceInCalendarDays(end, start) + 1 }) : t("tbd");
   const daysAway = isValid(start)
     ? t("dayCount", { count: Math.max(0, differenceInCalendarDays(start, today)) })
     : t("tbd");
@@ -61,7 +58,7 @@ export async function UpcomingTripSection({ plan, today = startOfToday() }: Upco
               <h2
                 id="upcoming-trip-heading"
                 className="min-w-0 wrap-break-word text-2xl font-semibold tracking-tight sm:text-3xl">
-                {destination}
+                {plan.destination ?? plan.title}
               </h2>
             </div>
             <div className="flex items-center px-3 py-3 sm:px-4">

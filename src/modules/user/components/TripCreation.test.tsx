@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ComponentProps, Ref } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PlannerCreationForm } from "./PlannerCreationForm";
+import { TripCreationForm } from "./TripCreation";
 
 const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), pending: false }));
 vi.mock("@/trpc/react", () => ({
@@ -35,9 +35,9 @@ beforeEach(() => {
   mocks.mutateAsync.mockResolvedValue({ planId: "plan-1" });
 });
 
-describe("PlannerCreationForm", () => {
+describe("TripCreationForm", () => {
   it("focuses the missing destination and connects its inline error", () => {
-    render(<PlannerCreationForm onPlanCreated={vi.fn()} />);
+    render(<TripCreationForm onPlanCreated={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
     const destination = screen.getByLabelText("Destination");
     expect(destination).toHaveFocus();
@@ -49,7 +49,7 @@ describe("PlannerCreationForm", () => {
   });
 
   it("focuses incomplete dates without marking the valid destination invalid", () => {
-    render(<PlannerCreationForm onPlanCreated={vi.fn()} />);
+    render(<TripCreationForm onPlanCreated={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
     const dates = screen.getByRole("button", { name: /Travel dates/ });
     fireEvent.click(dates);
@@ -61,36 +61,37 @@ describe("PlannerCreationForm", () => {
   });
 
   it("prevents repeated creation, keeps entered values on failure and offers a retry", async () => {
-    let reject: (cause: unknown) => void = () => {};
-    mocks.mutateAsync.mockReturnValueOnce(
-      new Promise((_, rejectPromise) => {
-        reject = rejectPromise;
-      })
-    );
+    const request = Promise.withResolvers<never>();
+    mocks.mutateAsync.mockReturnValueOnce(request.promise);
     const onPlanCreated = vi.fn();
     const onPendingChange = vi.fn();
-    render(<PlannerCreationForm onPlanCreated={onPlanCreated} onPendingChange={onPendingChange} />);
+    render(<TripCreationForm onPlanCreated={onPlanCreated} onPendingChange={onPendingChange} />);
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
-    const form = screen.getByRole("button", { name: "Create a trip" }).closest("form");
-    if (!form) throw new Error("Expected a trip creation form");
-    fireEvent.submit(form);
-    fireEvent.submit(form);
+    const submit = screen.getByRole("button", { name: "Create a trip" });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
     expect(mocks.mutateAsync).toHaveBeenCalledTimes(1);
     expect(onPendingChange).toHaveBeenLastCalledWith(true);
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    await act(async () => reject(new Error("Request failed")));
+    await act(async () => request.reject(new Error("Request failed")));
     expect(await screen.findByRole("alert")).toHaveTextContent("Failed to create plan. Please try again.");
     expect(screen.getByLabelText("Destination")).toHaveValue("Lisbon");
     expect(onPendingChange).toHaveBeenLastCalledWith(false);
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
     await waitFor(() => expect(screen.getByLabelText("Destination")).toHaveValue(""));
     expect(onPlanCreated).toHaveBeenCalledWith({ planId: "plan-1" });
+    expect(mocks.mutateAsync).toHaveBeenLastCalledWith({
+      title: "Lisbon",
+      destination: { name: "Lisbon" },
+      startDate: expect.any(String),
+      endDate: expect.any(String),
+    });
     consoleError.mockRestore();
   });
 
   it("shows progress on the original action while retaining the form context", () => {
     mocks.pending = true;
-    render(<PlannerCreationForm onPlanCreated={vi.fn()} />);
+    render(<TripCreationForm onPlanCreated={vi.fn()} />);
     const submit = screen.getByRole("button", { name: "Create a trip" });
     expect(submit).toHaveAttribute("aria-disabled", "true");
     expect(submit).toHaveAttribute("aria-busy", "true");

@@ -1,6 +1,7 @@
 "use client";
 
 import { addDays, differenceInCalendarDays } from "date-fns";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import type { SubmitEvent } from "react";
@@ -10,33 +11,70 @@ import type { CreatePlannerPlanResult } from "@/features/plan/services/PlanServi
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
-import { Button } from "@/ui/components/button/Button";
-import { DateRangePicker } from "@/ui/components/calendar/DateRangePicker";
-import { Spinner } from "@/ui/components/loading/Spinner";
+import { Button } from "@/ui/components/button";
+import { DateRangePicker } from "@/ui/components/calendar";
+import { Dialog, DialogContent, DialogHeader, DialogTriggerButton } from "@/ui/components/dialog";
+import { Plus } from "@/ui/components/icon";
+import { Spinner } from "@/ui/components/loading";
+import { Tooltip } from "@/ui/components/tooltip";
 
-type PlannerCreationFormProps = {
+export function CreateTripDialog() {
+  const router = useRouter();
+  const t = useTranslations();
+  const [open, setOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!creating) setOpen(next);
+      }}>
+      <Tooltip content={t("createTrip")} position="left">
+        <DialogTriggerButton
+          data-testid="create-trip-trigger"
+          aria-label={t("createTrip")}
+          className="fixed right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 inline-flex size-12 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 sm:right-8">
+          <Plus className="size-5" aria-hidden="true" />
+        </DialogTriggerButton>
+      </Tooltip>
+      <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
+        <DialogHeader
+          title={t("createTrip")}
+          description={t("createTripDescription")}
+          closeDisabled={creating}
+        />
+        <TripCreationForm
+          onPlanCreated={({ planId }) => {
+            setOpen(false);
+            router.push(`/p/${planId}`);
+          }}
+          onPendingChange={setCreating}
+          onCancel={() => setOpen(false)}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type TripCreationFormProps = {
   onPlanCreated: (plan: CreatePlannerPlanResult) => void;
   onPendingChange?: (pending: boolean) => void;
   onCancel?: () => void;
 };
 
 function getDefaultRange(): DateRange {
-  return {
-    from: new Date(),
-    to: addDays(new Date(), 7),
-  };
+  const from = new Date();
+  return { from, to: addDays(from, 7) };
 }
 
-export function PlannerCreationForm({ onPlanCreated, onPendingChange, onCancel }: PlannerCreationFormProps) {
+export function TripCreationForm({ onPlanCreated, onPendingChange, onCancel }: TripCreationFormProps) {
   const t = useTranslations();
-  const [range, setRange] = useState<DateRange | undefined>(getDefaultRange());
-  const [dest, setDest] = useState("");
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [destCountry, setDestCountry] = useState<string | null>(null);
-  const [placeId, setPlaceId] = useState<string | null>(null);
-  const [error, setError] = useState<{ field: "destination" | "dates" | "submit"; message: string } | null>(
-    null
-  );
+  const [range, setRange] = useState<DateRange | undefined>(getDefaultRange);
+  const [destination, setDestination] = useState<string | AutocompletePlace>("");
+  const place = typeof destination === "string" ? undefined : destination;
+  const name = typeof destination === "string" ? destination : destination.name;
+  const [error, setError] = useState<"destination" | "dates" | "submit" | null>(null);
   const destinationRef = useRef<HTMLInputElement>(null);
   const datesRef = useRef<HTMLButtonElement>(null);
   const submitting = useRef(false);
@@ -45,24 +83,12 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange, onCancel }
 
   function handleRangeChange(nextRange: DateRange | undefined) {
     setRange(nextRange);
-    if (nextRange?.from && nextRange?.to) {
-      setError((current) => (current?.field === "dates" ? null : current));
-    }
+    if (error === "dates" && nextRange?.from && nextRange.to) setError(null);
   }
 
   function handleDestChange(val: string | AutocompletePlace) {
-    setError((current) => (current?.field === "destination" ? null : current));
-    if (typeof val === "string") {
-      setDest(val);
-      setCoords(null);
-      setDestCountry(null);
-      setPlaceId(null);
-    } else {
-      setDest(val.name);
-      setCoords({ lat: val.latitude, lng: val.longitude });
-      setDestCountry(val.countryCode ?? val.country ?? null);
-      setPlaceId(val.placeId ?? null);
-    }
+    if (error === "destination") setError(null);
+    setDestination(val);
   }
 
   const handleSubmit = async (event: SubmitEvent) => {
@@ -70,14 +96,14 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange, onCancel }
     if (submitting.current) return;
 
     setError(null);
-    const destParam = dest.trim().split(",")[0];
+    const destParam = name.split(",")[0].trim();
     if (!destParam) {
-      setError({ field: "destination", message: t("chooseDestination") });
+      setError("destination");
       destinationRef.current?.focus();
       return;
     }
     if (!range?.from || !range?.to) {
-      setError({ field: "dates", message: t("selectTravelDates") });
+      setError("dates");
       datesRef.current?.focus();
       return;
     }
@@ -89,10 +115,10 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange, onCancel }
         title: destParam,
         destination: {
           name: destParam,
-          latitude: coords?.lat,
-          longitude: coords?.lng,
-          country: destCountry ?? undefined,
-          placeId: placeId ?? undefined,
+          latitude: place?.latitude,
+          longitude: place?.longitude,
+          country: place?.countryCode ?? place?.country,
+          placeId: place?.placeId,
         },
         startDate: range.from.toISOString(),
         endDate: range.to.toISOString(),
@@ -100,16 +126,13 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange, onCancel }
 
       onPlanCreated(planResult);
       setRange(getDefaultRange());
-      setDest("");
-      setCoords(null);
-      setDestCountry(null);
-      setPlaceId(null);
+      setDestination("");
     } catch (err) {
       console.error("Failed to create plan", {
         destination: destParam,
         message: err instanceof Error ? err.message : "Unknown error",
       });
-      setError({ field: "submit", message: t("createPlanFailed") });
+      setError("submit");
     } finally {
       submitting.current = false;
       onPendingChange?.(false);
@@ -128,16 +151,16 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange, onCancel }
           ref={destinationRef}
           name="destination"
           disabled={loading}
-          aria-invalid={error?.field === "destination"}
-          aria-describedby={error?.field === "destination" ? "destination-error" : undefined}
-          value={dest}
+          aria-invalid={error === "destination"}
+          aria-describedby={error === "destination" ? "destination-error" : undefined}
+          value={name}
           onChange={handleDestChange}
           placeholder={t("destinationLabel")}
           source="city-country"
         />
-        {error?.field === "destination" ? (
+        {error === "destination" ? (
           <p id="destination-error" role="alert" className="text-destructive-text text-sm">
-            {error.message}
+            {t("chooseDestination")}
           </p>
         ) : null}
       </div>
@@ -155,24 +178,24 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange, onCancel }
           onChange={handleRangeChange}
           disabled={loading}
           aria-labelledby="daterange-label travel-dates"
-          aria-describedby={error?.field === "dates" ? "dates-error" : undefined}
-          aria-invalid={error?.field === "dates"}
+          aria-describedby={error === "dates" ? "dates-error" : undefined}
+          aria-invalid={error === "dates"}
         />
         {range?.from && range.to && (
           <p className="text-xs text-muted-foreground">
             {t("dayCount", { count: differenceInCalendarDays(range.to, range.from) + 1 })}
           </p>
         )}
-        {error?.field === "dates" ? (
+        {error === "dates" ? (
           <p id="dates-error" role="alert" className="text-destructive-text text-sm">
-            {error.message}
+            {t("selectTravelDates")}
           </p>
         ) : null}
       </div>
 
-      {error?.field === "submit" && (
+      {error === "submit" && (
         <p role="alert" className="text-destructive-text text-sm">
-          {error.message}
+          {t("createPlanFailed")}
         </p>
       )}
       <footer className="-mx-5 flex items-center justify-end gap-2 px-5 py-3 sm:-mx-6 sm:px-6">

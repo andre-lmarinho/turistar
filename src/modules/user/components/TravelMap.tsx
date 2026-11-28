@@ -1,87 +1,35 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 
 import type { TravelCountry } from "@/modules/user/lib/dashboardModel";
-import { projectCountryPoint } from "@/modules/user/lib/projectCountryPoint";
+import type { MapCountry } from "@/modules/user/lib/mapCountries";
+import { loadMapCountries } from "@/modules/user/lib/mapCountries";
 
 import { cn } from "@/ui/utils/cn";
 
-type MapCountry = { code: string; name: string; path: string };
-type Polygon = { type: "Polygon"; coordinates: [number, number][][] };
-type MultiPolygon = { type: "MultiPolygon"; coordinates: [number, number][][][] };
-type CountryCollection = {
-  features: {
-    geometry: Polygon | MultiPolygon | null;
-    properties: { name: string; "ISO3166-1-Alpha-2": string };
-  }[];
-};
-
-// The local boundaries are already simplified and split at the antimeridian.
-// Equal Earth preserves relative country areas without a tile service.
-function countryPath(geometry: Polygon | MultiPolygon | null): string {
-  if (!geometry) return "";
-  const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
-  return polygons
-    .flatMap((polygon) =>
-      polygon.map(
-        (ring) =>
-          `${ring
-            .map(
-              ([longitude, latitude], index) =>
-                `${index === 0 ? "M" : "L"}${projectCountryPoint(longitude, latitude)}`
-            )
-            .join(" ")}Z`
-      )
-    )
-    .join(" ");
-}
-
-export function DestinationsMap({ countries }: { countries: TravelCountry[] }) {
+export function TravelMap({ countries }: { countries: TravelCountry[] }) {
   const t = useTranslations();
-  const [boundaries, setBoundaries] = useState<MapCountry[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const request = useRef<AbortController | null>(null);
+  const {
+    data: boundaries,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["map-country-boundaries"],
+    queryFn: ({ signal }) => loadMapCountries(signal),
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
   const [hover, setHover] = useState<(MapCountry & { x: number; y: number }) | null>(null);
   const [activeCountry, setActiveCountry] = useState<string | null>(null);
   const descriptionId = useId();
   const instructionsId = useId();
-  const figureRef = useRef<HTMLElement>(null);
 
-  const loadBoundaries = useCallback(() => {
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setFailed(false);
-    fetch("/data/countries.geojson", { cache: "force-cache", signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Unable to load travel map country boundaries");
-        return response.json() as Promise<CountryCollection>;
-      })
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        setBoundaries(
-          data.features
-            .map((feature) => ({
-              code: feature.properties["ISO3166-1-Alpha-2"].toLowerCase(),
-              name: feature.properties.name,
-              path: countryPath(feature.geometry),
-            }))
-            .filter((country) => country.code !== "aq" && country.path)
-        );
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-  }, []);
-
-  useEffect(() => {
-    loadBoundaries();
-    return () => request.current?.abort();
-  }, [loadBoundaries]);
-
-  const visited = countries.find((country) => country.code.trim().toLowerCase() === hover?.code);
+  const visits = new Map(countries.map((country) => [country.code.trim().toLowerCase(), country]));
+  const visited = hover && visits.get(hover.code);
 
   function showCountry(target: EventTarget, pointer?: { clientX: number; clientY: number }) {
     if (!(target instanceof SVGElement)) return;
@@ -103,7 +51,7 @@ export function DestinationsMap({ countries }: { countries: TravelCountry[] }) {
     });
   }
 
-  if (failed)
+  if (isError)
     return (
       <div className="bg-card flex min-h-75 w-full flex-col items-center justify-center gap-3 rounded-xl border p-6 text-center shadow-sm md:min-h-105">
         <p className="text-muted-foreground text-sm" role="alert">
@@ -112,7 +60,7 @@ export function DestinationsMap({ countries }: { countries: TravelCountry[] }) {
         <button
           type="button"
           className="text-foreground min-h-11 rounded-md border px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
-          onClick={loadBoundaries}>
+          onClick={() => refetch()}>
           {t("tryAgain")}
         </button>
       </div>
@@ -128,11 +76,7 @@ export function DestinationsMap({ countries }: { countries: TravelCountry[] }) {
     );
 
   const activeName =
-    activeCountry ??
-    boundaries.find((boundary) =>
-      countries.some((country) => country.code.trim().toLowerCase() === boundary.code)
-    )?.name ??
-    boundaries[0]?.name;
+    activeCountry ?? boundaries.find((boundary) => visits.has(boundary.code))?.name ?? boundaries[0]?.name;
 
   return (
     <div className="w-full rounded-xl border bg-card p-4 sm:p-5">
@@ -149,11 +93,10 @@ export function DestinationsMap({ countries }: { countries: TravelCountry[] }) {
         </div>
       </div>
       <figure
-        ref={figureRef}
         className="relative mx-auto max-w-5xl py-5"
         onMouseOver={(event) => showCountry(event.target, event)}
-        onMouseLeave={() => {
-          if (hover && figureRef.current?.contains(document.activeElement) && document.activeElement) {
+        onMouseLeave={(event) => {
+          if (hover && document.activeElement && event.currentTarget.contains(document.activeElement)) {
             showCountry(document.activeElement);
             return;
           }
@@ -189,12 +132,8 @@ export function DestinationsMap({ countries }: { countries: TravelCountry[] }) {
           if (!direction) return;
           event.preventDefault();
           const index = boundaries.findIndex((country) => country.name === activeName);
-          const nextCountry = boundaries[(index + direction + boundaries.length) % boundaries.length];
-          if (!nextCountry) return;
-          const paths = figureRef.current?.querySelectorAll<SVGElement>("[data-country]");
-          Array.from(paths ?? [])
-            .find((path) => path.dataset.country === nextCountry.name)
-            ?.focus();
+          const paths = event.currentTarget.querySelectorAll<SVGElement>("[data-country]");
+          paths[(index + direction + paths.length) % paths.length]?.focus();
         }}>
         <p id={instructionsId} className="sr-only">
           {t("mapKeyboardInstructions")}
@@ -202,9 +141,7 @@ export function DestinationsMap({ countries }: { countries: TravelCountry[] }) {
         <svg viewBox="0 0 1000 460" className="w-full overflow-visible" aria-label={t("worldTravelMap")}>
           <title>{t("worldTravelMap")}</title>
           {boundaries.map((country) => {
-            const isVisited = countries.some(
-              (visitedCountry) => visitedCountry.code.trim().toLowerCase() === country.code
-            );
+            const isVisited = visits.has(country.code);
             const isSelected = hover?.name === country.name;
             return (
               // biome-ignore lint/a11y/useSemanticElements: Geographic SVG paths cannot be replaced with HTML buttons.

@@ -10,7 +10,7 @@ export type TravelCountry = {
 };
 
 export function isPlanInProgress(start: Date, end: Date, today: Date): boolean {
-  return isValid(start) && isValid(end) && start <= today && end >= today;
+  return start <= today && today <= end;
 }
 
 export function getHighlightedPlan(
@@ -37,7 +37,6 @@ export function buildCountrySummaries(destinations: UserDestination[]): TravelCo
   const summaries = new Map<
     string,
     {
-      tripIds: Set<string>;
       locationCount: number;
       trips: Map<string, { id: string; title: string }>;
     }
@@ -48,11 +47,9 @@ export function buildCountrySummaries(destinations: UserDestination[]): TravelCo
     if (!code) continue;
     const key = code.toLocaleLowerCase();
     const summary = summaries.get(key) ?? {
-      tripIds: new Set<string>(),
       locationCount: 0,
       trips: new Map<string, { id: string; title: string }>(),
     };
-    summary.tripIds.add(destination.planId);
     summary.locationCount += destination.activityCount;
     summary.trips.set(destination.planId, { id: destination.planId, title: destination.planTitle });
     summaries.set(key, summary);
@@ -60,7 +57,7 @@ export function buildCountrySummaries(destinations: UserDestination[]): TravelCo
 
   return Array.from(summaries, ([code, summary]) => ({
     code,
-    tripCount: summary.tripIds.size,
+    tripCount: summary.trips.size,
     locationCount: summary.locationCount,
     trips: Array.from(summary.trips.values()),
   }));
