@@ -105,7 +105,7 @@ export function DestinationsMap({ countries }: { countries: TravelCountry[] }) {
 
   if (failed)
     return (
-      <div className="bg-background flex min-h-75 w-full flex-col items-center justify-center gap-3 rounded-xl p-6 text-center shadow-sm md:min-h-105">
+      <div className="bg-card flex min-h-75 w-full flex-col items-center justify-center gap-3 rounded-xl border p-6 text-center shadow-sm md:min-h-105">
         <p className="text-muted-foreground text-sm" role="alert">
           {t("mapLoadFailed")}
         </p>

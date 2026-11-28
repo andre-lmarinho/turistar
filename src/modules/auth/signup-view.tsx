@@ -255,7 +255,7 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
           {showForm && (
             <Button
               variant="ghost"
-              className="-ml-2 mb-4 min-h-11 self-start gap-1.5 px-2 leading-none"
+              className="-ms-2 mb-4 min-h-9 self-start gap-1.5 ps-1.75 pe-3 leading-none"
               disabled={isPending}
               onClick={() => changeStep(false)}>
               <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
@@ -395,11 +395,11 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
       </section>
       <aside className="m-3 hidden overflow-hidden rounded-2xl bg-muted p-3 lg:flex lg:flex-col">
         <div aria-hidden="true" className="relative min-h-96 flex-1 overflow-hidden rounded-lg">
-          <div className="absolute -inset-y-6 inset-x-1 grid grid-cols-3 grid-rows-2 gap-3">
+          <div className="absolute -inset-y-6 inset-x-1 grid grid-cols-2 2xl:grid-cols-3 grid-rows-2 gap-3">
             {travelPhotos.map((photo) => (
               <div
                 key={photo.src}
-                className="relative overflow-hidden rounded-sm border-[6px] border-b-[18px] border-white bg-white odd:-rotate-1 even:rotate-1">
+                className="relative overflow-hidden rounded-sm border-[6px] border-b-22 border-white bg-white odd:-rotate-1 even:rotate-1">
                 <Image src={photo} sizes="17vw" fill alt="" className="object-cover" />
               </div>
             ))}

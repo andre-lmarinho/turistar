@@ -94,7 +94,7 @@ export function AccountSettingsDialog({ open, onOpenChange, displayName, slug }:
       onOpenChange={(nextOpen) => {
         if (!submitting.current) onOpenChange(nextOpen);
       }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-xl rounded-2xl bg-card">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-xl rounded-2xl">
         <DialogHeader
           title={t("accountSettings")}
           description={t("accountSettingsDescription")}

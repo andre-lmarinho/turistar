@@ -169,10 +169,10 @@ function TripDay({
   return (
     <li
       ref={setNodeRef}
-      className={cn("bg-background overflow-hidden border-b", isOver && "ring-primary/40 ring-2")}>
+      className={cn("bg-card overflow-hidden border-b", isOver && "ring-primary/40 ring-2")}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the date row is a hover target for map highlighting. */}
       <div
-        className="bg-muted/55 flex items-center justify-between gap-3 px-3 py-2.5"
+        className="bg-muted flex items-center justify-between gap-3 px-3 py-2.5"
         onMouseEnter={() => onDayHover(day.id)}
         onMouseLeave={() => onDayHover(null)}>
         <div className="flex min-w-0 items-center gap-2">
@@ -226,7 +226,7 @@ function TripDay({
             ))}
           </SortableContext>
           {day.activities.length === 0 ? (
-            <div className="bg-muted/20 px-3 py-6 text-sm">
+            <div className="bg-muted/50 px-3 py-6 text-sm">
               <p className="font-medium">{t("nothingPlannedYet")}</p>
               <p className="text-muted-foreground mt-1 text-xs">{t("addStopHint")}</p>
             </div>

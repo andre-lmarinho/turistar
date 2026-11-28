@@ -23,7 +23,7 @@ export async function DashboardView({ plans, destinations, isDemo = false }: Das
   return (
     <main id="main-content" tabIndex={-1} className="min-h-[calc(100dvh-4rem)] w-full bg-background">
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-5 pt-8 pb-24 sm:px-8 sm:pt-10">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-6">
+        <header className="flex flex-wrap items-center justify-between">
           <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
             {t("dashboardHeading")}
           </h1>

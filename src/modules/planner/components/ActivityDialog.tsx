@@ -212,7 +212,7 @@ export const ActivityDialog = memo(function ActivityDialog({
         commitAndClose();
       }}>
       <DialogContent
-        className="flex w-[calc(100%-2rem)] max-w-xl flex-col rounded-2xl bg-card"
+        className="flex w-[calc(100%-2rem)] max-w-xl flex-col rounded-2xl"
         onKeyDown={(event) => {
           if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "Enter") return;
           const target = event.target;
@@ -229,7 +229,7 @@ export const ActivityDialog = memo(function ActivityDialog({
           description={t(isNew ? "newActivityDescription" : "editActivityDescription")}
         />
 
-        <div className={`relative shrink-0 border-b bg-muted/50 ${draft.imageUrl ? "h-32" : ""}`}>
+        <div className={`relative shrink-0 border-b bg-muted ${draft.imageUrl ? "h-32" : ""}`}>
           {draft.imageUrl && (
             <Image
               src={draft.imageUrl}
@@ -539,7 +539,7 @@ export const ActivityDialog = memo(function ActivityDialog({
             )}
           </p>
         ) : null}
-        <div className="sticky bottom-0 z-10 flex items-center justify-end gap-2 border-t bg-card px-5 py-3">
+        <div className="bg-popover sticky bottom-0 z-10 flex items-center justify-end gap-2 px-5 py-3">
           <Button
             type="button"
             variant="ghost"

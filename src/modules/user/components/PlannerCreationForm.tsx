@@ -175,7 +175,7 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange, onCancel }
           {error.message}
         </p>
       )}
-      <footer className="-mx-5 flex items-center justify-end gap-2 border-t px-5 py-3 sm:-mx-6 sm:px-6">
+      <footer className="-mx-5 flex items-center justify-end gap-2 px-5 py-3 sm:-mx-6 sm:px-6">
         {onCancel && (
           <Button variant="ghost" disabled={loading} onClick={onCancel}>
             {t("cancel")}

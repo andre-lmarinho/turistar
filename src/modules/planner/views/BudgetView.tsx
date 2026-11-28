@@ -188,7 +188,7 @@ export function Summary({ totalSpent, persistError }: { totalSpent: number; pers
             <h2 className="font-semibold tracking-[-0.02em]">{t("totalSpent")}</h2>
             <p className="text-muted-foreground mt-0.5 text-sm">{t("allRecordedExpenses")}</p>
           </div>
-          <span className="bg-card text-foreground inline-flex size-10 shrink-0 items-center justify-center rounded-xl">
+          <span className="bg-muted text-foreground inline-flex size-10 shrink-0 items-center justify-center rounded-xl">
             <DollarSign className="size-5" strokeWidth={2.25} aria-hidden="true" />
           </span>
         </div>
@@ -450,7 +450,7 @@ function ExpenseTable({
         aria-label={t("expenseTableCaption")}>
         <table
           aria-labelledby="expense-table-caption"
-          className="w-full min-w-[36rem] border-separate border-spacing-y-2 text-sm">
+          className="w-full min-w-xl border-separate border-spacing-y-2 text-sm">
           <caption id="expense-table-caption" className="sr-only">
             {t("expenseTableCaption")}
           </caption>
@@ -470,7 +470,7 @@ function ExpenseTable({
               </th>
             </tr>
           </thead>
-          <tbody className="[&>tr]:rounded-xl [&>tr]:border [&>tr]:bg-background [&>tr]:shadow-sm">
+          <tbody className="[&>tr]:rounded-xl [&>tr]:border [&>tr]:bg-card [&>tr]:shadow-sm">
             {entries.map(renderRow)}
             <ExpenseEditor onSave={onSave} disabled={disabled} />
           </tbody>

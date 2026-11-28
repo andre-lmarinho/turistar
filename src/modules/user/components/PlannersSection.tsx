@@ -41,7 +41,7 @@ export function CreateTripDialog() {
           <Plus className="size-5" aria-hidden="true" />
         </DialogTriggerButton>
       </Tooltip>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-card">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
         <DialogHeader
           title={t("createTrip")}
           description={t("createTripDescription")}

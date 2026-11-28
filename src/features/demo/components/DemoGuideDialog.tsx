@@ -41,7 +41,7 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="bg-background w-[min(92vw,30rem)] max-h-[min(90vh,40rem)] overflow-y-auto p-6 sm:p-7">
+      <DialogContent className="w-[min(92vw,30rem)] max-h-[min(90vh,40rem)] overflow-y-auto p-6 sm:p-7">
         <DialogHeader visuallyHidden title={t("demoTitle")} description={t("demoDescription")} />
 
         <div className="flex items-center gap-2">
@@ -60,7 +60,7 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
           </span>
         </div>
 
-        <section className="bg-card border-border mt-6 rounded-lg border p-4">
+        <section className="bg-muted border-border mt-6 rounded-lg border p-4">
           <h2 className="text-sm font-semibold">{t("demoWhatIs")}</h2>
           <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{t("demoWhatIsDescription")}</p>
         </section>

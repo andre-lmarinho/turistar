@@ -168,7 +168,7 @@ export const ActivityCard = memo(function ActivityCard({
         onClick={handleClick}>
         <div
           className={cn(
-            "relative flex w-full cursor-grab flex-col overflow-hidden rounded-xl border-2 bg-background text-left shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none",
+            "relative flex w-full cursor-grab flex-col overflow-hidden rounded-xl border-2 bg-card text-left shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none",
             borderColorClass
           )}>
           {imageUrl ? (
@@ -246,7 +246,7 @@ export const DraggableCard = memo(function DraggableCard({
         inert
         aria-hidden="true"
         className={cn(
-          "bg-background pointer-events-none origin-bottom rotate-2 cursor-grabbing rounded-xl border shadow-lg opacity-95 backdrop-blur-md",
+          "bg-popover pointer-events-none origin-bottom rotate-2 cursor-grabbing rounded-xl border shadow-lg opacity-95 backdrop-blur-md",
           className
         )}>
         <ActivityCard activity={activity} onSelect={onSelect} bgColor={bgColor} />
@@ -324,7 +324,7 @@ export const DayColumn = memo(function DayColumn({
     <section
       ref={setNodeRef}
       className={cn(
-        "bg-card flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border shadow-sm transition-shadow motion-reduce:transition-none",
+        "bg-muted flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border shadow-sm transition-shadow motion-reduce:transition-none",
         isOver && "ring-primary/40 shadow-md ring-2"
       )}>
       <div className="flex items-center justify-between gap-3 border-b px-3 py-3">
@@ -372,7 +372,7 @@ export const DayColumn = memo(function DayColumn({
         <button
           type="button"
           onClick={() => onFallbackAdd?.(day.id, day.activities.length)}
-          className="bg-background hover:bg-interactive-hover text-foreground flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left text-sm font-medium transition active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
+          className="bg-card hover:bg-interactive-hover text-foreground flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left text-sm font-medium transition active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
           <Plus size={18} aria-hidden="true" />
           <span>{t("addActivity")}</span>
         </button>

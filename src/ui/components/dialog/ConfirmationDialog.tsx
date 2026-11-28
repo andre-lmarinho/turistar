@@ -85,10 +85,10 @@ function ConfirmationDialog({
         </Tooltip>
       ) : null}
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="bg-background/80 data-open:animate-in data-closed:animate-out data-open:fade-in data-closed:fade-out fixed inset-0 z-40 backdrop-blur-sm motion-reduce:animate-none" />
+        <AlertDialog.Backdrop className="bg-backdrop data-open:animate-in data-closed:animate-out data-open:fade-in data-closed:fade-out fixed inset-0 z-40 backdrop-blur-sm motion-reduce:animate-none" />
         <AlertDialog.Popup
           initialFocus={cancelRef}
-          className="bg-background text-popover-foreground data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 fixed top-1/2 left-1/2 z-50 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-md border p-4 shadow-md outline-hidden motion-reduce:animate-none">
+          className="bg-popover text-popover-foreground data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 fixed top-1/2 left-1/2 z-50 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-md border p-4 shadow-md outline-hidden motion-reduce:animate-none">
           <div className="flex items-start justify-between gap-3">
             <AlertDialog.Title className="text-sm font-medium">{title}</AlertDialog.Title>
             <Tooltip content={closeLabel ?? t("close")}>

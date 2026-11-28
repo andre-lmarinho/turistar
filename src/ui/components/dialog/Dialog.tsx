@@ -31,7 +31,7 @@ function DialogHeader({
       {visuallyHidden ? (
         <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
       ) : (
-        <div className="relative flex items-center justify-between border-b px-4 py-3">
+        <div className="relative flex items-center justify-between px-4 py-3">
           <DialogPrimitive.Title className="text-lg font-semibold">{title}</DialogPrimitive.Title>
           <Tooltip content={closeLabel ?? t("close")}>
             <DialogPrimitive.Close
@@ -56,7 +56,7 @@ function DialogContent({ className, children, ...props }: DialogContentProps) {
       <DialogPrimitive.Backdrop className="bg-backdrop data-open:animate-in data-closed:animate-out data-open:fade-in data-closed:fade-out fixed inset-0 z-40 backdrop-blur-sm motion-reduce:animate-none" />
       <DialogPrimitive.Popup
         className={cn(
-          "bg-background text-foreground fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "bg-popover text-popover-foreground fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           className
         )}
         {...props}>
