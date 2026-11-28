@@ -186,7 +186,7 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange, onCancel }
           type="submit"
           aria-disabled={loading}
           aria-busy={loading}
-          className="min-h-11 gap-2">
+          className="gap-2">
           {loading ? <Spinner className="size-4" /> : null}
           {t("createTrip")}
         </Button>
