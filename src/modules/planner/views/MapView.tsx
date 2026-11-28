@@ -2,19 +2,13 @@
 
 import type { LatLngExpression, LeafletMouseEvent } from "leaflet";
 import L from "leaflet";
+import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import React, { useEffect, useMemo, useRef } from "react";
-import {
-  Tooltip as LeafletTooltip,
-  MapContainer,
-  Marker,
-  TileLayer,
-  useMap,
-  ZoomControl,
-} from "react-leaflet";
-
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import { getDefaultColor } from "@/features/activity/constants";
 import type { Activity, DayPlan } from "@/features/activity/types";
+import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 import { cn } from "@/ui/utils/cn";
 
 const plannerTileUrl = "/api/tiles/voyager/{z}/{x}/{y}.png";
@@ -73,6 +67,17 @@ export const MapView = React.memo(function MapView({
   className,
 }: MapViewProps) {
   const t = useTranslations();
+  const [map, setMap] = useState<L.Map | null>(null);
+  const [zoom, setZoom] = useState(0);
+  useEffect(() => {
+    if (!map) return;
+    const syncZoom = () => setZoom(map.getZoom());
+    syncZoom();
+    map.on("zoomend", syncZoom);
+    return () => {
+      map.off("zoomend", syncZoom);
+    };
+  }, [map]);
   const defaultBg = getCssColor(getDefaultColor()) ?? "var(--color-0)";
   const dayPaths = useMemo(
     () =>
@@ -107,6 +112,7 @@ export const MapView = React.memo(function MapView({
   return (
     <div className={cn("relative isolate w-full overflow-hidden rounded-xl border", className ?? "h-full")}>
       <MapContainer
+        ref={setMap}
         center={center}
         zoom={visibleCoords.length ? 13 : 2}
         zoomControl={false}
@@ -117,7 +123,6 @@ export const MapView = React.memo(function MapView({
         style={{ width: "100%", height: "100%" }}
         aria-label={t("itineraryMap")}>
         <FitAllMarkers coords={visibleCoords} />
-        <ZoomControl position="bottomright" />
         <TileLayer url={plannerTileUrl} attribution={tileAttribution} maxZoom={20} />
         {dayPaths.map(({ day, dayIndex, activities, coords }) => (
           <React.Fragment key={day.id}>
@@ -162,6 +167,27 @@ export const MapView = React.memo(function MapView({
           </React.Fragment>
         ))}
       </MapContainer>
+      {map && (
+        <div className="absolute top-3 right-3 z-1000 grid overflow-hidden rounded-lg border bg-card shadow-sm">
+          {(
+            [
+              ["zoomIn", Plus],
+              ["zoomOut", Minus],
+            ] as const
+          ).map(([action, Icon]) => (
+            <Tooltip key={action} content={t(action)} position="left">
+              <button
+                type="button"
+                aria-label={t(action)}
+                disabled={action === "zoomIn" ? zoom >= map.getMaxZoom() : zoom <= map.getMinZoom()}
+                onClick={(event) => map[action]((map.options.zoomDelta ?? 1) * (event.shiftKey ? 3 : 1))}
+                className="grid size-11 cursor-pointer place-items-center hover:bg-interactive-hover focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-50">
+                <Icon className="size-4" aria-hidden="true" />
+              </button>
+            </Tooltip>
+          ))}
+        </div>
+      )}
     </div>
   );
 });

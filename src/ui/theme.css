@@ -1,7 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-interactive-hover: var(--interactive-hover);
@@ -50,36 +54,33 @@
   --radius: 0.625rem;
   --font-geist-sans: ui-sans-serif, system-ui;
   --font-geist-mono: ui-monospace, SFMono-Regular, monospace;
-  /* Sand 1 / 12, with white elevated surfaces. */
-  --background: #fdfdfc;
-  --foreground: #21201c;
+  --background: #fafafa;
+  --foreground: #171717;
   --card: #ffffff;
   --card-foreground: var(--foreground);
   --popover: #ffffff;
   --popover-foreground: var(--foreground);
 
-  /* Indigo 9 / 10 for solid actions, 11 / 12 for text. */
-  --primary: #3e63dd;
-  --primary-hover: #3358d4;
-  --primary-foreground: #ffffff;
-  --primary-text: #3a5bc7;
-  --primary-text-hover: #1f2d5c;
+  --primary: var(--foreground);
+  --primary-hover: color-mix(in srgb, var(--primary) 82%, var(--background));
+  --primary-foreground: var(--background);
+  --primary-text: var(--foreground);
+  --primary-text-hover: var(--primary-hover);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
 
-  /* Orange 9 / 10 needs dark text for WCAG AA at normal text sizes. */
-  --accent: #f76b15;
-  --accent-hover: #ef5f00;
+  --accent: var(--interactive-hover);
+  --accent-hover: var(--interactive-active);
   --accent-foreground: var(--foreground);
 
-  /* Sand 3 / 11 is subdued content; Sand 4 / 5 is interaction feedback. */
-  --muted: #f1f0ef;
-  --muted-foreground: #63635e;
-  --interactive-hover: #e9e8e6;
-  --interactive-active: #e2e1de;
+  --muted: #f0f0f0;
+  --muted-foreground: #616161;
+  --interactive-hover: #e8e8e8;
+  --interactive-active: #d9d9d9;
 
-  /* Indigo 3 / 4 / 12 for soft selections. */
-  --selection: #edf2fe;
-  --selection-hover: #e1e9ff;
-  --selection-foreground: #1f2d5c;
+  --selection: var(--interactive-hover);
+  --selection-hover: var(--interactive-active);
+  --selection-foreground: var(--foreground);
 
   /* Red 11 / 12 keeps white button text legible; Green 9 / 12 for toast feedback. */
   --destructive: #ce2c31;
@@ -89,20 +90,19 @@
   --success: #30a46c;
   --success-text: #193b2d;
 
-  /* Sand 6 for separators, Sand 9 for control boundaries, Indigo 9 for focus. */
-  --border: #dad9d6;
-  --input: #8d8d86;
+  --border: #d9d9d9;
+  --input: #888;
   --ring: var(--primary);
-  --map-unvisited-hover: #8d8d86; /* Sand 9, keeping hovered unvisited countries neutral. */
-  --backdrop: color-mix(in oklab, var(--foreground) 40%, transparent);
+  --map-unvisited-hover: var(--input);
+  --backdrop: rgb(0 0 0 / 60%);
 
   /* Distinct category colors, each with at least 3:1 against the muted chart track. */
   --chart-1: var(--primary);
-  --chart-2: #cc4e00; /* Orange 11 */
-  --chart-3: #008573; /* Teal 11 */
-  --chart-4: #6e56cf; /* Violet 9 */
-  --chart-5: #d6409f; /* Pink 9 */
-  --chart-6: var(--muted-foreground);
+  --chart-2: #777;
+  --chart-3: #373737;
+  --chart-4: #868686;
+  --chart-5: #505050;
+  --chart-6: #666;
 
   /* These variable names occur in persisted activity colors; keep their identifiers. */
   --color-0: #ffffff;
@@ -117,6 +117,33 @@
   --color-4-border: #60b3d7; /* Sky 8 */
   --color-5: #fee9f5; /* Pink 3 */
   --color-5-border: #dd93c2; /* Pink 8 */
+}
+
+.dark {
+  --background: #101010;
+  --foreground: #f5f5f5;
+  --card: #191919;
+  --popover: #202020;
+  --muted: #242424;
+  --muted-foreground: #adadad;
+  --interactive-hover: #303030;
+  --interactive-active: #414141;
+  --border: #383838;
+  --input: #767676;
+  --destructive-text: #ff9b9b;
+  --success-text: #97d8b3;
+  --chart-2: #999;
+  --chart-3: #dedede;
+  --chart-4: #838383;
+  --chart-5: #c8c8c8;
+  --chart-6: #afafaf;
+  /* Preserve the user's activity labels and colors on dark surfaces. */
+  --color-0: #303030;
+  --color-1: #492f20;
+  --color-2: #40381c;
+  --color-3: #1a3934;
+  --color-4: #203644;
+  --color-5: #422738;
 }
 
 @layer base {

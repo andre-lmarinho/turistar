@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -10,6 +11,7 @@ import "leaflet/dist/leaflet.css";
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   const t = await getTranslations();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang={locale} suppressHydrationWarning>
       <body
@@ -21,7 +23,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           {t("skipContent")}
         </a>
         <NextIntlClientProvider>
-          <ClientProviders>{children}</ClientProviders>
+          <ClientProviders nonce={nonce}>{children}</ClientProviders>
         </NextIntlClientProvider>
       </body>
     </html>

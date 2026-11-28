@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -10,7 +10,7 @@ describe("DateRangePicker", () => {
   it.each([
     { to: undefined, label: "12 mai 2026" },
     { to: new Date(2026, 4, 19), label: "12 mai - 19 mai 2026" },
-  ])("uses day-first labels in pt-BR: $label", ({ to, label }) => {
+  ])("uses day-first labels in pt-BR: $label", async ({ to, label }) => {
     const value = { from: new Date(2026, 4, 12), to };
     const { rerender } = render(
       <NextIntlClientProvider locale="pt-BR" messages={pt}>
@@ -24,7 +24,8 @@ describe("DateRangePicker", () => {
         <DateRangePicker iconOnly value={value} onChange={vi.fn()} />
       </NextIntlClientProvider>
     );
-    expect(screen.getByRole("button", { name: label })).toHaveAttribute("title", label);
+    act(() => screen.getByRole("button", { name: label }).focus());
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
   });
 
   it("returns Date values with unchanged ISO serialization when picking in pt-BR", async () => {
@@ -67,11 +68,12 @@ describe("DateRangePicker", () => {
     expect(screen.getByRole("button", { name: "May 12 - May 19, 2026" })).toBeInTheDocument();
   });
 
-  it("exposes the e2e testid and tooltip only in iconOnly mode", () => {
+  it("exposes the e2e testid and tooltip only in iconOnly mode", async () => {
     const { rerender } = render(<DateRangePicker iconOnly value={undefined} onChange={vi.fn()} />);
 
     const iconTrigger = screen.getByTestId("date-picker");
-    expect(iconTrigger).toHaveAttribute("title", "Pick a date range");
+    act(() => iconTrigger.focus());
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Pick a date range");
     expect(iconTrigger).toHaveAttribute("aria-label", "Pick a date range");
     expect(iconTrigger).toHaveClass("size-8");
 

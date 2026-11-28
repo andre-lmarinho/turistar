@@ -135,7 +135,7 @@ export function DestinationsMap({ countries }: { countries: TravelCountry[] }) {
     boundaries[0]?.name;
 
   return (
-    <div className="bg-background w-full rounded-xl p-4 shadow-sm md:p-6">
+    <div className="w-full rounded-xl border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-muted-foreground flex items-center gap-4 text-xs">
           <span className="flex items-center gap-2">
@@ -220,7 +220,7 @@ export function DestinationsMap({ countries }: { countries: TravelCountry[] }) {
                 aria-label={`${country.name} — ${isVisited ? t("mapVisited") : t("notVisitedYet")}`}
                 aria-describedby={isSelected ? `${instructionsId} ${descriptionId}` : instructionsId}
                 className={cn(
-                  "stroke-white cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
+                  "stroke-border cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
                   isVisited ? "fill-primary" : "fill-muted",
                   isSelected && (isVisited ? "fill-primary-hover" : "fill-map-unvisited-hover")
                 )}

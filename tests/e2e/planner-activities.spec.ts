@@ -34,7 +34,7 @@ test.describe("Planner Activities", () => {
     const cancelButton = page.getByRole("button", { name: /cancel/i }).first();
     await expect(cancelButton).toBeVisible();
 
-    const saveButton = page.getByRole("button", { name: /done/i }).first();
+    const saveButton = page.getByRole("dialog").getByRole("button", { name: "Add activity" });
     await expect(saveButton).toBeVisible();
   });
 });

@@ -189,9 +189,9 @@ function PlannerContent({
   return (
     <main
       id="main-content"
-      className="bg-card relative flex flex-1 flex-col overflow-hidden p-4 md:px-6 md:pb-8 xl:px-8">
+      className="bg-background relative flex flex-1 flex-col overflow-hidden p-4 md:px-6 md:pb-8 xl:px-8">
       <div className="flex w-full min-w-0 flex-wrap justify-between gap-x-4 gap-y-2 pb-4 md:items-center">
-        <h1 className="bg-card relative inline-block min-w-[1ch] max-w-full cursor-pointer rounded-md py-2 text-xl font-semibold whitespace-nowrap hover:bg-interactive-hover">
+        <h1 className="relative inline-block min-w-[1ch] max-w-full cursor-pointer rounded-md py-2 text-xl font-semibold whitespace-nowrap hover:bg-interactive-hover">
           <span
             aria-hidden="true"
             className="invisible block truncate whitespace-pre rounded-md border-2 border-transparent px-2 py-1">
@@ -341,6 +341,7 @@ function PlannerContent({
       <ActivityDialog
         key={selectedActivity?.id}
         activity={selectedActivity}
+        isNew={Boolean(selection && "draft" in selection)}
         days={days}
         onSave={save}
         onDelete={deleteActivity}

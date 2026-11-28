@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useTheme } from "next-themes";
 
 import type { SubmitEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +14,17 @@ import { Button } from "@/ui/components/button";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
 import { InputField } from "@/ui/components/form";
 import { Spinner } from "@/ui/components/loading/Spinner";
+import { cn } from "@/ui/utils/cn";
+
+const themeChoices = [
+  {
+    value: "system",
+    label: "themeSystem",
+    preview: "bg-linear-to-r from-white from-50% to-neutral-800 to-50%",
+  },
+  { value: "light", label: "themeLight", preview: "bg-white" },
+  { value: "dark", label: "themeDark", preview: "bg-neutral-800" },
+] as const;
 
 type AccountSettingsDialogProps = {
   open: boolean;
@@ -24,6 +36,7 @@ type AccountSettingsDialogProps = {
 export function AccountSettingsDialog({ open, onOpenChange, displayName, slug }: AccountSettingsDialogProps) {
   const t = useTranslations();
   const router = useRouter();
+  const { theme, setTheme } = useTheme();
   const [name, setName] = useState(displayName ?? "");
   const [username, setUsername] = useState(slug ?? "");
   const [error, setError] = useState<{
@@ -81,16 +94,14 @@ export function AccountSettingsDialog({ open, onOpenChange, displayName, slug }:
       onOpenChange={(nextOpen) => {
         if (!submitting.current) onOpenChange(nextOpen);
       }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-xl rounded-2xl bg-card">
         <DialogHeader
           title={t("accountSettings")}
           description={t("accountSettingsDescription")}
           closeDisabled={updateProfile.isPending}
         />
         <form onSubmit={handleSubmit} noValidate className="grid gap-5 p-5">
-          <LanguageSelect className="flex flex-col items-start gap-2" />
-
-          <div className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <InputField
                 ref={nameRef}
@@ -149,6 +160,40 @@ export function AccountSettingsDialog({ open, onOpenChange, displayName, slug }:
                 {t("profileAvailableAt", { username: normalizeUsername(username) || "your-username" })}
               </p>
             </div>
+          </div>
+
+          <fieldset className="min-w-0">
+            <legend className="mb-3 w-full border-b pb-2 text-sm font-semibold">{t("appearance")}</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {themeChoices.map(({ value, label, preview }) => (
+                <label key={value} className="relative cursor-pointer">
+                  <input
+                    type="radio"
+                    name="theme"
+                    value={value}
+                    checked={(theme ?? "system") === value}
+                    onChange={() => setTheme(value)}
+                    className="peer sr-only"
+                  />
+                  <span className="flex h-full flex-col items-center gap-2 rounded-lg border p-2 text-center text-xs peer-checked:border-foreground peer-checked:bg-muted peer-checked:font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "flex h-8 w-full max-w-20 flex-col justify-center gap-1 rounded border border-neutral-400 px-2",
+                        preview
+                      )}>
+                      <span className="h-0.5 w-1/2 bg-neutral-500" />
+                      <span className="h-0.5 w-3/4 bg-neutral-400" />
+                    </span>
+                    {t(label)}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="flex items-center justify-between gap-3 border-y py-3">
+            <span className="text-sm font-medium">{t("language")}</span>
+            <LanguageSelect className="flex flex-col items-end" />
           </div>
 
           {error?.field === "submit" ? (

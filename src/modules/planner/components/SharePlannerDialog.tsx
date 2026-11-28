@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTriggerButton } from "@/ui/c
 import { ConfirmationDialog } from "@/ui/components/dialog/ConfirmationDialog";
 import { Share2 } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading/Spinner";
+import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 import { cn } from "@/ui/utils/cn";
 
 export function SharePlannerDialog({
@@ -34,12 +35,14 @@ export function SharePlannerDialog({
       onOpenChange={(nextOpen) => {
         if (!members.isMutating) setOpen(nextOpen);
       }}>
-      <DialogTriggerButton
-        type="button"
-        className="text-foreground hover:bg-interactive-hover inline-flex size-11 cursor-pointer items-center justify-center rounded-sm px-2 transition-colors md:size-8"
-        aria-label={t("sharePlanner")}>
-        <Share2 className="size-4" aria-hidden="true" />
-      </DialogTriggerButton>
+      <Tooltip content={t("sharePlanner")}>
+        <DialogTriggerButton
+          type="button"
+          className="text-foreground hover:bg-interactive-hover inline-flex size-11 cursor-pointer items-center justify-center rounded-sm px-2 transition-colors md:size-8"
+          aria-label={t("sharePlanner")}>
+          <Share2 className="size-4" aria-hidden="true" />
+        </DialogTriggerButton>
+      </Tooltip>
       <DialogContent>
         <DialogHeader
           title={t("sharePlanner")}

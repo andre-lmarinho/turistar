@@ -11,6 +11,7 @@ import { Avatar } from "@/ui/components/avatar";
 import { LogOut, Settings } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading/Spinner";
 import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/popover";
+import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 
 type AvatarMenuProps = {
   displayName: string | null;
@@ -47,13 +48,15 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
   return (
     <>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTriggerButton
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-label={t("accountMenu")}
-          className="focus-visible:ring-ring flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-interactive-hover focus-visible:ring-2 focus-visible:outline-none active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
-          <Avatar displayName={displayName} size="lg" />
-        </PopoverTriggerButton>
+        <Tooltip content={t("accountMenu")} position="bottom">
+          <PopoverTriggerButton
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-label={t("accountMenu")}
+            className="focus-visible:ring-ring flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-interactive-hover focus-visible:ring-2 focus-visible:outline-none active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
+            <Avatar displayName={displayName} size="lg" />
+          </PopoverTriggerButton>
+        </Tooltip>
 
         <PopoverContent
           className="border-border text-foreground w-56 max-w-[calc(100vw-2rem)] rounded-xl border p-2 shadow-md"

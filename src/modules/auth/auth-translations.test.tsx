@@ -60,6 +60,7 @@ describe("auth translations", () => {
     mocks.available.mockResolvedValue({ available: false });
     const view = <SignupView finalizeProfile={vi.fn()} />;
     const { rerender } = render(localized(view));
+    fireEvent.click(screen.getByRole("button", { name: pt.createAccount }));
     fireEvent.change(screen.getByLabelText("Usuário"), { target: { value: "taken" } });
     fireEvent.blur(screen.getByLabelText("Usuário"));
     expect(await screen.findByText(pt.usernameTaken)).toBeVisible();
@@ -74,6 +75,7 @@ describe("auth translations", () => {
     mocks.register.mockResolvedValue({ status: "needs-confirmation" });
     const view = <SignupView finalizeProfile={vi.fn()} />;
     const { rerender } = render(localized(view));
+    fireEvent.click(screen.getByRole("button", { name: pt.createAccount }));
     fireEvent.change(screen.getByLabelText("Usuário"), { target: { value: "new-user" } });
     fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "test@example.com" } });
     fireEvent.change(screen.getByLabelText("Senha", { exact: true }), { target: { value: "safe-password" } });
@@ -143,6 +145,7 @@ describe("auth translations", () => {
 
 describe("auth error recovery", () => {
   function fillSignup() {
+    fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
     fireEvent.change(screen.getByLabelText(en.username), { target: { value: "new-user" } });
     fireEvent.change(screen.getByLabelText(en.email), { target: { value: "test@example.com" } });
     fireEvent.change(screen.getByPlaceholderText(en.createPasswordPlaceholder), {
@@ -165,7 +168,7 @@ describe("auth error recovery", () => {
     const confirmation = await screen.findByText(en.signupConfirmation);
     expect(confirmation).toHaveAttribute("role", "status");
     expect(mocks.register).toHaveBeenCalledWith(expect.objectContaining({ username: "other-user" }));
-    expect(screen.getByRole("button", { name: en.exploreDemo })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: en.exploreDemo })).not.toBeInTheDocument();
   });
 
   it("allows retrying a failed username check without changing valid input", async () => {
@@ -190,6 +193,7 @@ describe("auth error recovery", () => {
       })
     );
     render(localized(<SignupView finalizeProfile={vi.fn()} />, "en"));
+    fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
     fireEvent.change(screen.getByLabelText(en.username), { target: { value: "first-user" } });
     fireEvent.blur(screen.getByLabelText(en.username));
     fireEvent.change(screen.getByLabelText(en.username), { target: { value: "second-user" } });

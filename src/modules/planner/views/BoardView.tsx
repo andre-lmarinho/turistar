@@ -14,6 +14,7 @@ import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
 import { containerCollisionDetection } from "@/modules/planner/lib/dragUtils";
 import { DollarSign, GripVertical, Hourglass, Plus } from "@/ui/components/icon";
+import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 import { cn } from "@/ui/utils/cn";
 
 interface BoardProps {
@@ -167,7 +168,7 @@ export const ActivityCard = memo(function ActivityCard({
         onClick={handleClick}>
         <div
           className={cn(
-            "relative flex w-full cursor-grab flex-col overflow-hidden rounded-xl border-2 bg-background text-left shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100",
+            "relative flex w-full cursor-grab flex-col overflow-hidden rounded-xl border-2 bg-background text-left shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none",
             borderColorClass
           )}>
           {imageUrl ? (
@@ -276,15 +277,17 @@ export const DraggableCard = memo(function DraggableCard({
           onSelect={onSelect}
           bgColor={bgColor}
           dragHandle={
-            <button
-              ref={setActivatorNodeRef}
-              type="button"
-              {...attributes}
-              onKeyDown={(event) => listeners?.onKeyDown?.(event)}
-              aria-label={`${t("reorderActivity")} ${activity.title || t("untitledActivity")}`}
-              className="text-muted-foreground hover:bg-interactive-hover focus-visible:ring-ring absolute top-2 right-2 inline-flex size-11 cursor-grab touch-none items-center justify-center rounded-md focus-visible:ring-2 active:cursor-grabbing md:size-8">
-              <GripVertical className="size-4" aria-hidden="true" />
-            </button>
+            <Tooltip content={t("reorderActivity")}>
+              <button
+                ref={setActivatorNodeRef}
+                type="button"
+                {...attributes}
+                onKeyDown={(event) => listeners?.onKeyDown?.(event)}
+                aria-label={`${t("reorderActivity")} ${activity.title || t("untitledActivity")}`}
+                className="text-muted-foreground hover:bg-interactive-hover focus-visible:ring-ring absolute top-2 right-2 inline-flex size-11 cursor-grab touch-none items-center justify-center rounded-md focus-visible:ring-2 active:cursor-grabbing md:size-8">
+                <GripVertical className="size-4" aria-hidden="true" />
+              </button>
+            </Tooltip>
           }
         />
       </div>

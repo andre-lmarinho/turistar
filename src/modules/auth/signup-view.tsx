@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -21,10 +21,18 @@ import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button/Button";
 import { EmailField, Form, PasswordField, TextField } from "@/ui/components/form";
 import type { LucideIcon } from "@/ui/components/icon/lucide-icons";
-import { Kanban, LandPlot, Plane } from "@/ui/components/icon/lucide-icons";
+import { ChevronLeft, Kanban, LandPlot, Plane } from "@/ui/components/icon/lucide-icons";
 import { Spinner } from "@/ui/components/loading/Spinner";
+import { Logo } from "@/ui/components/logo/Logo";
 
-import mock from "./media/app-mock.webp";
+import alps from "./media/alps.webp";
+import coast from "./media/coast.webp";
+import kyoto from "./media/kyoto.webp";
+import mountains from "./media/mountains.webp";
+import paris from "./media/paris.webp";
+import venice from "./media/venice.webp";
+
+const travelPhotos = [paris, mountains, kyoto, alps, venice, coast];
 
 const signupSchema = z.object({
   username: z.string().min(1, "usernameRequired").refine(validUsername, "usernameInvalid"),
@@ -77,6 +85,9 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
   const loginHref = buildLoginHref(safeNextPath);
   const [formError, setFormError] = useState<"signupError" | "signInError" | null>(null);
   const [confirmationRequired, setConfirmationRequired] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const createButton = useRef<HTMLButtonElement>(null);
+  const changedStep = useRef(false);
   const [pendingAction, setPendingAction] = useState<"signup" | "demo" | null>(null);
   const authPendingRef = useRef(false);
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking">("idle");
@@ -88,7 +99,21 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
     resolver: zodResolver(signupSchema),
     defaultValues: DEFAULT_VALUES,
   });
-  const { register, formState, setError, clearErrors, getValues } = formMethods;
+  const { register, formState, setError, clearErrors, getValues, setFocus } = formMethods;
+
+  useEffect(() => {
+    if (!changedStep.current) return;
+    if (showForm) setFocus("username");
+    else createButton.current?.focus();
+  }, [showForm, setFocus]);
+
+  function changeStep(open: boolean) {
+    if (authPendingRef.current) return;
+    changedStep.current = true;
+    setFormError(null);
+    setConfirmationRequired(false);
+    setShowForm(open);
+  }
 
   async function checkUsername(rawUsername: string, focusError = false): Promise<boolean> {
     const checkId = ++usernameCheckIdRef.current;
@@ -210,88 +235,138 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="py-12 bg-card flex min-h-screen flex-col items-stretch justify-center">
-      <LanguageSelect />
-      <div className="2xl:border-border items-center 2xl:bg-background grid w-full max-w-360 mx-auto grid-cols-1 grid-rows-1 overflow-hidden lg:grid-cols-2 2xl:rounded-[20px] 2xl:border 2xl:py-6">
-        <div className="mt-0 mr-auto ml-auto flex w-full max-w-xl flex-col px-4 pt-6 md:px-20 lg:mt-24 2xl:px-28">
+      className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+      <section className="flex flex-col">
+        <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
+          <Logo href="/" />
+          <p className="text-muted-foreground text-sm">
+            {t.rich("existingAccount", {
+              login: (chunks) => (
+                <Link
+                  href={loginHref}
+                  className="ml-1 inline-flex min-h-9 items-center rounded-lg border px-3 font-medium text-foreground hover:bg-muted">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
+        </header>
+        <div className="mx-auto my-auto flex w-full max-w-lg flex-col px-6 py-8 sm:px-10">
+          {showForm && (
+            <Button
+              variant="ghost"
+              className="-ml-2 mb-4 min-h-11 self-start gap-1.5 px-2 leading-none"
+              disabled={isPending}
+              onClick={() => changeStep(false)}>
+              <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
+              {t("back")}
+            </Button>
+          )}
           <div className="flex flex-col gap-2">
-            <h1 className="text-3xl font-semibold tracking-tight">{t("startPlanning")}</h1>
+            <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
+              {t("startPlanning")}
+            </h1>
             <p className="text-muted-foreground text-base font-medium">{t("signupDescription")}</p>
           </div>
-          <Form
-            form={formMethods}
-            onSubmit={handleSubmit}
-            className="mt-12 grid gap-6"
-            aria-busy={isPending}
-            noValidate>
-            <div>
-              <TextField
-                label={t("username")}
-                autoComplete="username"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                aria-describedby={usernameStatusId}
+          {showForm ? (
+            <Form
+              form={formMethods}
+              onSubmit={handleSubmit}
+              className="mt-7 grid gap-4"
+              aria-busy={isPending}
+              noValidate>
+              <div className="relative">
+                <TextField
+                  label={t("username")}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-describedby={usernameStatusId}
+                  readOnly={isPending}
+                  required
+                  {...usernameField}
+                />
+                <p
+                  id={usernameStatusId}
+                  role="status"
+                  className={
+                    usernameStatus === "checking"
+                      ? "absolute top-0 right-0 text-muted-foreground text-xs"
+                      : "sr-only"
+                  }>
+                  {usernameStatus === "checking" ? t("checkingUsername") : ""}
+                </p>
+              </div>
+              <EmailField
+                label={t("email")}
+                placeholder={t("emailPlaceholder")}
+                autoComplete="email"
                 readOnly={isPending}
                 required
-                {...usernameField}
+                {...register("email")}
               />
-              <p
-                id={usernameStatusId}
-                role="status"
-                className={usernameStatus === "checking" ? "text-muted-foreground mt-2 text-sm" : "sr-only"}>
-                {usernameStatus === "checking" ? t("checkingUsername") : ""}
-              </p>
+              <PasswordField
+                label={t("password")}
+                placeholder={t("createPasswordPlaceholder")}
+                autoComplete="new-password"
+                minLength={MIN_PASSWORD_LENGTH}
+                readOnly={isPending}
+                required
+                {...register("password")}
+              />
+              {formError ? (
+                <p role="alert" className="text-destructive-text text-sm">
+                  {t(formError)}
+                </p>
+              ) : null}
+              {confirmationRequired ? (
+                <p role="status" className="text-muted-foreground text-sm">
+                  {t("signupConfirmation")}
+                </p>
+              ) : null}
+              <Button
+                type="submit"
+                disabled={isPending}
+                aria-disabled={isPending}
+                aria-busy={pendingAction === "signup"}
+                className="min-h-11 gap-2 text-base font-semibold">
+                {pendingAction === "signup" ? <Spinner className="size-4" /> : null}
+                {t("createAccount")}
+              </Button>
+            </Form>
+          ) : (
+            <div className="mt-7 grid gap-3">
+              <Button
+                variant="accent"
+                onClick={handleDemo}
+                disabled={isPending}
+                aria-disabled={isPending}
+                aria-busy={pendingAction === "demo"}
+                className="min-h-11 bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
+                {pendingAction === "demo" ? (
+                  <Spinner className="size-4" />
+                ) : (
+                  <Plane className="size-4" aria-hidden="true" />
+                )}
+                {t("exploreDemo")}
+              </Button>
+              <Button
+                ref={createButton}
+                variant="ghost"
+                className="min-h-11 border-border"
+                disabled={isPending}
+                aria-disabled={isPending}
+                onClick={() => changeStep(true)}>
+                {t("createAccount")}
+              </Button>
+              {formError && (
+                <p role="alert" className="text-sm text-destructive-text">
+                  {t(formError)}
+                </p>
+              )}
             </div>
-            <EmailField
-              label={t("email")}
-              placeholder={t("emailPlaceholder")}
-              autoComplete="email"
-              readOnly={isPending}
-              required
-              {...register("email")}
-            />
-            <PasswordField
-              label={t("password")}
-              placeholder={t("createPasswordPlaceholder")}
-              autoComplete="new-password"
-              minLength={MIN_PASSWORD_LENGTH}
-              readOnly={isPending}
-              required
-              {...register("password")}
-            />
-            {formError ? (
-              <p role="alert" className="text-destructive-text text-sm">
-                {t(formError)}
-              </p>
-            ) : null}
-            {confirmationRequired ? (
-              <p role="status" className="text-muted-foreground text-sm">
-                {t("signupConfirmation")}
-              </p>
-            ) : null}
-            <Button
-              type="submit"
-              disabled={isPending}
-              aria-disabled={isPending}
-              aria-busy={pendingAction === "signup"}
-              className="min-h-11 gap-2 text-base font-semibold">
-              {pendingAction === "signup" ? <Spinner className="size-4" /> : null}
-              {t("createAccount")}
-            </Button>
-          </Form>
-          <div className="mt-5">
-            <Button
-              variant="accent"
-              onClick={handleDemo}
-              disabled={isPending}
-              aria-disabled={isPending}
-              aria-busy={pendingAction === "demo"}
-              className="w-full gap-2 py-3 text-base font-semibold shadow-sm transition-colors">
-              {pendingAction === "demo" ? <Spinner className="size-4" /> : null}
-              {t("exploreDemo")}
-            </Button>
-          </div>
+          )}
           <p role="status" className="sr-only">
             {pendingAction === "demo"
               ? t("openingDemo")
@@ -300,15 +375,6 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
                 : ""}
           </p>
           <div className="text-muted-foreground mt-10 flex h-full flex-col justify-end pb-6 text-sm">
-            <p>
-              {t.rich("existingAccount", {
-                login: (chunks) => (
-                  <Link href={loginHref} className="text-foreground hover:underline">
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </p>
             <p>
               {t.rich("termsAgreement", {
                 terms: (chunks) => (
@@ -325,25 +391,34 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
             </p>
           </div>
         </div>
-        <div className="border-border lg:bg-muted/30 mx-auto hidden w-full max-w-2xl flex-col justify-between rounded-l-2xl pl-4 lg:flex lg:max-w-full lg:border lg:py-12 lg:pl-12">
-          <div className="border-border bg-muted/30 hidden rounded-tl-2xl rounded-br-none rounded-bl-2xl border border-r-0 border-dashed lg:block lg:py-1.5 lg:pl-1.5">
-            <Image src={mock} alt="" className="block" aria-hidden="true" width={681} height={520} />
-          </div>
-          <div className="mt-8 mr-12 hidden h-full w-full grid-cols-3 gap-4 overflow-hidden lg:grid">
-            {FEATURES.map(({ Icon, title, description }) => (
-              <div key={title} className="mb-8 flex max-w-52 flex-col leading-none sm:mb-0">
-                <div className="items-center">
-                  <Icon className="size-4" aria-hidden="true" />
-                  <span className="text-sm font-medium">{t(title)}</span>
-                </div>
-                <div className="text-muted-foreground text-sm">
-                  <p>{t(description)}</p>
-                </div>
+        <LanguageSelect className="flex flex-col items-start px-5 pb-4 sm:px-8" />
+      </section>
+      <aside className="m-3 hidden overflow-hidden rounded-2xl bg-muted p-3 lg:flex lg:flex-col">
+        <div aria-hidden="true" className="relative min-h-96 flex-1 overflow-hidden rounded-lg">
+          <div className="absolute -inset-y-6 inset-x-1 grid grid-cols-3 grid-rows-2 gap-3">
+            {travelPhotos.map((photo) => (
+              <div
+                key={photo.src}
+                className="relative overflow-hidden rounded-sm border-[6px] border-b-[18px] border-white bg-white odd:-rotate-1 even:rotate-1">
+                <Image src={photo} sizes="17vw" fill alt="" className="object-cover" />
               </div>
             ))}
           </div>
         </div>
-      </div>
+        <div className="mt-3 grid grid-cols-3 gap-4 rounded-xl bg-card p-5">
+          {FEATURES.map(({ Icon, title, description }) => (
+            <div key={title} className="mb-8 flex max-w-52 flex-col leading-none sm:mb-0">
+              <div className="mb-2 grid gap-2">
+                <Icon className="size-4" aria-hidden="true" />
+                <span className="text-sm font-medium">{t(title)}</span>
+              </div>
+              <div className="text-muted-foreground text-sm">
+                <p>{t(description)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </aside>
     </main>
   );
 }

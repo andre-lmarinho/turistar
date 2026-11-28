@@ -1,5 +1,6 @@
 "use client";
 
+import { Input as BaseInput } from "@base-ui/react/input";
 import { cva } from "class-variance-authority";
 import { forwardRef, useId } from "react";
 import { useFormContext } from "react-hook-form";
@@ -22,6 +23,7 @@ export const inputStyles = cva(
     "focus:border-primary",
     "focus:ring-1",
     "focus:ring-ring",
+    "aria-invalid:border-destructive",
     "disabled:bg-muted",
     "disabled:cursor-not-allowed",
     "transition-colors",
@@ -43,7 +45,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { size = "md", className, ...props },
   ref
 ) {
-  return <input {...props} ref={ref} className={cn(inputStyles({ size }), className)} />;
+  return (
+    <BaseInput {...props} ref={ref} data-slot="input" className={cn(inputStyles({ size }), className)} />
+  );
 });
 
 export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function InputField(props, ref) {
@@ -82,22 +86,17 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
   return (
     <div>
       {shouldRenderLabel ? <Label htmlFor={inputId}>{resolvedLabel}</Label> : null}
-      {addOnSuffix ? (
-        <div
-          className={cn(
-            inputStyles({ size }),
-            "focus-within:border-ring focus-within:ring-ring flex items-center gap-2 focus-within:ring-2"
-          )}>
-          <input
-            {...sharedInputProps}
-            className={cn("min-w-0 flex-1 bg-transparent outline-none", className)}
-            ref={ref}
-          />
-          <div className="flex items-center text-sm font-medium">{addOnSuffix}</div>
-        </div>
-      ) : (
-        <Input {...sharedInputProps} ref={ref} size={size} className={className} />
-      )}
+      <div className="relative">
+        <Input
+          {...sharedInputProps}
+          ref={ref}
+          size={size}
+          className={cn(addOnSuffix && "pr-12", className)}
+        />
+        {addOnSuffix ? (
+          <div className="absolute inset-y-0 right-2 flex items-center">{addOnSuffix}</div>
+        ) : null}
+      </div>
       {fieldName ? <HintsOrErrors fieldName={fieldName} id={errorId} /> : null}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ThemeProvider } from "next-themes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountSettingsDialog } from "./AccountSettingsDialog";
@@ -43,6 +44,28 @@ beforeEach(() => {
 });
 
 describe("AccountSettingsDialog", () => {
+  it("starts with the system theme and saves an explicit choice without submitting the profile", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addListener: vi.fn(), removeListener: vi.fn() }));
+    const view = render(<ThemeProvider attribute="class">{dialog()}</ThemeProvider>);
+    try {
+      const system = screen.getByRole("radio", { name: "System" });
+      expect(system).toBeChecked();
+      fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+      await waitFor(() => expect(document.documentElement).toHaveClass("dark"));
+      expect(localStorage.getItem("theme")).toBe("dark");
+      fireEvent.click(system);
+      await waitFor(() => expect(document.documentElement).toHaveClass("light"));
+      expect(localStorage.getItem("theme")).toBe("system");
+      expect(mocks.mutateAsync).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+      localStorage.removeItem("theme");
+      document.documentElement.classList.remove("light", "dark");
+      document.documentElement.style.removeProperty("color-scheme");
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("focuses and describes the invalid field without sending a mutation", () => {
     render(dialog());
     const name = screen.getByLabelText("Name");

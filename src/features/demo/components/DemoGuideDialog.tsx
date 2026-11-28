@@ -53,7 +53,7 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
 
         <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{t("demoExplanation")}</p>
 
-        <div className="from-selection to-background mt-5 inline-flex items-center gap-2 self-start rounded-full bg-linear-to-r px-3 py-1.5">
+        <div className="mt-5 inline-flex items-center gap-2 rounded-full border bg-muted px-3 py-1.5">
           <Hourglass className="text-primary-text size-4" aria-hidden="true" />
           <span className="text-primary-text text-xs font-semibold tracking-wide">
             {t("demoResetsIn", { minutes: Math.max(0, minutesLeft) })}

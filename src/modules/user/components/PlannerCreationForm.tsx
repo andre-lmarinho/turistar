@@ -1,6 +1,6 @@
 "use client";
 
-import { addDays } from "date-fns";
+import { addDays, differenceInCalendarDays } from "date-fns";
 import { useTranslations } from "next-intl";
 
 import type { SubmitEvent } from "react";
@@ -17,6 +17,7 @@ import { Spinner } from "@/ui/components/loading/Spinner";
 type PlannerCreationFormProps = {
   onPlanCreated: (plan: CreatePlannerPlanResult) => void;
   onPendingChange?: (pending: boolean) => void;
+  onCancel?: () => void;
 };
 
 function getDefaultRange(): DateRange {
@@ -26,7 +27,7 @@ function getDefaultRange(): DateRange {
   };
 }
 
-export function PlannerCreationForm({ onPlanCreated, onPendingChange }: PlannerCreationFormProps) {
+export function PlannerCreationForm({ onPlanCreated, onPendingChange, onCancel }: PlannerCreationFormProps) {
   const t = useTranslations();
   const [range, setRange] = useState<DateRange | undefined>(getDefaultRange());
   const [dest, setDest] = useState("");
@@ -116,7 +117,8 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange }: PlannerC
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="grid gap-4">
+    <form onSubmit={handleSubmit} noValidate className="grid gap-5 px-5 pt-4 sm:px-6">
+      <p className="text-sm text-muted-foreground">{t("createTripDescription")}</p>
       <div className="grid gap-2">
         <label htmlFor="dest-input" className="text-sm font-medium">
           {t("destinationLabel")}
@@ -146,6 +148,7 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange }: PlannerC
         </label>
 
         <DateRangePicker
+          className="min-h-11"
           id="travel-dates"
           ref={datesRef}
           value={range}
@@ -155,6 +158,11 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange }: PlannerC
           aria-describedby={error?.field === "dates" ? "dates-error" : undefined}
           aria-invalid={error?.field === "dates"}
         />
+        {range?.from && range.to && (
+          <p className="text-xs text-muted-foreground">
+            {t("dayCount", { count: differenceInCalendarDays(range.to, range.from) + 1 })}
+          </p>
+        )}
         {error?.field === "dates" ? (
           <p id="dates-error" role="alert" className="text-destructive-text text-sm">
             {error.message}
@@ -162,24 +170,30 @@ export function PlannerCreationForm({ onPlanCreated, onPendingChange }: PlannerC
         ) : null}
       </div>
 
-      <Button
-        data-testid="create-trip-submit"
-        type="submit"
-        aria-disabled={loading}
-        aria-busy={loading}
-        className="w-full gap-2">
-        {loading ? <Spinner className="size-4" /> : null}
-        {t("createTrip")}
-      </Button>
-      <p role="status" className="sr-only">
-        {loading ? t("creatingPlan") : ""}
-      </p>
-
-      {error?.field === "submit" ? (
+      {error?.field === "submit" && (
         <p role="alert" className="text-destructive-text text-sm">
           {error.message}
         </p>
-      ) : null}
+      )}
+      <footer className="-mx-5 flex items-center justify-end gap-2 border-t px-5 py-3 sm:-mx-6 sm:px-6">
+        {onCancel && (
+          <Button variant="ghost" disabled={loading} onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+        )}
+        <Button
+          data-testid="create-trip-submit"
+          type="submit"
+          aria-disabled={loading}
+          aria-busy={loading}
+          className="min-h-11 gap-2">
+          {loading ? <Spinner className="size-4" /> : null}
+          {t("createTrip")}
+        </Button>
+      </footer>
+      <p role="status" className="sr-only">
+        {loading ? t("creatingPlan") : ""}
+      </p>
     </form>
   );
 }

@@ -23,7 +23,7 @@ export function Card({ href, title, description, image, className }: CardProps) 
     <Link
       href={href}
       className={cn(
-        "group relative flex min-h-48 w-full overflow-hidden rounded-xl bg-muted shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "group relative flex min-h-48 w-full overflow-hidden rounded-xl bg-muted shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className
       )}>
       <div

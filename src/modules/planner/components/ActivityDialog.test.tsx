@@ -23,6 +23,27 @@ const days: DayPlan[] = [
 ];
 
 describe("ActivityDialog", () => {
+  it.each(["Cancel", "Add activity"])("keeps a new activity local before clicking %s", (action) => {
+    const onSave = vi.fn().mockReturnValue(true);
+    const onClose = vi.fn();
+    render(
+      <ActivityDialog
+        isNew
+        activity={{ ...activity, title: "" }}
+        days={days}
+        onSave={onSave}
+        onClose={onClose}
+      />
+    );
+    const title = screen.getByRole("combobox", { name: "Title" });
+    fireEvent.change(title, { target: { value: "Museum" } });
+    fireEvent.blur(title);
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: action }));
+    expect(onClose).toHaveBeenCalledOnce();
+    if (action === "Cancel") expect(onSave).not.toHaveBeenCalled();
+    else expect(onSave).toHaveBeenCalledExactlyOnceWith({ title: "Museum" });
+  });
   it("commits place details together with the current draft, without saving again on blur", async () => {
     vi.stubGlobal(
       "fetch",

@@ -1,0 +1,41 @@
+@media (prefers-reduced-motion: no-preference) {
+  .routes > g {
+    animation: route-cycle 18s linear infinite both;
+  }
+  .routes path {
+    stroke-dasharray: 1;
+    animation: trace-route 18s ease-out infinite both;
+  }
+
+  .routes > g:nth-child(2),
+  .routes > g:nth-child(2) path {
+    animation-delay: 6s;
+  }
+
+  .routes > g:nth-child(3),
+  .routes > g:nth-child(3) path {
+    animation-delay: 12s;
+  }
+}
+
+@keyframes trace-route {
+  from {
+    stroke-dashoffset: 1;
+  }
+  18%,
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes route-cycle {
+  0%,
+  33%,
+  100% {
+    opacity: 0;
+  }
+  4%,
+  25% {
+    opacity: 1;
+  }
+}

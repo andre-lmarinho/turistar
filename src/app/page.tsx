@@ -7,7 +7,7 @@ import { ProfileRepository } from "@/features/profile/repositories/ProfileReposi
 import { ProfileService } from "@/features/profile/services/ProfileService";
 import { ApplicationError } from "@/lib/errors";
 import { SITE_URL } from "@/lib/urls/siteUrl";
-import signupIllustration from "@/modules/auth/media/app-mock.webp";
+import leadPhoto from "@/modules/auth/media/paris.webp";
 import { SignupView } from "@/modules/auth/signup-view";
 import SeoJsonLd from "@/modules/marketing/seo/SeoJsonLd";
 import { createSupabaseServerClient } from "@/supabase/server";
@@ -62,21 +62,15 @@ export default async function SignupRoute({ searchParams }: { searchParams?: Pro
     return new ProfileService(new ProfileRepository(createSupabaseServerClient())).ensureProfile(viewer);
   }
 
-  const { props: illustration } = getImageProps({
-    src: signupIllustration,
-    alt: "",
-    width: 681,
-    height: 520,
-  });
-
+  const { props: photo } = getImageProps({ src: leadPhoto, alt: "", fill: true, sizes: "17vw" });
   return (
     <>
-      {/* Only desktop displays this LCP image; start its request before CSS/layout completes. */}
       <link
         rel="preload"
         as="image"
-        href={illustration.src}
-        imageSrcSet={illustration.srcSet}
+        href={photo.src}
+        imageSrcSet={photo.srcSet}
+        imageSizes={photo.sizes}
         media="(min-width: 1024px)"
         fetchPriority="high"
       />

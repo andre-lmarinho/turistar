@@ -12,7 +12,6 @@ import { z } from "zod";
 import { signInWithPassword } from "@/features/auth/handlers/signInWithPassword";
 import { buildSignupHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { validEmail } from "@/features/auth/utils/validEmail";
-import { demoSignIn } from "@/features/demo/lib/demoSignIn";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button/Button";
 import { EmailField, Form, PasswordField } from "@/ui/components/form";
@@ -45,7 +44,7 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
     ? `/forgot-password?next=${encodeURIComponent(safeNextPath)}`
     : "/forgot-password";
   const [formError, setFormError] = useState<"signInError" | null>(null);
-  const [pendingAction, setPendingAction] = useState<"login" | "demo" | null>(null);
+  const [pending, setPending] = useState(false);
   const authPendingRef = useRef(false);
 
   const formMethods = useForm<LoginValues>({
@@ -56,7 +55,7 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
   const handleSubmit: SubmitHandler<LoginValues> = async (values) => {
     if (authPendingRef.current) return;
     authPendingRef.current = true;
-    setPendingAction("login");
+    setPending(true);
     setFormError(null);
 
     try {
@@ -70,28 +69,12 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
       router.refresh();
     } catch {
       authPendingRef.current = false;
-      setPendingAction(null);
+      setPending(false);
       setFormError("signInError");
     }
   };
 
-  const handleDemo = async () => {
-    if (authPendingRef.current || formState.isSubmitting) return;
-
-    authPendingRef.current = true;
-    setFormError(null);
-    setPendingAction("demo");
-    try {
-      const slug = await demoSignIn(resolveProfile);
-      router.push(`/u/${slug}`);
-      router.refresh();
-    } catch {
-      authPendingRef.current = false;
-      setPendingAction(null);
-      setFormError("signInError");
-    }
-  };
-  const isPending = pendingAction !== null || formState.isSubmitting;
+  const isPending = pending || formState.isSubmitting;
 
   return (
     <AccessShell
@@ -145,26 +128,14 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
           type="submit"
           disabled={isPending}
           aria-disabled={isPending}
-          aria-busy={pendingAction === "login"}
+          aria-busy={isPending}
           className="min-h-11 gap-2 text-base font-semibold">
-          {pendingAction === "login" ? <Spinner className="size-4" /> : null}
+          {isPending ? <Spinner className="size-4" /> : null}
           {t("signIn")}
         </Button>
       </Form>
-      <div className="border-border mt-5 border-t pt-5">
-        <Button
-          variant="accent"
-          onClick={handleDemo}
-          disabled={isPending}
-          aria-disabled={isPending}
-          aria-busy={pendingAction === "demo"}
-          className="w-full gap-2 py-3 text-base font-semibold shadow-sm transition-colors">
-          {pendingAction === "demo" ? <Spinner className="size-4" /> : null}
-          {t("exploreDemo")}
-        </Button>
-      </div>
       <p role="status" className="sr-only">
-        {pendingAction === "demo" ? t("openingDemo") : pendingAction === "login" ? t("signingIn") : ""}
+        {isPending ? t("signingIn") : ""}
       </p>
     </AccessShell>
   );

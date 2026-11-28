@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 
 import { X } from "@/ui/components/icon";
+import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 import { cn } from "@/ui/utils/cn";
 
 const Popover = PopoverPrimitive.Root;
@@ -45,11 +46,13 @@ function PopoverContent({
           {title ? (
             <div className="relative flex items-center justify-end p-2">
               <h2 className="absolute inset-0 p-3 text-center text-sm font-medium">{title}</h2>
-              <PopoverPrimitive.Close
-                className="text-muted-foreground hover:bg-interactive-hover hover:text-foreground z-10 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md p-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={t("close")}>
-                <X className="size-4" aria-hidden="true" />
-              </PopoverPrimitive.Close>
+              <Tooltip content={t("close")}>
+                <PopoverPrimitive.Close
+                  className="text-muted-foreground hover:bg-interactive-hover hover:text-foreground z-10 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md p-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={t("close")}>
+                  <X className="size-4" aria-hidden="true" />
+                </PopoverPrimitive.Close>
+              </Tooltip>
             </div>
           ) : null}
           {children}
