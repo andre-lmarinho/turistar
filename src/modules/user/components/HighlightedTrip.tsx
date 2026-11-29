@@ -42,7 +42,7 @@ export async function HighlightedTrip({ plan, today = startOfToday() }: Highligh
       <Link
         href={`/p/${plan.id}`}
         className="group grid overflow-hidden rounded-2xl border bg-card transition-colors hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none md:grid-cols-2">
-        <div className="relative aspect-[16/10] overflow-hidden bg-muted md:aspect-auto md:min-h-72">
+        <div className="relative aspect-16/10 overflow-hidden bg-muted md:aspect-auto md:min-h-72">
           <div
             aria-hidden="true"
             className="absolute inset-0 bg-cover bg-center motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
