@@ -1,14 +1,17 @@
+import { useMutation } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ComponentProps, Ref } from "react";
+import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DateRangePicker } from "@/ui/components/calendar/DateRangePicker";
 
-import { TripCreationForm } from "./CreateTripDialog";
+import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
 
-const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), pending: false }));
+const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/trpc/react", () => ({
   trpc: {
     viewer: {
-      plan: { create: { useMutation: () => ({ mutateAsync: mocks.mutateAsync, isPending: mocks.pending }) } },
+      plan: { create: { useMutation: () => useMutation({ mutationFn: mocks.mutateAsync }) } },
     },
   },
 }));
@@ -17,12 +20,9 @@ vi.mock("@/ui/components/calendar/DateRangePicker", () => ({
     ref,
     onChange,
     value: _value,
+    resetOnSelect: _resetOnSelect,
     ...props
-  }: ComponentProps<"button"> & {
-    ref: Ref<HTMLButtonElement>;
-    onChange: (value: { from: Date; to: Date } | undefined) => void;
-    value: unknown;
-  }) => (
+  }: ComponentProps<typeof DateRangePicker>) => (
     <>
       <button {...props} type="button" ref={ref} onClick={() => onChange(undefined)}>
         Travel dates
@@ -38,30 +38,41 @@ vi.mock("@/ui/components/calendar/DateRangePicker", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.pending = false;
+
   mocks.mutateAsync.mockResolvedValue({ planId: "plan-1" });
 });
 
-describe("TripCreationForm", () => {
-  it("focuses the missing destination and connects its inline error", () => {
-    render(<TripCreationForm onPlanCreated={vi.fn()} />);
+async function openDialog() {
+  render(
+    <>
+      <CreateTripDialogTrigger>New trip</CreateTripDialogTrigger>
+      <CreateTripDialog />
+    </>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "New trip" }));
+  return screen.findByRole("dialog", { name: "Create a trip" });
+}
+
+describe("CreateTripDialog", () => {
+  it("focuses the missing destination and connects its inline error", async () => {
+    await openDialog();
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
     const destination = screen.getByLabelText("Destination");
-    expect(destination).toHaveFocus();
+    await waitFor(() => expect(destination).toHaveFocus());
     expect(destination).toHaveAttribute("aria-invalid", "true");
     expect(destination).toHaveAccessibleDescription("Please choose a destination.");
     expect(mocks.mutateAsync).not.toHaveBeenCalled();
     fireEvent.change(destination, { target: { value: "Lisbon" } });
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
 
   it("focuses incomplete dates without marking the valid destination invalid", async () => {
-    render(<TripCreationForm onPlanCreated={vi.fn()} />);
+    await openDialog();
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
     const dates = screen.getByRole("button", { name: /Travel dates/ });
     fireEvent.click(dates);
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
-    expect(dates).toHaveFocus();
+    await waitFor(() => expect(dates).toHaveFocus());
     expect(dates).toHaveAccessibleDescription("Please select your travel dates.");
     expect(await screen.findByRole("alert")).toHaveTextContent("Please select your travel dates.");
     expect(screen.getByLabelText("Destination")).toHaveAttribute("aria-invalid", "false");
@@ -71,47 +82,53 @@ describe("TripCreationForm", () => {
   it("prevents repeated creation, keeps entered values on failure and offers a retry", async () => {
     const request = Promise.withResolvers<never>();
     mocks.mutateAsync.mockReturnValueOnce(request.promise);
-    const onPlanCreated = vi.fn();
-    const onPendingChange = vi.fn();
-    render(<TripCreationForm onPlanCreated={onPlanCreated} onPendingChange={onPendingChange} />);
+    const dialog = await openDialog();
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
     expect(screen.getByLabelText("Trip name")).toHaveValue("8 days in Lisbon");
     const submit = screen.getByRole("button", { name: "Create a trip" });
     fireEvent.click(submit);
     fireEvent.click(submit);
-    expect(mocks.mutateAsync).toHaveBeenCalledTimes(1);
-    expect(onPendingChange).toHaveBeenLastCalledWith(true);
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(submit).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByLabelText("Destination")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(dialog).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Creating plan");
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     await act(async () => request.reject(new Error("Request failed")));
     expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't create your trip. Try again.");
     expect(screen.getByLabelText("Destination")).toHaveValue("Lisbon");
-    expect(onPendingChange).toHaveBeenLastCalledWith(false);
+    expect(submit).toHaveAttribute("aria-busy", "false");
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
-    await waitFor(() => expect(screen.getByLabelText("Destination")).toHaveValue(""));
-    expect(onPlanCreated).toHaveBeenCalledWith({ planId: "plan-1" });
-    expect(mocks.mutateAsync).toHaveBeenLastCalledWith({
-      title: "8 days in Lisbon",
-      destination: { name: "Lisbon" },
-      startDate: expect.any(String),
-      endDate: expect.any(String),
-    });
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(mocks.push).toHaveBeenCalledWith("/p/plan-1");
+    expect(mocks.mutateAsync).toHaveBeenLastCalledWith(
+      {
+        title: "8 days in Lisbon",
+        destination: { name: "Lisbon" },
+        startDate: expect.any(String),
+        endDate: expect.any(String),
+      },
+      expect.anything()
+    );
     consoleError.mockRestore();
   });
 
-  it("shows progress on the original action while retaining the form context", () => {
-    mocks.pending = true;
-    render(<TripCreationForm onPlanCreated={vi.fn()} />);
-    const submit = screen.getByRole("button", { name: "Create a trip" });
-    expect(submit).toHaveAttribute("aria-disabled", "true");
-    expect(submit).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByLabelText("Destination")).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Travel dates/ })).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Creating plan");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  it("rejects a blank edited name and focuses the field", async () => {
+    await openDialog();
+    fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
+    const title = screen.getByLabelText("Trip name");
+    fireEvent.change(title, { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(title).toHaveAttribute("aria-invalid", "true");
+    expect(mocks.mutateAsync).not.toHaveBeenCalled();
   });
 
-  it("updates the suggestion with dates until the user edits the trip name", () => {
-    render(<TripCreationForm onPlanCreated={vi.fn()} />);
+  it("updates the suggestion with dates until the user edits the trip name", async () => {
+    await openDialog();
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
     const title = screen.getByLabelText("Trip name");
     fireEvent.click(screen.getByRole("button", { name: "Weekend dates" }));
@@ -122,8 +139,8 @@ describe("TripCreationForm", () => {
     expect(title).toHaveValue("My own trip");
   });
 
-  it("updates the destination part of the suggestion", () => {
-    render(<TripCreationForm onPlanCreated={vi.fn()} />);
+  it("updates the destination part of the suggestion", async () => {
+    await openDialog();
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
     const title = screen.getByLabelText("Trip name");
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Porto" } });

@@ -1,8 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { httpLink } from "@trpc/client";
 import { NextIntlClientProvider } from "next-intl";
-import { userEvent, within } from "storybook/test";
+import type { ComponentProps, ReactNode } from "react";
+import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
+import superjson from "superjson";
 
 import messages from "@/i18n/locales/en.json";
+import { trpc } from "@/trpc/react";
 
 import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
 
@@ -16,11 +22,33 @@ async function submitDialog(dialog: HTMLElement) {
 }
 
 type CreateTripDialogStoryArgs = {
-  initialCountry?: {
-    name: string;
-    countryCode: string;
-  };
+  initialCountry?: ComponentProps<typeof CreateTripDialogTrigger>["payload"];
 };
+
+const lisbon = { initialCountry: { name: "Lisbon", countryCode: "PT" } };
+
+const storyClient = trpc.createClient({
+  links: [
+    httpLink({
+      url: "/storybook",
+      transformer: superjson,
+      fetch: async () => {
+        throw new Error("Storybook simulated create failure.");
+      },
+    }),
+  ],
+});
+
+function StoryProviders({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(() => new QueryClient());
+  return (
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <trpc.Provider client={storyClient} queryClient={queryClient}>
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      </trpc.Provider>
+    </NextIntlClientProvider>
+  );
+}
 
 const meta = {
   title: "App/User/CreateTripDialog",
@@ -28,9 +56,9 @@ const meta = {
   args: {},
   decorators: [
     (Story) => (
-      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <StoryProviders>
         <Story />
-      </NextIntlClientProvider>
+      </StoryProviders>
     ),
   ],
   render: ({ initialCountry }) => (
@@ -51,19 +79,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Open: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "Create a trip" }));
+    await openDialog(canvasElement);
   },
 };
 
 export const WithInitialDestination: Story = {
-  args: {
-    initialCountry: {
-      name: "Lisbon",
-      countryCode: "PT",
-    },
-  },
+  args: lisbon,
   play: async ({ canvasElement }) => {
-    await openDialog(canvasElement);
+    const dialog = await openDialog(canvasElement);
+    await expect(within(dialog).getByLabelText("Destination")).toHaveValue("Lisbon");
   },
 };
 
@@ -71,17 +95,12 @@ export const MissingDestination: Story = {
   play: async ({ canvasElement }) => {
     const dialog = await openDialog(canvasElement);
     await submitDialog(dialog);
-    await within(dialog).findByRole("alert");
+    await within(dialog).findByText("Please choose a destination.");
   },
 };
 
 export const MissingDates: Story = {
-  args: {
-    initialCountry: {
-      name: "Lisbon",
-      countryCode: "PT",
-    },
-  },
+  args: lisbon,
   play: async ({ canvasElement }) => {
     const dialog = await openDialog(canvasElement);
     await userEvent.click(within(dialog).getByRole("button", { name: /Travel dates/ }));
@@ -89,48 +108,28 @@ export const MissingDates: Story = {
     const firstDate = document.querySelector<HTMLButtonElement>("button[data-day]:not([disabled])");
     if (!firstDate) throw new Error("MissingDates story could not find a selectable calendar date.");
     await userEvent.click(firstDate);
+    await userEvent.keyboard("{Escape}");
     await submitDialog(dialog);
     await within(dialog).findByText("Please select your travel dates.");
   },
 };
 
 export const MissingTripName: Story = {
-  args: {
-    initialCountry: {
-      name: "Lisbon",
-      countryCode: "PT",
-    },
-  },
+  args: lisbon,
   play: async ({ canvasElement }) => {
     const dialog = await openDialog(canvasElement);
     await userEvent.clear(within(dialog).getByRole("textbox", { name: "Trip name" }));
     await submitDialog(dialog);
-    await within(dialog).findByRole("alert");
+    await within(dialog).findByText(messages.chooseTripName);
   },
 };
 
 export const CreateFailure: Story = {
-  args: {
-    initialCountry: {
-      name: "Lisbon",
-      countryCode: "PT",
-    },
-  },
+  args: lisbon,
   play: async ({ canvasElement }) => {
     const dialog = await openDialog(canvasElement);
 
-    const originalFetch = window.fetch;
-    window.fetch = async (input, init) => {
-      const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.href;
-      if (url.includes("/api/trpc")) throw new Error("Storybook simulated create failure.");
-      return originalFetch(input, init);
-    };
-
-    try {
-      await submitDialog(dialog);
-      await within(dialog).findByText("We couldn't create your trip. Try again.");
-    } finally {
-      window.fetch = originalFetch;
-    }
+    await submitDialog(dialog);
+    await within(dialog).findByText(messages.createPlanFailed);
   },
 };

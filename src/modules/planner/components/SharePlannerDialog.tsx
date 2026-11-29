@@ -1,16 +1,19 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { SubmitEvent } from "react";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
+import { useForm } from "react-hook-form";
+
+import { validEmail } from "@/features/auth/utils/validEmail";
 import { usePlanMembers } from "@/features/members/hooks/usePlanMembers";
-import { isTier, type MemberMenuOption, resolveMemberRowPolicy } from "@/features/members/lib/memberPolicy";
-import type { ShareMember, ShareTier } from "@/features/members/types";
+import { type MemberRowPolicyInput, resolveMemberRowPolicy } from "@/features/members/lib/memberPolicy";
+import type { ShareTier } from "@/features/members/types";
 import { SHARE_TIER_OPTIONS } from "@/features/members/types";
 import { Avatar } from "@/ui/components/avatar";
 import { Button } from "@/ui/components/button";
 import { Dialog, DialogContent, DialogHeader, DialogTriggerButton } from "@/ui/components/dialog";
 import { ConfirmationDialog } from "@/ui/components/dialog/ConfirmationDialog";
+import { Form } from "@/ui/components/form";
 import { Share2 } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading/Spinner";
 import { Tooltip } from "@/ui/components/tooltip/Tooltip";
@@ -63,33 +66,10 @@ export function SharePlannerDialog({
   );
 }
 
-type SelectMenuProps<T extends string> = {
-  value: T;
-  options: ReadonlyArray<{ value: T; label: string }>;
-  onChange: (value: T) => void;
-  ariaLabel: string;
-  disabled?: boolean;
-};
+const selectClassName =
+  "border-input bg-background text-foreground min-h-11 w-32 shrink-0 rounded-md border px-3 py-2 text-base focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 md:min-h-9 md:text-sm";
 
-function SelectMenu<T extends string>({ value, options, onChange, ariaLabel, disabled }: SelectMenuProps<T>) {
-  return (
-    <select
-      value={value}
-      aria-label={ariaLabel}
-      disabled={disabled}
-      onChange={(event) => {
-        const option = options.find((item) => item.value === event.target.value);
-        if (option) onChange(option.value);
-      }}
-      className="border-input bg-background text-foreground min-h-11 w-32 shrink-0 rounded-md border px-3 py-2 text-base focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 md:min-h-9 md:text-sm">
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  );
-}
+type InviteFormValues = { email: string; tier: ShareTier };
 
 function InviteForm({
   planId,
@@ -103,126 +83,87 @@ function InviteForm({
   const t = useTranslations();
   const { addMember, isLoading, isMutating } = members;
   const emailId = useId();
-  const emailRef = useRef<HTMLInputElement>(null);
-  const requestPending = useRef(false);
+  const form = useForm<InviteFormValues>({ defaultValues: { email: "", tier: "member" } });
+  const {
+    register,
+    resetField,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting, isSubmitSuccessful },
+  } = form;
+  const busy = addMember.isPending || isSubmitting;
+  const disabled = !canManageMembers || isLoading || isMutating || busy;
+  const errorMessage = errors.email?.message ?? errors.root?.message;
 
-  const getInviteErrorMessage = (error: unknown) => {
-    const errorCode =
-      typeof error === "object" && error && "code" in error
-        ? String((error as { code?: unknown }).code ?? "")
-        : "";
-
-    if (errorCode === "USER_NOT_REGISTERED") {
-      return t("userNotRegistered");
-    }
-
-    return t("addMemberFailed");
-  };
-  const [email, setEmail] = useState("");
-  const [tier, setTier] = useState<ShareTier>("member");
-  const [formError, setFormError] = useState("");
-  const [formSuccess, setFormSuccess] = useState("");
-  const clearMessages = () => {
-    setFormError("");
-    setFormSuccess("");
-  };
-
-  const showSuccess = (message: string) => {
-    setFormSuccess(message);
-    setFormError("");
-  };
-
-  const showError = (message: string) => {
-    setFormError(message);
-    setFormSuccess("");
-  };
-
-  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canManageMembers || requestPending.current || isMutating || isLoading) {
-      return;
-    }
-
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !emailRef.current?.validity.valid) {
-      showError(t("enterValidEmail"));
-      emailRef.current?.focus();
-      return;
-    }
-
-    requestPending.current = true;
-    clearMessages();
+  const onSubmit = async ({ email, tier }: InviteFormValues) => {
+    if (disabled) return;
     try {
-      await addMember.mutateAsync({ planId: planId, email: trimmedEmail, tier });
-      setEmail("");
-      showSuccess(t("memberAdded"));
+      await addMember.mutateAsync({ planId, email: email.trim(), tier });
+      resetField("email");
     } catch (error) {
-      showError(getInviteErrorMessage(error));
-    } finally {
-      requestPending.current = false;
+      if (typeof error === "object" && error && "code" in error && error.code === "USER_NOT_REGISTERED") {
+        setError("email", { message: t("userNotRegistered") });
+      } else {
+        setError("root", { message: t("addMemberFailed") });
+      }
     }
   };
 
   return (
     <div className="space-y-2">
-      <form
+      <Form
+        form={form}
+        onSubmit={onSubmit}
         className="flex w-full flex-wrap items-center gap-2"
-        onSubmit={handleSubmit}
         noValidate
-        aria-busy={addMember.isPending}>
+        aria-busy={busy}>
         <label htmlFor={emailId} className="sr-only">
           {t("emailAddressPlaceholder")}
         </label>
         <input
           id={emailId}
-          ref={emailRef}
           type="email"
           required
-          aria-invalid={
-            formError === t("enterValidEmail") || formError === t("userNotRegistered") || undefined
-          }
-          aria-describedby={formError ? `${emailId}-error` : undefined}
-          name="email"
           autoComplete="email"
           spellCheck={false}
           placeholder={t("emailAddressPlaceholder")}
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            if (formError || formSuccess) {
-              clearMessages();
-            }
-          }}
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errorMessage ? `${emailId}-error` : undefined}
           className="border-input bg-background text-foreground min-h-11 min-w-0 basis-full rounded-md border px-3 py-2 text-base md:min-h-9 md:flex-1 md:basis-auto md:text-sm"
-          disabled={!canManageMembers || isLoading}
-          readOnly={isMutating}
+          disabled={disabled}
+          {...register("email", {
+            validate: (value) => validEmail(value) || t("enterValidEmail"),
+            onChange: () => {
+              if (errors.root) clearErrors("root");
+              if (addMember.isSuccess) addMember.reset();
+            },
+          })}
         />
-        <SelectMenu
-          value={tier}
-          options={SHARE_TIER_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
-          onChange={setTier}
-          disabled={!canManageMembers || isMutating || isLoading}
-          ariaLabel={t("selectMemberRole")}
-        />
-        <Button
-          type="submit"
-          className="ml-auto shrink-0 gap-2"
-          aria-busy={addMember.isPending}
-          disabled={!canManageMembers || isLoading}
-          aria-disabled={isMutating}>
-          {addMember.isPending ? <Spinner className="size-4" /> : null}
+        <select
+          {...register("tier")}
+          aria-label={t("selectMemberRole")}
+          className={selectClassName}
+          disabled={disabled}>
+          {SHARE_TIER_OPTIONS.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {t(label)}
+            </option>
+          ))}
+        </select>
+        <Button type="submit" className="ml-auto shrink-0 gap-2" aria-busy={busy} disabled={disabled}>
+          {busy ? <Spinner className="size-4" /> : null}
           {t("shareButton")}
         </Button>
-      </form>
+      </Form>
       {!canManageMembers ? <p className="text-muted-foreground text-xs">{t("onlyAdminsInvite")}</p> : null}
-      {formSuccess ? (
+      {isSubmitSuccessful && addMember.isSuccess && !busy ? (
         <output className="text-foreground block text-xs" aria-live="polite">
-          {formSuccess}
+          {t("memberAdded")}
         </output>
       ) : null}
-      {formError ? (
+      {errorMessage ? (
         <p id={`${emailId}-error`} className="text-destructive-text text-xs" role="alert">
-          {formError}
+          {errorMessage}
         </p>
       ) : null}
     </div>
@@ -238,17 +179,9 @@ const REMOVE_OPTION = {
   label: "removeMember",
 } as const;
 
-type MemberMutations = Pick<ReturnType<typeof usePlanMembers>, "updateTier" | "removeMember" | "leave">;
-
-type ShareMemberRowProps = {
+type ShareMemberRowProps = MemberRowPolicyInput & {
   planId: string;
-  member: ShareMember;
-  ownerId: string | null;
-  adminCount: number;
-  viewerUserId: string | null;
-  canManageMembers: boolean;
-  mutations: MemberMutations;
-  isMutating: boolean;
+  mutations: ReturnType<typeof usePlanMembers>;
 };
 
 function ShareMemberRow({
@@ -259,41 +192,19 @@ function ShareMemberRow({
   viewerUserId,
   canManageMembers,
   mutations,
-  isMutating,
 }: ShareMemberRowProps) {
   const t = useTranslations();
+  const { isMutating } = mutations;
   const policy = resolveMemberRowPolicy({ member, ownerId, adminCount, viewerUserId, canManageMembers });
   const { canRemove, canSelfLeave, canSelect, canManageMember, tierOptions } = policy;
   const menuOptions = [
     ...tierOptions,
     ...(canSelfLeave ? [LEAVE_OPTION] : []),
     ...(canRemove ? [REMOVE_OPTION] : []),
-  ].map((option) => ({ ...option, label: t(option.label) }));
+  ];
   const displayName = member.displayName ?? (policy.isOwner ? t("ownerFallback") : t("userFallback"));
   const displayLabel = policy.isOwner ? `${displayName} ${t("ownerSuffix")}` : displayName;
   const [confirmation, setConfirmation] = useState<"leave" | "remove" | null>(null);
-
-  const handleMenuChange = (nextValue: MemberMenuOption) => {
-    if (isMutating) return;
-    if (nextValue === "leave") {
-      if (canSelfLeave) setConfirmation("leave");
-      return;
-    }
-    if (nextValue === "remove") {
-      if (canRemove) setConfirmation("remove");
-      return;
-    }
-
-    if (!canManageMember || !isTier(nextValue)) {
-      return;
-    }
-
-    mutations.updateTier.mutate({
-      planId: planId,
-      userId: member.userId,
-      tier: nextValue,
-    });
-  };
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-md py-2">
@@ -304,13 +215,24 @@ function ShareMemberRow({
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <SelectMenu<MemberMenuOption>
+        <select
+          className={selectClassName}
           value={member.tier}
-          options={menuOptions}
-          onChange={handleMenuChange}
           disabled={!canSelect || isMutating}
-          ariaLabel={t("memberRoleLabel", { name: displayName })}
-        />
+          aria-label={t("memberRoleLabel", { name: displayName })}
+          onChange={(event) => {
+            if (!canSelect || isMutating) return;
+            const value = menuOptions.find((option) => option.value === event.target.value)?.value;
+            if (value === "leave" || value === "remove") setConfirmation(value);
+            else if (value && canManageMember)
+              mutations.updateTier.mutate({ planId, userId: member.userId, tier: value });
+          }}>
+          {menuOptions.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {t(label)}
+            </option>
+          ))}
+        </select>
       </div>
       <ConfirmationDialog
         open={confirmation !== null}
@@ -329,8 +251,8 @@ function ShareMemberRow({
         errorMessage={t("unableToUpdateMembers")}
         isPending={isMutating}
         onConfirm={async () => {
-          if (confirmation === "leave") await mutations.leave.mutateAsync({ planId: planId });
-          else await mutations.removeMember.mutateAsync({ planId: planId, userId: member.userId });
+          if (confirmation === "leave") await mutations.leave.mutateAsync({ planId });
+          else await mutations.removeMember.mutateAsync({ planId, userId: member.userId });
         }}
       />
     </div>
@@ -350,7 +272,6 @@ function MembersSection({
 }) {
   const t = useTranslations();
   const { data, isLoading, error, updateTier, removeMember, leave, isMutating, isFetching, refetch } = query;
-  const memberMutations = { updateTier, removeMember, leave };
   const isLeaving = leave.isPending;
   const mutationError = updateTier.error || removeMember.error || leave.error;
 
@@ -408,8 +329,7 @@ function MembersSection({
               adminCount={adminCount}
               viewerUserId={viewerUserId}
               canManageMembers={canManageMembers}
-              mutations={memberMutations}
-              isMutating={isMutating}
+              mutations={query}
             />
           ))}
         </div>
