@@ -235,7 +235,7 @@ export function SignupView({ finalizeProfile, nextPath }: SignupViewProps) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+      className="outline-none grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
       <section className="flex flex-col">
         <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
           <Logo href="/" />

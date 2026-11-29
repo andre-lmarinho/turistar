@@ -21,7 +21,7 @@ export async function DashboardView({ plans, destinations, isDemo = false }: Das
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 pt-8 pb-24 sm:px-8 sm:pt-10">
+      className="outline-none mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 pt-8 pb-24 sm:px-8 sm:pt-10">
       <h1 className="sr-only">{t("dashboardHeading")}</h1>
 
       <HighlightedTrip plans={plans} />

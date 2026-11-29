@@ -21,7 +21,7 @@ export function AccessShell({ title, footer, children }: AccessShellProps) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="relative isolate grid min-h-dvh place-items-center px-4 py-20">
+      className="outline-none relative isolate grid min-h-dvh place-items-center px-4 py-20">
       <svg
         aria-hidden="true"
         viewBox="0 0 1000 460"

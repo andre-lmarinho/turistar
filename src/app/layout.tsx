@@ -19,7 +19,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         className="bg-background text-foreground flex min-h-screen flex-col antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-100 focus:bg-background focus:p-2">
+          className="sr-only focus:not-sr-only focus:absolute bg-primary text-primary-foreground hover:bg-primary-hover focus:px-3 focus:py-2 left-3 top-3 focus:z-100">
           {t("skipContent")}
         </a>
         <NextIntlClientProvider>
