@@ -22,21 +22,68 @@ const plan: UserPlannerSummary = {
   coverImage: null,
 };
 
-it.each([
-  ["2026-09-01", "Next trip", "Starts", "Days away", "4 days"],
-  ["2026-09-06", "Trip in progress", "Started", "Ends", "Sep 9"],
-])("shows trip details for %s", async (day, badge, departure, label, value) => {
-  render(await HighlightedTrip({ plan, today: new Date(`${day}T00:00:00`) }));
+it("shows the countdown for an upcoming trip", async () => {
+  render(
+    await HighlightedTrip({
+      plan,
+      today: new Date(2026, 8, 1),
+    })
+  );
+
   expect(screen.getByRole("heading", { name: "Lisbon" })).toBeVisible();
   expect(screen.getByRole("link")).toHaveAttribute("href", "/p/trip");
-  expect(screen.getByText(badge)).toBeVisible();
-  expect(screen.getByText(departure).parentElement).toHaveTextContent("Sep 5");
+  expect(screen.getByText("Next trip")).toBeVisible();
+  expect(screen.getByText("Sep 5 – Sep 9")).toBeVisible();
+  expect(screen.getByText("The countdown is on")).toBeVisible();
+  expect(screen.getByText("4").parentElement).toHaveTextContent("4 days");
   expect(screen.getByText("Duration").parentElement).toHaveTextContent("5 days");
-  expect(screen.getByText(label).parentElement).toHaveTextContent(value);
+  expect(screen.queryByText("Day of your trip")).not.toBeInTheDocument();
+});
+
+it.each([
+  ["2026-09-05", 1, 4],
+  ["2026-09-06", 2, 3],
+  ["2026-09-09", 5, 0],
+])("shows trip progress on %s", async (date, day, remaining) => {
+  render(
+    await HighlightedTrip({
+      plan,
+      today: new Date(`${date}T00:00:00`),
+    })
+  );
+
+  expect(screen.getByRole("heading", { name: "Lisbon" })).toBeVisible();
+  expect(screen.getByRole("link")).toHaveAttribute("href", "/p/trip");
+
+  expect(screen.getByText("Trip in progress")).toBeVisible();
+  expect(screen.getByText("Sep 5 – Sep 9")).toBeVisible();
+  expect(screen.getByText("Day of your trip")).toBeVisible();
+  expect(screen.getByText(`Day ${day} of 5`)).toBeInTheDocument();
+
+  const remainingLabel = remaining === 1 ? "1 day remaining" : `${remaining} days remaining`;
+
+  expect(screen.getByText(remainingLabel)).toBeVisible();
+  expect(screen.queryByText("The countdown is on")).not.toBeInTheDocument();
+});
+
+it("shows progress for a single-day trip", async () => {
+  render(
+    await HighlightedTrip({
+      plan: {
+        ...plan,
+        endDate: plan.startDate,
+      },
+      today: new Date(2026, 8, 5),
+    })
+  );
+
+  expect(screen.getByText("Trip in progress")).toBeVisible();
+  expect(screen.getByText("Day 1 of 1")).toBeInTheDocument();
+  expect(screen.getByText("0 days remaining")).toBeVisible();
 });
 
 it.each([null, "invalid", "2026-09-03"])(
-  "uses fallbacks for missing destination and end date %s",
+  "uses fallbacks for missing destination and invalid end date %s",
   async (endDate) => {
     render(
       await HighlightedTrip({
