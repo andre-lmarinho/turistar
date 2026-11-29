@@ -6,7 +6,6 @@ import { CreateTripDialog, CreateTripDialogTrigger } from "@/modules/user/compon
 import { HighlightedTrip } from "@/modules/user/components/HighlightedTrip";
 import { TravelMap } from "@/modules/user/components/TravelMap";
 import { TripsSection } from "@/modules/user/components/TripsSection";
-import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
 import { Plus } from "@/ui/components/icon";
 
 interface DashboardViewProps {
@@ -27,12 +26,7 @@ export async function DashboardView({ plans, destinations, isDemo = false }: Das
 
       <HighlightedTrip plans={plans} />
       <TripsSection plans={plans} />
-      <section aria-labelledby="map-heading" className="min-w-0 space-y-4">
-        <h2 id="map-heading" className="text-xl font-semibold tracking-tight">
-          {t("yourTravelMap")}
-        </h2>
-        <TravelMap countries={buildCountrySummaries(destinations)} />
-      </section>
+      <TravelMap destinations={destinations} />
 
       <CreateTripDialogTrigger
         id="create-trip-floating-trigger"

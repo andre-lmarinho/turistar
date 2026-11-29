@@ -7,7 +7,7 @@ import type React from "react";
 import { forwardRef } from "react";
 import { cn } from "@/ui/utils/cn";
 
-const buttonVariants = cva(
+export const buttonVariants = cva(
   "inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-60",
   {
     variants: {

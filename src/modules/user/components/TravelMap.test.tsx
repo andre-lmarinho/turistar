@@ -1,103 +1,325 @@
-import { readFileSync } from "node:fs";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TravelMap } from "@/modules/user/components/TravelMap";
+import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
+import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
+import { TravelMap } from "./TravelMap";
+import type { TravelMapCanvas } from "./TravelMapCanvas";
 
-const boundaries = JSON.parse(readFileSync("public/data/countries.geojson", "utf8"));
-const countries = [
-  { code: " BR ", tripCount: 1, locationCount: 3, trips: [{ id: "trip-1", title: "Brazil adventure" }] },
-];
+const mocks = vi.hoisted(() => ({
+  mutateAsync: vi.fn(),
+}));
+
+vi.mock("@/trpc/react", () => ({
+  trpc: {
+    viewer: {
+      plan: {
+        create: {
+          useMutation: () => ({
+            mutateAsync: mocks.mutateAsync,
+            isPending: false,
+          }),
+        },
+      },
+    },
+  },
+}));
+
+vi.mock("./TravelMapCanvas", () => ({
+  TravelMapCanvas: ({ boundaries, onCountrySelect }: ComponentProps<typeof TravelMapCanvas>) => (
+    <div>
+      {boundaries.features.map(({ properties }) => (
+        <button
+          key={properties.name}
+          type="button"
+          onClick={(event) => {
+            const element = event.currentTarget;
+
+            onCountrySelect({
+              name: properties.name,
+              code: properties["ISO3166-1-Alpha-2"].toLowerCase(),
+              anchor: {
+                contextElement: element,
+                getBoundingClientRect: () => element.getBoundingClientRect(),
+              },
+            });
+          }}>
+          {properties.name}
+        </button>
+      ))}
+
+      <button type="button" onClick={() => onCountrySelect(null)}>
+        Move map
+      </button>
+    </div>
+  ),
+}));
+
+const boundaries = {
+  type: "FeatureCollection",
+  features: [
+    ["Brazil", "BR"],
+    ["France", "FR"],
+  ].map(([name, code]) => ({
+    type: "Feature",
+    properties: {
+      name,
+      "ISO3166-1-Alpha-2": code,
+    },
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [0, 0],
+          [0, 1],
+          [1, 1],
+          [0, 0],
+        ],
+      ],
+    },
+  })),
+};
+
+const destination: UserDestination = {
+  planId: "trip-1",
+  planTitle: "Brazil adventure",
+  name: "Salvador",
+  country: "BR",
+  startDate: "2026-09-05",
+  endDate: "2026-09-09",
+  lat: -12.97,
+  lng: -38.5,
+  activityCount: 3,
+};
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => boundaries }));
-});
-afterEach(() => vi.unstubAllGlobals());
+  vi.clearAllMocks();
 
-describe("travel map", () => {
-  it("highlights visited countries and shows the name of unvisited countries on hover", async () => {
-    render(<TravelMap countries={countries} />);
-    const brazil = await screen.findByLabelText("Brazil — Visited");
-    expect(brazil).toHaveClass("fill-primary");
-    fireEvent.mouseOver(brazil);
-    expect(screen.getByText("Brazil adventure")).toBeVisible();
-    expect(screen.getByText("1 trip · 3 locations")).toBeVisible();
-    fireEvent.mouseLeave(screen.getByRole("figure"));
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-    expect(brazil).toHaveClass("fill-primary");
-    const france = screen.getByLabelText("France — Not visited yet");
-    fireEvent.mouseOver(france);
-    expect(within(screen.getByRole("tooltip")).getByText("France")).toBeVisible();
-    expect(screen.queryByText("Brazil adventure")).not.toBeInTheDocument();
-    fireEvent.mouseLeave(screen.getByRole("figure"));
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith(
-      "/data/countries.geojson",
-      expect.objectContaining({ cache: "force-cache" })
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => boundaries,
+    })
+  );
+
+  mocks.mutateAsync.mockResolvedValue({
+    planId: "new-trip",
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("TravelMap", () => {
+  it("summarizes distinct countries, trips and activities", async () => {
+    render(
+      <TravelMap
+        destinations={[
+          destination,
+          {
+            ...destination,
+            planId: "trip-2",
+            planTitle: "Rio de Janeiro adventure",
+            name: "Rio de Janeiro",
+            country: " br ",
+            activityCount: 5,
+          },
+          {
+            ...destination,
+            planId: "trip-3",
+            planTitle: "France adventure",
+            name: "Paris",
+            country: "FR",
+            activityCount: 4,
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByRole("heading", { name: "Your travel map" })).toBeVisible();
+
+    expect(screen.getAllByRole("definition").map((element) => element.textContent)).toEqual(["2", "3", "12"]);
+
+    expect(await screen.findByRole("button", { name: "Brazil" })).toBeVisible();
+  });
+
+  it("keeps the map available without any trips", async () => {
+    render(<TravelMap destinations={[]} />);
+
+    expect(screen.getAllByRole("definition").map((element) => element.textContent)).toEqual(["0", "0", "0"]);
+
+    expect(await screen.findByRole("button", { name: "Brazil" })).toBeVisible();
+  });
+
+  it("shows country metrics and links to existing trips", async () => {
+    render(<TravelMap destinations={[destination]} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Brazil" }));
+
+    const popover = await screen.findByRole("dialog", {
+      name: "Brazil",
+    });
+
+    expect(within(popover).getByText("On your map")).toBeVisible();
+
+    expect(
+      within(popover)
+        .getAllByRole("definition")
+        .map((element) => element.textContent)
+    ).toEqual(["1", "3"]);
+
+    expect(within(popover).getByRole("link", { name: "Brazil adventure" })).toHaveAttribute(
+      "href",
+      "/p/trip-1"
     );
   });
 
-  it("supports keyboard selection, dismissal and touch without a dropdown", async () => {
-    render(<TravelMap countries={countries} />);
-    const brazil = await screen.findByLabelText("Brazil — Visited");
-    fireEvent.focus(brazil);
-    expect(screen.getByText("Brazil adventure")).toBeVisible();
-    fireEvent.keyDown(brazil, { key: "Escape" });
-    expect(screen.queryByText("Brazil adventure")).not.toBeInTheDocument();
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    fireEvent.click(brazil);
-    expect(within(screen.getByRole("tooltip")).getByText("Brazil adventure")).toBeVisible();
+  it("shows the creation action for an unexplored country", async () => {
+    render(<TravelMap destinations={[destination]} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "France" }));
+
+    const popover = await screen.findByRole("dialog", {
+      name: "France",
+    });
+
+    expect(within(popover).getByText("Yet to explore")).toBeVisible();
+
+    expect(within(popover).getByRole("button", { name: "Create a trip" })).toBeVisible();
+
+    expect(within(popover).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(popover).queryByRole("definition")).not.toBeInTheDocument();
   });
 
-  it("uses one tab stop and arrow keys to explore countries without trapping keyboard navigation", async () => {
-    render(<TravelMap countries={countries} />);
-    const brazil = await screen.findByRole("button", { name: "Brazil — Visited" });
-    const buttons = screen.getAllByRole("button");
-    expect(buttons.filter((button) => button.getAttribute("tabindex") === "0")).toEqual([brazil]);
-    fireEvent.keyDown(brazil, { key: "ArrowRight" });
-    const nextCountry = document.activeElement;
-    expect(nextCountry).not.toBe(brazil);
-    expect(document.activeElement).toHaveAttribute("tabindex", "0");
-    expect(buttons.filter((button) => button.getAttribute("tabindex") === "0")).toHaveLength(1);
-    expect(document.activeElement).toHaveAccessibleDescription(expect.stringContaining("Use the arrow keys"));
-    if (!nextCountry) throw new Error("Expected a focused country");
-    fireEvent.keyDown(nextCountry, { key: "ArrowLeft" });
-    expect(brazil).toHaveFocus();
+  it("dismisses country details when the map moves", async () => {
+    render(<TravelMap destinations={[destination]} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Brazil" }));
+
+    expect(await screen.findByRole("dialog", { name: "Brazil" })).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Move map" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Brazil" })).not.toBeInTheDocument();
+    });
   });
 
-  it("keeps details open while the pointer moves into the tooltip", async () => {
-    render(<TravelMap countries={countries} />);
-    const brazil = await screen.findByRole("button", { name: "Brazil — Visited" });
-    fireEvent.mouseOver(brazil);
-    fireEvent.mouseOut(brazil, { relatedTarget: screen.getByRole("tooltip") });
-    fireEvent.mouseOver(screen.getByRole("tooltip"));
-    expect(screen.getByText("Brazil adventure")).toBeVisible();
-    fireEvent.keyDown(brazil, { key: "Escape" });
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  it("opens trip creation with the selected country and preserves its code", async () => {
+    render(
+      <>
+        <TravelMap destinations={[destination]} />
+        <CreateTripDialog />
+      </>
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "France" }));
+
+    const popover = await screen.findByRole("dialog", {
+      name: "France",
+    });
+
+    fireEvent.click(within(popover).getByRole("button", { name: "Create a trip" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Create a trip",
+    });
+
+    expect(within(dialog).getByLabelText("Destination")).toHaveValue("France");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "France" })).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create a trip" }));
+
+    await waitFor(() => {
+      expect(mocks.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "France",
+          destination: expect.objectContaining({
+            name: "France",
+            country: "fr",
+          }),
+        })
+      );
+    });
   });
 
-  it("keeps the world explorable without any visited countries", async () => {
-    render(<TravelMap countries={[]} />);
-    expect(await screen.findByLabelText("Brazil — Not visited yet")).toBeVisible();
-    expect(screen.queryByText(/Add destinations|Hover over a country/)).not.toBeInTheDocument();
-    fireEvent.mouseOver(screen.getByLabelText("Brazil — Not visited yet"));
-    expect(within(screen.getByRole("tooltip")).getByText("Not visited yet")).toBeVisible();
+  it("does not reuse the selected country when opening the default creation trigger", async () => {
+    render(
+      <>
+        <TravelMap destinations={[destination]} />
+
+        <CreateTripDialogTrigger id="default-trip-trigger">New trip</CreateTripDialogTrigger>
+
+        <CreateTripDialog />
+      </>
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "France" }));
+
+    const popover = await screen.findByRole("dialog", {
+      name: "France",
+    });
+
+    fireEvent.click(within(popover).getByRole("button", { name: "Create a trip" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Create a trip",
+    });
+
+    expect(within(dialog).getByLabelText("Destination")).toHaveValue("France");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Create a trip" })).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "New trip" }));
+
+    const reopenedDialog = await screen.findByRole("dialog", {
+      name: "Create a trip",
+    });
+
+    expect(within(reopenedDialog).getByLabelText("Destination")).toHaveValue("");
   });
 
-  it("offers a working retry when the local boundaries cannot load", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce({ ok: false } as Response);
-    render(<TravelMap countries={[]} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByLabelText("Brazil — Not visited yet")).toBeVisible();
+  it("preserves metrics and allows retrying when boundaries fail to load", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+    } as Response);
+
+    render(<TravelMap destinations={[destination]} />);
+
+    expect(await screen.findByRole("alert")).toBeVisible();
+
+    expect(screen.getAllByRole("definition").map((element) => element.textContent)).toEqual(["1", "1", "3"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("button", { name: "Brazil" })).toBeVisible();
+
     expect(fetch).toHaveBeenCalledTimes(2);
   });
-  it("aborts a pending request when the map unmounts", () => {
+
+  it("aborts a pending boundaries request when the map unmounts", async () => {
     vi.mocked(fetch).mockReturnValue(new Promise(() => {}));
-    const { unmount } = render(<TravelMap countries={[]} />);
-    const request = vi.mocked(fetch).mock.calls[0][1];
-    expect(request?.signal?.aborted).toBe(false);
+
+    const { unmount } = render(<TravelMap destinations={[]} />);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+
+    const signal = vi.mocked(fetch).mock.calls[0][1]?.signal;
+
+    expect(signal?.aborted).toBe(false);
+
     unmount();
-    expect(request?.signal?.aborted).toBe(true);
+
+    expect(signal?.aborted).toBe(true);
   });
 });

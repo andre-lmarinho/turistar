@@ -9,7 +9,6 @@ import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 import { cn } from "@/ui/utils/cn";
 
 const Dialog = DialogPrimitive.Root;
-
 const createDialogHandle = DialogPrimitive.createHandle;
 
 type DialogHeaderProps = {
@@ -68,9 +67,10 @@ function DialogContent({ className, children, ...props }: DialogContentProps) {
   );
 }
 
-type DialogTriggerButtonProps = React.ComponentProps<typeof DialogPrimitive.Trigger>;
-
-function DialogTriggerButton({ type = "button", ...props }: DialogTriggerButtonProps) {
+function DialogTriggerButton<Payload = unknown>({
+  type = "button",
+  ...props
+}: DialogPrimitive.Trigger.Props<Payload>) {
   return <DialogPrimitive.Trigger type={type} {...props} />;
 }
 

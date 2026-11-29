@@ -74,13 +74,13 @@ describe("buildCountrySummaries", () => {
       {
         code: "br",
         tripCount: 1,
-        locationCount: 5,
+        activityCount: 5,
         trips: [{ id: "plan-1", title: "Brazil" }],
       },
       {
         code: "pt",
         tripCount: 1,
-        locationCount: 1,
+        activityCount: 1,
         trips: [{ id: "plan-2", title: "Portugal" }],
       },
     ]);

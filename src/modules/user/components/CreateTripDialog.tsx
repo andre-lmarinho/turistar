@@ -3,10 +3,10 @@
 import { addDays, differenceInCalendarDays } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-
 import type { ComponentProps, SubmitEvent } from "react";
 import { useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
+
 import type { CreatePlannerPlanResult } from "@/features/plan/services/PlanService";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
@@ -22,9 +22,16 @@ import {
 } from "@/ui/components/dialog";
 import { Spinner } from "@/ui/components/loading";
 
-const createTripDialogHandle = createDialogHandle();
+type InitialCountry = {
+  name: string;
+  countryCode: string;
+};
 
-type CreateTripDialogTriggerProps = Omit<ComponentProps<typeof DialogTriggerButton>, "handle">;
+const createTripDialogHandle = createDialogHandle<InitialCountry>();
+
+type CreateTripDialogTriggerProps = Omit<ComponentProps<typeof DialogTriggerButton>, "handle" | "payload"> & {
+  payload?: InitialCountry;
+};
 
 export function CreateTripDialogTrigger(props: CreateTripDialogTriggerProps) {
   return <DialogTriggerButton {...props} handle={createTripDialogHandle} />;
@@ -54,26 +61,31 @@ export function CreateTripDialog() {
 
         setOpen(next);
       }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
-        <DialogHeader
-          title={t("createTrip")}
-          description={t("createTripDescription")}
-          closeDisabled={creating}
-        />
-        <TripCreationForm
-          onPlanCreated={({ planId }) => {
-            setOpen(false);
-            router.push(`/p/${planId}`);
-          }}
-          onPendingChange={setCreating}
-          onCancel={() => setOpen(false)}
-        />
-      </DialogContent>
+      {({ payload }) => (
+        <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
+          <DialogHeader
+            title={t("createTrip")}
+            description={t("createTripDescription")}
+            closeDisabled={creating}
+          />
+          <TripCreationForm
+            key={payload?.countryCode ?? "default"}
+            initialCountry={payload}
+            onPlanCreated={({ planId }) => {
+              setOpen(false);
+              router.push(`/p/${planId}`);
+            }}
+            onPendingChange={setCreating}
+            onCancel={() => setOpen(false)}
+          />
+        </DialogContent>
+      )}
     </Dialog>
   );
 }
 
 type TripCreationFormProps = {
+  initialCountry?: InitialCountry;
   onPlanCreated: (plan: CreatePlannerPlanResult) => void;
   onPendingChange?: (pending: boolean) => void;
   onCancel?: () => void;
@@ -84,10 +96,17 @@ function getDefaultRange(): DateRange {
   return { from, to: addDays(from, 7) };
 }
 
-export function TripCreationForm({ onPlanCreated, onPendingChange, onCancel }: TripCreationFormProps) {
+export function TripCreationForm({
+  initialCountry,
+  onPlanCreated,
+  onPendingChange,
+  onCancel,
+}: TripCreationFormProps) {
   const t = useTranslations();
   const [range, setRange] = useState<DateRange | undefined>(getDefaultRange);
-  const [destination, setDestination] = useState<string | AutocompletePlace>("");
+  const [destination, setDestination] = useState<
+    string | (Pick<AutocompletePlace, "name"> & Partial<AutocompletePlace>)
+  >(initialCountry ?? "");
   const place = typeof destination === "string" ? undefined : destination;
   const name = typeof destination === "string" ? destination : destination.name;
   const [error, setError] = useState<"destination" | "dates" | "submit" | null>(null);

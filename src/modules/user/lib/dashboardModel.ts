@@ -5,7 +5,7 @@ import type { UserDestination, UserPlannerSummary } from "@/features/plan/reposi
 export type TravelCountry = {
   code: string;
   tripCount: number;
-  locationCount: number;
+  activityCount: number;
   trips: { id: string; title: string }[];
 };
 
@@ -37,7 +37,7 @@ export function buildCountrySummaries(destinations: UserDestination[]): TravelCo
   const summaries = new Map<
     string,
     {
-      locationCount: number;
+      activityCount: number;
       trips: Map<string, { id: string; title: string }>;
     }
   >();
@@ -45,12 +45,12 @@ export function buildCountrySummaries(destinations: UserDestination[]): TravelCo
   for (const destination of destinations) {
     const code = destination.country?.trim();
     if (!code) continue;
-    const key = code.toLocaleLowerCase();
+    const key = code.toLowerCase();
     const summary = summaries.get(key) ?? {
-      locationCount: 0,
+      activityCount: 0,
       trips: new Map<string, { id: string; title: string }>(),
     };
-    summary.locationCount += destination.activityCount;
+    summary.activityCount += destination.activityCount;
     summary.trips.set(destination.planId, { id: destination.planId, title: destination.planTitle });
     summaries.set(key, summary);
   }
@@ -58,7 +58,7 @@ export function buildCountrySummaries(destinations: UserDestination[]): TravelCo
   return Array.from(summaries, ([code, summary]) => ({
     code,
     tripCount: summary.trips.size,
-    locationCount: summary.locationCount,
+    activityCount: summary.activityCount,
     trips: Array.from(summary.trips.values()),
   }));
 }

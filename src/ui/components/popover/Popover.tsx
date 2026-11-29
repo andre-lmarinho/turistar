@@ -9,12 +9,15 @@ import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 import { cn } from "@/ui/utils/cn";
 
 const Popover = PopoverPrimitive.Root;
+const PopoverClose = PopoverPrimitive.Close;
 
 type PopoverContentProps = React.HTMLAttributes<HTMLDivElement> & {
   title?: string;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
   sideOffset?: number;
+  anchor?: PopoverPrimitive.Positioner.Props["anchor"];
+  keepMounted?: boolean;
 };
 
 function PopoverContent({
@@ -24,12 +27,16 @@ function PopoverContent({
   align = "center",
   side = "bottom",
   sideOffset = 4,
+  anchor,
+  keepMounted,
   ...props
 }: PopoverContentProps) {
   const t = useTranslations();
+
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal keepMounted={keepMounted}>
       <PopoverPrimitive.Positioner
+        anchor={anchor}
         align={align}
         side={side}
         sideOffset={sideOffset}
@@ -47,14 +54,15 @@ function PopoverContent({
             <div className="relative flex items-center justify-end p-2">
               <h2 className="absolute inset-0 p-3 text-center text-sm font-medium">{title}</h2>
               <Tooltip content={t("close")}>
-                <PopoverPrimitive.Close
+                <PopoverClose
                   className="text-muted-foreground hover:bg-interactive-hover hover:text-foreground z-10 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md p-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label={t("close")}>
                   <X className="size-4" aria-hidden="true" />
-                </PopoverPrimitive.Close>
+                </PopoverClose>
               </Tooltip>
             </div>
           ) : null}
+
           {children}
         </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>
@@ -70,4 +78,4 @@ const PopoverTriggerButton = React.forwardRef<HTMLButtonElement, PopoverTriggerB
   }
 );
 
-export { Popover, PopoverContent, PopoverTriggerButton };
+export { Popover, PopoverClose, PopoverContent, PopoverTriggerButton };
