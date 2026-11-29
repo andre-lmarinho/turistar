@@ -10,6 +10,8 @@ import { cn } from "@/ui/utils/cn";
 
 const Dialog = DialogPrimitive.Root;
 
+const createDialogHandle = DialogPrimitive.createHandle;
+
 type DialogHeaderProps = {
   title: string;
   description: string;
@@ -66,10 +68,10 @@ function DialogContent({ className, children, ...props }: DialogContentProps) {
   );
 }
 
-type DialogTriggerButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement>;
+type DialogTriggerButtonProps = React.ComponentProps<typeof DialogPrimitive.Trigger>;
 
 function DialogTriggerButton({ type = "button", ...props }: DialogTriggerButtonProps) {
   return <DialogPrimitive.Trigger type={type} {...props} />;
 }
 
-export { Dialog, DialogContent, DialogHeader, DialogTriggerButton };
+export { createDialogHandle, Dialog, DialogContent, DialogHeader, DialogTriggerButton };

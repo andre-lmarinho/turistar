@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ComponentProps, Ref } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TripCreationForm } from "./TripCreation";
+import { TripCreationForm } from "./CreateTripDialog";
 
 const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), pending: false }));
 vi.mock("@/trpc/react", () => ({

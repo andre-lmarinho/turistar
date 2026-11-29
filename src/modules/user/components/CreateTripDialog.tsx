@@ -4,7 +4,7 @@ import { addDays, differenceInCalendarDays } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import type { SubmitEvent } from "react";
+import type { ComponentProps, SubmitEvent } from "react";
 import { useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import type { CreatePlannerPlanResult } from "@/features/plan/services/PlanService";
@@ -13,31 +13,47 @@ import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker } from "@/ui/components/calendar";
-import { Dialog, DialogContent, DialogHeader, DialogTriggerButton } from "@/ui/components/dialog";
-import { Plus } from "@/ui/components/icon";
+import {
+  createDialogHandle,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTriggerButton,
+} from "@/ui/components/dialog";
 import { Spinner } from "@/ui/components/loading";
-import { Tooltip } from "@/ui/components/tooltip";
+
+const createTripDialogHandle = createDialogHandle();
+
+type CreateTripDialogTriggerProps = Omit<ComponentProps<typeof DialogTriggerButton>, "handle">;
+
+export function CreateTripDialogTrigger(props: CreateTripDialogTriggerProps) {
+  return <DialogTriggerButton {...props} handle={createTripDialogHandle} />;
+}
 
 export function CreateTripDialog() {
   const router = useRouter();
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [triggerId, setTriggerId] = useState<string | null>(null);
 
   return (
     <Dialog
+      handle={createTripDialogHandle}
       open={open}
-      onOpenChange={(next) => {
-        if (!creating) setOpen(next);
+      triggerId={triggerId}
+      onOpenChange={(next, details) => {
+        if (creating) {
+          details.cancel();
+          return;
+        }
+
+        if (next) {
+          setTriggerId(details.trigger?.id ?? null);
+        }
+
+        setOpen(next);
       }}>
-      <Tooltip content={t("createTrip")} position="left">
-        <DialogTriggerButton
-          data-testid="create-trip-trigger"
-          aria-label={t("createTrip")}
-          className="fixed right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 inline-flex size-12 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 sm:right-8">
-          <Plus className="size-5" aria-hidden="true" />
-        </DialogTriggerButton>
-      </Tooltip>
       <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
         <DialogHeader
           title={t("createTrip")}

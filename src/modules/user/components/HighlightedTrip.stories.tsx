@@ -18,11 +18,10 @@ const meta = {
   component: HighlightedTrip,
   tags: ["autodocs"],
   args: {
-    plan,
+    plans: [plan],
     today: new Date(2026, 8, 1),
   },
-  // HighlightedTrip is an async server component, so the loader awaits it and the
-  // story renders the resolved tree. Client rendering cannot render async components.
+  // Resolve the async server component before rendering.
   loaders: [async ({ args }) => ({ element: await HighlightedTrip(args) })],
   render: (_, { loaded }) => loaded.element,
 } satisfies Meta<typeof HighlightedTrip>;
@@ -30,6 +29,18 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+export const NoTrips: Story = {
+  args: {
+    plans: [],
+  },
+};
+
+export const PastTripsOnly: Story = {
+  args: {
+    today: new Date(2026, 8, 10),
+  },
+};
 
 export const Upcoming: Story = {};
 
@@ -41,24 +52,27 @@ export const InProgress: Story = {
 
 export const InProgressLongTrip: Story = {
   args: {
-    plan: {
-      ...plan,
-      title: "Portugal road trip",
-      destination: "Portugal",
-      startDate: "2026-09-01",
-      endDate: "2026-09-20",
-    },
+    plans: [
+      {
+        ...plan,
+        title: "Portugal road trip",
+        destination: "Portugal",
+        startDate: "2026-09-01",
+        endDate: "2026-09-20",
+      },
+    ],
     today: new Date(2026, 8, 12),
   },
 };
 
-export const MissingDates: Story = {
+export const MissingEndDate: Story = {
   args: {
-    plan: {
-      ...plan,
-      destination: null,
-      startDate: null,
-      endDate: null,
-    },
+    plans: [
+      {
+        ...plan,
+        destination: null,
+        endDate: null,
+      },
+    ],
   },
 };
