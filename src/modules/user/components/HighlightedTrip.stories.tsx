@@ -14,7 +14,7 @@ const plan: UserPlannerSummary = {
 };
 
 const meta = {
-  title: "User/HighlightedTrip",
+  title: "App/User/HighlightedTrip",
   component: HighlightedTrip,
   tags: ["autodocs"],
   args: {

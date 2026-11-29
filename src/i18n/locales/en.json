@@ -69,6 +69,8 @@
   "dashboardTitle": "Your travels | Turistar App",
   "yourTravelMap": "Your travel map",
   "yourTrips": "Your trips",
+  "upcomingTrip": "Upcoming",
+  "pastTrip": "Past trip",
   "createTrip": "Create a trip",
   "startWithDestination": "Start with a destination",
   "createTripDescription": "Choose a destination and travel dates for your new trip.",
