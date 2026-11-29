@@ -7,6 +7,7 @@ import type { ComponentProps, SubmitEvent } from "react";
 import { useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 
+import { tripNameSuggestion } from "@/features/plan/lib/tripNameSuggestion";
 import type { CreatePlannerPlanResult } from "@/features/plan/services/PlanService";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
@@ -20,6 +21,7 @@ import {
   DialogHeader,
   DialogTriggerButton,
 } from "@/ui/components/dialog";
+import { Input, InputError } from "@/ui/components/form";
 import { Spinner } from "@/ui/components/loading";
 
 type InitialCountry = {
@@ -107,11 +109,22 @@ export function TripCreationForm({
   const [destination, setDestination] = useState<
     string | (Pick<AutocompletePlace, "name"> & Partial<AutocompletePlace>)
   >(initialCountry ?? "");
+  const [titleOverride, setTitleOverride] = useState<string | null>(null);
   const place = typeof destination === "string" ? undefined : destination;
   const name = typeof destination === "string" ? destination : destination.name;
-  const [error, setError] = useState<"destination" | "dates" | "submit" | null>(null);
+  const destinationName = name.split(",")[0].trim();
+  const suggestion = range?.from && range.to ? tripNameSuggestion(range.from, range.to) : null;
+  const suggestedTitle =
+    destinationName && suggestion
+      ? suggestion.type === "weekend"
+        ? t("tripNameWeekendSuggestion", { destination: destinationName })
+        : t("tripNameDurationSuggestion", { count: suggestion.days, destination: destinationName })
+      : "";
+  const title = titleOverride ?? suggestedTitle;
+  const [error, setError] = useState<"destination" | "dates" | "title" | "submit" | null>(null);
   const destinationRef = useRef<HTMLInputElement>(null);
   const datesRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
   const createPlan = trpc.viewer.plan.create.useMutation();
   const loading = createPlan.isPending;
@@ -142,12 +155,17 @@ export function TripCreationForm({
       datesRef.current?.focus();
       return;
     }
+    if (!title.trim()) {
+      setError("title");
+      titleRef.current?.focus();
+      return;
+    }
 
     submitting.current = true;
     onPendingChange?.(true);
     try {
       const planResult = await createPlan.mutateAsync({
-        title: destParam,
+        title: title.trim(),
         destination: {
           name: destParam,
           latitude: place?.latitude,
@@ -162,6 +180,7 @@ export function TripCreationForm({
       onPlanCreated(planResult);
       setRange(getDefaultRange());
       setDestination("");
+      setTitleOverride(null);
     } catch (err) {
       console.error("Failed to create plan", {
         destination: destParam,
@@ -177,6 +196,7 @@ export function TripCreationForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-5 px-5 pt-4 sm:px-6">
       <p className="text-sm text-muted-foreground">{t("createTripDescription")}</p>
+      {error === "submit" ? <InputError message={t("createPlanFailed")} /> : null}
       <div className="grid gap-2">
         <label htmlFor="dest-input" className="text-sm font-medium">
           {t("destinationLabel")}
@@ -194,10 +214,32 @@ export function TripCreationForm({
           source="city-country"
         />
         {error === "destination" ? (
-          <p id="destination-error" role="alert" className="text-destructive-text text-sm">
-            {t("chooseDestination")}
-          </p>
+          <InputError id="destination-error" message={t("chooseDestination")} />
         ) : null}
+      </div>
+
+      <div className="grid gap-2">
+        <label htmlFor="trip-name" className="text-sm font-medium">
+          {t("tripNameLabel")}
+        </label>
+        <Input
+          id="trip-name"
+          ref={titleRef}
+          name="title"
+          value={title}
+          onChange={(event) => {
+            setTitleOverride(event.target.value);
+            if (error === "title") setError(null);
+          }}
+          disabled={loading}
+          aria-invalid={error === "title"}
+          aria-describedby={error === "title" ? "trip-name-error" : "trip-name-hint"}
+          className="h-11"
+        />
+        <p id="trip-name-hint" className="text-xs text-muted-foreground">
+          {t("tripNameSuggestionHint")}
+        </p>
+        {error === "title" ? <InputError id="trip-name-error" message={t("chooseTripName")} /> : null}
       </div>
 
       <div className="grid gap-2">
@@ -211,6 +253,7 @@ export function TripCreationForm({
           ref={datesRef}
           value={range}
           onChange={handleRangeChange}
+          resetOnSelect
           disabled={loading}
           aria-labelledby="daterange-label travel-dates"
           aria-describedby={error === "dates" ? "dates-error" : undefined}
@@ -221,18 +264,9 @@ export function TripCreationForm({
             {t("dayCount", { count: differenceInCalendarDays(range.to, range.from) + 1 })}
           </p>
         )}
-        {error === "dates" ? (
-          <p id="dates-error" role="alert" className="text-destructive-text text-sm">
-            {t("selectTravelDates")}
-          </p>
-        ) : null}
+        {error === "dates" ? <InputError id="dates-error" message={t("selectTravelDates")} /> : null}
       </div>
 
-      {error === "submit" && (
-        <p role="alert" className="text-destructive-text text-sm">
-          {t("createPlanFailed")}
-        </p>
-      )}
       <footer className="-mx-5 flex items-center justify-end gap-2 px-5 py-3 sm:-mx-6 sm:px-6">
         {onCancel && (
           <Button variant="ghost" disabled={loading} onClick={onCancel}>

@@ -98,6 +98,27 @@ describe("DateRangePicker", () => {
     });
   });
 
+  it("starts a new incomplete range when resetOnSelect is enabled", async () => {
+    const onChange = vi.fn();
+    render(
+      <DateRangePicker
+        value={{ from: new Date(2026, 4, 12), to: new Date(2026, 4, 19) }}
+        onChange={onChange}
+        resetOnSelect
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "May 12 - May 19, 2026" }));
+    fireEvent.click(await screen.findByRole("button", { name: /May 17th, 2026/ }));
+
+    await waitFor(() =>
+      expect(onChange.mock.calls.at(-1)?.[0]).toEqual({
+        from: new Date(2026, 4, 17),
+        to: undefined,
+      })
+    );
+  });
+
   it("disables range selection when the disabled prop is set", async () => {
     const onChange = vi.fn();
     render(<DateRangePicker value={undefined} onChange={onChange} disabled />);

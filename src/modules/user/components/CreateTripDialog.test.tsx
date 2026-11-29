@@ -20,12 +20,19 @@ vi.mock("@/ui/components/calendar/DateRangePicker", () => ({
     ...props
   }: ComponentProps<"button"> & {
     ref: Ref<HTMLButtonElement>;
-    onChange: (value: undefined) => void;
+    onChange: (value: { from: Date; to: Date } | undefined) => void;
     value: unknown;
   }) => (
-    <button {...props} type="button" ref={ref} onClick={() => onChange(undefined)}>
-      Travel dates
-    </button>
+    <>
+      <button {...props} type="button" ref={ref} onClick={() => onChange(undefined)}>
+        Travel dates
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange({ from: new Date(2026, 4, 1), to: new Date(2026, 4, 3) })}>
+        Weekend dates
+      </button>
+    </>
   ),
 }));
 
@@ -48,7 +55,7 @@ describe("TripCreationForm", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("focuses incomplete dates without marking the valid destination invalid", () => {
+  it("focuses incomplete dates without marking the valid destination invalid", async () => {
     render(<TripCreationForm onPlanCreated={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
     const dates = screen.getByRole("button", { name: /Travel dates/ });
@@ -56,6 +63,7 @@ describe("TripCreationForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
     expect(dates).toHaveFocus();
     expect(dates).toHaveAccessibleDescription("Please select your travel dates.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Please select your travel dates.");
     expect(screen.getByLabelText("Destination")).toHaveAttribute("aria-invalid", "false");
     expect(mocks.mutateAsync).not.toHaveBeenCalled();
   });
@@ -67,6 +75,7 @@ describe("TripCreationForm", () => {
     const onPendingChange = vi.fn();
     render(<TripCreationForm onPlanCreated={onPlanCreated} onPendingChange={onPendingChange} />);
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
+    expect(screen.getByLabelText("Trip name")).toHaveValue("8 days in Lisbon");
     const submit = screen.getByRole("button", { name: "Create a trip" });
     fireEvent.click(submit);
     fireEvent.click(submit);
@@ -74,14 +83,14 @@ describe("TripCreationForm", () => {
     expect(onPendingChange).toHaveBeenLastCalledWith(true);
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     await act(async () => request.reject(new Error("Request failed")));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to create plan. Please try again.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't create your trip. Try again.");
     expect(screen.getByLabelText("Destination")).toHaveValue("Lisbon");
     expect(onPendingChange).toHaveBeenLastCalledWith(false);
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
     await waitFor(() => expect(screen.getByLabelText("Destination")).toHaveValue(""));
     expect(onPlanCreated).toHaveBeenCalledWith({ planId: "plan-1" });
     expect(mocks.mutateAsync).toHaveBeenLastCalledWith({
-      title: "Lisbon",
+      title: "8 days in Lisbon",
       destination: { name: "Lisbon" },
       startDate: expect.any(String),
       endDate: expect.any(String),
@@ -99,5 +108,25 @@ describe("TripCreationForm", () => {
     expect(screen.getByRole("button", { name: /Travel dates/ })).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent("Creating plan");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("updates the suggestion with dates until the user edits the trip name", () => {
+    render(<TripCreationForm onPlanCreated={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
+    const title = screen.getByLabelText("Trip name");
+    fireEvent.click(screen.getByRole("button", { name: "Weekend dates" }));
+    expect(title).toHaveValue("Weekend in Lisbon");
+
+    fireEvent.change(title, { target: { value: "My own trip" } });
+    fireEvent.click(screen.getByRole("button", { name: "Travel dates" }));
+    expect(title).toHaveValue("My own trip");
+  });
+
+  it("updates the destination part of the suggestion", () => {
+    render(<TripCreationForm onPlanCreated={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
+    const title = screen.getByLabelText("Trip name");
+    fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Porto" } });
+    expect(title).toHaveValue("8 days in Porto");
   });
 });

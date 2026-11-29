@@ -8,7 +8,7 @@ import type { DateRange } from "react-day-picker";
 
 import { Calendar as CalendarIcon } from "@/ui/components/icon";
 import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/popover";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { Tooltip } from "@/ui/components/tooltip";
 import { cn } from "@/ui/utils/cn";
 import { Calendar } from "./Calendar";
 
@@ -18,10 +18,11 @@ interface Props extends Omit<React.ComponentPropsWithoutRef<"button">, "value" |
   onChange: (range: DateRange | undefined) => void;
   disabled?: boolean;
   iconOnly?: boolean;
+  resetOnSelect?: boolean;
 }
 
 export const DateRangePicker = React.forwardRef<HTMLButtonElement, Props>(function DateRangePicker(
-  { className, value, onChange, disabled = false, iconOnly = false, ...props },
+  { className, value, onChange, disabled = false, iconOnly = false, resetOnSelect = false, ...props },
   ref
 ) {
   const [open, setOpen] = React.useState(false);
@@ -69,6 +70,7 @@ export const DateRangePicker = React.forwardRef<HTMLButtonElement, Props>(functi
         <Calendar
           locale={locale}
           mode="range"
+          resetOnSelect={resetOnSelect}
           selected={value}
           onSelect={onChange}
           defaultMonth={value?.from}
