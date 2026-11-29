@@ -1,5 +1,6 @@
 "use client";
 
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { addDays, differenceInCalendarDays } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -22,6 +23,7 @@ import {
   DialogTriggerButton,
 } from "@/ui/components/dialog";
 import { Form, HintsOrErrors, InputError, InputField } from "@/ui/components/form";
+import { ImageIcon } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading";
 
 type InitialCountry = {
@@ -131,6 +133,23 @@ function TripCreationForm({
   });
   const { from, to } = dates.field.value ?? {};
   const place = destination.field.value;
+
+  const { placeId } = place;
+  const { data: coverImage } = useQuery({
+    queryKey: ["place-cover", placeId],
+    queryFn: placeId
+      ? async ({ signal }) => {
+          const params = new URLSearchParams({ placeId });
+          const response = await fetch(`/api/places/details?${params}`, { signal });
+          if (!response.ok) throw new Error("Failed to load place details");
+          const data: { wikidataImageUrl?: string } = await response.json();
+          return data.wikidataImageUrl ?? null;
+        }
+      : skipToken,
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+
   const name = shortName(place.name);
   const suggestion = from && to ? tripNameSuggestion(from, to) : null;
   const suggestedTitle =
@@ -167,7 +186,16 @@ function TripCreationForm({
 
   return (
     <Form form={form} onSubmit={submit} noValidate className="grid gap-5 p-4">
-      <p className="text-sm text-muted-foreground">{t("createTripDescription")}</p>
+      <div
+        aria-hidden="true"
+        className="grid h-36 place-items-center rounded-xl bg-muted bg-cover bg-center"
+        style={{
+          backgroundImage: coverImage
+            ? `url("${coverImage.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}")`
+            : undefined,
+        }}>
+        {!coverImage && <ImageIcon className="size-8 text-muted-foreground" />}
+      </div>
       {errors.root?.submit && <InputError message={t("createPlanFailed")} />}
       <div className="grid gap-2">
         <label htmlFor="dest-input" className="text-sm font-medium">
@@ -188,20 +216,15 @@ function TripCreationForm({
         />
         <HintsOrErrors fieldName="destination" id="destination-error" />
       </div>
-      <div className="grid gap-2">
-        <InputField
-          {...title.field}
-          id="trip-name"
-          label={t("tripNameLabel")}
-          value={tripTitle}
-          disabled={loading}
-          aria-describedby="trip-name-hint"
-          className="h-11"
-        />
-        <p id="trip-name-hint" className="text-xs text-muted-foreground">
-          {t("tripNameSuggestionHint")}
-        </p>
-      </div>
+      <InputField
+        {...title.field}
+        id="trip-name"
+        label={t("tripNameLabel")}
+        value={tripTitle}
+        disabled={loading}
+        aria-describedby="trip-name-hint"
+        className="h-11"
+      />
       <div className="grid gap-2">
         <label id="daterange-label" htmlFor="travel-dates" className="text-sm font-medium">
           {t("travelDatesLabel")}

@@ -17,6 +17,7 @@ export {
   GripVertical,
   Hotel,
   Hourglass,
+  ImageIcon,
   Info,
   Kanban,
   LandPlot,

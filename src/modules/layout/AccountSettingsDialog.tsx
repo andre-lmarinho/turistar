@@ -47,7 +47,7 @@ export function AccountSettingsDialog({ open, onOpenChange, displayName, slug }:
       onOpenChange={(nextOpen) => {
         if (!updateProfile.isPending) onOpenChange(nextOpen);
       }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-xl rounded-2xl">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
         <DialogHeader
           title={t("accountSettings")}
           description={t("accountSettingsDescription")}
@@ -104,45 +104,35 @@ function ProfileForm({
           }
         }
       }}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <InputField
-            id="account-display-name"
-            label={t("nameLabel")}
-            autoComplete="name"
-            placeholder={t("namePlaceholder")}
-            maxLength={80}
-            readOnly={isSaving}
-            required
-            {...register("displayName", {
-              setValueAs: (value: string) => value.trim(),
-              validate: (value) => Boolean(value) || "nameRequired",
-            })}
-          />
-        </div>
-        <div>
-          <InputField
-            id="account-username"
-            label={t("username")}
-            autoComplete="username"
-            spellCheck={false}
-            autoCapitalize="none"
-            maxLength={MAX_USERNAME_LENGTH}
-            readOnly={isSaving}
-            aria-describedby="account-profile-hint"
-            required
-            {...register("slug", {
-              setValueAs: normalizeUsername,
-              validate: (value) => validUsername(value) || "usernameInvalid",
-            })}
-          />
-          <p id="account-profile-hint" className="text-muted-foreground mt-1 text-xs wrap-break-word">
-            {t("profileAvailableAt", {
-              username: form.watch("slug") || "your-username",
-            })}
-          </p>
-        </div>
-      </div>
+      <InputField
+        id="account-display-name"
+        label={t("nameLabel")}
+        autoComplete="name"
+        placeholder={t("namePlaceholder")}
+        maxLength={80}
+        readOnly={isSaving}
+        required
+        {...register("displayName", {
+          setValueAs: (value: string) => value.trim(),
+          validate: (value) => Boolean(value) || "nameRequired",
+        })}
+      />
+
+      <InputField
+        id="account-username"
+        label={t("username")}
+        autoComplete="username"
+        spellCheck={false}
+        autoCapitalize="none"
+        maxLength={MAX_USERNAME_LENGTH}
+        readOnly={isSaving}
+        aria-describedby="account-profile-hint"
+        required
+        {...register("slug", {
+          setValueAs: normalizeUsername,
+          validate: (value) => validUsername(value) || "usernameInvalid",
+        })}
+      />
 
       <fieldset className="min-w-0">
         <legend className="mb-3 w-full border-b pb-2 text-sm font-semibold">{t("appearance")}</legend>
