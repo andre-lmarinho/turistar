@@ -197,8 +197,6 @@ target; the CLI uses the local database by default.
 - Use a conventional title, such as `docs: clarify planner synchronization`.
 - Open PRs as drafts and keep each within 500 changed lines and 10 files; split larger work into
   reviewable parts.
-- Explain the resulting behavior and report the checks actually run, using the
-  [PR template](.github/PULL_REQUEST_TEMPLATE.md).
 - Keep secrets, `.env` files, generated build artifacts, and unrelated changes out of the diff.
 - Update documentation when changing a workflow, command, or public behavior.
 
