@@ -150,11 +150,10 @@ export function TravelMapCanvas({ boundaries, countryCodes, onCountrySelect }: T
   }, [map, onCountrySelect]);
 
   return (
-    <section
-      aria-label={t("worldTravelMap")}
-      className="relative isolate h-80 overflow-hidden rounded-lg sm:h-100 lg:h-120">
+    <div className="relative isolate mt-4 h-80 overflow-hidden rounded-lg sm:h-100 lg:h-120">
       <MapContainer
         ref={setMap}
+        aria-label={t("worldTravelMap")}
         renderer={renderer}
         preferCanvas
         fadeAnimation={false}
@@ -184,6 +183,18 @@ export function TravelMapCanvas({ boundaries, countryCodes, onCountrySelect }: T
         }}>
         <CountryLayer boundaries={boundaries} countryCodes={countryCodes} onCountrySelect={onCountrySelect} />
       </MapContainer>
+
+      <div className="absolute inset-s-3 top-3 z-1000 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-2.5 rounded-sm bg-primary" />
+          {t("mapOnYourMap")}
+        </span>
+
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-2.5 rounded-sm border bg-muted" />
+          {t("mapYetToExplore")}
+        </span>
+      </div>
 
       {map && (
         <div className="absolute inset-e-3 top-3 z-1000 grid overflow-hidden rounded-lg border bg-card shadow-sm">
@@ -218,6 +229,6 @@ export function TravelMapCanvas({ boundaries, countryCodes, onCountrySelect }: T
           </button>
         </div>
       )}
-    </section>
+    </div>
   );
 }

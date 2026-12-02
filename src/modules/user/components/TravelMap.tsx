@@ -110,25 +110,11 @@ export function TravelMap({ destinations }: TravelMapProps) {
           </div>
         ) : (
           <>
-            <div className="flex flex-col gap-4 pt-4">
-              <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                <span className="flex items-center gap-2">
-                  <span aria-hidden="true" className="size-2.5 rounded-sm bg-primary" />
-                  {t("mapOnYourMap")}
-                </span>
-
-                <span className="flex items-center gap-2">
-                  <span aria-hidden="true" className="size-2.5 rounded-sm border bg-muted" />
-                  {t("mapYetToExplore")}
-                </span>
-              </div>
-
-              <TravelMapCanvas
-                boundaries={boundaries}
-                countryCodes={countryCodes}
-                onCountrySelect={handleCountrySelect}
-              />
-            </div>
+            <TravelMapCanvas
+              boundaries={boundaries}
+              countryCodes={countryCodes}
+              onCountrySelect={handleCountrySelect}
+            />
 
             <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
               {selected && (
