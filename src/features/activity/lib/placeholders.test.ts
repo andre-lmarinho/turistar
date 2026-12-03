@@ -80,13 +80,6 @@ describe("createBlankActivity", () => {
     expect(activity.title).toBe("");
   });
 
-  it("creates activity with default color", () => {
-    const activity = createBlankActivity();
-
-    expect(activity.color).toBeDefined();
-    expect(activity.color.length).toBeGreaterThan(0);
-  });
-
   it("creates activity with zero duration", () => {
     const activity = createBlankActivity();
 

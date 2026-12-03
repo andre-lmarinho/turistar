@@ -10,8 +10,8 @@ const days: DayPlan[] = [
     id: "day-1",
     label: "Day 1",
     activities: [
-      { id: "activity-1", title: "Museum", color: "bg-[var(--color-1)]", budget: 40 },
-      { id: "activity-2", title: "Park", color: "bg-[var(--color-2)]" },
+      { id: "activity-1", title: "Museum", budget: 40 },
+      { id: "activity-2", title: "Park" },
     ],
   },
 ];

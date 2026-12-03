@@ -6,7 +6,6 @@ import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
-import { getDefaultColor } from "@/features/activity/constants";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 import { cn } from "@/ui/utils/cn";
@@ -14,12 +13,6 @@ import { cn } from "@/ui/utils/cn";
 const plannerTileUrl = "/api/tiles/voyager/{z}/{x}/{y}.png";
 const tileAttribution =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>';
-
-function getCssColor(cls?: string): string | undefined {
-  if (!cls) return undefined;
-  const match = cls.match(/^bg-\[(.+)\]$/);
-  return match ? match[1] : cls;
-}
 
 function escapeAttribute(value: string): string {
   return value
@@ -81,7 +74,6 @@ export const MapView = React.memo(function MapView({
       map.off("zoomend", syncZoom);
     };
   }, [map]);
-  const defaultBg = getCssColor(getDefaultColor()) ?? "var(--color-0)";
   const dayPaths = useMemo(
     () =>
       days.flatMap((day, dayIndex) => {
@@ -132,7 +124,7 @@ export const MapView = React.memo(function MapView({
             {coords.map((position, index) => {
               const activity = activities[index];
               const label = activity.title.trim() || t("untitledActivity");
-              const background = getCssColor(activity.color) ?? defaultBg;
+              const background = "var(--primary)";
               const isDimmed = highlightedActivityId
                 ? highlightedActivityId !== activity.id
                 : highlightedDayId != null && highlightedDayId !== day.id;

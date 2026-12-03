@@ -80,9 +80,7 @@ const days = [
   {
     id: "day-1",
     label: "Mon, 05 Jul",
-    activities: [
-      { id: "activity-1", title: "Museum", color: "bg-[var(--color-1)]", budget: 40 } satisfies Activity,
-    ],
+    activities: [{ id: "activity-1", title: "Museum", budget: 40 } satisfies Activity],
   },
 ];
 const entry: Entry = { id: "entry-1", description: "Airport transfer", category: "transport", amount: 85 };

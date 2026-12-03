@@ -27,9 +27,6 @@ vi.mock("@dnd-kit/sortable", () => ({
 }));
 vi.mock("@dnd-kit/utilities", () => ({ CSS: { Transform: { toString: () => undefined } } }));
 vi.mock("@dnd-kit/modifiers", () => ({ restrictToWindowEdges: vi.fn() }));
-vi.mock("@/features/activity/hooks/useActivityColors", () => ({
-  useActivityColors: () => ({ bg: "bg-[var(--color-1)]" }),
-}));
 
 vi.mock("@/modules/planner/hooks/useDragHandlers", () => ({
   useDragHandlers: (...args: unknown[]) => shared.useDragHandlers(...args),
@@ -37,7 +34,7 @@ vi.mock("@/modules/planner/hooks/useDragHandlers", () => ({
 vi.mock("@/ui/components/tooltip", () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
-const activity: Activity = { id: "activity-1", title: "Museum", color: "bg-[var(--color-1)]" };
+const activity: Activity = { id: "activity-1", title: "Museum" };
 const days: DayPlan[] = [
   { id: "2021-07-05", label: "Mon, Jul 05", activities: [activity] },
   { id: "2021-07-06", label: "Tue, Jul 06", activities: [] },
@@ -99,7 +96,7 @@ describe("TripView", () => {
 it.each(["preview", "removed"])(
   "renders the current preview and resolves its overlay by ID (%s)",
   (activeId) => {
-    const preview = { id: "preview", title: "New remote title", color: "blue" };
+    const preview = { id: "preview", title: "New remote title" };
     const state = shared.useDragHandlers();
     shared.useDragHandlers.mockReturnValue({
       ...state,

@@ -17,7 +17,6 @@ const planId = "plan-1";
 const activity = {
   id: "activity-1",
   title: "Museum",
-  color: "blue",
   description: "Keep these notes",
   latitude: 0,
   longitude: -43.2,

@@ -27,7 +27,6 @@ const activityCreatedEvent: EventInsert = {
     activity: {
       id: "a1",
       title: "Test",
-      color: "",
       position: "",
       description: "",
       address: "",

@@ -8,7 +8,6 @@ import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useActivityColors } from "@/features/activity/hooks/useActivityColors";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
@@ -42,7 +41,6 @@ function TripActivityCard({
   onHover?: (isHovered: boolean) => void;
 }) {
   const t = useTranslations();
-  const { bg } = useActivityColors(activity.color);
   const title = activity.title.trim() || t("untitledActivity");
 
   return (
@@ -59,9 +57,7 @@ function TripActivityCard({
           "hover:bg-interactive-hover focus-visible:ring-ring flex w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3 text-start focus-visible:ring-2 focus-visible:ring-inset",
           dragHandle && "pe-14"
         )}>
-        <span
-          aria-hidden="true"
-          className={cn("relative size-9 shrink-0 overflow-hidden rounded-full", !activity.imageUrl && bg)}>
+        <span aria-hidden="true" className="bg-muted relative size-9 shrink-0 overflow-hidden rounded-full">
           {activity.imageUrl ? (
             <Image
               src={activity.imageUrl}

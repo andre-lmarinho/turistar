@@ -6,7 +6,6 @@ import type { EventInsert, EventRecord } from "../types";
 const ActivityPayloadSchema = z.object({
   id: z.string(),
   title: z.string(),
-  color: z.string(),
   position: z.string().optional(),
   description: z.string().optional(),
   address: z.string().optional(),

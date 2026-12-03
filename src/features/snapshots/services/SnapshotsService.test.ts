@@ -39,7 +39,6 @@ describe("SnapshotsService", () => {
               {
                 id: "activity-1",
                 title: "Visit museum",
-                color: "blue",
                 position: "2048",
               },
             ],
@@ -61,7 +60,6 @@ describe("SnapshotsService", () => {
             {
               id: "activity-1",
               title: "Visit museum",
-              color: "blue",
               position: "2048",
             },
           ],
@@ -84,7 +82,6 @@ describe("SnapshotsService", () => {
               {
                 id: "activity-1",
                 title: "Breakfast",
-                color: "green",
               },
             ],
           },

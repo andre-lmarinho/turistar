@@ -2,18 +2,10 @@
  * Core activity types for the travel planner.
  */
 
-/** Activity color configuration */
-export interface ActivityColor {
-  bg: string;
-  border: string;
-  name: string;
-}
-
 /** A single activity within a day plan */
 export interface Activity {
   id: string;
   title: string;
-  color: string;
   position?: string;
   description?: string;
   address?: string;

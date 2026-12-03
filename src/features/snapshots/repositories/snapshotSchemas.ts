@@ -8,7 +8,6 @@ import type { Snapshot } from "../types";
 export const ActivitySchema = z.object({
   id: z.string(),
   title: z.string(),
-  color: z.string(),
   position: z.string().optional(),
   description: z.string().nullish(),
   address: z.string().nullish(),
@@ -43,7 +42,6 @@ export function mapActivity(row: ActivityRow): Activity {
   return {
     id: row.id,
     title: row.title,
-    color: row.color,
     position: row.position ?? undefined,
     description: row.description ?? undefined,
     address: row.address ?? undefined,

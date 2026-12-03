@@ -8,7 +8,6 @@ import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { memo, useEffect, useMemo, useRef } from "react";
-import { useCardColors } from "@/features/activity/hooks/useActivityColors";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
@@ -135,49 +134,27 @@ export const BoardView = memo(function Board({
     </DndContext>
   );
 });
-export interface ActivityCardProps {
+interface ActivityCardProps {
   activity: Activity;
   onSelect?: () => void;
-  onClick?: () => void;
-  bgColor?: string;
   dragHandle?: ReactNode;
 }
 
-export const ActivityCard = memo(function ActivityCard({
-  activity,
-  onSelect,
-  onClick,
-  bgColor,
-  dragHandle,
-}: ActivityCardProps) {
+const ActivityCard = memo(function ActivityCard({ activity, onSelect, dragHandle }: ActivityCardProps) {
   const t = useTranslations();
-  const { title, duration, budget, color, imageUrl } = activity;
+  const { title, duration, budget, imageUrl } = activity;
   const format = useFormatter();
-
-  const { border: borderColorClass } = useCardColors(
-    color && !color.startsWith("#") ? color : undefined,
-    bgColor
-  );
 
   const durationValue = duration ?? 0;
   const budgetValue = budget ?? 0;
-
-  const handleClick = () => {
-    onSelect?.();
-    onClick?.();
-  };
 
   return (
     <article className="group relative">
       <button
         type="button"
         className="focus-visible:ring-ring w-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-        onClick={handleClick}>
-        <div
-          className={cn(
-            "relative flex w-full cursor-grab items-start gap-3 overflow-hidden rounded-lg border bg-card p-3 text-start hover:shadow-sm",
-            borderColorClass
-          )}>
+        onClick={onSelect}>
+        <div className="relative flex w-full cursor-grab items-start gap-3 overflow-hidden rounded-lg border bg-card p-3 text-start hover:shadow-sm">
           {imageUrl ? (
             <Image
               src={imageUrl}
@@ -229,14 +206,12 @@ export interface DraggableCardProps {
   onSelect?: () => void;
   dragOverlay?: boolean;
   className?: string;
-  bgColor?: string;
 }
 
-export const DraggableCard = memo(function DraggableCard({
+const DraggableCard = memo(function DraggableCard({
   id,
   activity,
   onSelect,
-  bgColor,
   dragOverlay = false,
   className,
 }: DraggableCardProps) {
@@ -256,7 +231,7 @@ export const DraggableCard = memo(function DraggableCard({
           "bg-popover pointer-events-none origin-bottom rotate-2 cursor-grabbing rounded-xl border shadow-lg opacity-95 backdrop-blur-md",
           className
         )}>
-        <ActivityCard activity={activity} onSelect={onSelect} bgColor={bgColor} />
+        <ActivityCard activity={activity} onSelect={onSelect} />
       </div>
     );
   }
@@ -283,7 +258,6 @@ export const DraggableCard = memo(function DraggableCard({
         <ActivityCard
           activity={activity}
           onSelect={onSelect}
-          bgColor={bgColor}
           dragHandle={
             <Tooltip content={t("reorderActivity")}>
               <button
@@ -359,7 +333,6 @@ export const DayColumn = memo(function DayColumn({
               id={activity.id}
               activity={activity}
               onSelect={() => onActivitySelect?.(activity, day.id)}
-              bgColor={activity.color}
             />
           ))}
         </SortableContext>

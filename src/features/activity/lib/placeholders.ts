@@ -1,4 +1,3 @@
-import { getDefaultColor } from "../constants";
 import type { Activity } from "../types";
 
 const PLACEHOLDER_PREFIX = "blank-";
@@ -28,7 +27,6 @@ export function createBlankActivity(): Activity {
     id: generateActivityId(),
     title: "",
     description: "",
-    color: getDefaultColor(),
     duration: 0,
     budget: 0,
     category: "",

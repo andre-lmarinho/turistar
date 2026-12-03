@@ -95,7 +95,7 @@ vi.mock("@/modules/planner/components/ActivityDialog", () => ({
           Move last
         </button>
         <span data-testid="editor-title">{activity.title}</span>
-        <button type="button" onClick={() => onSave({ budget: 25, color: "blue" })}>
+        <button type="button" onClick={() => onSave({ budget: 25 })}>
           Set draft details
         </button>
         <button type="button" onClick={() => onSave({ title: "New museum" })}>
@@ -138,7 +138,7 @@ afterEach(() => {
 it("keeps the mobile day and falls back to itinerary when the active view becomes unavailable", () => {
   documentState.days = [
     { id: "2026-12-03", label: "", activities: [] },
-    { id: "2026-12-04", label: "", activities: [{ id: "a", title: "Train", color: "blue" }] },
+    { id: "2026-12-04", label: "", activities: [{ id: "a", title: "Train" }] },
   ];
   render(<PlanIdView experience={experience} />);
   expect(screen.queryByTestId("planner-mode-kanban")).not.toBeInTheDocument();
@@ -247,7 +247,7 @@ it("preserves edits made to a new activity before its title is entered", () => {
   fireEvent.click(screen.getByRole("button", { name: "Name draft" }));
   expect(createActivityMock).toHaveBeenCalledWith(
     "day-1",
-    expect.objectContaining({ title: "New museum", budget: 25, color: "blue" })
+    expect.objectContaining({ title: "New museum", budget: 25 })
   );
 });
 
@@ -264,12 +264,12 @@ it("keeps the draft and its fields when creation is rejected", () => {
   fireEvent.click(screen.getByRole("button", { name: "Name draft" }));
   expect(createActivityMock).toHaveBeenLastCalledWith(
     "day-1",
-    expect.objectContaining({ title: "New museum", budget: 25, color: "blue" })
+    expect.objectContaining({ title: "New museum", budget: 25 })
   );
 });
 
 it.each([true, false])("clears the editor only after confirming discard (%s)", (confirmed) => {
-  documentState.days[0].activities = [{ id: "a1", title: "Saved activity", color: "blue" }];
+  documentState.days[0].activities = [{ id: "a1", title: "Saved activity" }];
   documentState.error = new Error("Failed to sync");
   documentState.hasPendingChanges = true;
   vi.spyOn(window, "confirm").mockReturnValue(confirmed);
@@ -284,8 +284,8 @@ it.each([true, false])("clears the editor only after confirming discard (%s)", (
 
 it("updates, reorders and moves the selected activity by ID", () => {
   documentState.days[0].activities = [
-    { id: "a1", title: "Saved activity", color: "blue" },
-    { id: "a2", title: "Other activity", color: "blue" },
+    { id: "a1", title: "Saved activity" },
+    { id: "a2", title: "Other activity" },
   ];
   render(<PlanIdView experience={experience} />);
   fireEvent.click(screen.getAllByText("Saved activity")[0]);

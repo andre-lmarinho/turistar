@@ -44,7 +44,7 @@ const day: DayPlan = {
   id: "2026-09-10",
   label: "Day 1",
   position: "1024",
-  activities: [{ id: "a1", title: "Breakfast", color: "bg-[var(--color-1)]", position: "1024" }],
+  activities: [{ id: "a1", title: "Breakfast", position: "1024" }],
 };
 const snapshot = (version = 1, days = [day]): Snapshot => ({
   version,

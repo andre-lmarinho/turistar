@@ -11,7 +11,6 @@ it("updates an existing activity marker label after renaming, using real Leaflet
   const activity = {
     id: "activity-1",
     title: "Museum",
-    color: "bg-[var(--color-1)]",
     latitude: 1,
     longitude: 2,
   };

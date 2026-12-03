@@ -9,7 +9,7 @@ screens that use them.
 
 | Feature                          | Responsibility                                                           |
 | -------------------------------- | ------------------------------------------------------------------------ |
-| [Activity](activity/README.md)   | Day and activity types, draft creation and display colors.               |
+| [Activity](activity/README.md)   | Day and activity types and draft creation.                               |
 | [Auth](auth/README.md)           | Sign-in, registration, password recovery and server viewer lookup.       |
 | [Budget](budget/README.md)       | Expense entries and stored plan budgets.                                 |
 | [Demo](demo/README.md)           | Shared account, baseline data and reset behavior.                        |
