@@ -1,0 +1,175 @@
+.worldMap {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--foreground);
+  opacity: 0.38;
+  mask-image: linear-gradient(transparent, black 12%, black 80%, transparent);
+}
+
+.coordinates {
+  fill: currentColor;
+  font-size: 5px;
+  letter-spacing: 0.5px;
+  text-anchor: middle;
+  opacity: 0.5;
+}
+
+.coordinates path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.3;
+  stroke-dasharray: 1 3;
+}
+
+.routes {
+  fill: currentColor;
+}
+
+.mark {
+  font-size: 6px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  text-anchor: middle;
+}
+
+.mark text {
+  paint-order: stroke;
+  stroke: var(--background);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+/* Static by default: reduced motion and browsers without linear(). */
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.6;
+  stroke-dasharray: 1;
+  opacity: 0.55;
+}
+
+.mark,
+.arrival {
+  opacity: 0.65;
+}
+
+.departure,
+.arrivalRing,
+.traveler {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timing-function: linear(0, 1)) {
+    .route > * {
+      --route-alpha: 0.85;
+      opacity: 0;
+      animation-duration: var(--cycle);
+      animation-delay: var(--delay);
+      animation-iteration-count: infinite;
+    }
+
+    .departure,
+    .arrivalRing,
+    .traveler {
+      display: inline;
+    }
+
+    .mark,
+    .departure {
+      animation-name: route-opacity;
+      animation-timing-function: var(--origin);
+    }
+
+    .line,
+    .departure {
+      --route-alpha: 0.55;
+    }
+
+    .line {
+      stroke-dashoffset: 1;
+      animation-name: route-draw, route-opacity;
+      animation-timing-function: var(--travel), var(--origin);
+    }
+
+    .arrival {
+      animation-name: route-opacity;
+      animation-timing-function: var(--arrival);
+    }
+
+    .arrivalRing {
+      --route-alpha: 0.45;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 0.5;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation-name: route-scale, route-opacity;
+      animation-timing-function: var(--ring-scale), var(--ring-opacity);
+    }
+
+    .traveler {
+      --route-alpha: 1;
+      offset-rotate: 0deg;
+      animation-name: route-travel, route-opacity;
+      animation-timing-function: var(--travel), var(--traveler);
+    }
+  }
+}
+
+@keyframes route-opacity {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: var(--route-alpha);
+  }
+}
+
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes route-travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes route-scale {
+  from {
+    transform: scale(0.5);
+  }
+  to {
+    transform: scale(1.7);
+  }
+}
+
+@supports not (offset-path: path("M0 0L1 1")) {
+  .traveler {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .worldMap {
+    opacity: 0.2;
+  }
+
+  .routes,
+  .coordinates {
+    display: none;
+  }
+}
