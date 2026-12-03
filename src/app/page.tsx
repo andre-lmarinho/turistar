@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getImageProps } from "next/image";
+
 import { resolveNextPath } from "@/features/auth/lib/redirect";
 import { redirectIfAuthenticated } from "@/features/auth/lib/redirectServer";
 import { getViewer } from "@/features/auth/lib/session";
@@ -7,9 +7,11 @@ import { ProfileRepository } from "@/features/profile/repositories/ProfileReposi
 import { ProfileService } from "@/features/profile/services/ProfileService";
 import { ApplicationError } from "@/lib/errors";
 import { SITE_URL } from "@/lib/urls/siteUrl";
-import leadPhoto from "@/modules/auth/media/paris.webp";
-import { SignupView } from "@/modules/auth/signup-view";
+
+import { SignupForm } from "@/modules/auth/components/SignupForm";
+import { SignupShowcase } from "@/modules/auth/components/SignupShowcase";
 import SeoJsonLd from "@/modules/marketing/seo/SeoJsonLd";
+
 import { createSupabaseServerClient } from "@/supabase/server";
 
 export const metadata: Metadata = {
@@ -58,24 +60,23 @@ export default async function SignupRoute({ searchParams }: { searchParams?: Pro
   async function finalizeProfileAction() {
     "use server";
     const viewer = await getViewer();
-    if (!viewer) throw new ApplicationError("UNAUTHORIZED", "Sign in to create a profile.");
+    if (!viewer) {
+      throw new ApplicationError("UNAUTHORIZED", "Sign in to create a profile.");
+    }
     return new ProfileService(new ProfileRepository(createSupabaseServerClient())).ensureProfile(viewer);
   }
 
-  const { props: photo } = getImageProps({ src: leadPhoto, alt: "", fill: true, sizes: "17vw" });
   return (
     <>
-      <link
-        rel="preload"
-        as="image"
-        href={photo.src}
-        imageSrcSet={photo.srcSet}
-        imageSizes={photo.sizes}
-        media="(min-width: 1024px)"
-        fetchPriority="high"
-      />
       <SeoJsonLd />
-      <SignupView finalizeProfile={finalizeProfileAction} nextPath={nextPath} />
+
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="grid min-h-dvh outline-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+        <SignupForm finalizeProfile={finalizeProfileAction} nextPath={nextPath} />
+        <SignupShowcase />
+      </main>
     </>
   );
 }
