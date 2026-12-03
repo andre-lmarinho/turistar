@@ -94,6 +94,21 @@ beforeEach(() => {
   shared.deleteEntry.mockReset().mockResolvedValue(undefined);
 });
 describe("BudgetView", () => {
+  it("keeps both expense drafts when switching views and resizing to mobile", () => {
+    const props = { planId: "plan-1", days, initialEntries: [entry] };
+    const { rerender } = render(<BudgetView {...props} />);
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Lunch" } });
+    fireEvent.click(screen.getByRole("button", { name: "Edit entry" }));
+    fireEvent.change(screen.getAllByLabelText("Amount")[0], { target: { value: "23.50" } });
+    rerender(<BudgetView {...props} active={false} />);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    rerender(<BudgetView {...props} mobile />);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Expenses" })).toBeVisible();
+    expect(screen.getByDisplayValue("Lunch")).toBeVisible();
+    expect(screen.getByDisplayValue("23.50")).toBeVisible();
+    expect(screen.getByLabelText("Total spent: $125.00")).toBeVisible();
+  });
   it("renders without initial budget entries", () => {
     render(<BudgetView planId="plan-1" days={[]} />);
 

@@ -71,10 +71,13 @@ export const MapView = React.memo(function MapView({
   const [zoom, setZoom] = useState(0);
   useEffect(() => {
     if (!map) return;
+    const resize = new ResizeObserver(() => map.invalidateSize());
+    resize.observe(map.getContainer());
     const syncZoom = () => setZoom(map.getZoom());
     syncZoom();
     map.on("zoomend", syncZoom);
     return () => {
+      resize.disconnect();
       map.off("zoomend", syncZoom);
     };
   }, [map]);
@@ -110,7 +113,7 @@ export const MapView = React.memo(function MapView({
   const center: LatLngExpression = allCoords[0] ?? (destCoords ? [destCoords.lat, destCoords.lng] : [0, 0]);
 
   return (
-    <div className={cn("relative isolate w-full overflow-hidden rounded-xl border", className ?? "h-full")}>
+    <div className={cn("relative isolate w-full overflow-hidden", className ?? "h-full")}>
       <MapContainer
         ref={setMap}
         center={center}
@@ -167,8 +170,13 @@ export const MapView = React.memo(function MapView({
           </React.Fragment>
         ))}
       </MapContainer>
+      {!allCoords.length && (
+        <p className="pointer-events-none absolute inset-s-3 top-3 z-1000 max-w-[calc(100%-5rem)] rounded-md bg-card px-3 py-2 text-sm shadow-sm">
+          {t("noMappedActivities")}
+        </p>
+      )}
       {map && (
-        <div className="absolute top-3 right-3 z-1000 grid overflow-hidden rounded-lg border bg-card shadow-sm">
+        <div className="absolute top-3 inset-e-3 z-1000 grid overflow-hidden rounded-lg border bg-card shadow-sm">
           {(
             [
               ["zoomIn", Plus],

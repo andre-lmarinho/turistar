@@ -186,6 +186,8 @@
   "unableToUpdateMembers": "Não foi possível atualizar os membros. Tente de novo.",
   "noMembersYet": "Nenhum membro ainda.",
   "modeTrip": "Viagem",
+  "plannerViews": "Vistas do planejador",
+  "noMappedActivities": "As atividades com localização aparecem aqui.",
   "modeBoard": "Quadro",
   "modeMap": "Mapa",
   "modeBudget": "Orçamento",

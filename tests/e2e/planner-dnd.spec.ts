@@ -49,9 +49,8 @@ test.describe("Planner Smoke Tests", () => {
     await expect(tabs.first()).toBeVisible();
   });
 
-  test("displays map tab", async ({ page }) => {
-    const mapTab = page.getByRole("button", { name: /trip/i });
-    await expect(mapTab).toBeVisible();
+  test("opens with the itinerary selected", async ({ page }) => {
+    await expect(page.getByTestId("planner-mode-overview")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("displays share button", async ({ page }) => {

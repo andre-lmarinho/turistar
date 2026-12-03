@@ -186,6 +186,8 @@
   "unableToUpdateMembers": "Unable to update members. Please try again.",
   "noMembersYet": "No members yet.",
   "modeTrip": "Trip",
+  "plannerViews": "Planner views",
+  "noMappedActivities": "Activities with a location will appear here.",
   "modeBoard": "Board",
   "modeMap": "Map",
   "modeBudget": "Budget",

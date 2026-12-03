@@ -15,13 +15,12 @@ test.describe("Planner Core", () => {
   });
 
   test("displays planner tab as active", async ({ page }) => {
-    const plannerTab = page.getByRole("button", { name: "Trip", exact: true });
-    await expect(plannerTab).toBeVisible();
+    const plannerTab = page.getByRole("button", { name: "Itinerary", exact: true });
+    await expect(plannerTab).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("displays map tab", async ({ page }) => {
-    const mapTab = page.getByRole("button", { name: /trip/i });
-    await expect(mapTab).toBeVisible();
+  test("shows map controls alongside the desktop itinerary", async ({ page }) => {
+    await expect(page.getByRole("button", { name: /zoom in/i })).toBeVisible();
   });
 
   test("displays budget tab", async ({ page }) => {

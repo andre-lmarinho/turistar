@@ -22,6 +22,7 @@ import { Spinner } from "@/ui/components/loading/Spinner";
 import type { PlannerMode } from "./components/ModeToggleButton";
 import { ModeToggleButton } from "./components/ModeToggleButton";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
+import styles from "./planner.module.css";
 import { TripView } from "./views/TripView";
 
 const MapView = dynamic(() => import("@/modules/planner/views/MapView"), {
@@ -61,6 +62,19 @@ function PlannerContent({
   canManageMembers: boolean;
 }) {
   const [mode, setMode] = useState<PlannerMode>("overview");
+  const [desktop, setDesktop] = useState(false);
+  const [dayId, setDayId] = useState<string | null>(null);
+  const [budgetVisited, setBudgetVisited] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const sync = () => {
+      setDesktop(media.matches);
+      setMode((current) => (current === (media.matches ? "map" : "kanban") ? "overview" : current));
+    };
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
   const t = useTranslations();
   const {
     planId: documentPlanId,
@@ -105,7 +119,8 @@ function PlannerContent({
     setHoveredActivityId(activityId);
     setHoveredDayId(null);
   }, []);
-  const selectActivity = useCallback((activity: Activity) => {
+  const selectActivity = useCallback((activity: Activity, day: string) => {
+    setDayId(day);
     setSelection({ id: activity.id });
   }, []);
   const save = useCallback(
@@ -186,12 +201,29 @@ function PlannerContent({
     }
   };
 
+  const navigation = (
+    <ModeToggleButton
+      value={mode}
+      modes={desktop ? ["overview", "kanban", "budget"] : ["overview", "map", "budget"]}
+      onChange={(next) => {
+        if (next === "budget") setBudgetVisited(true);
+        highlightDay(null);
+        setMode(next);
+      }}
+    />
+  );
+  const activityActions = {
+    days,
+    onActivitySelect: selectActivity,
+    onActivityMove: moveActivity,
+    onFallbackAdd: handleFallbackAdd,
+  };
   return (
     <main
       id="main-content"
       tabIndex={-1}
-      className="outline-none relative flex flex-1 flex-col overflow-hidden p-4 md:px-6 md:pb-8 xl:px-8">
-      <div className="flex w-full min-w-0 flex-wrap justify-between gap-x-4 gap-y-2 pb-4 md:items-center">
+      className={`${styles.workspace} outline-none flex flex-1 flex-col overflow-hidden bg-background`}>
+      <header className="flex min-w-0 flex-wrap items-center gap-x-3 border-b px-3 py-2 md:px-5">
         <h1 className="relative inline-block min-w-[1ch] max-w-full cursor-pointer rounded-md py-2 text-xl font-semibold whitespace-nowrap hover:bg-interactive-hover">
           <span
             aria-hidden="true"
@@ -225,7 +257,7 @@ function PlannerContent({
             className="focus-visible:border-border focus-visible:bg-background focus-visible:ring-ring absolute inset-0 min-w-0 cursor-pointer rounded-md border-2 border-transparent bg-transparent px-2 py-1 transition-colors outline-none focus:cursor-text focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
           />
         </h1>
-        <div className="ml-auto flex flex-none items-center gap-1 self-end">
+        <div className="ms-auto flex flex-none items-center gap-1">
           <DateRangePicker iconOnly value={currentRange} onChange={handleRangeChange} />
           <DeletePlanDialog planId={documentPlanId} isOwner={isOwner} isDemo={isDemo} />
           {!isDemo ? (
@@ -235,15 +267,9 @@ function PlannerContent({
               viewerUserId={viewerUserId}
             />
           ) : null}
-          <div className="hidden pl-2 xl:inline">
-            <ModeToggleButton
-              value={mode === "map" ? "overview" : mode}
-              onChange={setMode}
-              modes={["overview", "kanban", "budget"]}
-            />
-          </div>
         </div>
-      </div>
+        {desktop ? navigation : null}
+      </header>
 
       {titleSaving ? <output className="sr-only">{t("savingChanges")}</output> : null}
       {titleError ? (
@@ -288,9 +314,20 @@ function PlannerContent({
         </div>
       ) : null}
       {!syncError && isPending ? <output className="sr-only">{t("savingChanges")}</output> : null}
-      <div className="relative w-full flex-1 overflow-visible">
-        {mode === "overview" || mode === "map" ? (
-          <div className={`absolute inset-0 z-0 ${mode === "overview" ? "invisible xl:visible" : ""}`}>
+      <div className="flex min-h-0 min-w-0 flex-1">
+        {mode === "overview" ? (
+          <TripView
+            {...activityActions}
+            mobile={!desktop}
+            selectedDayId={dayId}
+            onSelectDay={setDayId}
+            highlightedDayId={hoveredDayId}
+            onDayHover={highlightDay}
+            onActivityHover={highlightActivity}
+          />
+        ) : null}
+        {mode === "map" || (desktop && mode === "overview") ? (
+          <div className="min-w-0 flex-1">
             <MapView
               days={days}
               destCoords={destCoords}
@@ -302,41 +339,16 @@ function PlannerContent({
             />
           </div>
         ) : null}
-        {mode === "overview" || mode === "map" ? (
-          <>
-            <div className={`absolute inset-0 z-10 xl:hidden ${mode === "map" ? "hidden" : ""}`}>
-              <BoardView
-                days={days}
-                onActivitySelect={selectActivity}
-                onActivityMove={moveActivity}
-                onFallbackAdd={handleFallbackAdd}
-              />
-            </div>
-            <div className="pointer-events-none absolute inset-0 z-10 hidden xl:block">
-              <TripView
-                days={days}
-                onActivitySelect={selectActivity}
-                onActivityMove={moveActivity}
-                onFallbackAdd={handleFallbackAdd}
-                onDayHover={highlightDay}
-                onActivityHover={highlightActivity}
-              />
-            </div>
-          </>
-        ) : mode === "kanban" ? (
-          <div className="absolute inset-0">
-            <BoardView
-              days={days}
-              onActivitySelect={selectActivity}
-              onActivityMove={moveActivity}
-              onFallbackAdd={handleFallbackAdd}
-            />
-          </div>
-        ) : (
-          <div className="absolute inset-0">
-            <BudgetView planId={documentPlanId} days={days} initialEntries={initialEntries} />
-          </div>
-        )}
+        {mode === "kanban" ? <BoardView {...activityActions} /> : null}
+        {budgetVisited ? (
+          <BudgetView
+            active={mode === "budget"}
+            mobile={!desktop}
+            planId={documentPlanId}
+            days={days}
+            initialEntries={initialEntries}
+          />
+        ) : null}
       </div>
 
       <ActivityDialog
@@ -353,13 +365,11 @@ function PlannerContent({
         isDemo={isDemo}
       />
 
-      <div className="flex flex-none items-center gap-2 self-center p-6 xl:hidden">
-        <ModeToggleButton
-          value={mode === "overview" ? "kanban" : mode}
-          onChange={setMode}
-          modes={["kanban", "map", "budget"]}
-        />
-      </div>
+      {!desktop ? (
+        <div className="shrink-0 border-t px-2 pt-1 pb-[max(.25rem,env(safe-area-inset-bottom))]">
+          {navigation}
+        </div>
+      ) : null}
     </main>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import type { DayPlan } from "@/features/activity/types";
 import { useBudgetLedger } from "@/features/budget/hooks/useBudgetLedger";
@@ -24,21 +24,26 @@ const CATEGORY_TRANSLATION_KEYS = {
 
 const currencySymbol = "\u0024";
 const inputClasses =
-  "h-11 w-full rounded-xl border border-input bg-background px-3 pl-8 text-right text-base font-semibold tabular-nums outline-none transition-shadow focus:ring-2 focus:ring-ring focus:ring-offset-1";
+  "h-11 w-full rounded-xl border border-input bg-background px-3 ps-8 text-end text-base font-semibold tabular-nums outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1";
 interface Props {
+  active?: boolean;
+  mobile?: boolean;
   planId: string;
   days: DayPlan[];
   initialEntries?: Entry[];
 }
 
-export function BudgetView({ planId, days, initialEntries }: Props) {
+export function BudgetView({ planId, days, initialEntries, active = true, mobile = false }: Props) {
   const t = useTranslations();
   const ledger = useBudgetLedger(planId, initialEntries);
+  const [newDraft, setNewDraft] = useState<ExpenseDraft>(EMPTY_DRAFT);
+  const [editDraft, setEditDraft] = useState<ExpenseDraft | null>(null);
+  if (!active) return null;
   const entries = ledger.data.entries;
   const { categoryTotals, totalSpent } = summarizeBudget(days, entries);
 
   return (
-    <div className="bg-background flex h-full w-full flex-col gap-5 overflow-y-auto rounded-2xl border p-2 [scrollbar-color:var(--border)_transparent] scrollbar-thin [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-track]:bg-transparent md:p-4">
+    <div className="bg-background h-full w-full overflow-y-auto p-4 md:p-6">
       {ledger.error ? (
         <div className="space-y-2">
           <p role="alert" className="text-destructive-text text-sm">
@@ -55,13 +60,18 @@ export function BudgetView({ planId, days, initialEntries }: Props) {
           </Button>
         </div>
       ) : null}
-      <div className="grid min-w-0 grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-screen-2xl min-w-0 grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5 md:contents xl:flex">
           <Summary totalSpent={totalSpent} persistError={ledger.saveFailed ? t("budgetSaveFailed") : null} />
           <CategoryChart totalSpent={totalSpent} categoryTotals={categoryTotals} />
         </div>
         <div className="md:col-span-2 xl:col-span-1">
-          <ExpenseTable
+          <Expenses
+            mobile={mobile}
+            newDraft={newDraft}
+            setNewDraft={setNewDraft}
+            editDraft={editDraft}
+            setEditDraft={setEditDraft}
             entries={entries}
             onSave={ledger.saveEntry}
             onDelete={ledger.removeEntry}
@@ -82,7 +92,7 @@ function AmountDisplay({
   compact?: boolean;
   ariaLabel?: string;
 }) {
-  const formattedValue = value.toLocaleString("en-US", {
+  const formattedValue = useFormatter().number(value, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -118,12 +128,11 @@ export function CategoryChart({
   categoryTotals: Record<CategoryKey, number>;
 }) {
   const t = useTranslations();
+  const format = useFormatter();
   const maxCategoryValue = Math.max(...Object.values(categoryTotals), 0);
 
   return (
-    <section
-      aria-labelledby="budget-categories-heading"
-      className="border-border bg-card h-fit rounded-2xl border p-4 shadow-sm">
+    <section aria-labelledby="budget-categories-heading" className="h-fit border-t pt-4">
       <div className="mb-4 flex items-center justify-between">
         <h2 id="budget-categories-heading" className="font-semibold tracking-[-0.02em]">
           {t("categories")}
@@ -135,7 +144,7 @@ export function CategoryChart({
           {t("noExpensesYet")}
         </p>
       ) : (
-        <div>
+        <div className="grid grid-cols-2 gap-x-4 md:block">
           {CATEGORIES.map((category, index) => {
             const value = categoryTotals[category.key] || 0;
             const percent = maxCategoryValue > 0 ? Math.min(100, (value / maxCategoryValue) * 100) : 0;
@@ -144,13 +153,13 @@ export function CategoryChart({
 
             return (
               <div key={category.key} className="py-2">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between md:gap-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <Icon size={13} aria-hidden="true" className="text-muted-foreground shrink-0" />
-                    <span className="truncate text-sm">{label}</span>
+                    <span className="text-sm">{label}</span>
                   </div>
                   <span className="text-muted-foreground shrink-0 text-xs font-medium tabular-nums">
-                    ${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    ${format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
 
@@ -182,7 +191,7 @@ export function Summary({ totalSpent, persistError }: { totalSpent: number; pers
   const t = useTranslations();
   return (
     <section aria-label={t("totalSpent")}>
-      <article className="border-border bg-card rounded-2xl border p-4 shadow-sm">
+      <article className="bg-muted/60 rounded-xl p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="font-semibold tracking-[-0.02em]">{t("totalSpent")}</h2>
@@ -211,26 +220,31 @@ type ExpenseDraft = Omit<ExpenseInput, "amount"> & { amount: string };
 const EMPTY_DRAFT: ExpenseDraft = { description: "", category: "transport", amount: "" };
 
 function ExpenseEditor({
-  entry,
+  mobile,
+  draft,
+  setDraft,
   onSave,
   onCancel,
   disabled,
 }: {
-  entry?: Entry;
+  mobile: boolean;
+  draft: ExpenseDraft;
+  setDraft: (draft: ExpenseDraft) => void;
   onSave: (entry: ExpenseInput) => Promise<boolean>;
   onCancel?: () => void;
   disabled: boolean;
 }) {
   const t = useTranslations();
-  const [draft, setDraft] = useState<ExpenseDraft>(() =>
-    entry ? { ...entry, amount: String(entry.amount) } : EMPTY_DRAFT
-  );
+  const editing = Boolean(draft.id);
+  const Row = mobile ? "li" : "tr";
+  const Cell = mobile ? "div" : "td";
   const [submitting, setSubmitting] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const submitPending = useRef(false);
   const descriptionRef = useRef<HTMLInputElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
-  const amount = Number(draft.amount);
+  const decimal = useFormatter().number(1.1).charAt(1);
+  const amount = Number(draft.amount.replace(decimal, "."));
   const isInvalid = !Number.isFinite(amount) || !draft.description.trim() || amount <= 0;
   const save = async () => {
     if (submitPending.current || disabled) return;
@@ -245,7 +259,7 @@ function ExpenseEditor({
     setShowErrors(false);
     try {
       if (await onSave({ ...draft, description: draft.description.trim(), amount })) {
-        if (entry) onCancel?.();
+        if (editing) onCancel?.();
         else setDraft({ ...EMPTY_DRAFT, category: draft.category });
       }
     } finally {
@@ -253,10 +267,14 @@ function ExpenseEditor({
       submitPending.current = false;
     }
   };
-  const id = entry?.id ?? "new-row";
+  const id = draft.id ?? "new-row";
   return (
-    <tr
-      className="border-border"
+    <Row
+      className={
+        mobile
+          ? "grid min-w-0 grid-cols-2 border-t py-3 *:first:col-span-2 *:last:col-span-2"
+          : "border-border"
+      }
       onKeyDown={(event) => {
         if (
           event.key !== "Enter" ||
@@ -267,11 +285,16 @@ function ExpenseEditor({
         event.preventDefault();
         void save();
       }}>
-      <td className="p-2">
+      <Cell className="p-2">
+        {mobile && (
+          <label className="mb-1 block text-xs text-muted-foreground" htmlFor={`description-${id}`}>
+            {t("descriptionLabel")}
+          </label>
+        )}
         <input
           ref={descriptionRef}
           // biome-ignore lint/a11y/noAutofocus: editing replaces the focused Edit button with this input.
-          autoFocus={Boolean(entry)}
+          autoFocus={editing}
           id={`description-${id}`}
           name="description"
           aria-label={t("descriptionLabel")}
@@ -289,8 +312,13 @@ function ExpenseEditor({
             {t("expenseDescriptionRequired")}
           </p>
         ) : null}
-      </td>
-      <td className="p-2">
+      </Cell>
+      <Cell className="min-w-0 p-2">
+        {mobile && (
+          <label className="mb-1 block text-xs text-muted-foreground" htmlFor={`category-${id}`}>
+            {t("categoryLabel")}
+          </label>
+        )}
         <select
           id={`category-${id}`}
           aria-label={t("categoryLabel")}
@@ -307,10 +335,15 @@ function ExpenseEditor({
             </option>
           ))}
         </select>
-      </td>
-      <td className="p-2 text-right">
+      </Cell>
+      <Cell className="min-w-0 p-2 text-end">
+        {mobile && (
+          <label className="mb-1 block text-start text-xs text-muted-foreground" htmlFor={`amount-${id}`}>
+            {t("amountLabel")}
+          </label>
+        )}
         <div className="relative">
-          <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center">
+          <span className="text-muted-foreground pointer-events-none absolute inset-y-0 inset-s-3 flex items-center">
             {currencySymbol}
           </span>
           <input
@@ -336,20 +369,20 @@ function ExpenseEditor({
             {t("expenseAmountInvalid")}
           </p>
         ) : null}
-      </td>
-      <td className="p-2 text-right">
+      </Cell>
+      <Cell className="p-2 text-end">
         <div className="flex justify-end gap-2">
-          <Tooltip content={entry ? t("saveEntry") : t("addExpense")}>
+          <Tooltip content={editing ? t("saveEntry") : t("addExpense")}>
             <button
               type="button"
               onClick={() => void save()}
-              aria-label={entry ? t("saveEntry") : t("addExpense")}
+              aria-label={editing ? t("saveEntry") : t("addExpense")}
               aria-busy={submitting}
               aria-disabled={disabled || submitting}
               className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-50 md:size-8">
               {submitting ? (
                 <Spinner className="size-4" />
-              ) : entry ? (
+              ) : editing ? (
                 <Check className="size-4" aria-hidden="true" />
               ) : (
                 <Plus className="size-4" aria-hidden="true" />
@@ -360,7 +393,11 @@ function ExpenseEditor({
             <Tooltip content={t("cancelEdit")}>
               <button
                 type="button"
-                onClick={onCancel}
+                onClick={() => {
+                  setShowErrors(false);
+                  onCancel();
+                  if (!editing) descriptionRef.current?.focus();
+                }}
                 aria-label={t("cancelEdit")}
                 disabled={disabled || submitting}
                 className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
@@ -369,53 +406,84 @@ function ExpenseEditor({
             </Tooltip>
           )}
         </div>
-      </td>
-    </tr>
+      </Cell>
+    </Row>
   );
 }
 
-function ExpenseTable({
+function Expenses({
+  mobile,
+  newDraft,
+  setNewDraft,
+  editDraft,
+  setEditDraft,
   entries,
   onSave,
   onDelete,
   disabled,
 }: {
+  mobile: boolean;
+  newDraft: ExpenseDraft;
+  setNewDraft: (draft: ExpenseDraft) => void;
+  editDraft: ExpenseDraft | null;
+  setEditDraft: (draft: ExpenseDraft | null) => void;
   entries: Entry[];
   onSave: (entry: ExpenseInput) => Promise<boolean>;
   onDelete: (entryId: string) => Promise<void>;
   disabled: boolean;
 }) {
   const t = useTranslations();
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const Row = mobile ? "li" : "tr";
+  const Cell = mobile ? "div" : "td";
+  const Label = mobile ? "div" : "th";
   const [deletingEntry, setDeletingEntry] = useState<Entry | null>(null);
+  const focusAfterEdit = useRef<string | null>(null);
+  const hasActiveEdit = entries.some((entry) => entry.id === editDraft?.id);
   const renderRow = (entry: Entry) => {
-    if (editingId === entry.id)
+    if (editDraft?.id === entry.id)
       return (
         <ExpenseEditor
           key={entry.id}
-          entry={entry}
+          mobile={mobile}
+          draft={editDraft}
+          setDraft={setEditDraft}
           onSave={onSave}
-          onCancel={() => setEditingId(null)}
+          onCancel={() => {
+            focusAfterEdit.current = entry.id;
+            setEditDraft(null);
+          }}
           disabled={disabled}
         />
       );
     return (
-      <tr key={entry.id} className="border-border">
-        <th scope="row" className="p-2 text-left font-medium">
+      <Row
+        key={entry.id}
+        className={
+          mobile ? "grid grid-cols-[minmax(0,1fr)_auto] items-center border-t py-2" : "border-border"
+        }>
+        <Label scope={mobile ? undefined : "row"} className="wrap-break-word p-2 text-start font-medium">
           {entry.description}
-        </th>
-        <td className="p-2">{t(CATEGORY_TRANSLATION_KEYS[entry.category])}</td>
-        <td className="p-2 text-right">
-          <AmountDisplay value={entry.amount} compact />
-        </td>
-        <td className="p-2 text-right">
+        </Label>
+        <Cell className="col-start-1 row-start-2 p-2 text-sm text-muted-foreground">
+          {t(CATEGORY_TRANSLATION_KEYS[entry.category])}
+        </Cell>
+        <Cell className="col-start-2 row-start-1 p-2 text-end">
+          <AmountDisplay value={entry.amount} ariaLabel={t("amountLabel")} compact />
+        </Cell>
+        <Cell className="p-2 text-end">
           <div className="flex justify-end gap-2">
             <Tooltip content={t("editEntry")}>
               <button
                 type="button"
-                onClick={() => setEditingId(entry.id)}
+                ref={(button) => {
+                  if (button && focusAfterEdit.current === entry.id) {
+                    focusAfterEdit.current = null;
+                    button.focus();
+                  }
+                }}
+                onClick={() => setEditDraft({ ...entry, amount: String(entry.amount) })}
                 aria-label={t("editEntry")}
-                disabled={disabled}
+                disabled={disabled || hasActiveEdit}
                 className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
                 <Pencil className="size-4" aria-hidden="true" />
               </button>
@@ -431,11 +499,28 @@ function ExpenseTable({
               </button>
             </Tooltip>
           </div>
-        </td>
-      </tr>
+        </Cell>
+      </Row>
     );
   };
 
+  const rows = (
+    <>
+      {entries.map(renderRow)}
+      <ExpenseEditor
+        mobile={mobile}
+        draft={newDraft}
+        setDraft={setNewDraft}
+        onSave={onSave}
+        disabled={disabled}
+        onCancel={
+          newDraft.description || newDraft.amount || newDraft.category !== EMPTY_DRAFT.category
+            ? () => setNewDraft(EMPTY_DRAFT)
+            : undefined
+        }
+      />
+    </>
+  );
   return (
     <section className="min-w-0" aria-labelledby="expenses-heading">
       <div className="mb-3 flex items-center justify-between">
@@ -443,39 +528,38 @@ function ExpenseTable({
           {t("expenses")}
         </h2>
       </div>
-      <section
-        className="overflow-x-auto overscroll-x-contain rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: allows keyboard users to scroll the expense table horizontally.
-        tabIndex={0}
-        aria-label={t("expenseTableCaption")}>
-        <table
-          aria-labelledby="expense-table-caption"
-          className="w-full min-w-xl border-separate border-spacing-y-2 text-sm">
-          <caption id="expense-table-caption" className="sr-only">
-            {t("expenseTableCaption")}
-          </caption>
-          <thead className="text-muted-foreground text-xs uppercase tracking-wide">
-            <tr>
-              <th scope="col" className="p-2 text-left font-normal">
-                {t("descriptionLabel")}
-              </th>
-              <th scope="col" className="p-2 text-left font-normal">
-                {t("categoryLabel")}
-              </th>
-              <th scope="col" className="w-32 p-2 text-right font-normal">
-                {t("amountLabel")}
-              </th>
-              <th scope="col" className="p-2 text-right font-normal">
-                {t("actionsLabel")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="[&>tr]:rounded-xl [&>tr]:border [&>tr]:bg-card [&>tr]:shadow-sm">
-            {entries.map(renderRow)}
-            <ExpenseEditor onSave={onSave} disabled={disabled} />
-          </tbody>
-        </table>
-      </section>
+      {mobile ? (
+        <ul aria-label={t("expenses")}>{rows}</ul>
+      ) : (
+        <section
+          className="overflow-x-auto overscroll-x-contain rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: allows keyboard users to scroll the expense table horizontally.
+          tabIndex={0}
+          aria-label={t("expenseTableCaption")}>
+          <table aria-labelledby="expense-table-caption" className="w-full min-w-xl border-collapse text-sm">
+            <caption id="expense-table-caption" className="sr-only">
+              {t("expenseTableCaption")}
+            </caption>
+            <thead className="text-muted-foreground text-xs uppercase tracking-wide">
+              <tr>
+                <th scope="col" className="p-2 text-left font-normal">
+                  {t("descriptionLabel")}
+                </th>
+                <th scope="col" className="p-2 text-left font-normal">
+                  {t("categoryLabel")}
+                </th>
+                <th scope="col" className="w-32 p-2 text-right font-normal">
+                  {t("amountLabel")}
+                </th>
+                <th scope="col" className="p-2 text-right font-normal">
+                  {t("actionsLabel")}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y border-y">{rows}</tbody>
+          </table>
+        </section>
+      )}
       <ConfirmationDialog
         open={Boolean(deletingEntry)}
         onOpenChange={(open) => {
