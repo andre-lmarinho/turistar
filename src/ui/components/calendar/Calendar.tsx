@@ -4,7 +4,7 @@ import * as React from "react";
 import type { ChevronProps, RootProps, WeekNumberProps } from "react-day-picker";
 import { type DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
 import { ChevronDown, ChevronLeft, ChevronRight } from "@/ui/components/icon";
-
+import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 import { cn } from "@/ui/utils/cn";
 
 export function Calendar({
@@ -18,13 +18,13 @@ export function Calendar({
 }: React.ComponentProps<typeof DayPicker>) {
   const defaultClassNames = getDefaultClassNames();
   const navButtonClasses =
-    "inline-flex items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-interactive-hover size-(--cell-size) p-0 select-none aria-disabled:opacity-50";
+    "inline-flex items-center justify-center rounded-full border border-border bg-popover text-foreground transition-colors hover:bg-interactive-hover size-(--cell-size) p-0 select-none aria-disabled:opacity-50";
 
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "bg-background group/calendar in-data-[slot=popover-content]:bg-background p-3 [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent",
+        "bg-popover group/calendar p-3 [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className
@@ -81,7 +81,7 @@ export function Calendar({
         range_middle: cn("rounded-none", defaultClassNames.range_middle),
         range_end: cn("rounded-r-md bg-selection", defaultClassNames.range_end),
         today: cn(
-          "bg-card text-card-foreground rounded-md data-[selected=true]:rounded-none",
+          "bg-muted text-foreground rounded-md data-[selected=true]:rounded-none",
           defaultClassNames.today
         ),
         outside: cn("text-muted-foreground aria-selected:text-muted-foreground", defaultClassNames.outside),
@@ -93,11 +93,21 @@ export function Calendar({
         Root: CalendarRoot,
         Chevron: CalendarChevron,
         DayButton: CalendarDayButton,
+        NextMonthButton: CalendarNavButton,
+        PreviousMonthButton: CalendarNavButton,
         WeekNumber: CalendarWeekNumber,
         ...components,
       }}
       {...props}
     />
+  );
+}
+
+function CalendarNavButton(props: React.ComponentProps<"button">) {
+  return (
+    <Tooltip content={props["aria-label"]}>
+      <button {...props} />
+    </Tooltip>
   );
 }
 

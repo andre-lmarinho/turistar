@@ -5,12 +5,12 @@ import type { UserDestination, UserPlannerSummary } from "@/features/plan/reposi
 export type TravelCountry = {
   code: string;
   tripCount: number;
-  locationCount: number;
+  activityCount: number;
   trips: { id: string; title: string }[];
 };
 
 export function isPlanInProgress(start: Date, end: Date, today: Date): boolean {
-  return isValid(start) && isValid(end) && start <= today && end >= today;
+  return start <= today && today <= end;
 }
 
 export function getHighlightedPlan(
@@ -37,8 +37,7 @@ export function buildCountrySummaries(destinations: UserDestination[]): TravelCo
   const summaries = new Map<
     string,
     {
-      tripIds: Set<string>;
-      locationCount: number;
+      activityCount: number;
       trips: Map<string, { id: string; title: string }>;
     }
   >();
@@ -46,22 +45,20 @@ export function buildCountrySummaries(destinations: UserDestination[]): TravelCo
   for (const destination of destinations) {
     const code = destination.country?.trim();
     if (!code) continue;
-    const key = code.toLocaleLowerCase();
+    const key = code.toLowerCase();
     const summary = summaries.get(key) ?? {
-      tripIds: new Set<string>(),
-      locationCount: 0,
+      activityCount: 0,
       trips: new Map<string, { id: string; title: string }>(),
     };
-    summary.tripIds.add(destination.planId);
-    summary.locationCount += destination.activityCount;
+    summary.activityCount += destination.activityCount;
     summary.trips.set(destination.planId, { id: destination.planId, title: destination.planTitle });
     summaries.set(key, summary);
   }
 
   return Array.from(summaries, ([code, summary]) => ({
     code,
-    tripCount: summary.tripIds.size,
-    locationCount: summary.locationCount,
+    tripCount: summary.trips.size,
+    activityCount: summary.activityCount,
     trips: Array.from(summary.trips.values()),
   }));
 }

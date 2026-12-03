@@ -148,6 +148,21 @@ against a local database or preview. `pnpm e2e` runs the full browser suite.
 Coding agents must follow the [execution boundaries](AGENTS.md#boundaries) before running a full build
 or E2E suite.
 
+### Storybook
+
+```sh
+pnpm storybook
+pnpm build-storybook
+```
+
+Stories live next to their component as `*.stories.tsx` under `src/`. `.storybook/main.ts` loads them
+with `@storybook/nextjs-vite`, and `.storybook/preview.ts` imports the theme stylesheet.
+
+Async server components cannot render in the browser. Await them in a loader and render the resolved
+tree in `render`, as `HighlightedTrip.stories.tsx` does. `.storybook/nextIntlServer.ts` replaces
+`next-intl/server` with a request-free translator, so components that call `getTranslations` and
+`getFormatter` work in stories. Stories render the English catalog only.
+
 ## Database workflow
 
 The executable schema lives in [`supabase/migrations`](supabase/migrations).
@@ -182,8 +197,6 @@ target; the CLI uses the local database by default.
 - Use a conventional title, such as `docs: clarify planner synchronization`.
 - Open PRs as drafts and keep each within 500 changed lines and 10 files; split larger work into
   reviewable parts.
-- Explain the resulting behavior and report the checks actually run, using the
-  [PR template](.github/PULL_REQUEST_TEMPLATE.md).
 - Keep secrets, `.env` files, generated build artifacts, and unrelated changes out of the diff.
 - Update documentation when changing a workflow, command, or public behavior.
 

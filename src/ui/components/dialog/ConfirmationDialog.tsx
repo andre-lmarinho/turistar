@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/components/button/Button";
 import { X } from "@/ui/components/icon/lucide-icons";
 import { Spinner } from "@/ui/components/loading/Spinner";
+import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 
 type ConfirmationDialogProps = {
   trigger?: ReactElement;
@@ -78,20 +79,26 @@ function ConfirmationDialog({
       onOpenChange={(value) => {
         if (!pendingRef.current && !isPending) setOpen(value);
       }}>
-      {trigger ? <AlertDialog.Trigger render={trigger} /> : null}
+      {trigger ? (
+        <Tooltip content={title}>
+          <AlertDialog.Trigger render={trigger} />
+        </Tooltip>
+      ) : null}
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="bg-background/80 data-open:animate-in data-closed:animate-out data-open:fade-in data-closed:fade-out fixed inset-0 z-40 backdrop-blur-sm motion-reduce:animate-none" />
+        <AlertDialog.Backdrop className="bg-backdrop data-open:animate-in data-closed:animate-out data-open:fade-in data-closed:fade-out fixed inset-0 z-40 backdrop-blur-sm motion-reduce:animate-none" />
         <AlertDialog.Popup
           initialFocus={cancelRef}
-          className="bg-background text-popover-foreground data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 fixed top-1/2 left-1/2 z-50 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-md border p-4 shadow-md outline-hidden motion-reduce:animate-none">
+          className="bg-popover text-popover-foreground data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 fixed top-1/2 left-1/2 z-50 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-md border p-4 shadow-md outline-hidden motion-reduce:animate-none">
           <div className="flex items-start justify-between gap-3">
             <AlertDialog.Title className="text-sm font-medium">{title}</AlertDialog.Title>
-            <AlertDialog.Close
-              disabled={busy}
-              className="text-muted-foreground hover:bg-interactive-hover hover:text-foreground focus-visible:ring-ring inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60"
-              aria-label={closeLabel ?? t("close")}>
-              <X className="size-4" aria-hidden="true" />
-            </AlertDialog.Close>
+            <Tooltip content={closeLabel ?? t("close")}>
+              <AlertDialog.Close
+                disabled={busy}
+                className="text-muted-foreground hover:bg-interactive-hover hover:text-foreground focus-visible:ring-ring inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60"
+                aria-label={closeLabel ?? t("close")}>
+                <X className="size-4" aria-hidden="true" />
+              </AlertDialog.Close>
+            </Tooltip>
           </div>
           <AlertDialog.Description className="mt-3 text-sm">{description}</AlertDialog.Description>
           {failed ? (

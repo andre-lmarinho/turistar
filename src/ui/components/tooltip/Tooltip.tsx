@@ -29,6 +29,7 @@ export function Tooltip({
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Positioner side={position} align="center" sideOffset={6} className="z-70">
             <TooltipPrimitive.Popup
+              role="tooltip"
               className={cn("text-background bg-foreground z-70 rounded px-2 py-1 text-xs", className)}>
               {content}
             </TooltipPrimitive.Popup>

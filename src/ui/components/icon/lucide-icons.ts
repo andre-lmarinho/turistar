@@ -2,6 +2,7 @@ export type { LucideIcon } from "lucide-react";
 
 export {
   AlignLeft,
+  ArrowRight,
   Bus,
   Calendar,
   Check,
@@ -16,6 +17,7 @@ export {
   GripVertical,
   Hotel,
   Hourglass,
+  ImageIcon,
   Info,
   Kanban,
   LandPlot,

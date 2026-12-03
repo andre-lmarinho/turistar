@@ -17,7 +17,7 @@ Modules compose the screens rendered by [App Router pages](../app/) using featur
 Modules include both server and client components. `DashboardView` and `AppBar` render on the server; interactive forms and planner views use client components.
 
 - Pages load initial data and pass it to screens. The [planner page](../app/(webapp)/p/[planId]/page.tsx) obtains a planner experience from `PlanService` and handles access failures before rendering `PlanIdView`.
-- Client components call [tRPC](../trpc/README.md) for operations such as [creating a plan](user/components/PlannerCreationForm.tsx), changing its title, managing members, and updating budgets.
+- Client components call [tRPC](../trpc/README.md) for operations such as [creating a plan](user/components/TripCreation.tsx), changing its title, managing members, and updating budgets.
 - Activity and day edits go through [usePlannerDocument](planner/hooks/usePlannerDocument.ts), which builds operations for [usePlanCollaboration](../features/events/hooks/usePlanCollaboration.ts). That feature hook owns optimistic updates, persistence, and realtime synchronization. [useDragHandlers](planner/hooks/useDragHandlers.ts) manages the drag preview.
 - Auth screens call feature auth handlers. `AppBar` reads the current profile through a repository, and [AvatarMenu](layout/AvatarMenu.tsx) calls Supabase Auth to sign out.
 

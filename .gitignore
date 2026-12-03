@@ -7,12 +7,14 @@ node_modules/
 .yarn/
 
 # Tooling & cache
+/temp/
 /.cache/
 *.tsbuildinfo
 tsconfig.tsbuildinfo
 
 # Testing / E2E
 coverage/
+storybook-static/
 lhci-reports/
 .lighthouseci/
 playwright-report/

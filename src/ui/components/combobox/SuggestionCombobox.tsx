@@ -50,7 +50,7 @@ export function SuggestionCombobox<T>({
       />
       <Autocomplete.Portal>
         <Autocomplete.Positioner sideOffset={4} className="z-60 w-(--anchor-width) max-w-(--available-width)">
-          <Autocomplete.Popup className="max-h-(--available-height) overflow-y-auto overscroll-contain rounded-md border bg-background text-sm text-foreground shadow-md">
+          <Autocomplete.Popup className="bg-popover text-popover-foreground max-h-(--available-height) overflow-y-auto overscroll-contain rounded-md border text-sm shadow-md">
             {status && <Autocomplete.Status className="block px-3 py-2">{status}</Autocomplete.Status>}
             <Autocomplete.List>
               {(item: T) => (

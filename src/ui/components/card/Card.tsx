@@ -23,7 +23,7 @@ export function Card({ href, title, description, image, className }: CardProps) 
     <Link
       href={href}
       className={cn(
-        "group relative flex min-h-48 w-full overflow-hidden rounded-xl bg-muted shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "group relative flex min-h-48 w-full overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className
       )}>
       <div
@@ -38,7 +38,7 @@ export function Card({ href, title, description, image, className }: CardProps) 
         className="absolute inset-0 bg-linear-to-t from-black/70 via-black/10 to-transparent"
       />
       <div className="relative mt-auto w-full p-3">
-        <div className="border-background/70 rounded-lg border bg-background/95 px-3 py-2.5 shadow-sm backdrop-blur-sm">
+        <div className="border-border rounded-lg border bg-card/95 px-3 py-2.5 shadow-sm backdrop-blur-sm">
           <p className="truncate text-sm font-semibold">{title}</p>
           {description ? (
             <p className="text-muted-foreground mt-0.5 truncate text-xs">{description}</p>

@@ -18,6 +18,7 @@ Coordinates plan creation, access, initial planner data, dashboard queries and m
 | [PlanService.ts](services/PlanService.ts)             | Access checks and plan workflows.                |
 | [createPlanService.ts](services/createPlanService.ts) | Wires repositories, snapshot service and viewer. |
 | [PlanRepository.ts](repositories/PlanRepository.ts)   | Plan queries and database operations.            |
+| [tripNameSuggestion.ts](lib/tripNameSuggestion.ts)    | Pure date-based trip name suggestion rules.      |
 | [helpers.ts](lib/helpers.ts)                          | Initial days from stored dates.                  |
 
 ## Related docs

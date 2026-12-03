@@ -27,9 +27,11 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
   const [minutesLeft, setMinutesLeft] = useState(minutesUntilReset);
 
   useEffect(() => {
+    if (!isDemo) return;
+
     const interval = setInterval(() => setMinutesLeft(minutesUntilReset()), 10_000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isDemo]);
 
   if (!isDemo || dismissed) {
     return null;
@@ -39,7 +41,7 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="bg-background w-[min(92vw,30rem)] max-h-[min(90vh,40rem)] overflow-y-auto p-6 sm:p-7">
+      <DialogContent className="w-[min(92vw,30rem)] max-h-[min(90vh,40rem)] overflow-y-auto p-6 sm:p-7">
         <DialogHeader visuallyHidden title={t("demoTitle")} description={t("demoDescription")} />
 
         <div className="flex items-center gap-2">
@@ -51,14 +53,14 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
 
         <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{t("demoExplanation")}</p>
 
-        <div className="from-selection to-background mt-5 inline-flex items-center gap-2 self-start rounded-full bg-linear-to-r px-3 py-1.5">
+        <div className="mt-5 inline-flex items-center gap-2 rounded-full border bg-muted px-3 py-1.5">
           <Hourglass className="text-primary-text size-4" aria-hidden="true" />
           <span className="text-primary-text text-xs font-semibold tracking-wide">
             {t("demoResetsIn", { minutes: Math.max(0, minutesLeft) })}
           </span>
         </div>
 
-        <section className="bg-card border-border mt-6 rounded-lg border p-4">
+        <section className="bg-muted border-border mt-6 rounded-lg border p-4">
           <h2 className="text-sm font-semibold">{t("demoWhatIs")}</h2>
           <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{t("demoWhatIsDescription")}</p>
         </section>

@@ -7,7 +7,7 @@ test.describe("User dashboard", () => {
     await goToUserPlanners(page);
 
     await expect(page.getByRole("heading", { name: "Your trips" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Playwright E2E Plan" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "E2E Destination" })).toBeVisible();
 
     await openPlannerCreationPopover(page);
 
@@ -21,28 +21,26 @@ test.describe("User dashboard", () => {
     await goToUserPlanners(page);
 
     await expect(page.getByRole("heading", { name: "Your travel map" })).toBeVisible();
-    await expect(page.getByRole("img", { name: "World travel map" })).toBeVisible();
-    await expect(page.getByText("Visited", { exact: true })).toBeVisible();
+    await expect(page.getByText("On your map", { exact: true })).toBeVisible();
     await expect(page.getByText("Yet to explore", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
   });
 
-  test("explores countries with one tab stop and arrow keys", async ({ page }) => {
+  test("zooms the travel map from the keyboard", async ({ page }) => {
     await goToUserPlanners(page);
 
-    const activeCountry = page.locator("svg [data-country][tabindex='0']");
-    await expect(activeCountry).toHaveCount(1);
-    const initialCountry = await activeCountry.getAttribute("data-country");
-    await activeCountry.focus();
-    await expect(page.getByRole("tooltip")).toBeVisible();
+    const zoomIn = page.getByRole("button", { name: "Zoom in" });
+    const zoomOut = page.getByRole("button", { name: "Zoom out" });
 
-    await page.keyboard.press("ArrowRight");
-    await expect(activeCountry).toBeFocused();
-    await expect(activeCountry).not.toHaveAttribute("data-country", initialCountry ?? "");
-    await expect(activeCountry).toHaveCount(1);
+    await expect(zoomOut).toBeDisabled();
 
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("tooltip")).toHaveCount(0);
-    await expect(activeCountry).toBeFocused();
+    await zoomIn.focus();
+    await page.keyboard.press("Enter");
+    await expect(zoomOut).toBeEnabled();
+
+    await page.getByRole("button", { name: "Reset map" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(zoomOut).toBeDisabled();
   });
 
   test("keeps the date picker within the mobile viewport", async ({ page }) => {

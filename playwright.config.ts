@@ -9,7 +9,7 @@ const resolveFromRepoRoot = (relativePath: string) => path.resolve(__dirname, re
 
 export default defineConfig({
   testDir: resolveFromRepoRoot("tests/e2e"),
-  timeout: 30 * 1000,
+  timeout: 10 * 1000,
   retries: process.env.CI ? 2 : 0,
   workers: 1,
   use: {

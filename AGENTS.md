@@ -46,7 +46,6 @@ Routes live in `src/app/`, domain code in `src/features/`, composed screens in `
 - Use conventional commits and PR titles, such as `feat(scope): description`, `fix:`, or `refactor:`.
 - Create PRs in draft mode by default.
 - Never create a PR with more than 500 changed lines or 10 files; split it into smaller PRs.
-- Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md) and verify that no secrets or API keys are included.
 
 ## Boundaries
 

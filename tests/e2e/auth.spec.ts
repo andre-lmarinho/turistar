@@ -4,6 +4,7 @@ test.describe("Auth", () => {
   test("shows username taken message on blur", async ({ page }) => {
     await page.goto("/");
 
+    await page.getByRole("button", { name: "Create account" }).click();
     await page.getByRole("textbox", { name: "Username" }).fill("e2e-owner");
     await Promise.all([
       page.waitForResponse(
@@ -27,6 +28,7 @@ test("translates signup and password recovery without changing routes", async ({
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Comece a planejar" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Termos", exact: true })).toHaveAttribute("href", "/terms");
+    await page.getByRole("button", { name: "Criar conta" }).click();
     await page.getByRole("textbox", { name: "Usuário" }).fill("e2e-owner");
     await page.getByRole("textbox", { name: "E-mail" }).click();
     await expect(page.getByText("Esse nome de usuário já está em uso.")).toBeVisible();

@@ -2,7 +2,6 @@
 
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-
 import type { DayPlan } from "@/features/activity/types";
 import { useBudgetLedger } from "@/features/budget/hooks/useBudgetLedger";
 import { summarizeBudget } from "@/features/budget/lib/summarizeBudget";
@@ -12,6 +11,7 @@ import { Button } from "@/ui/components/button/Button";
 import { ConfirmationDialog } from "@/ui/components/dialog/ConfirmationDialog";
 import { Check, DollarSign, Pencil, Plus, Trash2, X } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading/Spinner";
+import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 
 const CATEGORY_TRANSLATION_KEYS = {
   transport: "categoryTransport",
@@ -188,7 +188,7 @@ export function Summary({ totalSpent, persistError }: { totalSpent: number; pers
             <h2 className="font-semibold tracking-[-0.02em]">{t("totalSpent")}</h2>
             <p className="text-muted-foreground mt-0.5 text-sm">{t("allRecordedExpenses")}</p>
           </div>
-          <span className="bg-card text-foreground inline-flex size-10 shrink-0 items-center justify-center rounded-xl">
+          <span className="bg-muted text-foreground inline-flex size-10 shrink-0 items-center justify-center rounded-xl">
             <DollarSign className="size-5" strokeWidth={2.25} aria-hidden="true" />
           </span>
         </div>
@@ -339,30 +339,34 @@ function ExpenseEditor({
       </td>
       <td className="p-2 text-right">
         <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => void save()}
-            aria-label={entry ? t("saveEntry") : t("addExpense")}
-            aria-busy={submitting}
-            aria-disabled={disabled || submitting}
-            className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-50 md:size-8">
-            {submitting ? (
-              <Spinner className="size-4" />
-            ) : entry ? (
-              <Check className="size-4" aria-hidden="true" />
-            ) : (
-              <Plus className="size-4" aria-hidden="true" />
-            )}
-          </button>
-          {onCancel && (
+          <Tooltip content={entry ? t("saveEntry") : t("addExpense")}>
             <button
               type="button"
-              onClick={onCancel}
-              aria-label={t("cancelEdit")}
-              disabled={disabled || submitting}
-              className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
-              <X className="size-4" aria-hidden="true" />
+              onClick={() => void save()}
+              aria-label={entry ? t("saveEntry") : t("addExpense")}
+              aria-busy={submitting}
+              aria-disabled={disabled || submitting}
+              className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-50 md:size-8">
+              {submitting ? (
+                <Spinner className="size-4" />
+              ) : entry ? (
+                <Check className="size-4" aria-hidden="true" />
+              ) : (
+                <Plus className="size-4" aria-hidden="true" />
+              )}
             </button>
+          </Tooltip>
+          {onCancel && (
+            <Tooltip content={t("cancelEdit")}>
+              <button
+                type="button"
+                onClick={onCancel}
+                aria-label={t("cancelEdit")}
+                disabled={disabled || submitting}
+                className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </Tooltip>
           )}
         </div>
       </td>
@@ -406,22 +410,26 @@ function ExpenseTable({
         </td>
         <td className="p-2 text-right">
           <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditingId(entry.id)}
-              aria-label={t("editEntry")}
-              disabled={disabled}
-              className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
-              <Pencil className="size-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setDeletingEntry(entry)}
-              aria-label={t("deleteEntry")}
-              disabled={disabled}
-              className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
-              <Trash2 className="size-4" aria-hidden="true" />
-            </button>
+            <Tooltip content={t("editEntry")}>
+              <button
+                type="button"
+                onClick={() => setEditingId(entry.id)}
+                aria-label={t("editEntry")}
+                disabled={disabled}
+                className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
+                <Pencil className="size-4" aria-hidden="true" />
+              </button>
+            </Tooltip>
+            <Tooltip content={t("deleteEntry")}>
+              <button
+                type="button"
+                onClick={() => setDeletingEntry(entry)}
+                aria-label={t("deleteEntry")}
+                disabled={disabled}
+                className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
+                <Trash2 className="size-4" aria-hidden="true" />
+              </button>
+            </Tooltip>
           </div>
         </td>
       </tr>
@@ -442,7 +450,7 @@ function ExpenseTable({
         aria-label={t("expenseTableCaption")}>
         <table
           aria-labelledby="expense-table-caption"
-          className="w-full min-w-[36rem] border-separate border-spacing-y-2 text-sm">
+          className="w-full min-w-xl border-separate border-spacing-y-2 text-sm">
           <caption id="expense-table-caption" className="sr-only">
             {t("expenseTableCaption")}
           </caption>
@@ -462,7 +470,7 @@ function ExpenseTable({
               </th>
             </tr>
           </thead>
-          <tbody className="[&>tr]:rounded-xl [&>tr]:border [&>tr]:bg-background [&>tr]:shadow-sm">
+          <tbody className="[&>tr]:rounded-xl [&>tr]:border [&>tr]:bg-card [&>tr]:shadow-sm">
             {entries.map(renderRow)}
             <ExpenseEditor onSave={onSave} disabled={disabled} />
           </tbody>

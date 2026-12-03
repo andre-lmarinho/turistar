@@ -65,7 +65,6 @@ test.describe("Planner Smoke Tests", () => {
   });
 
   test("drags cards by their body and preserves click and keyboard interactions", async ({ page }) => {
-    test.setTimeout(60_000);
     await page.locator('[data-testid="planner-mode-kanban"]:visible').first().click();
     const suffix = randomUUID().slice(0, 8);
     const firstTitle = `UX drag first ${suffix}`;
@@ -73,11 +72,14 @@ test.describe("Planner Smoke Tests", () => {
     for (const title of [firstTitle, secondTitle]) {
       const input = await openInlineActivity(page);
       await input.fill(title);
+      await page.locator("#activity-notes").click();
       await Promise.all([
         page.waitForResponse((response) => response.url().includes("viewer.events.append") && response.ok()),
-        input.press("Tab"),
+        page
+          .getByRole("dialog")
+          .locator("button", { hasText: /^Add activity$/ })
+          .click(),
       ]);
-      await page.getByRole("button", { name: "Done", exact: true }).click();
     }
 
     const titles = page

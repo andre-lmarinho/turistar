@@ -36,7 +36,7 @@ test.describe("Search & Autocomplete", () => {
     await expect(page.getByRole("option", { name: "Tokyo, Japan" })).toBeVisible();
     await destinationInput.press("ArrowDown");
     await destinationInput.press("Tab");
-    await expect(page.locator("#travel-dates")).toBeFocused();
+    await expect(page.locator("#trip-name")).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(destinationInput).toBeFocused();
     await expect(destinationInput).toHaveAttribute("aria-expanded", "false");

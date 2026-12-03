@@ -1,13 +1,12 @@
-import { startOfToday } from "date-fns";
 import { getTranslations } from "next-intl/server";
 
 import { DemoGuideDialog } from "@/features/demo/components/DemoGuideDialog";
 import type { UserDestination, UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
-import { DestinationsMap } from "@/modules/user/components/DestinationsMap";
-import { PlannersSection } from "@/modules/user/components/PlannersSection";
-import { UpcomingTripSection } from "@/modules/user/components/UpcomingTripSection";
-import { buildCountrySummaries, getHighlightedPlan } from "@/modules/user/lib/dashboardModel";
-import { MapPin } from "@/ui/components/icon";
+import { CreateTripDialog, CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDialog";
+import { HighlightedTrip } from "@/modules/user/components/HighlightedTrip";
+import { TravelMap } from "@/modules/user/components/TravelMap";
+import { TripsSection } from "@/modules/user/components/TripsSection";
+import { Plus } from "@/ui/components/icon";
 
 interface DashboardViewProps {
   plans: UserPlannerSummary[];
@@ -17,29 +16,28 @@ interface DashboardViewProps {
 
 export async function DashboardView({ plans, destinations, isDemo = false }: DashboardViewProps) {
   const t = await getTranslations();
-  const countries = buildCountrySummaries(destinations);
-  const today = startOfToday();
-  const highlightedPlan = getHighlightedPlan(plans, today);
 
   return (
-    <main id="main-content" className="bg-card min-h-[calc(100dvh-4rem)] w-full">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="outline-none mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 pt-8 pb-24 sm:px-8 sm:pt-10">
       <h1 className="sr-only">{t("dashboardHeading")}</h1>
-      <div className="mx-auto w-full max-w-7xl space-y-10 px-4 py-8 md:px-8">
-        {highlightedPlan ? <UpcomingTripSection plan={highlightedPlan} today={today} /> : null}
 
-        <section aria-labelledby="map-heading" className="space-y-3">
-          <div className="flex items-center gap-2">
-            <MapPin className="text-primary-text h-5 w-5" aria-hidden="true" />
-            <h2 id="map-heading" className="text-foreground text-base font-semibold">
-              {t("yourTravelMap")}
-            </h2>
-          </div>
-          <DestinationsMap countries={countries} />
-        </section>
+      <HighlightedTrip plans={plans} />
+      <TripsSection plans={plans} />
+      <TravelMap destinations={destinations} />
 
-        <PlannersSection plans={plans} />
-        <DemoGuideDialog isDemo={isDemo} />
-      </div>
+      <CreateTripDialogTrigger
+        id="create-trip-floating-trigger"
+        data-testid="create-trip-trigger"
+        className="fixed right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-lg transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none sm:right-8">
+        <Plus className="size-5 shrink-0" aria-hidden="true" />
+        {t("createTrip")}
+      </CreateTripDialogTrigger>
+
+      <CreateTripDialog />
+      <DemoGuideDialog isDemo={isDemo} />
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ThemeProvider } from "next-themes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountSettingsDialog } from "./AccountSettingsDialog";
@@ -8,8 +9,6 @@ const mocks = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
   replace: vi.fn(),
   refresh: vi.fn(),
-  pending: false,
-  realMutation: false,
 }));
 
 vi.mock("@/trpc/react", () => ({
@@ -17,12 +16,7 @@ vi.mock("@/trpc/react", () => ({
     viewer: {
       profile: {
         update: {
-          useMutation: () => {
-            const mutation = useMutation({ mutationFn: mocks.mutateAsync });
-            return mocks.realMutation
-              ? mutation
-              : { mutateAsync: mocks.mutateAsync, isPending: mocks.pending };
-          },
+          useMutation: () => useMutation({ mutationFn: (profile) => mocks.mutateAsync(profile) }),
         },
       },
     },
@@ -37,19 +31,52 @@ function dialog(onOpenChange = vi.fn()) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.pending = false;
-  mocks.realMutation = false;
   mocks.mutateAsync.mockResolvedValue({});
 });
 
 describe("AccountSettingsDialog", () => {
-  it("focuses and describes the invalid field without sending a mutation", () => {
+  it("reopens with the saved profile after cancelling a draft", async () => {
+    const view = render(dialog());
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Unsaved" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    view.rerender(
+      <AccountSettingsDialog open={false} onOpenChange={vi.fn()} displayName="Traveler" slug="traveler" />
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    view.rerender(dialog());
+    expect(screen.getByLabelText("Name")).toHaveValue("Traveler");
+    expect(mocks.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("starts with the system theme and saves an explicit choice without submitting the profile", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addListener: vi.fn(), removeListener: vi.fn() }));
+    const view = render(<ThemeProvider attribute="class">{dialog()}</ThemeProvider>);
+    try {
+      const system = screen.getByRole("radio", { name: "System" });
+      expect(system).toBeChecked();
+      fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+      await waitFor(() => expect(document.documentElement).toHaveClass("dark"));
+      expect(localStorage.getItem("theme")).toBe("dark");
+      fireEvent.click(system);
+      await waitFor(() => expect(document.documentElement).toHaveClass("light"));
+      expect(localStorage.getItem("theme")).toBe("system");
+      expect(mocks.mutateAsync).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+      localStorage.removeItem("theme");
+      document.documentElement.classList.remove("light", "dark");
+      document.documentElement.style.removeProperty("color-scheme");
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("focuses and describes the invalid field without sending a mutation", async () => {
     render(dialog());
     const name = screen.getByLabelText("Name");
     fireEvent.change(name, { target: { value: " " } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(name).toHaveFocus();
+    await waitFor(() => expect(name).toHaveFocus());
     expect(name).toHaveAttribute("aria-invalid", "true");
     expect(name).toHaveAccessibleDescription("Enter your name.");
     expect(mocks.mutateAsync).not.toHaveBeenCalled();
@@ -58,7 +85,7 @@ describe("AccountSettingsDialog", () => {
     const username = screen.getByLabelText("Username");
     fireEvent.change(username, { target: { value: "invalid_username" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(username).toHaveFocus();
+    await waitFor(() => expect(username).toHaveFocus());
     expect(username).toHaveAttribute("aria-invalid", "true");
   });
 
@@ -76,7 +103,6 @@ describe("AccountSettingsDialog", () => {
   });
 
   it("announces an occupied username without moving focus after saving", async () => {
-    mocks.realMutation = true;
     let reject: (cause: unknown) => void = () => {};
     mocks.mutateAsync.mockReturnValue(
       new Promise((_, rejectPromise) => {
@@ -104,15 +130,13 @@ describe("AccountSettingsDialog", () => {
       })
     );
     const onOpenChange = vi.fn();
-    const { rerender } = render(dialog(onOpenChange));
+    render(dialog(onOpenChange));
     const form = screen.getByRole("button", { name: "Save changes" }).closest("form");
     expect(form).not.toBeNull();
     fireEvent.submit(form as HTMLFormElement);
     fireEvent.submit(form as HTMLFormElement);
-    expect(mocks.mutateAsync).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
 
-    mocks.pending = true;
-    rerender(dialog(onOpenChange));
     expect(screen.getByRole("button", { name: "Save changes" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: "Save changes" })).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();

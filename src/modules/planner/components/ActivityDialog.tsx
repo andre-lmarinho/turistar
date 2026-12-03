@@ -13,20 +13,13 @@ import type { AutocompletePlace } from "@/features/search/types";
 import { Button } from "@/ui/components/button";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
 import { ConfirmationDialog } from "@/ui/components/dialog/ConfirmationDialog";
-import {
-  AlignLeft,
-  ChevronDown,
-  DollarSign,
-  Hourglass,
-  MapPin,
-  Palette,
-  Trash2,
-  X,
-} from "@/ui/components/icon";
+import { AlignLeft, ChevronDown, DollarSign, Hourglass, MapPin, Palette, Trash2 } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading/Spinner";
 import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/popover";
+import { Tooltip } from "@/ui/components/tooltip/Tooltip";
 
 interface EditorDialogProps {
+  isNew?: boolean;
   activity: (Activity & { dayId: string }) | null;
   days: DayPlan[];
   onSave: (values: Partial<Activity>) => boolean;
@@ -55,8 +48,8 @@ function createDraft(activity: Activity | null): ActivityDraft {
     description: activity?.description ?? "",
     address: activity?.address ?? "",
     imageUrl: activity?.imageUrl ?? "",
-    duration: activity?.duration ? String(activity.duration) : "",
-    budget: activity?.budget ? String(activity.budget) : "",
+    duration: activity?.duration != null ? String(activity.duration) : "",
+    budget: activity?.budget != null ? String(activity.budget) : "",
   };
 }
 
@@ -64,6 +57,7 @@ const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB
 
 export const ActivityDialog = memo(function ActivityDialog({
   activity,
+  isNew = false,
   days,
   onSave,
   onDelete,
@@ -140,12 +134,14 @@ export const ActivityDialog = memo(function ActivityDialog({
   };
   const handleColorSelect = (color: string) => {
     cancelSelection();
-    commit({ ...draft, color });
+    if (isNew) updateDraft({ color });
+    else commit({ ...draft, color });
     closePopovers();
   };
   const handleRemoveImage = () => {
     cancelSelection();
-    commit({ ...draft, imageUrl: "" });
+    if (isNew) updateDraft({ imageUrl: "" });
+    else commit({ ...draft, imageUrl: "" });
   };
   const handleUploadImage = (file: File) => {
     if (isDemo) return;
@@ -192,7 +188,8 @@ export const ActivityDialog = memo(function ActivityDialog({
       address: place.address ?? "",
       imageUrl: place.imageUrl ?? selectedDraft.imageUrl,
     };
-    commit(next);
+    if (isNew) setDraft(next);
+    else commit(next);
   };
 
   if (!activity) return null;
@@ -202,6 +199,11 @@ export const ActivityDialog = memo(function ActivityDialog({
       open={Boolean(activity)}
       onOpenChange={(open, details) => {
         if (open) return;
+        if (isNew) {
+          cancelSelection();
+          onClose();
+          return;
+        }
         if (details.reason === "escape-key") {
           if (JSON.stringify(draft) !== JSON.stringify(lastSubmitted.current)) revert();
           else onClose();
@@ -210,7 +212,7 @@ export const ActivityDialog = memo(function ActivityDialog({
         commitAndClose();
       }}>
       <DialogContent
-        className="flex w-[95%] max-w-113 flex-col p-0"
+        className="flex w-[calc(100%-2rem)] max-w-xl flex-col rounded-2xl"
         onKeyDown={(event) => {
           if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "Enter") return;
           const target = event.target;
@@ -222,18 +224,17 @@ export const ActivityDialog = memo(function ActivityDialog({
             commitAndClose();
           }
         }}>
-        <DialogHeader visuallyHidden title={t("editActivity")} description={t("editActivityDescription")} />
+        <DialogHeader
+          title={t(isNew ? "addActivity" : "editActivity")}
+          description={t(isNew ? "newActivityDescription" : "editActivityDescription")}
+        />
 
-        <div
-          className={`group relative rounded-t-lg ${
-            draft.imageUrl ? "h-32" : ""
-          } ${!draft.imageUrl && !bg.startsWith("#") ? bg : ""}`}
-          style={bg.startsWith("#") ? { backgroundColor: bg } : undefined}>
+        <div className={`relative shrink-0 border-b bg-muted ${draft.imageUrl ? "h-32" : ""}`}>
           {draft.imageUrl && (
             <Image
               src={draft.imageUrl}
               alt={draft.title}
-              className="absolute top-0 left-0 h-full w-full rounded-t-lg object-cover"
+              className="absolute inset-0 size-full object-cover"
               width={400}
               height={200}
             />
@@ -241,13 +242,13 @@ export const ActivityDialog = memo(function ActivityDialog({
           {draft.imageUrl && (
             <Button
               variant="ghost"
-              className="border-border hover:bg-interactive-hover absolute right-2 bottom-2 z-20 border py-1 text-xs opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+              className="absolute right-3 bottom-2 z-20 border bg-background py-1 text-xs"
               onClick={handleRemoveImage}>
               {t("removePhoto")}
             </Button>
           )}
 
-          <div className="relative z-10 flex items-center justify-between p-2">
+          <div className="relative z-10 flex items-center justify-between px-5 py-2">
             <div className="flex items-center gap-2">
               <Popover
                 open={activePopup === "day"}
@@ -270,7 +271,7 @@ export const ActivityDialog = memo(function ActivityDialog({
                   sideOffset={8}
                   className="w-72 p-0">
                   <div className="flex gap-2 p-4">
-                    <div className="w-[65%]">
+                    <div className="min-w-0 flex-1">
                       <label htmlFor="day-select" className="text-xs font-bold">
                         {t("day")}
                       </label>
@@ -294,29 +295,31 @@ export const ActivityDialog = memo(function ActivityDialog({
                         ))}
                       </select>
                     </div>
-                    <div className="w-[30%]">
-                      <label htmlFor="position-select" className="text-xs font-bold">
-                        {t("position")}
-                      </label>
-                      <select
-                        id="position-select"
-                        value={Math.max(currentIndex, 0)}
-                        onChange={(e) => onPositionChange?.(Number(e.target.value))}
-                        className="border-input bg-background text-foreground mt-1 w-full rounded border px-2 py-1 text-sm">
-                        {dayPositions.map((pos) => (
-                          <option key={pos} value={pos}>
-                            {pos + 1}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    {!isNew && (
+                      <div className="w-[30%]">
+                        <label htmlFor="position-select" className="text-xs font-bold">
+                          {t("position")}
+                        </label>
+                        <select
+                          id="position-select"
+                          value={Math.max(currentIndex, 0)}
+                          onChange={(e) => onPositionChange?.(Number(e.target.value))}
+                          className="border-input bg-background text-foreground mt-1 w-full rounded border px-2 py-1 text-sm">
+                          {dayPositions.map((pos) => (
+                            <option key={pos} value={pos}>
+                              {pos + 1}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                   </div>
                 </PopoverContent>
               </Popover>
             </div>
 
             <div className="flex items-center gap-2">
-              {onDelete && (
+              {onDelete && !isNew && (
                 <ConfirmationDialog
                   title={t("delete")}
                   description={t("deleteActivityConfirm")}
@@ -328,9 +331,8 @@ export const ActivityDialog = memo(function ActivityDialog({
                   trigger={
                     <Button
                       variant="ghost"
-                      title={t("delete")}
                       aria-label={t("delete")}
-                      className="hover:bg-interactive-hover size-11 rounded-full p-0 md:size-8">
+                      className="size-11 rounded-full bg-background p-0 md:size-9">
                       <Trash2 className="size-4" aria-hidden="true" />
                     </Button>
                   }
@@ -340,12 +342,14 @@ export const ActivityDialog = memo(function ActivityDialog({
               <Popover
                 open={activePopup === "color"}
                 onOpenChange={(open) => setActivePopup(open ? "color" : null)}>
-                <PopoverTriggerButton
-                  title={t("cardColor")}
-                  className="bg-background text-foreground hover:bg-interactive-hover hover:text-foreground inline-flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors md:size-8">
-                  <Palette className="size-4" aria-hidden="true" />
-                  <span className="sr-only">{t("cardColorSr")}</span>
-                </PopoverTriggerButton>
+                <Tooltip content={t("cardColor")}>
+                  <PopoverTriggerButton
+                    style={bg.startsWith("#") ? { backgroundColor: bg } : undefined}
+                    className={`inline-flex size-11 cursor-pointer items-center justify-center rounded-full border md:size-9 ${bg.startsWith("#") ? "" : bg}`}>
+                    <Palette className="size-4" aria-hidden="true" />
+                    <span className="sr-only">{t("cardColorSr")}</span>
+                  </PopoverTriggerButton>
+                </Tooltip>
                 <PopoverContent
                   title={t("cardBackground")}
                   side="bottom"
@@ -366,17 +370,18 @@ export const ActivityDialog = memo(function ActivityDialog({
                       <span className="text-xs font-bold">{t("colors")}</span>
                       <div className="mt-2 flex flex-wrap justify-between gap-2">
                         {ACTIVITY_COLORS.map((color) => (
-                          <button
-                            key={color.bg}
-                            onClick={() => handleColorSelect(color.bg)}
-                            className={`h-10 w-[31%] rounded border-2 shadow-xl ${
-                              color.bg.startsWith("#") ? "" : color.bg
-                            } ${draft.color === color.bg ? "ring-primary ring-2" : "border-background"}`}
-                            style={color.bg.startsWith("#") ? { backgroundColor: color.bg } : undefined}
-                            aria-label={t(color.name)}
-                            aria-pressed={draft.color === color.bg}
-                            type="button"
-                          />
+                          <Tooltip key={color.bg} content={t(color.name)}>
+                            <button
+                              onClick={() => handleColorSelect(color.bg)}
+                              className={`h-10 w-[31%] rounded border-2 ${
+                                color.bg.startsWith("#") ? "" : color.bg
+                              } ${draft.color === color.bg ? "ring-primary ring-2" : "border-background"}`}
+                              style={color.bg.startsWith("#") ? { backgroundColor: color.bg } : undefined}
+                              aria-label={t(color.name)}
+                              aria-pressed={draft.color === color.bg}
+                              type="button"
+                            />
+                          </Tooltip>
                         ))}
                       </div>
                     </div>
@@ -412,121 +417,116 @@ export const ActivityDialog = memo(function ActivityDialog({
                   </div>
                 </PopoverContent>
               </Popover>
-
-              <Button
-                variant="ghost"
-                title={t("close")}
-                aria-label={t("close")}
-                onClick={commitAndClose}
-                className="hover:bg-interactive-hover size-11 rounded-full p-0 md:size-8">
-                <X className="size-4" aria-hidden="true" />
-              </Button>
             </div>
           </div>
         </div>
 
-        <div className="relative m-4">
-          <PlaceSearchInput
-            id="title"
-            aria-label={t("activityTitle")}
-            placeholder={t("addTitlePlaceholder")}
-            value={draft.title}
-            onChange={handleTitleChange}
-            latitude={destCoords?.lat}
-            longitude={destCoords?.lng}
-            source="search"
-            ref={titleInputRef}
-            className="focus:ring-ring w-full content-center rounded px-2 py-2 text-2xl font-bold focus:ring-2 focus:ring-offset-2 focus:outline-none"
-            onBlur={() => commit()}
-            name="title"
-            required
-            aria-invalid={saveError === "title" || undefined}
-            aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
-          />
-          {isSelectingPlace ? (
-            <output className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
-              <Spinner className="size-4" />
-              {t("loadingPlaceDetails")}
-            </output>
-          ) : null}
-        </div>
+        <div className="grid gap-5 p-5 sm:px-6">
+          <div className="grid gap-2">
+            <label htmlFor="title" className="text-sm font-medium">
+              {t("activityTitle")}
+            </label>
+            <PlaceSearchInput
+              id="title"
+              aria-label={t("activityTitle")}
+              placeholder={t("addTitlePlaceholder")}
+              value={draft.title}
+              onChange={handleTitleChange}
+              latitude={destCoords?.lat}
+              longitude={destCoords?.lng}
+              source="search"
+              ref={titleInputRef}
+              className="min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-lg font-semibold focus-visible:outline-2 focus-visible:outline-ring"
+              onBlur={() => !isNew && commit()}
+              name="title"
+              required
+              aria-invalid={saveError === "title" || undefined}
+              aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
+            />
+            {isSelectingPlace ? (
+              <output className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
+                <Spinner className="size-4" />
+                {t("loadingPlaceDetails")}
+              </output>
+            ) : null}
+          </div>
 
-        <fieldset className="mb-4 flex gap-2 px-4" aria-labelledby="time-budget-legend">
-          <legend id="time-budget-legend" className="sr-only">
-            {t("duration")} {t("budgetLabel")}
-          </legend>
+          <fieldset className="grid grid-cols-2 gap-4" aria-labelledby="time-budget-legend">
+            <legend id="time-budget-legend" className="sr-only">
+              {t("duration")} {t("budgetLabel")}
+            </legend>
 
-          {(
-            [
-              ["duration", t("duration"), t("durationHours"), t("hrs"), Hourglass],
-              ["budget", t("budgetLabel"), t("budgetAmount"), t("budgetLabel"), DollarSign],
-            ] as const
-          ).map(([field, label, accessibleLabel, placeholder, Icon]) => (
-            <div key={field}>
-              <label htmlFor={field} className="mb-1 flex items-center gap-1 text-xs font-bold">
-                <Icon size={12} aria-hidden="true" />
-                <span>{label}</span>
-              </label>
-              <input
-                id={field}
-                value={draft[field]}
-                onChange={(event) => updateDraft({ [field]: event.target.value })}
-                onBlur={() => commit()}
-                aria-label={accessibleLabel}
-                aria-invalid={saveError === "number" || undefined}
-                aria-describedby={saveError === "number" ? "activity-save-error" : undefined}
-                type="number"
-                placeholder={placeholder}
-                className="border-input focus:ring-ring w-22 rounded border px-2 py-1 text-right text-base focus:ring-2 focus:ring-offset-2 focus:outline-none md:text-sm"
-                autoComplete="off"
-                min={0}
-                step="any"
-                inputMode="decimal"
-              />
-            </div>
-          ))}
-        </fieldset>
+            {(
+              [
+                ["duration", t("duration"), t("durationHours"), t("hrs"), Hourglass],
+                ["budget", t("budgetLabel"), t("budgetAmount"), t("budgetLabel"), DollarSign],
+              ] as const
+            ).map(([field, label, accessibleLabel, placeholder, Icon]) => (
+              <div key={field}>
+                <label htmlFor={field} className="mb-2 flex items-center gap-2 text-sm font-medium">
+                  <Icon size={12} aria-hidden="true" />
+                  <span>{label}</span>
+                </label>
+                <input
+                  id={field}
+                  value={draft[field]}
+                  onChange={(event) => updateDraft({ [field]: event.target.value })}
+                  onBlur={() => !isNew && commit()}
+                  aria-label={accessibleLabel}
+                  aria-invalid={saveError === "number" || undefined}
+                  aria-describedby={saveError === "number" ? "activity-save-error" : undefined}
+                  type="number"
+                  placeholder={placeholder}
+                  className="min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
+                  autoComplete="off"
+                  min={0}
+                  step="any"
+                  inputMode="decimal"
+                />
+              </div>
+            ))}
+          </fieldset>
 
-        <div className="mb-2 px-4">
-          <label htmlFor="activity-address" className="mb-1 flex items-center gap-1 text-xs font-bold">
-            <MapPin size={12} aria-hidden="true" />
-            <span>{t("activityAddress")}</span>
-          </label>
-          <PlaceSearchInput
-            id="activity-address"
-            value={draft.address}
-            onChange={(val) => {
-              if (typeof val === "string") {
-                updateDraft({ address: val, latitude: undefined, longitude: undefined });
-              } else {
-                updateDraft({ address: val.name, latitude: val.latitude, longitude: val.longitude });
-              }
-            }}
-            onBlur={() => commit()}
-            placeholder={t("searchAddress")}
-            name="address"
-            className="focus:ring-ring w-full rounded p-1 text-base focus:ring-2 focus:ring-offset-2 focus:outline-none md:text-sm"
-            latitude={destCoords?.lat}
-            longitude={destCoords?.lng}
-            source="address"
-          />
-        </div>
+          <div className="grid gap-2">
+            <label htmlFor="activity-address" className="flex items-center gap-2 text-sm font-medium">
+              <MapPin size={12} aria-hidden="true" />
+              <span>{t("activityAddress")}</span>
+            </label>
+            <PlaceSearchInput
+              id="activity-address"
+              value={draft.address}
+              onChange={(val) => {
+                if (typeof val === "string") {
+                  updateDraft({ address: val, latitude: undefined, longitude: undefined });
+                } else {
+                  updateDraft({ address: val.name, latitude: val.latitude, longitude: val.longitude });
+                }
+              }}
+              onBlur={() => !isNew && commit()}
+              placeholder={t("searchAddress")}
+              name="address"
+              latitude={destCoords?.lat}
+              longitude={destCoords?.lng}
+              source="address"
+            />
+          </div>
 
-        <div className="mb-2 px-4">
-          <label htmlFor="activity-notes" className="mb-1 flex items-center gap-1 text-xs font-bold">
-            <AlignLeft size={12} aria-hidden="true" />
-            <span>{t("activityNotes")}</span>
-          </label>
-          <textarea
-            id="activity-notes"
-            name="notes"
-            value={draft.description}
-            onChange={(e) => updateDraft({ description: e.target.value })}
-            onBlur={() => commit()}
-            placeholder={t("addNotesPlaceholder")}
-            rows={3}
-            className="focus:ring-ring w-full resize-none rounded p-1 text-base focus:ring-2 focus:ring-offset-2 focus:outline-none md:text-sm"
-          />
+          <div className="grid gap-2">
+            <label htmlFor="activity-notes" className="flex items-center gap-2 text-sm font-medium">
+              <AlignLeft size={12} aria-hidden="true" />
+              <span>{t("activityNotes")}</span>
+            </label>
+            <textarea
+              id="activity-notes"
+              name="notes"
+              value={draft.description}
+              onChange={(e) => updateDraft({ description: e.target.value })}
+              onBlur={() => !isNew && commit()}
+              placeholder={t("addNotesPlaceholder")}
+              rows={3}
+              className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-ring"
+            />
+          </div>
         </div>
         {saveError ? (
           <p id="activity-save-error" role="alert" className="text-destructive-text px-4 pb-3 text-sm">
@@ -539,7 +539,7 @@ export const ActivityDialog = memo(function ActivityDialog({
             )}
           </p>
         ) : null}
-        <div className="flex items-center justify-end gap-2 border-t px-4 py-3">
+        <div className="bg-popover sticky bottom-0 z-10 flex items-center justify-end gap-2 px-5 py-3">
           <Button
             type="button"
             variant="ghost"
@@ -551,7 +551,7 @@ export const ActivityDialog = memo(function ActivityDialog({
             {t("cancel")}
           </Button>
           <Button type="button" onClick={commitAndClose}>
-            {t("done")}
+            {t(isNew ? "addActivity" : "done")}
           </Button>
         </div>
       </DialogContent>

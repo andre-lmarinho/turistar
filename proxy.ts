@@ -19,6 +19,7 @@ export async function proxy(request: NextRequest) {
   // from to stamp its own script tags, so the strict production policy actually
   // admits the RSC bootstrap instead of blocking hydration.
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
 
   let response = NextResponse.next({ request: { headers: requestHeaders } });

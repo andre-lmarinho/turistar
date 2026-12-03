@@ -9,8 +9,10 @@ describe("DemoGuideDialog", () => {
   });
 
   it("renders nothing when not in demo mode", () => {
+    vi.useFakeTimers();
     const { container } = render(<DemoGuideDialog isDemo={false} />);
     expect(container.firstChild).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("shows the demo explanation and reset countdown", () => {

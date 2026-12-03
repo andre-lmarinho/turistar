@@ -138,6 +138,17 @@ describe("SharePlannerDialog", () => {
     expect(await screen.findByText("Member added.")).toBeInTheDocument();
     expect(shared.client?.getQueryData<ShareMembersData>(["members"])?.members).toHaveLength(3);
   });
+
+  it("validates the invite email before calling the mutation", async () => {
+    openDialog();
+    const email = screen.getByRole("textbox", { name: "Email address…" });
+    fireEvent.change(email, { target: { value: "not-an-email" } });
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a valid email.");
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(shared.add).not.toHaveBeenCalled();
+  });
   it("keeps invitation and owner role changes unavailable to ordinary members", async () => {
     openDialog(false, "member");
     expect(screen.getByRole("button", { name: "Share" })).toBeDisabled();
@@ -194,13 +205,48 @@ describe("SharePlannerDialog", () => {
     fireEvent.click(submit);
     fireEvent.click(submit);
     await waitFor(() => expect(shared.add).toHaveBeenCalledOnce());
-    expect(email).toHaveAttribute("readonly");
+    expect(email).toBeDisabled();
     expect(screen.getByRole("combobox", { name: "Select member role" })).toBeDisabled();
     expect(submit).toHaveAttribute("aria-busy", "true");
     await act(async () => resolve({ userId: "new-member", tier: "member" }));
     expect(await screen.findByText("Member added.")).toBeInTheDocument();
     expect(email).toHaveValue("");
   });
+
+  it.each([
+    [
+      { code: "USER_NOT_REGISTERED" },
+      "This email has no account yet. Ask them to sign up first, then invite again.",
+    ],
+    [new Error("offline"), "We could not add this member. Please try again."],
+  ] as const)(
+    "keeps a failed invite editable and preserves its tier on retry: %s",
+    async (error, message) => {
+      shared.add.mockRejectedValueOnce(error);
+      openDialog();
+      const email = screen.getByRole("textbox", { name: "Email address…" });
+      const role = screen.getByRole("combobox", { name: "Select member role" });
+      const submit = screen.getByRole("button", { name: "Share" });
+      fireEvent.change(role, { target: { value: "admin" } });
+      fireEvent.change(email, { target: { value: "first@example.com" } });
+      fireEvent.click(submit);
+      expect(await screen.findByRole("alert")).toHaveTextContent(message);
+      expect(email).toHaveValue("first@example.com");
+      fireEvent.change(email, { target: { value: "next@example.com" } });
+      await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+      fireEvent.click(submit);
+      expect(await screen.findByText("Member added.")).toBeInTheDocument();
+      expect(shared.add).toHaveBeenLastCalledWith({
+        planId: "plan-1",
+        email: "next@example.com",
+        tier: "admin",
+      });
+      expect(email).toHaveValue("");
+      expect(role).toHaveValue("admin");
+      fireEvent.change(email, { target: { value: "another@example.com" } });
+      await waitFor(() => expect(screen.queryByText("Member added.")).not.toBeInTheDocument());
+    }
+  );
 
   it("keeps member removal reversible until confirmed and preserves the member after failure", async () => {
     shared.remove.mockRejectedValueOnce(new Error("offline"));

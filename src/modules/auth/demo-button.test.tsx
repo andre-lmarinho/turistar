@@ -43,18 +43,28 @@ it("keeps password recovery separate from the password field label", () => {
     </NextIntlClientProvider>
   );
   expect(screen.getByLabelText(en.password, { exact: true })).toHaveAccessibleName(en.password);
+  expect(screen.queryByRole("button", { name: en.exploreDemo })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: en.forgotPassword })).toHaveAttribute("href", "/forgot-password");
 });
 
-describe.each(views)("%s authentication actions", (name, renderView) => {
-  function renderLocalized() {
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        {renderView()}
-      </NextIntlClientProvider>
-    );
-  }
+function renderLocalized(view: React.ReactNode) {
+  return render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      {view}
+    </NextIntlClientProvider>
+  );
+}
 
+describe("signup choices", () => {
+  it("opens the registration form and returns focus to the choice on Back", async () => {
+    renderLocalized(<SignupView finalizeProfile={vi.fn()} />);
+    expect(screen.queryByLabelText(en.username)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
+    await vi.waitFor(() => expect(screen.getByLabelText(en.username)).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: en.back }));
+    expect(screen.getByRole("button", { name: en.createAccount })).toHaveFocus();
+    expect(screen.getByRole("button", { name: en.exploreDemo })).toBeEnabled();
+  });
   it("starts one demo sign-in and shows a loading state while it is pending", async () => {
     let resolveSignIn: (slug: string) => void = () => {};
     mocks.demoSignIn.mockReturnValue(
@@ -62,7 +72,7 @@ describe.each(views)("%s authentication actions", (name, renderView) => {
         resolveSignIn = resolve;
       })
     );
-    renderLocalized();
+    renderLocalized(<SignupView finalizeProfile={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: en.exploreDemo }));
     const pendingButton = screen.getByRole("button", { name: en.exploreDemo });
@@ -71,9 +81,7 @@ describe.each(views)("%s authentication actions", (name, renderView) => {
     expect(mocks.demoSignIn).toHaveBeenCalledTimes(1);
     expect(pendingButton).toHaveAttribute("aria-disabled", "true");
     expect(pendingButton).toHaveAttribute("aria-busy", "true");
-    expect(
-      screen.getByRole("button", { name: name === "login" ? en.signIn : en.createAccount })
-    ).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: en.createAccount })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(en.openingDemo)).toBeInTheDocument();
 
     resolveSignIn("demo");
@@ -83,7 +91,7 @@ describe.each(views)("%s authentication actions", (name, renderView) => {
 
   it("restores the button and shows the error when the demo sign-in fails", async () => {
     mocks.demoSignIn.mockRejectedValue(new Error("demo sign-in failed"));
-    renderLocalized();
+    renderLocalized(<SignupView finalizeProfile={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: en.exploreDemo }));
 
@@ -91,9 +99,12 @@ describe.each(views)("%s authentication actions", (name, renderView) => {
     expect(screen.getByRole("button", { name: en.exploreDemo })).toBeEnabled();
     expect(mocks.push).not.toHaveBeenCalled();
   });
+});
 
+describe.each(views)("%s email authentication", (name, renderView) => {
   function fillCredentials() {
     if (name === "signup") {
+      fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
       fireEvent.change(screen.getByLabelText(en.username), { target: { value: "new-user" } });
     }
     fireEvent.change(screen.getByLabelText(en.email), { target: { value: "test@example.com" } });
@@ -105,18 +116,6 @@ describe.each(views)("%s authentication actions", (name, renderView) => {
     );
   }
 
-  it("prevents email authentication while demo sign-in is pending", async () => {
-    mocks.demoSignIn.mockReturnValue(new Promise(() => {}));
-    renderLocalized();
-    fillCredentials();
-    fireEvent.click(screen.getByRole("button", { name: en.exploreDemo }));
-    fireEvent.submit(screen.getByLabelText(en.email).closest("form") as HTMLFormElement);
-
-    await vi.waitFor(() => expect(mocks.demoSignIn).toHaveBeenCalledTimes(1));
-    expect(mocks.signIn).not.toHaveBeenCalled();
-    expect(mocks.register).not.toHaveBeenCalled();
-  });
-
   it("prevents demo sign-in during email authentication and keeps controls pending through navigation", async () => {
     let finish: (result: { slug: string; status: "signed-in" }) => void = () => {};
     const authentication = name === "login" ? mocks.signIn : mocks.register;
@@ -125,14 +124,12 @@ describe.each(views)("%s authentication actions", (name, renderView) => {
         finish = resolve;
       })
     );
-    renderLocalized();
+    renderLocalized(renderView());
     fillCredentials();
     fireEvent.click(screen.getByRole("button", { name: name === "login" ? en.signIn : en.createAccount }));
     await vi.waitFor(() => expect(authentication).toHaveBeenCalledTimes(1));
 
-    const demoButton = screen.getByRole("button", { name: en.exploreDemo });
-    expect(demoButton).toHaveAttribute("aria-disabled", "true");
-    fireEvent.click(demoButton);
+    expect(screen.queryByRole("button", { name: en.exploreDemo })).not.toBeInTheDocument();
     expect(mocks.demoSignIn).not.toHaveBeenCalled();
     const submitButton = screen.getByRole("button", {
       name: name === "login" ? en.signIn : en.createAccount,
@@ -142,13 +139,12 @@ describe.each(views)("%s authentication actions", (name, renderView) => {
     finish({ slug: "profile", status: "signed-in" });
     await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u/profile"));
     expect(submitButton).toHaveAttribute("aria-disabled", "true");
-    expect(demoButton).toHaveAttribute("aria-disabled", "true");
   });
 
-  it("restores both authentication actions after email authentication fails", async () => {
+  it("allows another attempt after email authentication fails", async () => {
     const authentication = name === "login" ? mocks.signIn : mocks.register;
     authentication.mockRejectedValue(new Error("Authentication failed"));
-    renderLocalized();
+    renderLocalized(renderView());
     fillCredentials();
     fireEvent.click(screen.getByRole("button", { name: name === "login" ? en.signIn : en.createAccount }));
 
@@ -158,6 +154,5 @@ describe.each(views)("%s authentication actions", (name, renderView) => {
     expect(
       screen.getByRole("button", { name: name === "login" ? en.signIn : en.createAccount })
     ).toBeEnabled();
-    expect(screen.getByRole("button", { name: en.exploreDemo })).toBeEnabled();
   });
 });
