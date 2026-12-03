@@ -7,8 +7,6 @@ import messages from "@/i18n/locales/en.json";
 import { CreateTripDialog } from "./CreateTripDialog";
 import { TravelMap } from "./TravelMap";
 
-import "leaflet/dist/leaflet.css";
-
 const destination: UserDestination = {
   planId: "salvador",
   planTitle: "Salvador",
