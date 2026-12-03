@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
@@ -14,13 +13,8 @@ import { buttonVariants } from "@/ui/components/button";
 import { ChevronRight, Plus, X } from "@/ui/components/icon";
 import { Popover, PopoverClose, PopoverContent } from "@/ui/components/popover";
 import { cn } from "@/ui/utils/cn";
-
-import type { SelectedCountry } from "./TravelMapCanvas";
-
-const TravelMapCanvas = dynamic(() => import("./TravelMapCanvas").then((mod) => mod.TravelMapCanvas), {
-  ssr: false,
-  loading: () => <div className="h-80 rounded-lg bg-muted motion-safe:animate-pulse sm:h-100 lg:h-120" />,
-});
+import type { SelectedCountry } from "./TravelMapSvg";
+import { TravelMapSvg } from "./TravelMapSvg";
 
 interface TravelMapProps {
   destinations: UserDestination[];
@@ -38,7 +32,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ["world-map-geojson"],
+    queryKey: ["world-map-countries"],
     queryFn: ({ signal }) => loadMapCountries(signal),
     staleTime: Infinity,
     retry: false,
@@ -90,7 +84,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
         </dl>
 
         {isError ? (
-          <div className="flex h-80 flex-col items-center justify-center gap-3 p-6 text-center sm:h-100 lg:h-120">
+          <div className="mt-5 flex aspect-1000/470 flex-col items-center justify-center gap-3 p-6 text-center">
             <p className="text-sm text-muted-foreground" role="alert">
               {t("mapLoadFailed")}
             </p>
@@ -103,14 +97,12 @@ export function TravelMap({ destinations }: TravelMapProps) {
             </button>
           </div>
         ) : !boundaries ? (
-          <div
-            className="mt-5 h-80 rounded-lg bg-muted motion-safe:animate-pulse sm:h-100 lg:h-120"
-            role="status">
+          <div className="mt-5 aspect-1000/470 rounded-lg bg-muted motion-safe:animate-pulse" role="status">
             <span className="sr-only">{t("loadingMap")}</span>
           </div>
         ) : (
           <>
-            <TravelMapCanvas
+            <TravelMapSvg
               boundaries={boundaries}
               countryCodes={countryCodes}
               onCountrySelect={handleCountrySelect}

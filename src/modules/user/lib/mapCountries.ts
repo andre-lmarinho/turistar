@@ -1,21 +1,13 @@
-type Ring = [number, number][];
-
-type CountryFeature = {
-  type: "Feature";
-  geometry: { type: "Polygon"; coordinates: Ring[] } | { type: "MultiPolygon"; coordinates: Ring[][] } | null;
-  properties: {
-    name: string;
-    "ISO3166-1-Alpha-2": string;
-  };
+export type MapCountry = {
+  code: string;
+  name: string;
+  path: string;
 };
 
-export interface MapCountries {
-  type: "FeatureCollection";
-  features: CountryFeature[];
-}
+export type MapCountries = MapCountry[];
 
 export async function loadMapCountries(signal: AbortSignal): Promise<MapCountries> {
-  const response = await fetch("/data/countries.geojson", {
+  const response = await fetch("/data/countries.equal-earth.json", {
     cache: "force-cache",
     signal,
   });
@@ -24,12 +16,5 @@ export async function loadMapCountries(signal: AbortSignal): Promise<MapCountrie
     throw new Error("Unable to load travel map country boundaries");
   }
 
-  const data: MapCountries = await response.json();
-
-  return {
-    ...data,
-    features: data.features.filter(
-      ({ geometry, properties }) => geometry && properties["ISO3166-1-Alpha-2"].toLowerCase() !== "aq"
-    ),
-  };
+  return response.json();
 }

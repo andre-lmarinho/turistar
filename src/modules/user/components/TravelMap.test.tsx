@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
 import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
 import { TravelMap } from "./TravelMap";
-import type { TravelMapCanvas } from "./TravelMapCanvas";
+import type { TravelMapSvg } from "./TravelMapSvg";
 
 const mocks = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
@@ -26,26 +26,26 @@ vi.mock("@/trpc/react", () => ({
   },
 }));
 
-vi.mock("./TravelMapCanvas", () => ({
-  TravelMapCanvas: ({ boundaries, onCountrySelect }: ComponentProps<typeof TravelMapCanvas>) => (
+vi.mock("./TravelMapSvg", () => ({
+  TravelMapSvg: ({ boundaries, onCountrySelect }: ComponentProps<typeof TravelMapSvg>) => (
     <div>
-      {boundaries.features.map(({ properties }) => (
+      {boundaries.map((country) => (
         <button
-          key={properties.name}
+          key={country.name}
           type="button"
           onClick={(event) => {
             const element = event.currentTarget;
 
             onCountrySelect({
-              name: properties.name,
-              code: properties["ISO3166-1-Alpha-2"].toLowerCase(),
+              name: country.name,
+              code: country.code,
               anchor: {
                 contextElement: element,
                 getBoundingClientRect: () => element.getBoundingClientRect(),
               },
             });
           }}>
-          {properties.name}
+          {country.name}
         </button>
       ))}
 
@@ -56,30 +56,10 @@ vi.mock("./TravelMapCanvas", () => ({
   ),
 }));
 
-const boundaries = {
-  type: "FeatureCollection",
-  features: [
-    ["Brazil", "BR"],
-    ["France", "FR"],
-  ].map(([name, code]) => ({
-    type: "Feature",
-    properties: {
-      name,
-      "ISO3166-1-Alpha-2": code,
-    },
-    geometry: {
-      type: "Polygon",
-      coordinates: [
-        [
-          [0, 0],
-          [0, 1],
-          [1, 1],
-          [0, 0],
-        ],
-      ],
-    },
-  })),
-};
+const boundaries = [
+  { name: "Brazil", code: "br", path: "M0 0" },
+  { name: "France", code: "fr", path: "M1 1" },
+];
 
 const destination: UserDestination = {
   planId: "trip-1",
