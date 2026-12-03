@@ -77,6 +77,27 @@
   outline-offset: 3px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .photo:hover {
+    z-index: 30;
+    box-shadow: var(--shadow-xl);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .photo {
+    transition:
+      scale 300ms,
+      rotate 300ms,
+      box-shadow 300ms;
+  }
+
+  .photo:hover {
+    scale: 1.035;
+    rotate: 0deg;
+  }
+}
+
 .route {
   opacity: 0;
   stroke-dashoffset: 1;

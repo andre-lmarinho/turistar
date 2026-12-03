@@ -23,6 +23,7 @@ import { Spinner } from "@/ui/components/loading/Spinner";
 import { Logo } from "@/ui/components/logo/Logo";
 
 import { LanguageSelect } from "./LanguageSelect";
+import styles from "./SignupForm.module.css";
 
 const signupSchema = z.object({
   username: z.string().min(1, "usernameRequired").refine(validUsername, "usernameInvalid"),
@@ -251,7 +252,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
           <Form
             form={formMethods}
             onSubmit={handleSubmit}
-            className="mt-8 grid gap-4"
+            className={`${styles.stepContent} mt-8 grid gap-4`}
             aria-busy={isPending}
             noValidate>
             <div className="relative">
@@ -320,7 +321,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
             </Button>
           </Form>
         ) : (
-          <div className="mt-8 grid gap-3">
+          <div className={`${styles.stepContent} mt-8 grid gap-3`}>
             <Button
               variant="accent"
               onClick={handleDemo}

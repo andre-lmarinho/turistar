@@ -266,7 +266,7 @@ export function SignupShowcase() {
               <figure
                 key={destination.label}
                 data-stop={index}
-                className={`${styles.photo} absolute z-10 rounded-sm bg-white p-[1.3cqw] shadow-md ring-1 ring-black/5 hover:z-30 focus-within:z-30 hover:shadow-xl motion-safe:transition-[scale,rotate,box-shadow] motion-safe:duration-300 motion-safe:hover:scale-[1.035] motion-safe:hover:rotate-0 ${destination.className}`}>
+                className={`${styles.photo} absolute z-10 rounded-sm bg-white p-[1.3cqw] shadow-md ring-1 ring-black/5 focus-within:z-30 ${destination.className}`}>
                 <div className={`relative bg-neutral-100 ${destination.aspect}`}>
                   <Image
                     src={destination.src}
