@@ -134,6 +134,7 @@
   "demoUploadFeature": "Upload custom photos for your activities.",
   "demoShareFeature": "Share plans and invite others to collaborate.",
   "demoGotIt": "Got it",
+  "demoActionUnavailable": "Unavailable in demo mode",
   "plannerTitleLabel": "Planner title",
   "unsyncedChanges": "Some changes haven't been saved yet. Your edits are still visible.",
   "syncFailed": "The planner could not be synced.",

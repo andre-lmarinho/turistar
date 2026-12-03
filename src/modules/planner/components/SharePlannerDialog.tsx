@@ -10,13 +10,13 @@ import { type MemberRowPolicyInput, resolveMemberRowPolicy } from "@/features/me
 import type { ShareTier } from "@/features/members/types";
 import { SHARE_TIER_OPTIONS } from "@/features/members/types";
 import { Avatar } from "@/ui/components/avatar";
-import { Button } from "@/ui/components/button";
+import { Button, buttonVariants } from "@/ui/components/button";
 import { Dialog, DialogContent, DialogHeader, DialogTriggerButton } from "@/ui/components/dialog";
 import { ConfirmationDialog } from "@/ui/components/dialog/ConfirmationDialog";
 import { Form } from "@/ui/components/form";
 import { Share2 } from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading/Spinner";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { Spinner } from "@/ui/components/loading";
+import { Tooltip } from "@/ui/components/tooltip";
 import { cn } from "@/ui/utils/cn";
 
 export function SharePlannerDialog({
@@ -41,9 +41,10 @@ export function SharePlannerDialog({
       <Tooltip content={t("sharePlanner")}>
         <DialogTriggerButton
           type="button"
-          className="text-foreground hover:bg-interactive-hover inline-flex size-11 cursor-pointer items-center justify-center rounded-sm px-2 transition-colors md:size-8"
-          aria-label={t("sharePlanner")}>
-          <Share2 className="size-4" aria-hidden="true" />
+          aria-label={t("sharePlanner")}
+          className={cn(buttonVariants({ variant: "ghost" }), "h-8 gap-1.5 px-2 py-0 md:border-border")}>
+          <Share2 className="size-4 shrink-0" aria-hidden="true" />
+          <span className="hidden md:inline">{t("shareButton")}</span>
         </DialogTriggerButton>
       </Tooltip>
       <DialogContent>
