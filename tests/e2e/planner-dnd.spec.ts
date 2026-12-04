@@ -45,8 +45,7 @@ test.describe("Planner Smoke Tests", () => {
   });
 
   test("displays navigation tabs", async ({ page }) => {
-    const tabs = page.locator("button").filter({ hasText: /planner|map|budget/i });
-    await expect(tabs.first()).toBeVisible();
+    await expect(page.getByTestId("planner-mode-overview")).toBeVisible();
   });
 
   test("opens with the itinerary selected", async ({ page }) => {
