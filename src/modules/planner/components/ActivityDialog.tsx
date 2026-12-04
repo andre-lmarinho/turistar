@@ -4,8 +4,6 @@ import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
 import { memo, useId, useRef, useState } from "react";
 
-import { ACTIVITY_COLORS } from "@/features/activity/constants";
-import { useActivityColors } from "@/features/activity/hooks/useActivityColors";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
@@ -13,7 +11,15 @@ import type { AutocompletePlace } from "@/features/search/types";
 import { Button } from "@/ui/components/button";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
 import { ConfirmationDialog } from "@/ui/components/dialog/ConfirmationDialog";
-import { AlignLeft, ChevronDown, DollarSign, Hourglass, MapPin, Palette, Trash2 } from "@/ui/components/icon";
+import {
+  AlignLeft,
+  ChevronDown,
+  DollarSign,
+  Hourglass,
+  ImageIcon,
+  MapPin,
+  Trash2,
+} from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading/Spinner";
 import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/popover";
 import { Tooltip } from "@/ui/components/tooltip/Tooltip";
@@ -28,10 +34,9 @@ interface EditorDialogProps {
   onDayChange?: (dayId: string) => void;
   onPositionChange?: (index: number) => void;
   destCoords?: { lat: number; lng: number } | null;
-  isDemo?: boolean;
 }
 
-type ActivityDraft = Pick<Activity, "title" | "color" | "latitude" | "longitude"> & {
+type ActivityDraft = Pick<Activity, "title" | "latitude" | "longitude"> & {
   description: string;
   address: string;
   imageUrl: string;
@@ -42,7 +47,6 @@ type ActivityDraft = Pick<Activity, "title" | "color" | "latitude" | "longitude"
 function createDraft(activity: Activity | null): ActivityDraft {
   return {
     title: activity?.title ?? "",
-    color: activity?.color ?? "",
     latitude: activity?.latitude,
     longitude: activity?.longitude,
     description: activity?.description ?? "",
@@ -65,12 +69,11 @@ export const ActivityDialog = memo(function ActivityDialog({
   onDayChange,
   onPositionChange,
   destCoords,
-  isDemo,
 }: EditorDialogProps) {
   const t = useTranslations();
   const format = useFormatter();
   const uploadInputId = useId();
-  const [activePopup, setActivePopup] = useState<"color" | "day" | null>(null);
+  const [activePopup, setActivePopup] = useState<"day" | "photo" | null>(null);
   const [draft, setDraft] = useState(() => createDraft(activity));
   const [saveError, setSaveError] = useState<"title" | "number" | "save" | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -79,7 +82,6 @@ export const ActivityDialog = memo(function ActivityDialog({
   const lastSubmitted = useRef(draft);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const { selectPlace, cancelSelection } = usePlaceSelection();
-  const { bg } = useActivityColors(draft.color);
   const currentDay = days.find((d) => d.id === activity?.dayId);
   const currentIndex = currentDay?.activities.findIndex((a) => a.id === activity?.id) ?? -1;
   const dayPositions = currentDay ? currentDay.activities.map((_, i) => i) : [];
@@ -132,19 +134,12 @@ export const ActivityDialog = memo(function ActivityDialog({
     setSaveError(null);
     setDraft(lastSubmitted.current);
   };
-  const handleColorSelect = (color: string) => {
-    cancelSelection();
-    if (isNew) updateDraft({ color });
-    else commit({ ...draft, color });
-    closePopovers();
-  };
   const handleRemoveImage = () => {
     cancelSelection();
     if (isNew) updateDraft({ imageUrl: "" });
     else commit({ ...draft, imageUrl: "" });
   };
   const handleUploadImage = (file: File) => {
-    if (isDemo) return;
     setImageError(null);
     if (file.size > MAX_FILE_SIZE) {
       setImageError(t("imageTooLarge"));
@@ -340,18 +335,16 @@ export const ActivityDialog = memo(function ActivityDialog({
               )}
 
               <Popover
-                open={activePopup === "color"}
-                onOpenChange={(open) => setActivePopup(open ? "color" : null)}>
-                <Tooltip content={t("cardColor")}>
-                  <PopoverTriggerButton
-                    style={bg.startsWith("#") ? { backgroundColor: bg } : undefined}
-                    className={`inline-flex size-11 cursor-pointer items-center justify-center rounded-full border md:size-9 ${bg.startsWith("#") ? "" : bg}`}>
-                    <Palette className="size-4" aria-hidden="true" />
-                    <span className="sr-only">{t("cardColorSr")}</span>
+                open={activePopup === "photo"}
+                onOpenChange={(open) => setActivePopup(open ? "photo" : null)}>
+                <Tooltip content={t("activityPhoto")}>
+                  <PopoverTriggerButton className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border bg-background md:size-9">
+                    <ImageIcon className="size-4" aria-hidden="true" />
+                    <span className="sr-only">{t("activityPhoto")}</span>
                   </PopoverTriggerButton>
                 </Tooltip>
                 <PopoverContent
-                  title={t("cardBackground")}
+                  title={t("activityPhoto")}
                   side="bottom"
                   align="end"
                   sideOffset={8}
@@ -367,53 +360,31 @@ export const ActivityDialog = memo(function ActivityDialog({
                     )}
 
                     <div>
-                      <span className="text-xs font-bold">{t("colors")}</span>
-                      <div className="mt-2 flex flex-wrap justify-between gap-2">
-                        {ACTIVITY_COLORS.map((color) => (
-                          <Tooltip key={color.bg} content={t(color.name)}>
-                            <button
-                              onClick={() => handleColorSelect(color.bg)}
-                              className={`h-10 w-[31%] rounded border-2 ${
-                                color.bg.startsWith("#") ? "" : color.bg
-                              } ${draft.color === color.bg ? "ring-primary ring-2" : "border-background"}`}
-                              style={color.bg.startsWith("#") ? { backgroundColor: color.bg } : undefined}
-                              aria-label={t(color.name)}
-                              aria-pressed={draft.color === color.bg}
-                              type="button"
-                            />
-                          </Tooltip>
-                        ))}
-                      </div>
+                      <label
+                        htmlFor={uploadInputId}
+                        className="border-border bg-background text-foreground hover:bg-interactive-hover inline-flex cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring">
+                        {t("uploadImage")}
+                      </label>
+                      <input
+                        id={uploadInputId}
+                        name={uploadInputId}
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            handleUploadImage(file);
+                            e.target.value = "";
+                          }
+                        }}
+                        className="sr-only"
+                      />
+                      {imageError ? (
+                        <p role="alert" className="text-destructive-text mt-2 text-sm">
+                          {imageError}
+                        </p>
+                      ) : null}
                     </div>
-                    <hr />
-                    {!isDemo && (
-                      <div>
-                        <label
-                          htmlFor={uploadInputId}
-                          className="border-border bg-background text-foreground hover:bg-interactive-hover inline-flex cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring">
-                          {t("uploadImage")}
-                        </label>
-                        <input
-                          id={uploadInputId}
-                          name={uploadInputId}
-                          type="file"
-                          accept="image/png,image/jpeg"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              handleUploadImage(file);
-                              e.target.value = "";
-                            }
-                          }}
-                          className="sr-only"
-                        />
-                        {imageError ? (
-                          <p role="alert" className="text-destructive-text mt-2 text-sm">
-                            {imageError}
-                          </p>
-                        ) : null}
-                      </div>
-                    )}
                   </div>
                 </PopoverContent>
               </Popover>
@@ -421,13 +392,14 @@ export const ActivityDialog = memo(function ActivityDialog({
           </div>
         </div>
 
-        <div className="grid gap-5 p-5 sm:px-6">
+        <div className="grid gap-5 p-4">
           <div className="grid gap-2">
             <label htmlFor="title" className="text-sm font-medium">
               {t("activityTitle")}
             </label>
             <PlaceSearchInput
               id="title"
+              data-testid="activity-title"
               aria-label={t("activityTitle")}
               placeholder={t("addTitlePlaceholder")}
               value={draft.title}
@@ -518,6 +490,7 @@ export const ActivityDialog = memo(function ActivityDialog({
             </label>
             <textarea
               id="activity-notes"
+              data-testid="activity-notes"
               name="notes"
               value={draft.description}
               onChange={(e) => updateDraft({ description: e.target.value })}
@@ -539,7 +512,7 @@ export const ActivityDialog = memo(function ActivityDialog({
             )}
           </p>
         ) : null}
-        <div className="bg-popover sticky bottom-0 z-10 flex items-center justify-end gap-2 px-5 py-3">
+        <div className="bg-popover sticky bottom-0 z-10 flex items-center justify-end gap-2 p-4">
           <Button
             type="button"
             variant="ghost"
@@ -550,7 +523,7 @@ export const ActivityDialog = memo(function ActivityDialog({
             }}>
             {t("cancel")}
           </Button>
-          <Button type="button" onClick={commitAndClose}>
+          <Button type="button" data-testid="activity-submit" onClick={commitAndClose}>
             {t(isNew ? "addActivity" : "done")}
           </Button>
         </div>

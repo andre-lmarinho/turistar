@@ -28,7 +28,6 @@ const days: DayPlan[] = [
         description: "",
         startTime: "09:00",
         duration: 60,
-        color: "blue",
       },
     ],
   },
@@ -64,7 +63,7 @@ afterEach(() => {
 describe("usePlannerDocument", () => {
   it("rejects blank activities without queuing an event", () => {
     const { result } = renderHook(() => usePlannerDocument({ planId: "plan-1", initialDays: days }));
-    expect(result.current.createActivity(days[0].id, { id: "new", title: "  ", color: "blue" })).toBe(false);
+    expect(result.current.createActivity(days[0].id, { id: "new", title: "  " })).toBe(false);
     expect(mocks.dispatch).not.toHaveBeenCalled();
   });
 
@@ -107,7 +106,7 @@ describe("usePlannerDocument", () => {
     act(() => result.current.handleRangeChange({ from: new Date("2025-01-10T00:00:00Z") }));
     expect(mocks.dispatch.mock.calls[0][0](days)).toContainEqual({
       type: "day.removed",
-      payload: { dayId: "2025-01-11" },
+      payload: { dayId: "2025-01-11", moveRemainingTo: "2025-01-10" },
     });
   });
   it("uses the collaboration state as the document and derives its date range", () => {
@@ -173,6 +172,12 @@ describe("usePlannerDocument", () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
+  it("uses stored coordinates without searching for the destination again", () => {
+    const coordinates = { lat: 0, lng: -78 };
+    const { result } = renderHook(() => usePlannerDocument({ planId: "plan-1", dest: "Quito", coordinates }));
+    expect(result.current.destCoords).toEqual(coordinates);
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
 });
 
 it("encodes clearing coordinates explicitly and preserves a sparse field patch", () => {
@@ -199,7 +204,7 @@ it.each([true, false])(
       (build: (current: DayPlan[]) => PlanOperation[]) => build(dayStillExists ? days : []).length > 0
     );
     const { result } = renderHook(() => usePlannerDocument({ planId: "plan-1", initialDays: days }));
-    const activity: Activity = { id: "new", title: "Museum", color: "blue" };
+    const activity: Activity = { id: "new", title: "Museum" };
     let accepted: unknown;
     act(() => {
       accepted = result.current.createActivity(days[0].id, activity);

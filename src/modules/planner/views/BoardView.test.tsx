@@ -41,7 +41,7 @@ vi.mock("@/modules/planner/hooks/useDragHandlers", () => ({
   useDragHandlers: (...args: unknown[]) => shared.useDragHandlersMock(...args),
 }));
 
-const activity: Activity = { id: "a1", title: "Museum", color: "bg-[var(--color-1)]" };
+const activity: Activity = { id: "a1", title: "Museum" };
 const days: DayPlan[] = [
   { id: "2021-07-05", label: "Mon, Jul 05", activities: [activity] },
   { id: "2021-07-06", label: "Tue, Jul 06", activities: [] },
@@ -81,7 +81,7 @@ describe("BoardView", () => {
 it.each(["preview", "removed"])(
   "renders the current preview and resolves its overlay by ID (%s)",
   (activeId) => {
-    const preview = { id: "preview", title: "New remote title", color: "blue" };
+    const preview = { id: "preview", title: "New remote title" };
     const state = shared.useDragHandlersMock();
     shared.useDragHandlersMock.mockReturnValue({
       ...state,

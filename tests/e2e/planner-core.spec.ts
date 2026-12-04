@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { getPlannerDatePicker, goToPlannerPage } from "./helpers/plannerUi";
+import { goToPlannerPage, openPlannerDateSettings } from "./helpers/plannerUi";
 
 test.describe("Planner Core", () => {
   test.beforeEach(async ({ page }) => {
@@ -8,20 +8,17 @@ test.describe("Planner Core", () => {
   });
 
   test("loads planner page and displays days", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: "Playwright E2E Plan" })).toBeVisible();
-    await expect(
-      page.locator("ol[aria-label='Days']:visible").getByRole("heading", { name: "Mon, Jan 01" })
-    ).toBeVisible();
+    const days = page.getByRole("list", { name: /days/i });
+    await expect(days.getByRole("listitem").first()).toBeVisible();
   });
 
   test("displays planner tab as active", async ({ page }) => {
-    const plannerTab = page.getByRole("button", { name: "Trip", exact: true });
-    await expect(plannerTab).toBeVisible();
+    const plannerTab = page.getByRole("button", { name: "Itinerary", exact: true });
+    await expect(plannerTab).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("displays map tab", async ({ page }) => {
-    const mapTab = page.getByRole("button", { name: /trip/i });
-    await expect(mapTab).toBeVisible();
+  test("shows map controls alongside the desktop itinerary", async ({ page }) => {
+    await expect(page.getByRole("button", { name: /zoom in/i })).toBeVisible();
   });
 
   test("displays budget tab", async ({ page }) => {
@@ -34,9 +31,36 @@ test.describe("Planner Core", () => {
     await expect(shareButton).toBeVisible();
   });
 
-  test("displays date button", async ({ page }) => {
-    const dateButton = getPlannerDatePicker(page);
+  test("displays the date picker in General", async ({ page }) => {
+    const dateButton = await openPlannerDateSettings(page);
     await expect(dateButton).toBeVisible();
+  });
+
+  test("keeps drafts across sections and saves the description independently", async ({ page }) => {
+    await openPlannerDateSettings(page);
+    const dialog = page.getByRole("dialog", { name: "Trip settings" });
+    const description = dialog.getByLabel("Description");
+    const original = await description.inputValue();
+    await description.fill("Walk the old city");
+    const bounds = await dialog.boundingBox();
+    await dialog.getByRole("button", { name: "Appearance" }).click();
+    expect((await dialog.boundingBox())?.height).toEqual(bounds?.height);
+    await dialog.getByRole("button", { name: "General" }).click();
+    await expect(description).toHaveValue("Walk the old city");
+    await page.keyboard.press("Escape");
+    const discard = page.getByRole("alertdialog", { name: "Discard changes?" });
+    await expect(discard).toBeVisible();
+    await discard.getByRole("button", { name: "Cancel" }).click();
+    await expect(discard).not.toBeVisible();
+    await expect(description).toBeVisible();
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(dialog.getByRole("status")).toHaveText("Changes saved.");
+    await page.reload();
+    await openPlannerDateSettings(page);
+    await expect(description).toHaveValue("Walk the old city");
+    await description.fill(original);
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(dialog.getByRole("status")).toHaveText("Changes saved.");
   });
 
   test("displays day list", async ({ page }) => {

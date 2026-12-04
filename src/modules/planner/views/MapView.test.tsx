@@ -66,7 +66,7 @@ beforeEach(() => {
 });
 
 describe("FitAllMarkers effect", () => {
-  const baseActivity = { id: "a1", title: "A1", color: "bg-[var(--color-1)]" };
+  const baseActivity = { id: "a1", title: "A1" };
 
   const buildDays = ([lat, lng]: [number, number]): DayPlan[] => [
     {
@@ -119,7 +119,7 @@ describe("Marker accessibility", () => {
       {
         id: "d1",
         label: "Day 1",
-        activities: [{ id: "a1", title: "Walk", color: "bg-[var(--color-1)]", latitude: 1, longitude: 1 }],
+        activities: [{ id: "a1", title: "Walk", latitude: 1, longitude: 1 }],
       },
     ];
 
@@ -141,7 +141,7 @@ describe("map render integration", () => {
       {
         id: "d1",
         label: "Day 1",
-        activities: [{ id: "a1", title: "Walk", color: "bg-[var(--color-1)]", latitude: 1, longitude: 1 }],
+        activities: [{ id: "a1", title: "Walk", latitude: 1, longitude: 1 }],
       },
     ];
 
@@ -160,7 +160,7 @@ describe("map render integration", () => {
       {
         id: "d1",
         label: "Day 1",
-        activities: [{ id: "a1", title: "Walk", color: "bg-[var(--color-1)]", latitude: 1, longitude: 1 }],
+        activities: [{ id: "a1", title: "Walk", latitude: 1, longitude: 1 }],
       },
     ];
 
@@ -175,7 +175,7 @@ describe("map render integration", () => {
       {
         id: "d1",
         label: "Day 1",
-        activities: [{ id: "a1", title: "Walk", color: "bg-[var(--color-1)]" }],
+        activities: [{ id: "a1", title: "Walk" }],
       },
     ];
 
@@ -189,7 +189,7 @@ describe("map render integration", () => {
       {
         id: "d1",
         label: "Day 1",
-        activities: [{ id: "a1", title: "A1", color: "bg-[var(--color-1)]", latitude: lat, longitude: lng }],
+        activities: [{ id: "a1", title: "A1", latitude: lat, longitude: lng }],
       },
     ];
 
@@ -207,7 +207,7 @@ describe("map render integration", () => {
       {
         id: "d1",
         label: "Day 1",
-        activities: [{ id: "a1", title: "Walk", color: "bg-[var(--color-1)]", latitude: 1, longitude: 1 }],
+        activities: [{ id: "a1", title: "Walk", latitude: 1, longitude: 1 }],
       },
     ];
 
@@ -233,7 +233,7 @@ describe("map render integration", () => {
       {
         id: "d1",
         label: "Day 1",
-        activities: [{ id: "a1", title, color: "bg-[var(--color-1)]", latitude: lat, longitude: lng }],
+        activities: [{ id: "a1", title, latitude: lat, longitude: lng }],
       },
     ];
 

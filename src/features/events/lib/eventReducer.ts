@@ -1,4 +1,4 @@
-import { normalizePositions, parsePosition } from "@/features/activity/lib/gapOrdering";
+import { midpoint, normalizePositions, parsePosition } from "@/features/activity/lib/gapOrdering";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { Snapshot } from "@/features/snapshots/types";
 import type { EventRecord, EventState, PlanOperation } from "../types";
@@ -34,7 +34,7 @@ export function applyEvent(days: DayPlan[], event: PlanOperation): DayPlan[] {
     case "activity.created": {
       const { dayId, activity, position } = event.payload;
       const { days: ensuredDays, day } = ensureDay(days, dayId, activity.title);
-      const sanitized = sanitizeActivity(activity, { defaultColor: "bg-[var(--color-1)]" });
+      const sanitized = sanitizeActivity(activity);
       sanitized.position = position;
       const exists = day.activities.find((a) => a.id === sanitized.id);
       if (exists) {
@@ -97,9 +97,7 @@ export function applyEvent(days: DayPlan[], event: PlanOperation): DayPlan[] {
       const sanitizedDay: DayPlan = {
         id: day.id,
         label: day.label,
-        activities: day.activities.map((activity) =>
-          sanitizeActivity(activity, { defaultColor: "bg-[var(--color-1)]" })
-        ),
+        activities: day.activities.map((activity) => sanitizeActivity(activity)),
         position: day.position,
       };
       if (insertIdx === -1) next.push(sanitizedDay);
@@ -118,7 +116,14 @@ export function applyEvent(days: DayPlan[], event: PlanOperation): DayPlan[] {
       );
     }
     case "day.removed": {
-      const { dayId } = event.payload;
+      const { dayId, moveRemainingTo } = event.payload;
+      if (moveRemainingTo) {
+        const target = days.find((day) => day.id === moveRemainingTo);
+        if (!target || target.id === dayId) return days;
+        for (const activity of days.find((day) => day.id === dayId)?.activities ?? []) {
+          target.activities.push({ ...activity, position: midpoint(target.activities.at(-1)?.position) });
+        }
+      }
       return days.filter((day) => day.id !== dayId);
     }
     case "day.reordered": {

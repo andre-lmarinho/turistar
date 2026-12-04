@@ -16,6 +16,7 @@ interface PlannerDocumentOptions {
   initialDays?: DayPlan[];
   planId: string;
   dest?: string;
+  coordinates?: { lat: number; lng: number } | null;
   viewerUserId?: string | null;
 }
 
@@ -39,6 +40,7 @@ export function usePlannerDocument({
   initialDays,
   planId,
   dest,
+  coordinates,
   viewerUserId = null,
 }: PlannerDocumentOptions) {
   const seedDays = initialDays ?? buildInitialDays(getDefaultTripDates());
@@ -56,7 +58,8 @@ export function usePlannerDocument({
     actorId: viewerUserId,
     initialDays: seedDays,
   });
-  const destCoords = useDestinationCoordinates(dest);
+  const lookup = useDestinationCoordinates(coordinates ? undefined : dest);
+  const destCoords = coordinates ?? lookup;
 
   const createActivity = useCallback(
     (dayId: string, activity: Activity) => {
@@ -115,9 +118,9 @@ export function usePlannerDocument({
 
   const handleRangeChange = useCallback(
     (range: DateRange | undefined) => {
-      if (!range?.from) return;
+      if (!range?.from) return false;
 
-      dispatch((current) => changeDateRangeOperations(current, dateRangeToArray(range)));
+      return dispatch((current) => changeDateRangeOperations(current, dateRangeToArray(range)));
     },
     [dispatch]
   );

@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatSupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
+import type { TripUpdate } from "../types";
+
 export type PlanIdentity = {
   id: string;
   ownerId: string | null;
@@ -22,6 +24,10 @@ export type PlanRecord = {
   startDate: string | null;
   endDate: string | null;
   destinationName: string | null;
+  description: string | null;
+  coverImage: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 export type PlanWithMembersRecord = PlanRecord & {
@@ -60,6 +66,10 @@ type PlanRow = {
   start_date: string | null;
   end_date: string | null;
   destination_name: string | null;
+  description: string | null;
+  cover_image: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 type PlanMemberRow = {
@@ -104,6 +114,10 @@ function mapPlanRow(row: PlanRow): PlanRecord {
     startDate: row.start_date,
     endDate: row.end_date,
     destinationName: row.destination_name,
+    description: row.description,
+    coverImage: row.cover_image,
+    latitude: row.latitude,
+    longitude: row.longitude,
   };
 }
 
@@ -163,7 +177,7 @@ export class PlanRepository {
     const { data, error } = await this.client
       .from("plans")
       .select(
-        "id, title, user_id, budget, start_date, end_date, destination_name, plan_members!left(user_id, tier)"
+        "id, title, user_id, budget, start_date, end_date, destination_name, description, cover_image, latitude, longitude, plan_members!left(user_id, tier)"
       )
       .eq("id", planId)
       .maybeSingle();
@@ -179,7 +193,7 @@ export class PlanRepository {
     const { data, error } = await this.client
       .from("plans")
       .select(
-        "id, title, user_id, budget, start_date, end_date, destination_name, plan_members!left(user_id, tier)"
+        "id, title, user_id, budget, start_date, end_date, destination_name, description, cover_image, latitude, longitude, plan_members!left(user_id, tier)"
       )
       .eq("public_slug", slug)
       .maybeSingle();
@@ -189,6 +203,24 @@ export class PlanRepository {
     }
 
     return data ? { ...mapPlanRow(data), members: mapMembers(data.plan_members) } : null;
+  }
+
+  async update({ planId, destination, description }: TripUpdate): Promise<void> {
+    const { error } = await this.client
+      .from("plans")
+      .update({
+        ...(description !== undefined && { description: description || null }),
+        ...(destination && {
+          destination_name: destination.name,
+          destination_country: destination.country ?? null,
+          latitude: destination.latitude ?? null,
+          longitude: destination.longitude ?? null,
+        }),
+      })
+      .eq("id", planId)
+      .select("id")
+      .single();
+    if (error) throw formatSupabaseError({ operation: "updatePlan", identifiers: { planId }, error });
   }
 
   async updatePlanTitle(planId: string, newTitle: string): Promise<void> {
@@ -208,18 +240,6 @@ export class PlanRepository {
       throw formatSupabaseError({ operation: "fetchUserPlanSummaries", error });
     }
     return (data ?? []).map(mapUserPlanSummaryRow);
-  }
-
-  async updatePlanDates(planId: string, startDate: string, endDate: string): Promise<void> {
-    const { error } = await this.client.rpc("update_plan_dates", {
-      _plan_id: planId,
-      _start_date: startDate,
-      _end_date: endDate,
-    });
-
-    if (error) {
-      throw formatSupabaseError({ operation: "updatePlanDates", identifiers: { planId }, error });
-    }
   }
 
   async delete(planId: string): Promise<void> {

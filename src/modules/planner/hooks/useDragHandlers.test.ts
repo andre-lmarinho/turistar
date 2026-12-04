@@ -11,7 +11,6 @@ const createMockDay = (id: string, activities: string[]): DayPlan => ({
   activities: activities.map((aid, index) => ({
     id: aid,
     title: `Activity ${aid}`,
-    color: "bg-[var(--color-0)]",
     position: String((index + 1) * 1024),
     description: "",
     address: "",

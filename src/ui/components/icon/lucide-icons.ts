@@ -26,7 +26,6 @@ export {
   LogOut,
   Map,
   MapPin,
-  Palette,
   Pencil,
   Plane,
   Plus,

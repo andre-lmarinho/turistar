@@ -103,20 +103,6 @@
   --chart-4: #868686;
   --chart-5: #505050;
   --chart-6: #666;
-
-  /* These variable names occur in persisted activity colors; keep their identifiers. */
-  --color-0: #ffffff;
-  --color-0-border: #bcbbb5; /* Sand 8 */
-  --color-1: #ffefd6; /* Orange 3 */
-  --color-1-border: #ec9455; /* Orange 8 */
-  --color-2: #fffab8; /* Yellow 3 */
-  --color-2-border: #d5ae39; /* Yellow 8 */
-  --color-3: #e0f8f3; /* Teal 3 */
-  --color-3-border: #53b9ab; /* Teal 8 */
-  --color-4: #e1f6fd; /* Sky 3 */
-  --color-4-border: #60b3d7; /* Sky 8 */
-  --color-5: #fee9f5; /* Pink 3 */
-  --color-5-border: #dd93c2; /* Pink 8 */
 }
 
 .dark {
@@ -138,13 +124,6 @@
   --chart-4: #838383;
   --chart-5: #c8c8c8;
   --chart-6: #afafaf;
-  /* Preserve the user's activity labels and colors on dark surfaces. */
-  --color-0: #303030;
-  --color-1: #492f20;
-  --color-2: #40381c;
-  --color-3: #1a3934;
-  --color-4: #203644;
-  --color-5: #422738;
 }
 
 @layer base {

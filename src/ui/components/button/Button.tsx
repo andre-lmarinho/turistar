@@ -14,7 +14,7 @@ export const buttonVariants = cva(
       variant: {
         primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
         accent: "bg-secondary text-secondary-foreground hover:bg-interactive-hover",
-        ghost: "hover:bg-muted hover:text-foreground",
+        ghost: "hover:bg-interactive-hover hover:text-foreground active:bg-interactive-active",
       },
     },
     defaultVariants: { variant: "primary" },

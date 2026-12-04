@@ -6,12 +6,11 @@ import { buildIndexMaps, getDragTarget } from "./dragUtils";
 function createActivity(
   id: string,
   title: string = "Activity"
-): { id: string; title: string; description: string; color: string; duration: number; category: string } {
+): { id: string; title: string; description: string; duration: number; category: string } {
   return {
     id,
     title,
     description: "",
-    color: "bg-blue-500",
     duration: 60,
     category: "general",
   };

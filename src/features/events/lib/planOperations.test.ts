@@ -9,15 +9,15 @@ const days: DayPlan[] = [
     label: "First",
     position: "1024",
     activities: [
-      { id: "a", title: "A", color: "blue", position: "1024" },
-      { id: "b", title: "B", color: "blue", position: "2048" },
+      { id: "a", title: "A", position: "1024" },
+      { id: "b", title: "B", position: "2048" },
     ],
   },
   {
     id: "2025-01-11",
     label: "Second",
     position: "2048",
-    activities: [{ id: "c", title: "C", color: "blue", position: "1024" }],
+    activities: [{ id: "c", title: "C", position: "1024" }],
   },
 ];
 
@@ -50,6 +50,16 @@ describe("plan intentions", () => {
     const resized = changeDateRangeOperations(days, [new Date(2025, 0, 11)]).reduce(applyEvent, days);
     expect(resized[0].activities.map((a) => a.id)).toEqual(["a", "b", "c"]);
   });
+  it("preserves activities added to a removed day while a date change was waiting to sync", () => {
+    const changes = changeDateRangeOperations(days, [new Date(2025, 0, 11)]);
+    const concurrent = applyEvent(days, {
+      type: "activity.created",
+      payload: { dayId: days[0].id, activity: { id: "new", title: "Lunch" }, position: "3072" },
+    });
+    const result = changes.reduce(applyEvent, concurrent);
+    expect(result).toHaveLength(1);
+    expect(result[0].activities.map((activity) => activity.id)).toEqual(["a", "b", "c", "new"]);
+  });
 });
 
 describe("date range transitions", () => {
@@ -81,9 +91,7 @@ describe("date range transitions", () => {
         id: "2024-01-01",
         label: "Day 1",
         position: "a0",
-        activities: [
-          { id: "a1", title: "Activity 1", description: "", color: "blue", duration: 60, category: "" },
-        ],
+        activities: [{ id: "a1", title: "Activity 1", description: "", duration: 60, category: "" }],
       },
     ];
     const tripDates = [new Date("2024-01-01")];
@@ -111,9 +119,7 @@ describe("date range transitions", () => {
         id: "2023-12-31",
         label: "Old Day",
         position: "a0",
-        activities: [
-          { id: "a1", title: "Orphaned", description: "", color: "blue", duration: 60, category: "" },
-        ],
+        activities: [{ id: "a1", title: "Orphaned", description: "", duration: 60, category: "" }],
       },
       {
         id: "2024-01-01",
@@ -143,9 +149,7 @@ describe("date range transitions", () => {
         id: "2024-01-03",
         label: "Old Day",
         position: "a1",
-        activities: [
-          { id: "a1", title: "Orphaned", description: "", color: "blue", duration: 60, category: "" },
-        ],
+        activities: [{ id: "a1", title: "Orphaned", description: "", duration: 60, category: "" }],
       },
     ];
     const tripDates = [new Date("2024-01-01"), new Date("2024-01-02")];
@@ -163,17 +167,13 @@ describe("date range transitions", () => {
         id: "2024-01-01",
         label: "Day 1",
         position: "a0",
-        activities: [
-          { id: "a1", title: "Activity 1", description: "", color: "blue", duration: 60, category: "" },
-        ],
+        activities: [{ id: "a1", title: "Activity 1", description: "", duration: 60, category: "" }],
       },
       {
         id: "2024-01-02",
         label: "Day 2",
         position: "a1",
-        activities: [
-          { id: "a2", title: "Activity 2", description: "", color: "blue", duration: 60, category: "" },
-        ],
+        activities: [{ id: "a2", title: "Activity 2", description: "", duration: 60, category: "" }],
       },
     ];
     const tripDates = [
@@ -198,9 +198,7 @@ describe("date range transitions", () => {
         id: "2024-01-01",
         label: "Day 1",
         position: "a0",
-        activities: [
-          { id: "a1", title: "Activity 1", description: "", color: "blue", duration: 60, category: "" },
-        ],
+        activities: [{ id: "a1", title: "Activity 1", description: "", duration: 60, category: "" }],
       },
       {
         id: "2024-01-02",
@@ -212,9 +210,7 @@ describe("date range transitions", () => {
         id: "2024-01-03",
         label: "Day 3",
         position: "a2",
-        activities: [
-          { id: "a2", title: "Activity 2", description: "", color: "blue", duration: 60, category: "" },
-        ],
+        activities: [{ id: "a2", title: "Activity 2", description: "", duration: 60, category: "" }],
       },
       {
         id: "2024-01-04",

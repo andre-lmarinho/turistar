@@ -39,7 +39,6 @@ function createDay(): EventInsert {
           {
             id: "activity-1",
             title: "Museum",
-            color: "blue",
             position: "1024",
             latitude: 0,
             longitude: -43.2,

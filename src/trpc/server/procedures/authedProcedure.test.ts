@@ -10,6 +10,7 @@ const USER_ID = "00000000-0000-4000-8000-000000000001";
 
 const testRouter = router({
   ping: authedProcedure.query(() => "pong"),
+  editSettings: authedProcedure.mutation(() => true),
 });
 
 function createTestContext(viewer: Viewer | null = { email: "user@example.com", id: USER_ID }) {
@@ -21,6 +22,13 @@ function createTestContext(viewer: Viewer | null = { email: "user@example.com", 
 }
 
 describe("authedProcedure", () => {
+  it("allows demo users through authenticated procedures", async () => {
+    const caller = createCallerFactory(testRouter)(
+      createTestContext({ id: USER_ID, email: "demo@turistar.me" })
+    );
+    await expect(caller.editSettings()).resolves.toBe(true);
+    await expect(caller.ping()).resolves.toBe("pong");
+  });
   it("allows authenticated callers", async () => {
     const caller = createCallerFactory(testRouter)(createTestContext());
 

@@ -156,6 +156,31 @@ describe("PlanRepository", () => {
     });
   });
 
+  describe("update", () => {
+    it("clears stored coordinates when the destination is free text", async () => {
+      const update = vi.fn(() => ({
+        eq: () => ({
+          select: () => ({
+            single: () => Promise.resolve({ data: { id: "plan-1" }, error: null }),
+          }),
+        }),
+      }));
+      const from = vi.fn(() => ({ update }));
+
+      await makeRepo({ from } as unknown as SupabaseClient<Database>).update({
+        planId: "plan-1",
+        destination: { name: "Somewhere" },
+      });
+
+      expect(update).toHaveBeenCalledWith({
+        destination_name: "Somewhere",
+        destination_country: null,
+        latitude: null,
+        longitude: null,
+      });
+    });
+  });
+
   describe("fetchUserPlanSummaries", () => {
     it.each([0, 1, 75])("uses one RPC and no snapshot reads for %i plans", async (count) => {
       const row = {

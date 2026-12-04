@@ -16,7 +16,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={locale} suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className="bg-background text-foreground flex min-h-screen flex-col antialiased">
+        className="bg-background text-foreground flex h-dvh flex-col antialiased">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute bg-primary text-primary-foreground hover:bg-primary-hover focus:px-3 focus:py-2 left-3 top-3 focus:z-100">

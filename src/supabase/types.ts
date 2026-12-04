@@ -11,6 +11,7 @@ export type Database = {
           id: string;
           plan_id: string;
         };
+        ComputedFields: never;
         Insert: {
           amount?: number | null;
           category?: string | null;
@@ -37,22 +38,23 @@ export type Database = {
       };
       demo_baseline: {
         Row: {
-          budget: Json;
-          plan: Json;
+          budget: NonNullable<Json>;
+          plan: NonNullable<Json>;
           plan_id: string;
-          snapshot: Json;
+          snapshot: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
-          budget?: Json;
-          plan: Json;
+          budget?: NonNullable<Json>;
+          plan: NonNullable<Json>;
           plan_id: string;
-          snapshot: Json;
+          snapshot: NonNullable<Json>;
         };
         Update: {
-          budget?: Json;
-          plan?: Json;
+          budget?: NonNullable<Json>;
+          plan?: NonNullable<Json>;
           plan_id?: string;
-          snapshot?: Json;
+          snapshot?: NonNullable<Json>;
         };
         Relationships: [];
       };
@@ -61,6 +63,7 @@ export type Database = {
           id: boolean;
           last_reset_at: string;
         };
+        ComputedFields: never;
         Insert: {
           id?: boolean;
           last_reset_at: string;
@@ -78,17 +81,18 @@ export type Database = {
           event_id: string;
           event_type: string;
           id: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           plan_id: string;
           version: number;
         };
+        ComputedFields: never;
         Insert: {
           actor_id: string;
           created_at?: string;
           event_id?: string;
           event_type: string;
           id?: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           plan_id: string;
           version: number;
         };
@@ -98,7 +102,7 @@ export type Database = {
           event_id?: string;
           event_type?: string;
           id?: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           plan_id?: string;
           version?: number;
         };
@@ -120,6 +124,7 @@ export type Database = {
           tier: Database["public"]["Enums"]["plan_member_tier"];
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -161,19 +166,20 @@ export type Database = {
       plan_snapshots: {
         Row: {
           plan_id: string;
-          state: Json;
+          state: NonNullable<Json>;
           updated_at: string;
           version: number;
         };
+        ComputedFields: never;
         Insert: {
           plan_id: string;
-          state?: Json;
+          state?: NonNullable<Json>;
           updated_at?: string;
           version?: number;
         };
         Update: {
           plan_id?: string;
-          state?: Json;
+          state?: NonNullable<Json>;
           updated_at?: string;
           version?: number;
         };
@@ -192,6 +198,7 @@ export type Database = {
           budget: number | null;
           cover_image: string | null;
           created_at: string;
+          description: string | null;
           destination_country: string | null;
           destination_name: string | null;
           end_date: string | null;
@@ -203,10 +210,12 @@ export type Database = {
           title: string | null;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           budget?: number | null;
           cover_image?: string | null;
           created_at?: string;
+          description?: string | null;
           destination_country?: string | null;
           destination_name?: string | null;
           end_date?: string | null;
@@ -222,6 +231,7 @@ export type Database = {
           budget?: number | null;
           cover_image?: string | null;
           created_at?: string;
+          description?: string | null;
           destination_country?: string | null;
           destination_name?: string | null;
           end_date?: string | null;
@@ -251,6 +261,7 @@ export type Database = {
           id: string;
           slug: string;
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           created_at?: string;
@@ -273,23 +284,14 @@ export type Database = {
     };
     Functions: {
       add_plan_member_by_email: {
-        Args: {
-          _email: string;
-          _plan_id: string;
-          _tier?: Database["public"]["Enums"]["plan_member_tier"];
-        };
+        Args: { _email: string; _plan_id: string; _tier?: Database["public"]["Enums"]["plan_member_tier"] };
         Returns: {
           tier: Database["public"]["Enums"]["plan_member_tier"];
           user_id: string;
         }[];
       };
       append_plan_events: {
-        Args: {
-          base_version: number;
-          events: Json;
-          plan_id: string;
-          snapshot_state?: Json;
-        };
+        Args: { base_version: number; events: Json; plan_id: string; snapshot_state?: Json };
         Returns: Json;
       };
       create_full_plan: {
@@ -339,46 +341,21 @@ export type Database = {
           title: string;
         }[];
       };
-      is_plan_admin: {
-        Args: { _plan_id: string };
-        Returns: boolean;
-      };
-      is_plan_member: {
-        Args: { _plan_id: string };
-        Returns: boolean;
-      };
-      leave_plan: {
-        Args: { _plan_id: string };
-        Returns: undefined;
-      };
-      maybe_reset_demo: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
-      plan_admin_count: {
-        Args: { _plan_id: string };
-        Returns: number;
-      };
-      remove_plan_member: {
-        Args: { _plan_id: string; _user_id: string };
-        Returns: undefined;
-      };
+      is_plan_admin: { Args: { _plan_id: string }; Returns: boolean };
+      is_plan_member: { Args: { _plan_id: string }; Returns: boolean };
+      leave_plan: { Args: { _plan_id: string }; Returns: undefined };
+      maybe_reset_demo: { Args: Record<PropertyKey, never>; Returns: boolean };
+      plan_admin_count: { Args: { _plan_id: string }; Returns: number };
+      remove_plan_member: { Args: { _plan_id: string; _user_id: string }; Returns: undefined };
       update_plan_dates: {
         Args: { _end_date: string; _plan_id: string; _start_date: string };
         Returns: undefined;
       };
       update_plan_member_tier: {
-        Args: {
-          _plan_id: string;
-          _tier: Database["public"]["Enums"]["plan_member_tier"];
-          _user_id: string;
-        };
+        Args: { _plan_id: string; _tier: Database["public"]["Enums"]["plan_member_tier"]; _user_id: string };
         Returns: undefined;
       };
-      update_plan_title: {
-        Args: { _new_title: string; _plan_id: string };
-        Returns: undefined;
-      };
+      update_plan_title: { Args: { _new_title: string; _plan_id: string }; Returns: undefined };
     };
     Enums: {
       plan_member_tier: "admin" | "member";
@@ -403,9 +380,7 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R;
@@ -429,9 +404,7 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I;
     }
@@ -454,9 +427,7 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U;
     }
@@ -479,9 +450,7 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
@@ -496,9 +465,7 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]

@@ -4,7 +4,6 @@ import { isFiniteNumber } from "@/lib/typeGuards";
 
 type SanitizeActivityOptions = {
   fallbackTitle?: string;
-  defaultColor?: string;
   dropInvalidCoordinates?: boolean;
 };
 
@@ -17,13 +16,12 @@ export function cloneDay(day: DayPlan): DayPlan {
 }
 
 export function sanitizeActivity(activity: Activity, options: SanitizeActivityOptions = {}): Activity {
-  const { fallbackTitle, defaultColor, dropInvalidCoordinates = false } = options;
+  const { fallbackTitle, dropInvalidCoordinates = false } = options;
   const sanitized: Activity = {
     ...activity,
     title: sanitizeTitle(activity.title, fallbackTitle),
   };
 
-  if (defaultColor && !sanitized.color) sanitized.color = defaultColor;
   if (!dropInvalidCoordinates) return sanitized;
 
   const { latitude, longitude, ...base } = sanitized;

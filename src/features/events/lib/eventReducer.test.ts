@@ -10,8 +10,8 @@ const baseDay: DayPlan = {
   label: "Day 1",
   position: "1024",
   activities: [
-    { id: "a-1", title: "Breakfast", color: "bg-red", position: "1024" },
-    { id: "a-3", title: "Dinner", color: "bg-blue", position: "3072" },
+    { id: "a-1", title: "Breakfast", position: "1024" },
+    { id: "a-3", title: "Dinner", position: "3072" },
   ],
 };
 
@@ -29,7 +29,6 @@ describe("eventReducer", () => {
         activity: {
           id: "a-2",
           title: "Lunch",
-          color: "bg-green",
           position: "2048",
         },
       },

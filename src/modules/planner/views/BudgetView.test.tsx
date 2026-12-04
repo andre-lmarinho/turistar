@@ -80,9 +80,7 @@ const days = [
   {
     id: "day-1",
     label: "Mon, 05 Jul",
-    activities: [
-      { id: "activity-1", title: "Museum", color: "bg-[var(--color-1)]", budget: 40 } satisfies Activity,
-    ],
+    activities: [{ id: "activity-1", title: "Museum", budget: 40 } satisfies Activity],
   },
 ];
 const entry: Entry = { id: "entry-1", description: "Airport transfer", category: "transport", amount: 85 };
@@ -94,6 +92,20 @@ beforeEach(() => {
   shared.deleteEntry.mockReset().mockResolvedValue(undefined);
 });
 describe("BudgetView", () => {
+  it("keeps both expense drafts when switching views and resizing to mobile", () => {
+    const props = { planId: "plan-1", days, initialEntries: [entry] };
+    const { rerender } = render(<BudgetView {...props} />);
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Lunch" } });
+    fireEvent.click(screen.getByRole("button", { name: "Edit entry" }));
+    fireEvent.change(screen.getAllByLabelText("Amount")[0], { target: { value: "23.50" } });
+    rerender(<BudgetView {...props} active={false} />);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    rerender(<BudgetView {...props} />);
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Lunch")).toBeVisible();
+    expect(screen.getByDisplayValue("23.50")).toBeVisible();
+    expect(screen.getByLabelText("Total spent: $125.00")).toBeVisible();
+  });
   it("renders without initial budget entries", () => {
     render(<BudgetView planId="plan-1" days={[]} />);
 

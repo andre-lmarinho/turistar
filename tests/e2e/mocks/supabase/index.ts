@@ -26,6 +26,8 @@ type PlanState = {
 type PlanMemberTier = Database["public"]["Enums"]["plan_member_tier"];
 
 type PlanRow = {
+  description: string | null;
+  cover_image: string | null;
   id: string;
   public_slug: string;
   title: string;
@@ -102,11 +104,6 @@ type RpcParams = {
   update_plan_title: {
     _plan_id: string;
     _new_title?: string | null;
-  };
-  update_plan_dates: {
-    _plan_id: string;
-    _start_date?: string | null;
-    _end_date?: string | null;
   };
   create_plan_share_link: {
     _plan_id: string;
@@ -407,6 +404,8 @@ class MockSupabaseClientImpl {
         id: planId,
         public_slug: this.plan.public_slug,
         title: this.plan.title,
+        description: null,
+        cover_image: null,
         user_id: DEFAULT_OWNER_ID,
         budget: null,
         start_date: "2024-01-01",
@@ -588,16 +587,6 @@ class MockSupabaseClientImpl {
         }
         return { data: null, error: null };
       }
-      case "update_plan_dates": {
-        const rpcParams = params as RpcParams["update_plan_dates"];
-        if (rpcParams._plan_id === this.plan.plan_id) {
-          this.syncPlanRow({
-            start_date: rpcParams._start_date ?? this.plans[0]?.start_date ?? null,
-            end_date: rpcParams._end_date ?? this.plans[0]?.end_date ?? null,
-          });
-        }
-        return { data: null, error: null };
-      }
       case "create_plan_share_link": {
         const rpcParams = params as RpcParams["create_plan_share_link"];
         const planId = rpcParams._plan_id;
@@ -711,7 +700,7 @@ class MockSupabaseClientImpl {
           title: plan.title,
           start_date: plan.start_date,
           end_date: plan.end_date,
-          cover_image: null,
+          cover_image: plan.cover_image,
           destination_name: plan.destination_name,
           destination_country: plan.destination_country,
           latitude: plan.latitude,

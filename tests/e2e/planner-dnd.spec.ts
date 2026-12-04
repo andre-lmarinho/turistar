@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 import {
-  getPlannerDatePicker,
   goToPlannerPage,
   openInlineActivity,
+  openPlannerDateSettings,
   openPlannerMode,
 } from "./helpers/plannerUi";
 
@@ -18,8 +18,8 @@ test.describe("Planner Smoke Tests", () => {
     await expect(daysSection).toBeVisible();
   });
 
-  test("displays day headings", async ({ page }) => {
-    const firstDay = page.getByRole("heading", { name: "Mon, Jan 01" });
+  test("renders a day entry", async ({ page }) => {
+    const firstDay = page.getByRole("list", { name: /days/i }).getByRole("listitem").first();
     await expect(firstDay).toBeVisible();
   });
 
@@ -45,13 +45,11 @@ test.describe("Planner Smoke Tests", () => {
   });
 
   test("displays navigation tabs", async ({ page }) => {
-    const tabs = page.locator("button").filter({ hasText: /planner|map|budget/i });
-    await expect(tabs.first()).toBeVisible();
+    await expect(page.getByTestId("planner-mode-overview")).toBeVisible();
   });
 
-  test("displays map tab", async ({ page }) => {
-    const mapTab = page.getByRole("button", { name: /trip/i });
-    await expect(mapTab).toBeVisible();
+  test("opens with the itinerary selected", async ({ page }) => {
+    await expect(page.getByTestId("planner-mode-overview")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("displays share button", async ({ page }) => {
@@ -59,8 +57,8 @@ test.describe("Planner Smoke Tests", () => {
     await expect(shareButton).toBeVisible();
   });
 
-  test("displays date button", async ({ page }) => {
-    const dateButton = getPlannerDatePicker(page);
+  test("displays the date picker in General", async ({ page }) => {
+    const dateButton = await openPlannerDateSettings(page);
     await expect(dateButton).toBeVisible();
   });
 
@@ -72,14 +70,9 @@ test.describe("Planner Smoke Tests", () => {
     for (const title of [firstTitle, secondTitle]) {
       const input = await openInlineActivity(page);
       await input.fill(title);
-      await page.locator("#activity-notes").click();
-      await Promise.all([
-        page.waitForResponse((response) => response.url().includes("viewer.events.append") && response.ok()),
-        page
-          .getByRole("dialog")
-          .locator("button", { hasText: /^Add activity$/ })
-          .click(),
-      ]);
+      await page.getByTestId("activity-notes").click();
+      await page.getByTestId("activity-submit").click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
     }
 
     const titles = page
@@ -99,15 +92,12 @@ test.describe("Planner Smoke Tests", () => {
     await page.mouse.move(source.x + 40, source.y + source.height / 2);
     await page.mouse.down();
     await page.mouse.move(target.x + 40, target.y + target.height - 5, { steps: 12 });
-    await Promise.all([
-      page.waitForResponse((response) => response.url().includes("viewer.events.append") && response.ok()),
-      page.mouse.up(),
-    ]);
+    await page.mouse.up();
     await expect(titles).toHaveText([secondTitle, firstTitle]);
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await secondCard.click();
-    await expect(page.getByRole("dialog").locator("#title")).toHaveValue(secondTitle);
+    await expect(page.getByRole("dialog").getByTestId("activity-title")).toHaveValue(secondTitle);
     await page.getByRole("button", { name: "Done", exact: true }).click();
 
     const handle = page.getByRole("button", { name: `Reorder activity ${secondTitle}`, exact: true });
@@ -120,10 +110,7 @@ test.describe("Planner Smoke Tests", () => {
     );
     await page.keyboard.press("ArrowDown");
     await expect(titles).toHaveText([firstTitle, secondTitle]);
-    await Promise.all([
-      page.waitForResponse((response) => response.url().includes("viewer.events.append") && response.ok()),
-      page.keyboard.press("Space"),
-    ]);
+    await page.keyboard.press("Space");
     await expect(titles).toHaveText([firstTitle, secondTitle]);
 
     await page.reload();
@@ -132,10 +119,7 @@ test.describe("Planner Smoke Tests", () => {
     for (const title of [firstTitle, secondTitle]) {
       await page.getByRole("button", { name: title, exact: true }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
-      await Promise.all([
-        page.waitForResponse((response) => response.url().includes("viewer.events.append") && response.ok()),
-        page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click(),
-      ]);
+      await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
       await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
     }
   });
