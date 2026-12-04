@@ -20,7 +20,6 @@ import { cn } from "@/ui/utils/cn";
 import styles from "./TripView.module.css";
 
 interface TripViewProps {
-  mobile?: boolean;
   selectedDayId?: string | null;
   onSelectDay?: (day: string) => void;
   days: DayPlan[];
@@ -177,7 +176,7 @@ type TripDayProps = Pick<TripViewProps, "onActivitySelect" | "onActivityMove" | 
   day: DayPlan;
   dayNumber: number;
   dateLabel: string;
-  mobile: boolean;
+  selected: boolean;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   t: ReturnType<typeof useTranslations>;
@@ -187,7 +186,7 @@ function TripDay({
   day,
   dayNumber,
   dateLabel,
-  mobile,
+  selected,
   collapsed,
   onCollapsedChange,
   onActivitySelect,
@@ -216,21 +215,26 @@ function TripDay({
   }
 
   return (
-    <li ref={setNodeRef} className={cn("rounded-lg bg-card", isOver && "ring-2 ring-primary/40")}>
+    <li
+      ref={setNodeRef}
+      data-selected={selected}
+      className={cn(
+        "rounded-lg bg-card max-md:[&:not([data-selected=true])]:hidden",
+        isOver && "ring-2 ring-primary/40"
+      )}>
       <div
         className={cn(
           "flex min-w-0 items-center gap-2 rounded-t-lg px-3 py-2",
           "bg-secondary/50",
           collapsed && "rounded-b-lg"
         )}>
-        {!mobile && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-card text-xs font-semibold tabular-nums">
-            {dayNumber}
-          </span>
-        )}
+        <span className="hidden size-7 shrink-0 place-items-center rounded-md bg-card text-xs font-semibold tabular-nums md:grid">
+          {dayNumber}
+        </span>
 
         <h2 className="flex-1 truncate text-sm font-semibold">
-          {mobile ? `${t("day")} ${dayNumber}` : dateLabel}
+          <span className="md:hidden">{`${t("day")} ${dayNumber}`}</span>
+          <span className="hidden md:inline">{dateLabel}</span>
         </h2>
 
         <Tooltip content={t("addActivity")}>
@@ -242,13 +246,13 @@ function TripDay({
               onCollapsedChange(false);
               onFallbackAdd(day.id, activities.length);
             }}
-            className={cn(iconButtonClass, mobile && "w-auto gap-1.5 px-2 text-xs")}>
+            className={cn(iconButtonClass, "w-auto gap-1.5 px-2 text-xs md:size-8 md:w-8 md:gap-0 md:p-0")}>
             <Plus className="size-4" aria-hidden="true" />
-            {mobile && t("addActivity")}
+            <span className="md:hidden">{t("addActivity")}</span>
           </Button>
         </Tooltip>
 
-        {!mobile && (
+        <span className="hidden md:inline">
           <Tooltip content={t(collapsed ? "expandDay" : "collapseDay")}>
             <Button
               variant="ghost"
@@ -265,7 +269,7 @@ function TripDay({
               />
             </Button>
           </Tooltip>
-        )}
+        </span>
       </div>
 
       {!collapsed && (
@@ -297,7 +301,6 @@ function TripDay({
 }
 
 export function TripView({
-  mobile = false,
   selectedDayId,
   onSelectDay,
   days,
@@ -330,13 +333,13 @@ export function TripView({
   const selectedDayButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (mobile && currentDayId) {
+    if (currentDayId) {
       selectedDayButton.current?.scrollIntoView({
         block: "nearest",
         inline: "nearest",
       });
     }
-  }, [mobile, currentDayId]);
+  }, [currentDayId]);
 
   const allCollapsed = draftDays.length > 0 && draftDays.every((day) => collapsedDayIds.has(day.id));
 
@@ -355,32 +358,14 @@ export function TripView({
     setCollapsedDayIds(allCollapsed ? new Set() : new Set(draftDays.map((day) => day.id)));
   }
 
-  if (!mobile && !isItineraryOpen) {
-    return (
-      <div className="flex w-14 shrink-0 flex-col items-center border-e bg-muted p-2">
-        <Tooltip content={t("showItinerary")}>
-          <Button
-            variant="ghost"
-            aria-label={t("showItinerary")}
-            onClick={() => setIsItineraryOpen(true)}
-            className={iconButtonClass}>
-            <List className="size-4" aria-hidden="true" />
-          </Button>
-        </Tooltip>
-      </div>
-    );
-  }
-
   return (
     <section
       className={cn(
-        "flex min-h-0 min-w-0 flex-col bg-muted",
-        mobile ? "w-full" : "w-[clamp(18rem,32%,30rem)] shrink-0 border-e"
+        "relative flex min-h-0 min-w-0 flex-col bg-muted w-full md:w-[clamp(18rem,32%,30rem)] md:shrink-0 md:border-e",
+        !isItineraryOpen && "md:w-14"
       )}>
-      {mobile ? (
-        <fieldset
-          aria-label={t("daysLabel")}
-          className={cn(styles.dayNavigationFrame, "min-w-0 shrink-0 border-b")}>
+      <div className="min-w-0 shrink-0 border-b md:hidden">
+        <fieldset aria-label={t("daysLabel")} className={cn(styles.dayNavigationFrame, "min-w-0")}>
           <div className={cn(styles.dayNavigation, "flex gap-1 overflow-x-auto p-2")}>
             {draftDays.map((day) => {
               const selected = day.id === currentDayId;
@@ -403,8 +388,9 @@ export function TripView({
             })}
           </div>
         </fieldset>
-      ) : (
-        <div className="flex shrink-0 items-center justify-between px-3 py-2">
+      </div>
+      <div className={cn("flex min-h-0 flex-1 flex-col", !isItineraryOpen && "md:hidden")}>
+        <div className="hidden shrink-0 items-center justify-between px-3 py-2 md:flex">
           <p className="text-sm font-semibold">{t("itinerary")}</p>
 
           <div className="flex items-center gap-1">
@@ -436,25 +422,20 @@ export function TripView({
             </Tooltip>
           </div>
         </div>
-      )}
-
-      <DndContext
-        id="trip-itinerary"
-        sensors={sensors}
-        collisionDetection={containerCollisionDetection}
-        modifiers={mobile ? [restrictToVerticalAxis, restrictToWindowEdges] : [restrictToWindowEdges]}
-        onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
-        onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}>
-        {draftDays.length > 0 ? (
-          <ol
-            aria-label={t("daysLabel")}
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto p-2 scrollbar-thin [scrollbar-color:var(--border)_transparent]">
-            {draftDays.map((day, index) => {
-              if (mobile && day.id !== currentDayId) return null;
-
-              return (
+        <DndContext
+          id="trip-itinerary"
+          sensors={sensors}
+          collisionDetection={containerCollisionDetection}
+          modifiers={[restrictToVerticalAxis, restrictToWindowEdges]}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}>
+          {draftDays.length > 0 ? (
+            <ol
+              aria-label={t("daysLabel")}
+              className="min-h-0 flex-1 space-y-3 overflow-y-auto p-2 scrollbar-thin [scrollbar-color:var(--border)_transparent]">
+              {draftDays.map((day, index) => (
                 <TripDay
                   key={day.id}
                   day={day}
@@ -465,36 +446,50 @@ export function TripView({
                     month: "short",
                     timeZone: "UTC",
                   })}
-                  mobile={mobile}
-                  collapsed={!mobile && collapsedDayIds.has(day.id)}
+                  selected={day.id === currentDayId}
+                  collapsed={collapsedDayIds.has(day.id)}
                   onCollapsedChange={(collapsed) => setDayCollapsed(day.id, collapsed)}
                   onActivitySelect={onActivitySelect}
                   onActivityMove={onActivityMove}
                   onFallbackAdd={onFallbackAdd}
                   t={t}
                 />
-              );
-            })}
-          </ol>
-        ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 p-5 text-center">
-            <List className="size-6 text-muted-foreground" aria-hidden="true" />
-            <p className="text-sm font-semibold">{t("itineraryStartsWithDates")}</p>
-            <p className="text-xs text-muted-foreground">{t("chooseTripDatesHint")}</p>
-          </div>
-        )}
-
-        <DragOverlay>
-          {activeActivity && (
-            <div inert aria-hidden="true" className="rounded-lg border bg-card px-3 py-3 shadow-lg">
-              <ActivityContent
-                activity={activeActivity}
-                title={activeActivity.title.trim() || t("untitledActivity")}
-              />
+              ))}
+            </ol>
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-5 text-center">
+              <List className="size-6 text-muted-foreground" aria-hidden="true" />
+              <p className="text-sm font-semibold">{t("itineraryStartsWithDates")}</p>
+              <p className="text-xs text-muted-foreground">{t("chooseTripDatesHint")}</p>
             </div>
           )}
-        </DragOverlay>
-      </DndContext>
+
+          <DragOverlay>
+            {activeActivity && (
+              <div inert aria-hidden="true" className="rounded-lg border bg-card px-3 py-3 shadow-lg">
+                <ActivityContent
+                  activity={activeActivity}
+                  title={activeActivity.title.trim() || t("untitledActivity")}
+                />
+              </div>
+            )}
+          </DragOverlay>
+        </DndContext>
+      </div>
+      {!isItineraryOpen && (
+        <Tooltip content={t("showItinerary")}>
+          <Button
+            variant="ghost"
+            aria-label={t("showItinerary")}
+            onClick={() => setIsItineraryOpen(true)}
+            className={cn(
+              iconButtonClass,
+              "absolute inset-block-start-1 inset-inline-start-1 hidden size-8 md:inline-flex"
+            )}>
+            <List className="size-4" aria-hidden="true" />
+          </Button>
+        </Tooltip>
+      )}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import type { Activity, DayPlan } from "@/features/activity/types";
@@ -103,15 +103,11 @@ vi.mock("@/modules/planner/components/ActivityDialog", () => ({
     ) : null,
 }));
 
-const viewport = Object.assign(new EventTarget(), { matches: false });
-
 vi.mock("@/ui/components/calendar", () => ({
   DateRangePicker: () => null,
 }));
 
 beforeEach(() => {
-  viewport.matches = false;
-  vi.stubGlobal("matchMedia", () => viewport);
   vi.clearAllMocks();
   createActivityMock.mockImplementation((_dayId: string, activity: Activity) =>
     Boolean(activity.title.trim())
@@ -125,33 +121,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("keeps the mobile day and falls back to itinerary when the active view becomes unavailable", () => {
+it("keeps the selected itinerary day across view changes without viewport state", () => {
   documentState.days = [
     { id: "2026-12-03", label: "", activities: [] },
     { id: "2026-12-04", label: "", activities: [{ id: "a", title: "Train" }] },
   ];
   render(<PlanIdView experience={experience} />);
-  expect(screen.queryByTestId("planner-mode-kanban")).not.toBeInTheDocument();
-  expect(screen.queryByText("Train")).not.toBeInTheDocument();
+  expect(screen.getByTestId("planner-mode-kanban")).toBeInTheDocument();
+  expect(screen.getByTestId("planner-mode-map")).toBeInTheDocument();
+  expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "Dec 4" }));
   fireEvent.click(screen.getByTestId("planner-mode-map"));
   expect(screen.queryByText("Train")).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId("planner-mode-overview"));
-  expect(screen.getByText("Train")).toBeVisible();
+  expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByTestId("planner-mode-map"));
-  act(() => {
-    viewport.matches = true;
-    viewport.dispatchEvent(new Event("change"));
-  });
-  expect(screen.getByTestId("planner-mode-overview")).toHaveAttribute("aria-pressed", "true");
-  expect(screen.queryByTestId("planner-mode-map")).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId("planner-mode-kanban"));
-  act(() => {
-    viewport.matches = false;
-    viewport.dispatchEvent(new Event("change"));
-  });
-  expect(screen.getByTestId("planner-mode-overview")).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByText("Train")).toBeVisible();
+  expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
 });
 
 describe("PlanIdView", () => {

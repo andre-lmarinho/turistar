@@ -22,8 +22,6 @@ import { ActivityDialog } from "./components/ActivityDialog";
 import { type SettingsSection, TripSettingsDialog } from "./components/TripSettingsDialog";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
 
-import styles from "./planner.module.css";
-
 import { BoardView } from "./views/BoardView";
 import { BudgetView } from "./views/BudgetView";
 import { TripView } from "./views/TripView";
@@ -64,8 +62,9 @@ function PlannerNavigation({
             variant="ghost"
             aria-pressed={value === mode}
             data-testid={`planner-mode-${mode}`}
+            data-mode-option={mode}
             onClick={() => onChange(mode)}
-            className="min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover md:flex-none md:rounded-lg md:px-1 md:py-2 md:aria-pressed:bg-interactive-active md:aria-pressed:text-foreground md:aria-pressed:hover:bg-interactive-active">
+            className={`min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover md:flex-none md:rounded-lg md:px-1 md:py-2 md:aria-pressed:bg-interactive-active md:aria-pressed:text-foreground md:aria-pressed:hover:bg-interactive-active ${mode === "kanban" ? "max-md:hidden" : ""} ${mode === "map" ? "md:hidden" : ""}`}>
             <Icon className="size-5 shrink-0" aria-hidden="true" />
             {t(labelKey)}
           </Button>
@@ -100,19 +99,7 @@ function PlannerContent({
   const [section, setSection] = useState<SettingsSection | null>(null);
   const router = useRouter();
   const [mode, setMode] = useState<PlannerMode>("overview");
-  const [desktop, setDesktop] = useState(false);
   const [dayId, setDayId] = useState<string | null>(null);
-  const [budgetVisited, setBudgetVisited] = useState(false);
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 768px)");
-    const sync = () => {
-      setDesktop(media.matches);
-      setMode((current) => (current === (media.matches ? "map" : "kanban") ? "overview" : current));
-    };
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
   const t = useTranslations();
   const {
     planId: documentPlanId,
@@ -241,14 +228,7 @@ function PlannerContent({
   };
 
   const navigation = (
-    <PlannerNavigation
-      value={mode}
-      modes={desktop ? ["overview", "kanban", "budget"] : ["overview", "map", "budget"]}
-      onChange={(next) => {
-        if (next === "budget") setBudgetVisited(true);
-        setMode(next);
-      }}
-    />
+    <PlannerNavigation value={mode} modes={["overview", "kanban", "map", "budget"]} onChange={setMode} />
   );
   const activityActions = {
     days,
@@ -260,8 +240,8 @@ function PlannerContent({
     <main
       id="main-content"
       tabIndex={-1}
-      className={`${styles.workspace} flex min-h-0 flex-1 flex-col overflow-hidden bg-background outline-none`}>
-      <header className="mx-2 mb-2 flex min-w-0 shrink-0 items-center gap-2 px-1 pt-1 md:mx-3 md:px-2">
+      className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background outline-none">
+      <div className="mx-2 mb-2 flex min-w-0 shrink-0 items-center gap-2 px-1 pt-1 md:mx-3 md:px-2">
         <h1 aria-label={title} className="min-w-0 flex-1">
           <input
             id="planner-title"
@@ -291,7 +271,7 @@ function PlannerContent({
           />
         </h1>
         <div className="flex shrink-0 items-center gap-1">
-          <Tooltip content={t("sharePlanner")}>
+          <Tooltip content={t("sharePlanner")} className="md:hidden">
             <Button
               variant="ghost"
               aria-label={t("sharePlanner")}
@@ -333,7 +313,7 @@ function PlannerContent({
             />
           )}
         </div>
-      </header>
+      </div>
 
       {titleSaving ? <output className="sr-only">{t("savingChanges")}</output> : null}
       {titleError ? (
@@ -380,35 +360,55 @@ function PlannerContent({
       ) : null}
       {!syncError && isPending ? <output className="sr-only">{t("savingChanges")}</output> : null}
       <div className="mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card md:mx-3 md:mb-3 md:flex-row">
-        {desktop ? <div className="w-20 shrink-0 border-e bg-muted p-1.5">{navigation}</div> : null}
+        <div className="order-last shrink-0 px-3 pt-2 pb-[max(.75rem,env(safe-area-inset-bottom))] md:order-0 md:border-e md:bg-muted md:p-1.5">
+          {navigation}
+        </div>
         <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           {mode === "overview" ? (
-            <TripView {...activityActions} mobile={!desktop} selectedDayId={dayId} onSelectDay={setDayId} />
+            <>
+              <TripView {...activityActions} selectedDayId={dayId} onSelectDay={setDayId} />
+              <div className="hidden min-w-0 flex-1 md:block">
+                <MapView
+                  days={days}
+                  destCoords={destCoords}
+                  onActivitySelect={selectActivity}
+                  className="h-full"
+                />
+              </div>
+            </>
           ) : null}
-          {mode === "map" || (desktop && mode === "overview") ? (
-            <div className="min-w-0 flex-1">
-              <MapView
-                days={days}
-                destCoords={destCoords}
-                onActivitySelect={selectActivity}
-                className="h-full"
-              />
-            </div>
+          {mode === "map" ? (
+            <MapView
+              days={days}
+              destCoords={destCoords}
+              onActivitySelect={selectActivity}
+              className="h-full w-full"
+            />
           ) : null}
-          {mode === "kanban" ? <BoardView {...activityActions} /> : null}
-          {budgetVisited ? (
+          {mode === "kanban" ? (
+            <>
+              <div className="hidden min-h-0 min-w-0 flex-1 md:flex">
+                <BoardView {...activityActions} />
+              </div>
+              <div className="min-h-0 min-w-0 flex-1 md:hidden">
+                <MapView
+                  days={days}
+                  destCoords={destCoords}
+                  onActivitySelect={selectActivity}
+                  className="h-full"
+                />
+              </div>
+            </>
+          ) : null}
+          <div className={mode === "budget" ? "min-h-0 min-w-0 flex-1" : "hidden"}>
             <BudgetView
               active={mode === "budget"}
-              mobile={!desktop}
               planId={documentPlanId}
               days={days}
               initialEntries={initialEntries}
             />
-          ) : null}
+          </div>
         </div>
-        {!desktop ? (
-          <div className="shrink-0 px-3 pt-2 pb-[max(.75rem,env(safe-area-inset-bottom))]">{navigation}</div>
-        ) : null}
       </div>
 
       <ActivityDialog

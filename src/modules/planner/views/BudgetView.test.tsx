@@ -100,9 +100,8 @@ describe("BudgetView", () => {
     fireEvent.change(screen.getAllByLabelText("Amount")[0], { target: { value: "23.50" } });
     rerender(<BudgetView {...props} active={false} />);
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    rerender(<BudgetView {...props} mobile />);
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Expenses" })).toBeVisible();
+    rerender(<BudgetView {...props} />);
+    expect(screen.getByRole("table")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Lunch")).toBeVisible();
     expect(screen.getByDisplayValue("23.50")).toBeVisible();
     expect(screen.getByLabelText("Total spent: $125.00")).toBeVisible();

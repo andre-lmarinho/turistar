@@ -27,13 +27,12 @@ const inputClasses =
   "h-11 w-full rounded-xl border border-input bg-background px-3 ps-8 text-end text-base font-semibold tabular-nums outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1";
 interface Props {
   active?: boolean;
-  mobile?: boolean;
   planId: string;
   days: DayPlan[];
   initialEntries?: Entry[];
 }
 
-export function BudgetView({ planId, days, initialEntries, active = true, mobile = false }: Props) {
+export function BudgetView({ planId, days, initialEntries, active = true }: Props) {
   const t = useTranslations();
   const ledger = useBudgetLedger(planId, initialEntries);
   const [newDraft, setNewDraft] = useState<ExpenseDraft>(EMPTY_DRAFT);
@@ -67,7 +66,6 @@ export function BudgetView({ planId, days, initialEntries, active = true, mobile
         </div>
         <div className="md:col-span-2 xl:col-span-1">
           <Expenses
-            mobile={mobile}
             newDraft={newDraft}
             setNewDraft={setNewDraft}
             editDraft={editDraft}
@@ -220,14 +218,12 @@ type ExpenseDraft = Omit<ExpenseInput, "amount"> & { amount: string };
 const EMPTY_DRAFT: ExpenseDraft = { description: "", category: "transport", amount: "" };
 
 function ExpenseEditor({
-  mobile,
   draft,
   setDraft,
   onSave,
   onCancel,
   disabled,
 }: {
-  mobile: boolean;
   draft: ExpenseDraft;
   setDraft: (draft: ExpenseDraft) => void;
   onSave: (entry: ExpenseInput) => Promise<boolean>;
@@ -236,8 +232,6 @@ function ExpenseEditor({
 }) {
   const t = useTranslations();
   const editing = Boolean(draft.id);
-  const Row = mobile ? "li" : "tr";
-  const Cell = mobile ? "div" : "td";
   const [submitting, setSubmitting] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const submitPending = useRef(false);
@@ -269,12 +263,8 @@ function ExpenseEditor({
   };
   const id = draft.id ?? "new-row";
   return (
-    <Row
-      className={
-        mobile
-          ? "grid min-w-0 grid-cols-2 border-t py-3 *:first:col-span-2 *:last:col-span-2"
-          : "border-border"
-      }
+    <tr
+      className="border-border max-md:grid max-md:min-w-0 max-md:grid-cols-2 max-md:border-t max-md:py-3 max-md:[&>td:first-child]:col-span-2 max-md:[&>td:last-child]:col-span-2"
       onKeyDown={(event) => {
         if (
           event.key !== "Enter" ||
@@ -285,12 +275,12 @@ function ExpenseEditor({
         event.preventDefault();
         void save();
       }}>
-      <Cell className="p-2">
-        {mobile && (
-          <label className="mb-1 block text-xs text-muted-foreground" htmlFor={`description-${id}`}>
-            {t("descriptionLabel")}
-          </label>
-        )}
+      <td className="p-2">
+        <label
+          className="mb-1 hidden text-xs text-muted-foreground max-md:block"
+          htmlFor={`description-${id}`}>
+          {t("descriptionLabel")}
+        </label>
         <input
           ref={descriptionRef}
           // biome-ignore lint/a11y/noAutofocus: editing replaces the focused Edit button with this input.
@@ -312,13 +302,11 @@ function ExpenseEditor({
             {t("expenseDescriptionRequired")}
           </p>
         ) : null}
-      </Cell>
-      <Cell className="min-w-0 p-2">
-        {mobile && (
-          <label className="mb-1 block text-xs text-muted-foreground" htmlFor={`category-${id}`}>
-            {t("categoryLabel")}
-          </label>
-        )}
+      </td>
+      <td className="min-w-0 p-2">
+        <label className="mb-1 hidden text-xs text-muted-foreground max-md:block" htmlFor={`category-${id}`}>
+          {t("categoryLabel")}
+        </label>
         <select
           id={`category-${id}`}
           aria-label={t("categoryLabel")}
@@ -335,13 +323,13 @@ function ExpenseEditor({
             </option>
           ))}
         </select>
-      </Cell>
-      <Cell className="min-w-0 p-2 text-end">
-        {mobile && (
-          <label className="mb-1 block text-start text-xs text-muted-foreground" htmlFor={`amount-${id}`}>
-            {t("amountLabel")}
-          </label>
-        )}
+      </td>
+      <td className="min-w-0 p-2 text-end">
+        <label
+          className="mb-1 hidden text-start text-xs text-muted-foreground max-md:block"
+          htmlFor={`amount-${id}`}>
+          {t("amountLabel")}
+        </label>
         <div className="relative">
           <span className="text-muted-foreground pointer-events-none absolute inset-y-0 inset-s-3 flex items-center">
             {currencySymbol}
@@ -369,8 +357,8 @@ function ExpenseEditor({
             {t("expenseAmountInvalid")}
           </p>
         ) : null}
-      </Cell>
-      <Cell className="p-2 text-end">
+      </td>
+      <td className="p-2 text-end">
         <div className="flex justify-end gap-2">
           <Tooltip content={editing ? t("saveEntry") : t("addExpense")}>
             <button
@@ -406,13 +394,12 @@ function ExpenseEditor({
             </Tooltip>
           )}
         </div>
-      </Cell>
-    </Row>
+      </td>
+    </tr>
   );
 }
 
 function Expenses({
-  mobile,
   newDraft,
   setNewDraft,
   editDraft,
@@ -422,7 +409,6 @@ function Expenses({
   onDelete,
   disabled,
 }: {
-  mobile: boolean;
   newDraft: ExpenseDraft;
   setNewDraft: (draft: ExpenseDraft) => void;
   editDraft: ExpenseDraft | null;
@@ -433,9 +419,6 @@ function Expenses({
   disabled: boolean;
 }) {
   const t = useTranslations();
-  const Row = mobile ? "li" : "tr";
-  const Cell = mobile ? "div" : "td";
-  const Label = mobile ? "div" : "th";
   const [deletingEntry, setDeletingEntry] = useState<Entry | null>(null);
   const focusAfterEdit = useRef<string | null>(null);
   const hasActiveEdit = entries.some((entry) => entry.id === editDraft?.id);
@@ -444,7 +427,6 @@ function Expenses({
       return (
         <ExpenseEditor
           key={entry.id}
-          mobile={mobile}
           draft={editDraft}
           setDraft={setEditDraft}
           onSave={onSave}
@@ -456,21 +438,19 @@ function Expenses({
         />
       );
     return (
-      <Row
+      <tr
         key={entry.id}
-        className={
-          mobile ? "grid grid-cols-[minmax(0,1fr)_auto] items-center border-t py-2" : "border-border"
-        }>
-        <Label scope={mobile ? undefined : "row"} className="wrap-break-word p-2 text-start font-medium">
+        className="border-border max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:border-t max-md:py-2">
+        <th scope="row" className="wrap-break-word p-2 text-start font-medium">
           {entry.description}
-        </Label>
-        <Cell className="col-start-1 row-start-2 p-2 text-sm text-muted-foreground">
+        </th>
+        <td className="col-start-1 row-start-2 p-2 text-sm text-muted-foreground">
           {t(CATEGORY_TRANSLATION_KEYS[entry.category])}
-        </Cell>
-        <Cell className="col-start-2 row-start-1 p-2 text-end">
+        </td>
+        <td className="col-start-2 row-start-1 p-2 text-end">
           <AmountDisplay value={entry.amount} ariaLabel={t("amountLabel")} compact />
-        </Cell>
-        <Cell className="p-2 text-end">
+        </td>
+        <td className="p-2 text-end">
           <div className="flex justify-end gap-2">
             <Tooltip content={t("editEntry")}>
               <button
@@ -499,8 +479,8 @@ function Expenses({
               </button>
             </Tooltip>
           </div>
-        </Cell>
-      </Row>
+        </td>
+      </tr>
     );
   };
 
@@ -508,7 +488,6 @@ function Expenses({
     <>
       {entries.map(renderRow)}
       <ExpenseEditor
-        mobile={mobile}
         draft={newDraft}
         setDraft={setNewDraft}
         onSave={onSave}
@@ -528,38 +507,36 @@ function Expenses({
           {t("expenses")}
         </h2>
       </div>
-      {mobile ? (
-        <ul aria-label={t("expenses")}>{rows}</ul>
-      ) : (
-        <section
-          className="overflow-x-auto overscroll-x-contain rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: allows keyboard users to scroll the expense table horizontally.
-          tabIndex={0}
-          aria-label={t("expenseTableCaption")}>
-          <table aria-labelledby="expense-table-caption" className="w-full min-w-xl border-collapse text-sm">
-            <caption id="expense-table-caption" className="sr-only">
-              {t("expenseTableCaption")}
-            </caption>
-            <thead className="text-muted-foreground text-xs uppercase tracking-wide">
-              <tr>
-                <th scope="col" className="p-2 text-left font-normal">
-                  {t("descriptionLabel")}
-                </th>
-                <th scope="col" className="p-2 text-left font-normal">
-                  {t("categoryLabel")}
-                </th>
-                <th scope="col" className="w-32 p-2 text-right font-normal">
-                  {t("amountLabel")}
-                </th>
-                <th scope="col" className="p-2 text-right font-normal">
-                  {t("actionsLabel")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y border-y">{rows}</tbody>
-          </table>
-        </section>
-      )}
+      <section
+        className="overflow-x-auto overscroll-x-contain rounded-xl focus-visible:ring-2 focus-visible:ring-ring max-md:overflow-x-visible"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: allows keyboard users to scroll the expense table horizontally.
+        tabIndex={0}
+        aria-label={t("expenseTableCaption")}>
+        <table
+          aria-labelledby="expense-table-caption"
+          className="w-full border-collapse text-sm max-md:block max-md:min-w-0 max-md:[&_tbody]:block max-md:[&_thead]:hidden">
+          <caption id="expense-table-caption" className="sr-only">
+            {t("expenseTableCaption")}
+          </caption>
+          <thead className="text-muted-foreground text-xs uppercase tracking-wide">
+            <tr>
+              <th scope="col" className="p-2 text-left font-normal">
+                {t("descriptionLabel")}
+              </th>
+              <th scope="col" className="p-2 text-left font-normal">
+                {t("categoryLabel")}
+              </th>
+              <th scope="col" className="w-32 p-2 text-right font-normal">
+                {t("amountLabel")}
+              </th>
+              <th scope="col" className="p-2 text-right font-normal">
+                {t("actionsLabel")}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y border-y max-md:border-0">{rows}</tbody>
+        </table>
+      </section>
       <ConfirmationDialog
         open={Boolean(deletingEntry)}
         onOpenChange={(open) => {

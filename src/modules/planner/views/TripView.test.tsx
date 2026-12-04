@@ -26,7 +26,10 @@ vi.mock("@dnd-kit/sortable", () => ({
   verticalListSortingStrategy: vi.fn(),
 }));
 vi.mock("@dnd-kit/utilities", () => ({ CSS: { Transform: { toString: () => undefined } } }));
-vi.mock("@dnd-kit/modifiers", () => ({ restrictToWindowEdges: vi.fn() }));
+vi.mock("@dnd-kit/modifiers", () => ({
+  restrictToVerticalAxis: vi.fn(),
+  restrictToWindowEdges: vi.fn(),
+}));
 
 vi.mock("@/modules/planner/hooks/useDragHandlers", () => ({
   useDragHandlers: (...args: unknown[]) => shared.useDragHandlers(...args),
