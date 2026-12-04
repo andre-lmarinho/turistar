@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/ui/components/button/Button";
+import { InputError } from "@/ui/components/form/inputs/InputError";
 import { X } from "@/ui/components/icon/lucide-icons";
 import { Spinner } from "@/ui/components/loading/Spinner";
 import { Tooltip } from "@/ui/components/tooltip/Tooltip";
@@ -101,11 +102,7 @@ function ConfirmationDialog({
             </Tooltip>
           </div>
           <AlertDialog.Description className="mt-3 text-sm">{description}</AlertDialog.Description>
-          {failed ? (
-            <p role="alert" className="text-destructive-text mt-3 text-sm">
-              {errorMessage ?? t("unexpectedError")}
-            </p>
-          ) : null}
+          {failed ? <InputError message={errorMessage ?? t("unexpectedError")} /> : null}
           <div className="mt-4 flex justify-end gap-2">
             <AlertDialog.Close render={<Button variant="ghost" />} ref={cancelRef} disabled={busy}>
               {cancelLabel ?? t("cancel")}

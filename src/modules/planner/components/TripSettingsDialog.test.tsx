@@ -467,14 +467,14 @@ describe("TripSettingsDialog closing and deletion", () => {
     expect(await screen.findByRole("alertdialog", { name: "Delete planner" })).toBeInTheDocument();
   });
 
-  it("disables editing and loading members for the demo", () => {
+  it("hides member management and loading members for the demo", () => {
     renderSettings({
       initialSection: "sharing",
       trip: { ...baseTrip, isDemo: true },
     });
 
-    expect(screen.getByLabelText("Email address…")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Share" })).toBeDisabled();
+    expect(screen.queryByLabelText("Email address…")).not.toBeInTheDocument();
+    expect(screen.queryByText("Invite people and manage planner members.")).not.toBeInTheDocument();
     expect(screen.getByText("Unavailable in demo mode")).toBeInTheDocument();
     expect(shared.queryEnabled).toBe(false);
     expect(screen.queryByRole("combobox", { name: "Role for Owner" })).not.toBeInTheDocument();
@@ -550,9 +550,10 @@ describe("TripSettingsDialog sharing", () => {
     expect(shared.add).not.toHaveBeenCalled();
   });
 
-  it("keeps invitation and owner role changes unavailable to ordinary members", () => {
+  it("hides invitations and keeps owner role changes unavailable to ordinary members", () => {
     renderSharing({ canManageMembers: false, viewerUserId: "member" });
-    expect(screen.getByRole("button", { name: "Share" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Invite people and manage planner members.")).not.toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Role for Owner" })).toBeDisabled();
     const memberRole = screen.getByRole("combobox", { name: "Role for Member" });
     expect(memberRole.querySelector('option[value="admin"]')).toBeNull();
@@ -578,7 +579,10 @@ describe("TripSettingsDialog sharing", () => {
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: "Role for Member" })).toHaveValue("member")
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("Unable to update members");
+    const memberRole = screen.getByRole("combobox", { name: "Role for Member" });
+    const memberRow = memberRole.closest(".flex.items-center.justify-between");
+    expect(memberRow).toContainElement(screen.getByRole("alert"));
+    expect(memberRow).toHaveTextContent("Unable to update members");
   });
 
   it("navigates to the server-provided destination after leaving", async () => {

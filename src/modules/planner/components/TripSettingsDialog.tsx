@@ -20,7 +20,7 @@ import { Avatar } from "@/ui/components/avatar";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker } from "@/ui/components/calendar";
 import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
-import { Form, HintsOrErrors, InputField, inputStyles, Label } from "@/ui/components/form";
+import { Form, HintsOrErrors, InputError, InputField, inputStyles, Label } from "@/ui/components/form";
 import { ImageIcon, Settings, Share2 } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading";
 import { cn } from "@/ui/utils/cn";
@@ -286,15 +286,14 @@ export function TripSettingsDialog({
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-3">
-                  {message && (
-                    <p
-                      role={
-                        message === "settingsSaveFailed" || message === "unsyncedChanges" ? "alert" : "status"
-                      }
-                      className="text-sm">
-                      {t(message)}
-                    </p>
-                  )}
+                  {message &&
+                    (message === "settingsSaveFailed" || message === "unsyncedChanges" ? (
+                      <InputError message={t(message)} />
+                    ) : (
+                      <p role="status" className="text-sm">
+                        {t(message)}
+                      </p>
+                    ))}
                   <Button type="submit" disabled={busy || !valid || !dirty}>
                     {t(saving ? "saving" : "saveChanges")}
                   </Button>
@@ -371,18 +370,21 @@ function SharingSection({
   const t = useTranslations();
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">{t("sharePlannerDescription")}</p>
-      <InviteForm
-        planId={planId}
-        canManageMembers={canManageMembers && !isDemo}
-        members={members}
-        form={inviteForm}
-      />
       {isDemo || !canManageMembers ? (
         <p className="text-sm text-muted-foreground">
           {t(isDemo ? "demoActionUnavailable" : "onlyAdminsInvite")}
         </p>
-      ) : null}
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">{t("sharePlannerDescription")}</p>
+          <InviteForm
+            planId={planId}
+            canManageMembers={canManageMembers}
+            members={members}
+            form={inviteForm}
+          />
+        </>
+      )}
       {!isDemo && (
         <MembersSection
           planId={planId}
@@ -488,11 +490,7 @@ function InviteForm({
           {t("memberAdded")}
         </output>
       ) : null}
-      {errorMessage ? (
-        <p id={`${emailId}-error`} className="text-destructive-text text-xs" role="alert">
-          {errorMessage}
-        </p>
-      ) : null}
+      {errorMessage ? <InputError id={`${emailId}-error`} message={errorMessage} /> : null}
     </div>
   );
 }
@@ -522,6 +520,7 @@ function ShareMemberRow({
 }: ShareMemberRowProps) {
   const t = useTranslations();
   const { isMutating } = mutations;
+  const updateFailed = mutations.updateTier.error && mutations.updateTier.variables?.userId === member.userId;
   const policy = resolveMemberRowPolicy({ member, ownerId, adminCount, viewerUserId, canManageMembers });
   const { canRemove, canSelfLeave, canSelect, canManageMember, tierOptions } = policy;
   const menuOptions = [
@@ -539,6 +538,7 @@ function ShareMemberRow({
         <Avatar size="lg" displayName={displayName} />
         <div className="min-w-0">
           <p className="text-foreground truncate text-sm font-medium">{displayLabel}</p>
+          {updateFailed ? <InputError message={t("unableToUpdateMembers")} /> : null}
         </div>
       </div>
       <div className="flex items-center gap-2">
@@ -598,9 +598,8 @@ function MembersSection({
   members: ReturnType<typeof usePlanMembers>;
 }) {
   const t = useTranslations();
-  const { data, isLoading, error, updateTier, removeMember, leave, isMutating, isFetching, refetch } = query;
+  const { data, isLoading, error, leave, isMutating, isFetching, refetch } = query;
   const isLeaving = leave.isPending;
-  const mutationError = updateTier.error || removeMember.error || leave.error;
 
   const ownerId = data?.ownerId ?? null;
   const members = data?.members ?? [];
@@ -625,9 +624,7 @@ function MembersSection({
       ) : null}
       {error ? (
         <div className="space-y-2">
-          <p role="alert" className="text-destructive-text text-sm">
-            {t("unableToLoadMembers")}
-          </p>
+          <InputError message={t("unableToLoadMembers")} />
           <Button
             variant="ghost"
             disabled={isFetching}
@@ -638,11 +635,6 @@ function MembersSection({
             {t("retry")}
           </Button>
         </div>
-      ) : null}
-      {mutationError ? (
-        <p role="alert" className="text-destructive-text text-xs">
-          {t("unableToUpdateMembers")}
-        </p>
       ) : null}
       {shouldShowEmpty ? <p className="text-muted-foreground text-xs">{t("noMembersYet")}</p> : null}
       {shouldShowList ? (
