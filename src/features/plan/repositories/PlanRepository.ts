@@ -205,10 +205,11 @@ export class PlanRepository {
     return data ? { ...mapPlanRow(data), members: mapMembers(data.plan_members) } : null;
   }
 
-  async update({ planId, destination, description }: TripUpdate): Promise<void> {
+  async update({ planId, title, destination, description }: TripUpdate): Promise<void> {
     const { error } = await this.client
       .from("plans")
       .update({
+        ...(title !== undefined && { title }),
         ...(description !== undefined && { description: description || null }),
         ...(destination && {
           destination_name: destination.name,
@@ -221,17 +222,6 @@ export class PlanRepository {
       .select("id")
       .single();
     if (error) throw formatSupabaseError({ operation: "updatePlan", identifiers: { planId }, error });
-  }
-
-  async updatePlanTitle(planId: string, newTitle: string): Promise<void> {
-    const { error } = await this.client.rpc("update_plan_title", {
-      _plan_id: planId,
-      _new_title: newTitle,
-    });
-
-    if (error) {
-      throw formatSupabaseError({ operation: "updatePlanTitle", identifiers: { planId }, error });
-    }
   }
 
   async fetchUserPlanSummaries(): Promise<UserPlanSummaryRecord[]> {

@@ -185,9 +185,9 @@ function PlannerContent({
   const [title, setTitle] = useState(initialTitle);
   const savedTitle = useRef(initialTitle);
   const titleRequestPending = useRef(false);
-  const [titleSaving, setTitleSaving] = useState(false);
-  const [titleError, setTitleError] = useState(false);
   const updatePlanMutation = trpc.viewer.plan.update.useMutation();
+  const titleSaving = updatePlanMutation.isPending;
+  const titleError = Boolean(updatePlanMutation.error);
 
   const handleFallbackAdd = useCallback((dayId: string) => {
     const activity = createBlankActivity();
@@ -203,7 +203,6 @@ function PlannerContent({
     const nextTitle = value.trim();
     if (!nextTitle) {
       setTitle(savedTitle.current);
-      setTitleError(false);
       return;
     }
     if (nextTitle === savedTitle.current) {
@@ -211,8 +210,7 @@ function PlannerContent({
       return true;
     }
     titleRequestPending.current = true;
-    setTitleSaving(true);
-    setTitleError(false);
+    updatePlanMutation.reset();
     try {
       await updatePlanMutation.mutateAsync({ planId: documentPlanId, title: nextTitle });
       setTitle(nextTitle);
@@ -220,10 +218,8 @@ function PlannerContent({
       router.refresh();
       return true;
     } catch {
-      setTitleError(true);
     } finally {
       titleRequestPending.current = false;
-      setTitleSaving(false);
     }
   };
 
@@ -251,7 +247,7 @@ function PlannerContent({
             value={title}
             onChange={(event) => {
               setTitle(event.target.value);
-              setTitleError(false);
+              updatePlanMutation.reset();
             }}
             onBlur={() => void saveTitle()}
             onKeyDown={(event) => {
@@ -259,7 +255,7 @@ function PlannerContent({
               if (event.key === "Escape") {
                 event.preventDefault();
                 setTitle(savedTitle.current);
-                setTitleError(false);
+                updatePlanMutation.reset();
               }
             }}
             readOnly={titleSaving}

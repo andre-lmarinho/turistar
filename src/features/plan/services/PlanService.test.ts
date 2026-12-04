@@ -117,11 +117,9 @@ describe("PlanService", () => {
 
     it("updates title and metadata through one authorized operation", async () => {
       const update = vi.fn().mockResolvedValue(undefined);
-      const updatePlanTitle = vi.fn().mockResolvedValue(undefined);
       const service = makeService({
         fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(OWNED_PLAN),
         update,
-        updatePlanTitle,
       });
 
       await service.update({
@@ -130,7 +128,6 @@ describe("PlanService", () => {
         description: "Travel notes",
       });
 
-      expect(updatePlanTitle).toHaveBeenCalledWith("plan-1", "New title");
       expect(update).toHaveBeenCalledWith({
         planId: "plan-1",
         title: "New title",
@@ -139,19 +136,16 @@ describe("PlanService", () => {
     });
 
     it("allows demo users to update title and metadata", async () => {
-      const updatePlanTitle = vi.fn().mockResolvedValue(undefined);
       const update = vi.fn().mockResolvedValue(undefined);
       const service = makeService(
         {
           fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(OWNED_PLAN),
           update,
-          updatePlanTitle,
         },
         { id: "owner-1", email: "demo@turistar.me" }
       );
 
       await service.update({ planId: "plan-1", title: "Demo title", description: "Notes" });
-      expect(updatePlanTitle).toHaveBeenCalledWith("plan-1", "Demo title");
       expect(update).toHaveBeenCalledWith({
         planId: "plan-1",
         title: "Demo title",

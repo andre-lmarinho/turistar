@@ -101,10 +101,6 @@ type RpcParams = {
     events?: EventInput[];
     snapshot_state?: SnapshotRow["state"] | null;
   };
-  update_plan_title: {
-    _plan_id: string;
-    _new_title?: string | null;
-  };
   create_plan_share_link: {
     _plan_id: string;
   };
@@ -578,14 +574,6 @@ class MockSupabaseClientImpl {
           },
           error: null,
         };
-      }
-      case "update_plan_title": {
-        const rpcParams = params as RpcParams["update_plan_title"];
-        if (rpcParams._plan_id === this.plan.plan_id) {
-          this.plan.title = rpcParams._new_title ?? this.plan.title;
-          this.syncPlanRow();
-        }
-        return { data: null, error: null };
       }
       case "create_plan_share_link": {
         const rpcParams = params as RpcParams["create_plan_share_link"];

@@ -167,9 +167,7 @@ export class PlanService {
   async update(input: TripUpdate) {
     await this.requireMember(input.planId);
 
-    const hasMetadata = input.destination !== undefined || input.description !== undefined;
-    if (input.title !== undefined) await this.repo.updatePlanTitle(input.planId, input.title);
-    if (hasMetadata) await this.repo.update(input);
+    await this.repo.update(input);
   }
 
   async createUserPlan(input: CreateUserPlanInput): Promise<CreateUserPlanResult> {
