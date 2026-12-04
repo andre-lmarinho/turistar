@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Activity } from "@/features/activity/types";
 import type { BudgetQueryResult, Entry } from "@/features/budget/types";
@@ -95,16 +95,22 @@ describe("BudgetView", () => {
   it("keeps both expense drafts when switching views and resizing to mobile", () => {
     const props = { planId: "plan-1", days, initialEntries: [entry] };
     const { rerender } = render(<BudgetView {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Lunch" } });
-    fireEvent.click(screen.getByRole("button", { name: "Edit entry" }));
-    fireEvent.change(screen.getAllByLabelText("Amount")[0], { target: { value: "23.50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Airport transfer" }));
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "23.50" } });
     rerender(<BudgetView {...props} active={false} />);
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     rerender(<BudgetView {...props} />);
-    expect(screen.getByRole("table")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("Lunch")).toBeVisible();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByDisplayValue("23.50")).toBeVisible();
     expect(screen.getByLabelText("Total spent: $125.00")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Airport transfer" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    expect(screen.getByDisplayValue("Lunch")).toBeVisible();
   });
   it("renders without initial budget entries", () => {
     render(<BudgetView planId="plan-1" days={[]} />);
@@ -119,11 +125,19 @@ describe("BudgetView", () => {
     expect(screen.getAllByText("Tours & Activities")[0]).toBeInTheDocument();
     expect(screen.getByText("Airport transfer")).toBeInTheDocument();
   });
+  it("opens the expense editor when its row is clicked", () => {
+    render(<BudgetView planId="plan-1" days={[]} initialEntries={[entry]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Airport transfer" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Edit entry" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Description")).toHaveValue("Airport transfer");
+  });
   it("creates an expense from the table", async () => {
     render(<BudgetView planId="plan-1" days={days} initialEntries={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Dinner" } });
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "45" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     await waitFor(() =>
       expect(shared.createEntry).toHaveBeenCalledWith({
         planId: "plan-1",
@@ -131,6 +145,7 @@ describe("BudgetView", () => {
       })
     );
     expect(await screen.findByText("Dinner")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
     expect(screen.getByLabelText("Description")).toHaveValue("");
     expect(screen.getByLabelText("Amount")).toHaveValue("");
   });
@@ -149,10 +164,8 @@ describe("BudgetView", () => {
 
   it("saves fractions from the row draft without relying on blur", async () => {
     render(<BudgetView planId="plan-1" days={days} initialEntries={[entry]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit entry" }));
-    const row = screen.getByRole("button", { name: "Save entry" }).closest("tr");
-    if (!row) throw new Error("Missing expense editor row");
-    const amount = within(row).getByLabelText("Amount");
+    fireEvent.click(screen.getByRole("button", { name: "Airport transfer" }));
+    const amount = screen.getByLabelText("Amount");
     fireEvent.change(amount, { target: { value: "0" } });
     expect(amount).toHaveValue("0");
     fireEvent.change(amount, { target: { value: "0.5" } });
@@ -173,15 +186,15 @@ describe("BudgetView", () => {
         })
     );
     render(<BudgetView planId="plan-1" days={days} initialEntries={[entry]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit entry" }));
-    fireEvent.change(screen.getAllByLabelText("Amount")[0], { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Airport transfer" }));
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "10" } });
     fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     await waitFor(() => expect(screen.getByLabelText("Total spent: $50.00")).toBeInTheDocument());
     await act(async () => fail(new Error("offline")));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the expense");
     expect(screen.getByLabelText("Total spent: $125.00")).toBeInTheDocument();
     expect(shared.client?.getQueryData<BudgetQueryResult>(["budget"])?.entries).toEqual([entry]);
-    expect(screen.getAllByLabelText("Amount")[0]).toHaveValue("10");
+    expect(screen.getByLabelText("Amount")).toHaveValue("10");
     fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     await waitFor(() => expect(shared.updateEntry).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Save entry" })).not.toBeInTheDocument());
@@ -197,14 +210,14 @@ describe("BudgetView", () => {
         throw new Error("Unavailable");
       });
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit entry" }));
-    fireEvent.change(screen.getAllByLabelText("Amount")[0], { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Airport transfer" }));
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "10" } });
     fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the expense");
     expect(shared.updateEntry).not.toHaveBeenCalled();
     expect(client.getQueryData<BudgetQueryResult>(["budget"])?.entries).toEqual([entry]);
     expect(screen.getByRole("button", { name: "Save entry" })).toBeEnabled();
-    expect(screen.getAllByLabelText("Amount")[0]).toHaveValue("10");
+    expect(screen.getByLabelText("Amount")).toHaveValue("10");
 
     fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     await waitFor(() =>
@@ -257,13 +270,14 @@ describe("BudgetView", () => {
   it("explains invalid entries and focuses the first invalid field", () => {
     render(<BudgetView planId="plan-1" days={[]} initialEntries={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     const description = screen.getByLabelText("Description");
     expect(description).toHaveFocus();
     expect(description).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText("Amount")).toHaveAttribute("aria-invalid", "true");
     expect(shared.createEntry).not.toHaveBeenCalled();
     fireEvent.change(description, { target: { value: "Dinner" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     expect(screen.getByLabelText("Amount")).toHaveFocus();
   });
 
@@ -276,14 +290,16 @@ describe("BudgetView", () => {
         })
     );
     render(<BudgetView planId="plan-1" days={[]} initialEntries={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Dinner" } });
-    const amount = screen.getByLabelText("Amount");
-    fireEvent.change(amount, { target: { value: "20" } });
-    fireEvent.keyDown(amount, { key: "Enter" });
-    fireEvent.keyDown(amount, { key: "Enter" });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "20" } });
+    const form = screen.getByRole("button", { name: "Save entry" }).closest("form");
+    if (!form) throw new Error("Missing expense form");
+    fireEvent.submit(form);
+    fireEvent.submit(form);
     await waitFor(() => expect(shared.createEntry).toHaveBeenCalledOnce());
-    expect(screen.getByRole("button", { name: "Add expense" })).toHaveAttribute("aria-busy", "true");
-    expect(amount).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Save entry" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByLabelText("Amount")).toHaveAttribute("readonly");
     await act(async () => resolve("dinner"));
     expect(await screen.findByText("Dinner")).toBeInTheDocument();
   });

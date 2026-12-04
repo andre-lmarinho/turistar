@@ -203,6 +203,8 @@
   "amountLabel": "Amount",
   "actionsLabel": "Actions",
   "saveEntry": "Save entry",
+  "addExpenseDescription": "Add a cost to this trip.",
+  "editExpenseDescription": "Update the details of this expense.",
   "addExpense": "Add expense",
   "cancelEdit": "Cancel edit",
   "unknownCategory": "Unknown",

@@ -1,15 +1,17 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import type { DayPlan } from "@/features/activity/types";
 import { useBudgetLedger } from "@/features/budget/hooks/useBudgetLedger";
 import { summarizeBudget } from "@/features/budget/lib/summarizeBudget";
 import type { CategoryKey, Entry } from "@/features/budget/types";
 import { CATEGORIES, CHART_COLORS } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
-import { ConfirmationDialog } from "@/ui/components/dialog";
-import { Check, DollarSign, Pencil, Plus, Trash2, X } from "@/ui/components/icon";
+import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
+import { Form, HintsOrErrors, InputError, InputField, Label } from "@/ui/components/form";
+import { DollarSign, Plus, Trash2 } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading";
 import { Tooltip } from "@/ui/components/tooltip";
 
@@ -23,8 +25,7 @@ const CATEGORY_TRANSLATION_KEYS = {
 } as const;
 
 const currencySymbol = "\u0024";
-const inputClasses =
-  "h-11 w-full rounded-xl border border-input bg-background px-3 ps-8 text-end text-base font-semibold tabular-nums outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1";
+
 interface Props {
   active?: boolean;
   planId: string;
@@ -32,19 +33,36 @@ interface Props {
   initialEntries?: Entry[];
 }
 
+type ExpenseInput = Omit<Entry, "id"> & { id?: string };
+type ExpenseDraft = Omit<ExpenseInput, "amount"> & { amount: string };
+const EMPTY_DRAFT: ExpenseDraft = { description: "", category: "transport", amount: "" };
+
 export function BudgetView({ planId, days, initialEntries, active = true }: Props) {
   const t = useTranslations();
   const ledger = useBudgetLedger(planId, initialEntries);
   const [newDraft, setNewDraft] = useState<ExpenseDraft>(EMPTY_DRAFT);
   const [editDraft, setEditDraft] = useState<ExpenseDraft | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
   if (!active) return null;
+
   const entries = ledger.data.entries;
   const { categoryTotals, totalSpent } = summarizeBudget(days, entries);
+  const disabled = ledger.isPending || Boolean(ledger.error);
+
+  function startNewExpense() {
+    setEditDraft(null);
+    setEditorOpen(true);
+  }
+
+  function startEditingExpense(entry: Entry) {
+    setEditDraft({ ...entry, amount: String(entry.amount) });
+    setEditorOpen(true);
+  }
 
   return (
     <div className="bg-muted h-full w-full overflow-y-auto p-4 md:p-6">
       {ledger.error ? (
-        <div className="space-y-2">
+        <div className="mb-5 space-y-2">
           <p role="alert" className="text-destructive-text text-sm">
             {t("budgetLoadFailed")}
           </p>
@@ -59,24 +77,58 @@ export function BudgetView({ planId, days, initialEntries, active = true }: Prop
           </Button>
         </div>
       ) : null}
-      <div className="mx-auto grid max-w-screen-2xl min-w-0 grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-[18rem_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-5 md:contents xl:flex">
-          <Summary totalSpent={totalSpent} persistError={ledger.saveFailed ? t("budgetSaveFailed") : null} />
-          <CategoryChart totalSpent={totalSpent} categoryTotals={categoryTotals} />
-        </div>
-        <div className="md:col-span-2 xl:col-span-1">
+      <div className="mx-auto max-w-screen-2xl">
+        <header className="mb-5 flex items-center justify-between gap-3">
+          <h2 className="min-w-0 truncate text-xl font-semibold tracking-[-0.03em] md:text-2xl">
+            {t("expenses")}
+          </h2>
+          <Button type="button" onClick={startNewExpense} className="shrink-0 gap-2">
+            <Plus className="size-4" aria-hidden="true" />
+            {t("addExpense")}
+          </Button>
+        </header>
+        <Summary totalSpent={totalSpent} persistError={ledger.saveFailed ? t("budgetSaveFailed") : null} />
+        <div className="mt-6 grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
           <Expenses
-            newDraft={newDraft}
-            setNewDraft={setNewDraft}
-            editDraft={editDraft}
-            setEditDraft={setEditDraft}
+            className="order-2 xl:order-1"
             entries={entries}
-            onSave={ledger.saveEntry}
+            onEdit={startEditingExpense}
             onDelete={ledger.removeEntry}
-            disabled={ledger.isPending || Boolean(ledger.error)}
+            disabled={disabled}
+          />
+          <CategoryChart
+            className="order-1 xl:order-2"
+            totalSpent={totalSpent}
+            categoryTotals={categoryTotals}
           />
         </div>
       </div>
+      <Dialog
+        open={editorOpen}
+        onOpenChange={(open) => {
+          if (!open) setEditorOpen(false);
+        }}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-xl rounded-2xl">
+          <DialogHeader
+            title={t(editDraft ? "editEntry" : "addExpense")}
+            description={t(editDraft ? "editExpenseDescription" : "addExpenseDescription")}
+            closeDisabled={ledger.isPending}
+          />
+          <ExpenseEditor
+            key={editDraft?.id ?? "new-expense"}
+            draft={editDraft ?? newDraft}
+            setDraft={editDraft ? setEditDraft : setNewDraft}
+            onSave={ledger.saveEntry}
+            onCancel={() => setEditorOpen(false)}
+            onSaved={() => {
+              setEditorOpen(false);
+              setEditDraft(null);
+              setNewDraft(EMPTY_DRAFT);
+            }}
+            disabled={disabled}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -103,7 +155,7 @@ function AmountDisplay({
       className={
         compact
           ? "inline-flex items-baseline gap-1 text-base font-semibold tracking-[-0.02em] tabular-nums"
-          : "inline-flex items-baseline gap-1 text-2xl font-semibold tracking-[-0.04em] tabular-nums"
+          : "inline-flex items-baseline gap-1 text-2xl font-semibold tracking-[-0.04em] tabular-nums md:text-3xl"
       }>
       <span
         className={
@@ -119,66 +171,66 @@ function AmountDisplay({
 }
 
 export function CategoryChart({
+  className,
   totalSpent,
   categoryTotals,
 }: {
+  className?: string;
   totalSpent: number;
   categoryTotals: Record<CategoryKey, number>;
 }) {
   const t = useTranslations();
   const format = useFormatter();
-  const maxCategoryValue = Math.max(...Object.values(categoryTotals), 0);
 
   return (
-    <section aria-labelledby="budget-categories-heading" className="h-fit border-t pt-4">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 id="budget-categories-heading" className="font-semibold tracking-[-0.02em]">
-          {t("categories")}
-        </h2>
-      </div>
-
+    <section className={`min-w-0 ${className ?? ""}`} aria-labelledby="budget-categories-heading">
+      <h2 id="budget-categories-heading" className="mb-3 font-semibold tracking-[-0.02em]">
+        {t("categories")}
+      </h2>
       {totalSpent <= 0 ? (
         <p className="bg-muted/35 text-muted-foreground rounded-xl px-3 py-6 text-center text-sm">
           {t("noExpensesYet")}
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 md:block">
-          {CATEGORIES.map((category, index) => {
-            const value = categoryTotals[category.key] || 0;
-            const percent = maxCategoryValue > 0 ? Math.min(100, (value / maxCategoryValue) * 100) : 0;
-            const { icon: Icon } = category;
-            const label = t(CATEGORY_TRANSLATION_KEYS[category.key]);
+        <div className="divide-y">
+          {[...CATEGORIES]
+            .sort((left, right) => categoryTotals[right.key] - categoryTotals[left.key])
+            .map((category) => {
+              const value = categoryTotals[category.key] || 0;
+              const percent = Math.min(100, (value / totalSpent) * 100);
+              const { icon: Icon } = category;
+              const label = t(CATEGORY_TRANSLATION_KEYS[category.key]);
+              const colorIndex = CATEGORIES.findIndex(({ key }) => key === category.key);
 
-            return (
-              <div key={category.key} className="py-2">
-                <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between md:gap-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Icon size={13} aria-hidden="true" className="text-muted-foreground shrink-0" />
-                    <span className="text-sm">{label}</span>
+              return (
+                <div key={category.key} className="py-3 first:pt-0 last:pb-0">
+                  <div className="flex min-w-0 items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Icon size={16} aria-hidden="true" className="text-muted-foreground shrink-0" />
+                      <span className="truncate text-sm">{label}</span>
+                    </span>
+                    <span className="shrink-0 text-sm font-medium tabular-nums">
+                      ${format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
                   </div>
-                  <span className="text-muted-foreground shrink-0 text-xs font-medium tabular-nums">
-                    ${format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                </div>
-
-                <div
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(percent)}
-                  aria-label={`${label} ${t("usage")} ${Math.round(percent)}%`}
-                  className="bg-muted mt-2 h-1.5 rounded-full">
                   <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${percent}%`,
-                      backgroundColor: CHART_COLORS[index % CHART_COLORS.length],
-                    }}
-                  />
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(percent)}
+                    aria-label={`${label} ${t("usage")} ${Math.round(percent)}%`}
+                    className="bg-muted mt-2 h-1.5 rounded-full">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${percent}%`,
+                        backgroundColor: CHART_COLORS[colorIndex % CHART_COLORS.length],
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
         </div>
       )}
     </section>
@@ -189,22 +241,19 @@ export function Summary({ totalSpent, persistError }: { totalSpent: number; pers
   const t = useTranslations();
   return (
     <section aria-label={t("totalSpent")}>
-      <article className="bg-muted/60 rounded-xl p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-semibold tracking-[-0.02em]">{t("totalSpent")}</h2>
-            <p className="text-muted-foreground mt-0.5 text-sm">{t("allRecordedExpenses")}</p>
-          </div>
-          <span className="bg-muted text-foreground inline-flex size-10 shrink-0 items-center justify-center rounded-xl">
-            <DollarSign className="size-5" strokeWidth={2.25} aria-hidden="true" />
+      <article className="bg-card flex min-w-0 items-center justify-between gap-4 rounded-xl border p-4 md:px-6 md:py-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="bg-muted inline-flex size-10 shrink-0 items-center justify-center rounded-lg">
+            <DollarSign className="size-5" aria-hidden="true" />
           </span>
+          <div className="min-w-0">
+            <h3 className="text-sm font-medium">{t("totalSpent")}</h3>
+            <p className="text-muted-foreground mt-0.5 text-xs md:text-sm">{t("allRecordedExpenses")}</p>
+          </div>
         </div>
-
-        <div className="mt-6">
-          <AmountDisplay value={totalSpent} ariaLabel={t("totalSpent")} />
-        </div>
+        <AmountDisplay value={totalSpent} ariaLabel={t("totalSpent")} />
         {persistError ? (
-          <p role="alert" className="text-destructive-text mt-3 text-sm">
+          <p role="alert" className="text-destructive-text text-sm">
             {persistError}
           </p>
         ) : null}
@@ -213,329 +262,192 @@ export function Summary({ totalSpent, persistError }: { totalSpent: number; pers
   );
 }
 
-type ExpenseInput = Omit<Entry, "id"> & { id?: string };
-type ExpenseDraft = Omit<ExpenseInput, "amount"> & { amount: string };
-const EMPTY_DRAFT: ExpenseDraft = { description: "", category: "transport", amount: "" };
-
 function ExpenseEditor({
   draft,
   setDraft,
   onSave,
   onCancel,
+  onSaved,
   disabled,
 }: {
   draft: ExpenseDraft;
   setDraft: (draft: ExpenseDraft) => void;
   onSave: (entry: ExpenseInput) => Promise<boolean>;
-  onCancel?: () => void;
+  onCancel: () => void;
+  onSaved: () => void;
   disabled: boolean;
 }) {
   const t = useTranslations();
-  const editing = Boolean(draft.id);
-  const [submitting, setSubmitting] = useState(false);
-  const [showErrors, setShowErrors] = useState(false);
-  const submitPending = useRef(false);
-  const descriptionRef = useRef<HTMLInputElement>(null);
-  const amountRef = useRef<HTMLInputElement>(null);
-  const decimal = useFormatter().number(1.1).charAt(1);
-  const amount = Number(draft.amount.replace(decimal, "."));
-  const isInvalid = !Number.isFinite(amount) || !draft.description.trim() || amount <= 0;
-  const save = async () => {
-    if (submitPending.current || disabled) return;
-    if (isInvalid) {
-      setShowErrors(true);
-      if (!draft.description.trim()) descriptionRef.current?.focus();
-      else amountRef.current?.focus();
-      return;
-    }
-    submitPending.current = true;
-    setSubmitting(true);
-    setShowErrors(false);
-    try {
-      if (await onSave({ ...draft, description: draft.description.trim(), amount })) {
-        if (editing) onCancel?.();
-        else setDraft({ ...EMPTY_DRAFT, category: draft.category });
+  const format = useFormatter();
+  const id = draft.id ?? "new-expense";
+  const form = useForm<ExpenseDraft>({ defaultValues: draft });
+  const {
+    register,
+    setError,
+    clearErrors,
+    formState: { isSubmitting, errors },
+  } = form;
+  useEffect(() => {
+    const subscription = form.watch((values) => {
+      if (values.description !== undefined && values.category !== undefined && values.amount !== undefined) {
+        setDraft({
+          id: values.id,
+          description: values.description,
+          category: values.category,
+          amount: values.amount,
+        });
       }
-    } finally {
-      setSubmitting(false);
-      submitPending.current = false;
-    }
-  };
-  const id = draft.id ?? "new-row";
+    });
+    return () => subscription.unsubscribe();
+  }, [form, setDraft]);
+  useEffect(() => form.reset(draft), [draft, form]);
+
   return (
-    <tr
-      className="border-border max-md:grid max-md:min-w-0 max-md:grid-cols-2 max-md:border-t max-md:py-3 max-md:[&>td:first-child]:col-span-2 max-md:[&>td:last-child]:col-span-2"
-      onKeyDown={(event) => {
-        if (
-          event.key !== "Enter" ||
-          event.nativeEvent.isComposing ||
-          !(event.target instanceof HTMLInputElement)
-        )
-          return;
-        event.preventDefault();
-        void save();
+    <Form
+      form={form}
+      noValidate
+      className="grid gap-4 p-4"
+      onSubmit={async (values) => {
+        clearErrors("root.submit");
+        const amount = Number(values.amount.replace(format.number(1.1).charAt(1), "."));
+        if (await onSave({ ...values, description: values.description.trim(), amount })) {
+          onSaved();
+        } else {
+          setError("root.submit", { message: t("budgetSaveFailed") });
+        }
       }}>
-      <td className="p-2">
-        <label
-          className="mb-1 hidden text-xs text-muted-foreground max-md:block"
-          htmlFor={`description-${id}`}>
-          {t("descriptionLabel")}
-        </label>
-        <input
-          ref={descriptionRef}
-          // biome-ignore lint/a11y/noAutofocus: editing replaces the focused Edit button with this input.
-          autoFocus={editing}
-          id={`description-${id}`}
-          name="description"
-          aria-label={t("descriptionLabel")}
-          aria-invalid={(showErrors && !draft.description.trim()) || undefined}
-          aria-describedby={showErrors && !draft.description.trim() ? `description-error-${id}` : undefined}
-          value={draft.description}
-          onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-          placeholder={t("descriptionLabel")}
-          autoComplete="off"
-          readOnly={disabled || submitting}
-          className="h-11 w-full rounded-xl border border-input bg-background px-3 text-base outline-none focus:ring-2 focus:ring-ring md:h-10 md:text-sm"
-        />
-        {showErrors && !draft.description.trim() ? (
-          <p id={`description-error-${id}`} role="alert" className="text-destructive-text mt-1 text-xs">
-            {t("expenseDescriptionRequired")}
-          </p>
-        ) : null}
-      </td>
-      <td className="min-w-0 p-2">
-        <label className="mb-1 hidden text-xs text-muted-foreground max-md:block" htmlFor={`category-${id}`}>
-          {t("categoryLabel")}
-        </label>
-        <select
-          id={`category-${id}`}
-          aria-label={t("categoryLabel")}
-          value={draft.category}
-          disabled={disabled || submitting}
-          onChange={(event) => {
-            const category = CATEGORIES.find(({ key }) => key === event.target.value);
-            if (category) setDraft({ ...draft, category: category.key });
-          }}
-          className="h-11 w-full rounded-xl border border-input bg-background px-3 text-base outline-none focus:ring-2 focus:ring-ring md:h-10 md:text-sm">
-          {CATEGORIES.map(({ key }) => (
-            <option key={key} value={key}>
-              {t(CATEGORY_TRANSLATION_KEYS[key])}
-            </option>
-          ))}
-        </select>
-      </td>
-      <td className="min-w-0 p-2 text-end">
-        <label
-          className="mb-1 hidden text-start text-xs text-muted-foreground max-md:block"
-          htmlFor={`amount-${id}`}>
-          {t("amountLabel")}
-        </label>
-        <div className="relative">
-          <span className="text-muted-foreground pointer-events-none absolute inset-y-0 inset-s-3 flex items-center">
-            {currencySymbol}
-          </span>
-          <input
-            id={`amount-${id}`}
-            ref={amountRef}
-            aria-label={t("amountLabel")}
-            aria-invalid={(showErrors && (!Number.isFinite(amount) || amount <= 0)) || undefined}
-            aria-describedby={
-              showErrors && (!Number.isFinite(amount) || amount <= 0) ? `amount-error-${id}` : undefined
-            }
-            value={draft.amount}
-            readOnly={disabled || submitting}
-            onChange={(event) => setDraft({ ...draft, amount: event.target.value })}
-            type="text"
-            inputMode="decimal"
-            placeholder={t("amountLabel")}
-            autoComplete="off"
-            className={inputClasses}
-          />
+      <InputField
+        id={`description-${id}`}
+        label={t("descriptionLabel")}
+        autoComplete="off"
+        required
+        readOnly={disabled || isSubmitting}
+        {...register("description", {
+          validate: (value) => Boolean(value.trim()) || "expenseDescriptionRequired",
+        })}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label htmlFor={`category-${id}`}>{t("categoryLabel")}</Label>
+          <select
+            id={`category-${id}`}
+            disabled={disabled || isSubmitting}
+            aria-invalid={Boolean(form.formState.errors.category)}
+            {...register("category", {
+              validate: (value) => CATEGORIES.some(({ key }) => key === value) || "categoryRequired",
+            })}
+            className="border-input bg-background text-foreground focus:ring-ring h-10 w-full rounded-md border px-3 text-base focus:ring-1 disabled:cursor-not-allowed disabled:bg-muted">
+            {CATEGORIES.map(({ key }) => (
+              <option key={key} value={key}>
+                {t(CATEGORY_TRANSLATION_KEYS[key])}
+              </option>
+            ))}
+          </select>
+          <HintsOrErrors fieldName="category" />
         </div>
-        {showErrors && (!Number.isFinite(amount) || amount <= 0) ? (
-          <p id={`amount-error-${id}`} role="alert" className="text-destructive-text mt-1 text-xs">
-            {t("expenseAmountInvalid")}
-          </p>
-        ) : null}
-      </td>
-      <td className="p-2 text-end">
-        <div className="flex justify-end gap-2">
-          <Tooltip content={editing ? t("saveEntry") : t("addExpense")}>
-            <button
-              type="button"
-              onClick={() => void save()}
-              aria-label={editing ? t("saveEntry") : t("addExpense")}
-              aria-busy={submitting}
-              aria-disabled={disabled || submitting}
-              className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-50 md:size-8">
-              {submitting ? (
-                <Spinner className="size-4" />
-              ) : editing ? (
-                <Check className="size-4" aria-hidden="true" />
-              ) : (
-                <Plus className="size-4" aria-hidden="true" />
-              )}
-            </button>
-          </Tooltip>
-          {onCancel && (
-            <Tooltip content={t("cancelEdit")}>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowErrors(false);
-                  onCancel();
-                  if (!editing) descriptionRef.current?.focus();
-                }}
-                aria-label={t("cancelEdit")}
-                disabled={disabled || submitting}
-                className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </Tooltip>
-          )}
+        <div>
+          <div className="relative">
+            <span className="text-muted-foreground pointer-events-none absolute inset-y-0 inset-s-3 flex items-center">
+              {currencySymbol}
+            </span>
+            <InputField
+              id={`amount-${id}`}
+              label={t("amountLabel")}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              className="ps-8 text-end font-semibold tabular-nums"
+              readOnly={disabled || isSubmitting}
+              {...register("amount", {
+                validate: (value) => {
+                  const amount = Number(value.replace(format.number(1.1).charAt(1), "."));
+                  return (Number.isFinite(amount) && amount > 0) || "expenseAmountInvalid";
+                },
+              })}
+            />
+          </div>
         </div>
-      </td>
-    </tr>
+      </div>
+      {errors.root?.submit?.message ? <InputError message={errors.root.submit.message} /> : null}
+      <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+        <Button type="button" variant="ghost" disabled={disabled || isSubmitting} onClick={onCancel}>
+          {t("cancel")}
+        </Button>
+        <Button type="submit" aria-busy={isSubmitting} aria-disabled={disabled || isSubmitting}>
+          {isSubmitting ? <Spinner className="size-4" /> : null}
+          {t("saveEntry")}
+        </Button>
+      </div>
+    </Form>
   );
 }
 
 function Expenses({
-  newDraft,
-  setNewDraft,
-  editDraft,
-  setEditDraft,
+  className,
   entries,
-  onSave,
+  onEdit,
   onDelete,
   disabled,
 }: {
-  newDraft: ExpenseDraft;
-  setNewDraft: (draft: ExpenseDraft) => void;
-  editDraft: ExpenseDraft | null;
-  setEditDraft: (draft: ExpenseDraft | null) => void;
+  className?: string;
   entries: Entry[];
-  onSave: (entry: ExpenseInput) => Promise<boolean>;
+  onEdit: (entry: Entry) => void;
   onDelete: (entryId: string) => Promise<void>;
   disabled: boolean;
 }) {
   const t = useTranslations();
   const [deletingEntry, setDeletingEntry] = useState<Entry | null>(null);
-  const focusAfterEdit = useRef<string | null>(null);
-  const hasActiveEdit = entries.some((entry) => entry.id === editDraft?.id);
-  const renderRow = (entry: Entry) => {
-    if (editDraft?.id === entry.id)
-      return (
-        <ExpenseEditor
-          key={entry.id}
-          draft={editDraft}
-          setDraft={setEditDraft}
-          onSave={onSave}
-          onCancel={() => {
-            focusAfterEdit.current = entry.id;
-            setEditDraft(null);
-          }}
-          disabled={disabled}
-        />
-      );
-    return (
-      <tr
-        key={entry.id}
-        className="border-border max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:border-t max-md:py-2">
-        <th scope="row" className="wrap-break-word p-2 text-start font-medium">
-          {entry.description}
-        </th>
-        <td className="col-start-1 row-start-2 p-2 text-sm text-muted-foreground">
-          {t(CATEGORY_TRANSLATION_KEYS[entry.category])}
-        </td>
-        <td className="col-start-2 row-start-1 p-2 text-end">
-          <AmountDisplay value={entry.amount} ariaLabel={t("amountLabel")} compact />
-        </td>
-        <td className="p-2 text-end">
-          <div className="flex justify-end gap-2">
-            <Tooltip content={t("editEntry")}>
-              <button
-                type="button"
-                ref={(button) => {
-                  if (button && focusAfterEdit.current === entry.id) {
-                    focusAfterEdit.current = null;
-                    button.focus();
-                  }
-                }}
-                onClick={() => setEditDraft({ ...entry, amount: String(entry.amount) })}
-                aria-label={t("editEntry")}
-                disabled={disabled || hasActiveEdit}
-                className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
-                <Pencil className="size-4" aria-hidden="true" />
-              </button>
-            </Tooltip>
-            <Tooltip content={t("deleteEntry")}>
-              <button
-                type="button"
-                onClick={() => setDeletingEntry(entry)}
-                aria-label={t("deleteEntry")}
-                disabled={disabled}
-                className="border-border bg-background inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:ring-ring md:size-8">
-                <Trash2 className="size-4" aria-hidden="true" />
-              </button>
-            </Tooltip>
-          </div>
-        </td>
-      </tr>
-    );
-  };
 
-  const rows = (
-    <>
-      {entries.map(renderRow)}
-      <ExpenseEditor
-        draft={newDraft}
-        setDraft={setNewDraft}
-        onSave={onSave}
-        disabled={disabled}
-        onCancel={
-          newDraft.description || newDraft.amount || newDraft.category !== EMPTY_DRAFT.category
-            ? () => setNewDraft(EMPTY_DRAFT)
-            : undefined
-        }
-      />
-    </>
-  );
   return (
-    <section className="min-w-0" aria-labelledby="expenses-heading">
+    <section className={`min-w-0 ${className ?? ""}`} aria-labelledby="expenses-heading">
       <div className="mb-3 flex items-center justify-between">
         <h2 id="expenses-heading" className="font-semibold tracking-[-0.02em]">
           {t("expenses")}
         </h2>
       </div>
-      <section
-        className="overflow-x-auto overscroll-x-contain rounded-xl focus-visible:ring-2 focus-visible:ring-ring max-md:overflow-x-visible"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: allows keyboard users to scroll the expense table horizontally.
-        tabIndex={0}
-        aria-label={t("expenseTableCaption")}>
-        <table
-          aria-labelledby="expense-table-caption"
-          className="w-full border-collapse text-sm max-md:block max-md:min-w-0 max-md:[&_tbody]:block max-md:[&_thead]:hidden">
-          <caption id="expense-table-caption" className="sr-only">
-            {t("expenseTableCaption")}
-          </caption>
-          <thead className="text-muted-foreground text-xs uppercase tracking-wide">
-            <tr>
-              <th scope="col" className="p-2 text-left font-normal">
-                {t("descriptionLabel")}
-              </th>
-              <th scope="col" className="p-2 text-left font-normal">
-                {t("categoryLabel")}
-              </th>
-              <th scope="col" className="w-32 p-2 text-right font-normal">
-                {t("amountLabel")}
-              </th>
-              <th scope="col" className="p-2 text-right font-normal">
-                {t("actionsLabel")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y border-y max-md:border-0">{rows}</tbody>
-        </table>
+      <section aria-label={t("expenseTableCaption")} className="grid gap-3">
+        {entries.map((entry) => {
+          const category = CATEGORIES.find(({ key }) => key === entry.category);
+          const Icon = category?.icon;
+          return (
+            <article
+              key={entry.id}
+              className="bg-card flex min-w-0 items-center gap-3 rounded-xl border p-3 transition-colors hover:bg-interactive-hover sm:gap-4 sm:p-4">
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={entry.description}
+                onClick={() => onEdit(entry)}
+                className="flex min-w-0 flex-1 items-center gap-3 text-start focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-ring sm:gap-4">
+                <span className="bg-muted text-muted-foreground grid size-10 shrink-0 place-items-center rounded-lg">
+                  {Icon ? <Icon size={18} aria-hidden="true" /> : null}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block wrap-break-word text-sm font-medium">{entry.description}</span>
+                  <span className="text-muted-foreground mt-1 block text-xs">
+                    {t(CATEGORY_TRANSLATION_KEYS[entry.category])}
+                  </span>
+                </span>
+                <AmountDisplay value={entry.amount} ariaLabel={t("amountLabel")} compact />
+              </button>
+              <Tooltip content={t("deleteEntry")}>
+                <button
+                  type="button"
+                  onClick={() => setDeletingEntry(entry)}
+                  aria-label={t("deleteEntry")}
+                  disabled={disabled}
+                  className="text-muted-foreground hover:text-destructive-text inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-ring">
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </button>
+              </Tooltip>
+            </article>
+          );
+        })}
+        {entries.length === 0 ? (
+          <p className="bg-card text-muted-foreground rounded-xl border px-3 py-8 text-center text-sm">
+            {t("noExpensesYet")}
+          </p>
+        ) : null}
       </section>
       <ConfirmationDialog
         open={Boolean(deletingEntry)}

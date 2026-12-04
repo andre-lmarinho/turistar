@@ -203,6 +203,8 @@
   "amountLabel": "Valor",
   "actionsLabel": "Ações",
   "saveEntry": "Salvar lançamento",
+  "addExpenseDescription": "Registre um gasto desta viagem.",
+  "editExpenseDescription": "Atualize os dados desta despesa.",
   "addExpense": "Adicionar despesa",
   "cancelEdit": "Cancelar edição",
   "unknownCategory": "Outro",
