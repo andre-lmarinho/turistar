@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { SnapshotsService } from "@/features/snapshots/services/SnapshotsService";
 import type { Snapshot } from "@/features/snapshots/types";
 import { ApplicationError } from "@/lib/errors";
-import type { Json } from "@/supabase/types";
 import type { EventRow, EventsRepository } from "../repositories/EventsRepository";
 import type { EventInsert } from "../types";
 
@@ -21,7 +20,7 @@ const storedRow: EventRow = {
   plan_id: "plan-1",
   version: 1,
   event_type: "day.created",
-  payload: event.payload as unknown as Json,
+  payload: event.payload as unknown as EventRow["payload"],
   created_at: "2026-01-01T00:00:00.000Z",
   actor_id: "user-1",
 };
@@ -49,7 +48,7 @@ describe("EventsService", () => {
   it("rejects a valid event type with a malformed stored payload", async () => {
     const malformedRow: EventRow = {
       ...storedRow,
-      payload: { noDay: true } as unknown as Json,
+      payload: { noDay: true },
     };
     const { service, repo } = createService({});
     vi.mocked(repo.fetchEvents).mockResolvedValueOnce([malformedRow]);

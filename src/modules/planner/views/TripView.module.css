@@ -1,0 +1,131 @@
+@property --days-fade-start {
+  syntax: "<length>";
+  initial-value: 0px;
+  inherits: false;
+}
+
+@property --days-fade-end {
+  syntax: "<length>";
+  initial-value: 0px;
+  inherits: false;
+}
+
+.dayNavigation {
+  scrollbar-width: none;
+  scroll-padding-inline: 1rem;
+  overscroll-behavior-x: contain;
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .dayNavigation {
+    --fade-direction: to right;
+
+    mask-image: linear-gradient(
+      var(--fade-direction),
+      transparent,
+      black var(--days-fade-start),
+      black calc(100% - var(--days-fade-end)),
+      transparent
+    );
+
+    animation:
+      revealStart 1ms linear both,
+      concealEnd 1ms linear both;
+
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0px 16px,
+      calc(100% - 16px) 100%;
+  }
+
+  .dayNavigation:dir(rtl) {
+    --fade-direction: to left;
+  }
+}
+
+@keyframes revealStart {
+  from {
+    --days-fade-start: 0px;
+  }
+  to {
+    --days-fade-start: 16px;
+  }
+}
+
+@keyframes concealEnd {
+  from {
+    --days-fade-end: 16px;
+  }
+  to {
+    --days-fade-end: 0px;
+  }
+}
+
+@supports selector(::scroll-button(*)) {
+  @media (hover: hover) and (pointer: fine) {
+    .dayNavigationFrame {
+      position: relative;
+    }
+
+    .dayNavigation::scroll-button(*) {
+      position: absolute;
+      inset-block-start: 50%;
+      transform: translateY(-50%);
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 32px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--background);
+      color: var(--muted-foreground);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      transition:
+        background-color 150ms,
+        color 150ms,
+        opacity 150ms;
+    }
+
+    .dayNavigation::scroll-button(inline-start) {
+      content: "‹";
+      inset-inline-start: 0;
+    }
+
+    .dayNavigation::scroll-button(inline-end) {
+      content: "›";
+      inset-inline-end: 0;
+    }
+
+    .dayNavigation:dir(rtl)::scroll-button(inline-start) {
+      content: "›";
+    }
+
+    .dayNavigation:dir(rtl)::scroll-button(inline-end) {
+      content: "‹";
+    }
+
+    .dayNavigation::scroll-button(*):disabled {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dayNavigation::scroll-button(*):focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: -2px;
+    }
+
+    .dayNavigation::scroll-button(*):enabled:hover {
+      background: var(--interactive-hover);
+      color: var(--foreground);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dayNavigation {
+    scroll-behavior: smooth;
+  }
+}

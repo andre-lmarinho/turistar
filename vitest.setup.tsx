@@ -30,6 +30,7 @@ class ResizeObserverMock {
 }
 
 (globalThis as unknown as { ResizeObserver: typeof ResizeObserverMock }).ResizeObserver = ResizeObserverMock;
+Element.prototype.scrollIntoView = vi.fn();
 
 // Next.js runtime component shims for testing
 vi.mock("next/link", () => ({

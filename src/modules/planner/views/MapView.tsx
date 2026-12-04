@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import type { Activity, DayPlan } from "@/features/activity/types";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { Tooltip } from "@/ui/components/tooltip";
 import { cn } from "@/ui/utils/cn";
 
 const plannerTileUrl = "/api/tiles/voyager/{z}/{x}/{y}.png";
@@ -44,9 +44,6 @@ interface MapViewProps {
   days: DayPlan[];
   destCoords: { lat: number; lng: number } | null;
   onActivitySelect: (activity: Activity, dayId: string) => void;
-  highlightedDayId?: string | null;
-  highlightedActivityId?: string | null;
-  onDayHover?: (dayId: string | null) => void;
   className?: string;
 }
 
@@ -54,9 +51,6 @@ export const MapView = React.memo(function MapView({
   days,
   destCoords,
   onActivitySelect,
-  highlightedDayId,
-  highlightedActivityId,
-  onDayHover,
   className,
 }: MapViewProps) {
   const t = useTranslations();
@@ -96,13 +90,10 @@ export const MapView = React.memo(function MapView({
   );
 
   const allCoords = dayPaths.flatMap((path) => path.coords);
-  const visibleCoords =
-    allCoords.length > 0
-      ? allCoords
-      : destCoords
-        ? [[destCoords.lat, destCoords.lng] as [number, number]]
-        : [];
-  const center: LatLngExpression = allCoords[0] ?? (destCoords ? [destCoords.lat, destCoords.lng] : [0, 0]);
+  const visibleCoords: LatLngExpression[] = destCoords
+    ? [...allCoords, [destCoords.lat, destCoords.lng]]
+    : allCoords;
+  const center = visibleCoords[0] ?? [0, 0];
 
   return (
     <div className={cn("relative isolate w-full overflow-hidden", className ?? "h-full")}>
@@ -125,14 +116,11 @@ export const MapView = React.memo(function MapView({
               const activity = activities[index];
               const label = activity.title.trim() || t("untitledActivity");
               const background = "var(--primary)";
-              const isDimmed = highlightedActivityId
-                ? highlightedActivityId !== activity.id
-                : highlightedDayId != null && highlightedDayId !== day.id;
               const image = activity.imageUrl?.trim()
                 ? `<img src="${escapeAttribute(activity.imageUrl.trim())}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />`
                 : "";
               const icon = L.divIcon({
-                html: `<div style="position: relative; width: 40px; height: 40px; opacity: ${isDimmed ? 0.35 : 1}; transform: ${isDimmed ? "scale(0.9)" : "scale(1)"}; transition: opacity 120ms ease, transform 120ms ease; border: 2px solid ${background}; border-radius: 50%; overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="width: 100%; height: 100%; border-radius: 50%; background: ${background};">${image}</div><span style="position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border: 2px solid var(--card); border-radius: 50%; background: var(--primary); color: var(--primary-foreground); font-size: 9px; line-height: 12px; text-align: center; font-weight: 700;">${dayIndex + 1}</span></div>`,
+                html: `<div style="position: relative; width: 40px; height: 40px; border: 2px solid ${background}; border-radius: 50%; overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="width: 100%; height: 100%; border-radius: 50%; background: ${background};">${image}</div><span style="position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border: 2px solid var(--card); border-radius: 50%; background: var(--primary); color: var(--primary-foreground); font-size: 9px; line-height: 12px; text-align: center; font-weight: 700;">${dayIndex + 1}</span></div>`,
                 className: "",
                 iconSize: [40, 40],
                 iconAnchor: [20, 20],
@@ -146,8 +134,6 @@ export const MapView = React.memo(function MapView({
                   icon={icon}
                   eventHandlers={{
                     click: () => onActivitySelect(activity, day.id),
-                    mouseover: () => onDayHover?.(day.id),
-                    mouseout: () => onDayHover?.(null),
                     contextmenu: (event: LeafletMouseEvent) => {
                       event.originalEvent.preventDefault();
                       onActivitySelect(activity, day.id);

@@ -13,7 +13,7 @@ import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
 import { containerCollisionDetection } from "@/modules/planner/lib/dragUtils";
 import { DollarSign, GripVertical, Hourglass, Plus } from "@/ui/components/icon";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { Tooltip } from "@/ui/components/tooltip";
 import { cn } from "@/ui/utils/cn";
 
 interface BoardProps {
@@ -107,7 +107,7 @@ export const BoardView = memo(function Board({
         ref={boardRef}
         aria-label={t("daysLabel")}
         onMouseDown={handleMouseDown}
-        className="bg-background m-0 flex h-full min-w-0 flex-1 list-none items-start gap-4 overflow-auto p-4 select-none md:p-5">
+        className="bg-muted m-0 flex h-full min-w-0 flex-1 list-none items-start gap-4 overflow-auto p-4 select-none md:p-5">
         {!draftDays.length && (
           <li className="m-auto text-center">
             <p className="font-semibold">{t("itineraryStartsWithDates")}</p>
@@ -298,27 +298,20 @@ export const DayColumn = memo(function DayColumn({
     <section
       ref={setNodeRef}
       className={cn("bg-muted/60 flex flex-col rounded-xl", isOver && "ring-primary/40 shadow-md ring-2")}>
-      <div className="flex items-center justify-between gap-3 border-b px-3 py-3">
-        <div className="flex min-w-0 items-center gap-2">
-          {dayNumber ? (
-            <span className="bg-primary text-primary-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold tabular-nums">
-              {dayNumber}
-            </span>
-          ) : null}
-          <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold">
-              {format.dateTime(new Date(day.id), {
-                weekday: "short",
-                day: "2-digit",
-                month: "short",
-                timeZone: "UTC",
-              })}
-            </h2>
-            <p className="text-muted-foreground mt-0.5 text-xs">
-              {t("activityCount", { count: day.activities.length })}
-            </p>
-          </div>
-        </div>
+      <div className="flex items-center gap-2 border-b px-3 py-3">
+        {dayNumber ? (
+          <span className="bg-primary text-primary-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold tabular-nums">
+            {dayNumber}
+          </span>
+        ) : null}
+        <h2 className="truncate text-sm font-semibold">
+          {format.dateTime(new Date(day.id), {
+            weekday: "short",
+            day: "2-digit",
+            month: "short",
+            timeZone: "UTC",
+          })}
+        </h2>
       </div>
 
       {/* Activities */}
@@ -341,6 +334,7 @@ export const DayColumn = memo(function DayColumn({
       <div className="border-t px-2 py-2">
         <button
           type="button"
+          data-testid="add-activity"
           onClick={() => onFallbackAdd?.(day.id, day.activities.length)}
           className="bg-card hover:bg-interactive-hover text-foreground flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left text-sm font-medium transition active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
           <Plus size={18} aria-hidden="true" />

@@ -35,6 +35,34 @@ vi.mock("@/ui/components/calendar/DateRangePicker", () => ({
     </>
   ),
 }));
+vi.mock("@/features/search/components/PlaceSearchInput", () => ({
+  PlaceSearchInput: ({
+    value,
+    onChange,
+    source: _source,
+    ...props
+  }: {
+    value: string;
+    onChange: (place: string | Record<string, unknown>) => void;
+    source?: string;
+  }) => (
+    <>
+      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} />
+      <button
+        type="button"
+        onClick={() =>
+          onChange({
+            name: "Rome, Lazio, Italy",
+            latitude: 41.9,
+            longitude: 12.5,
+            countryCode: "IT",
+          })
+        }>
+        Pick city
+      </button>
+    </>
+  ),
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -114,6 +142,32 @@ describe("CreateTripDialog", () => {
       expect.anything()
     );
     consoleError.mockRestore();
+  });
+
+  it("saves the full place name returned by the API", async () => {
+    await openDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Pick city" }));
+    expect(screen.getByLabelText("Destination")).toHaveValue("Rome, Lazio, Italy");
+    expect(screen.getByLabelText("Trip name")).toHaveValue("8 days in Rome");
+
+    fireEvent.click(screen.getByRole("button", { name: "Weekend dates" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
+
+    await waitFor(() =>
+      expect(mocks.mutateAsync).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          title: "Weekend in Rome",
+          destination: {
+            name: "Rome, Lazio, Italy",
+            latitude: 41.9,
+            longitude: 12.5,
+            country: "IT",
+            placeId: undefined,
+          },
+        }),
+        expect.anything()
+      )
+    );
   });
 
   it("rejects a blank edited name and focuses the field", async () => {

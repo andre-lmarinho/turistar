@@ -7,11 +7,11 @@ import { useBudgetLedger } from "@/features/budget/hooks/useBudgetLedger";
 import { summarizeBudget } from "@/features/budget/lib/summarizeBudget";
 import type { CategoryKey, Entry } from "@/features/budget/types";
 import { CATEGORIES, CHART_COLORS } from "@/features/budget/types";
-import { Button } from "@/ui/components/button/Button";
-import { ConfirmationDialog } from "@/ui/components/dialog/ConfirmationDialog";
+import { Button } from "@/ui/components/button";
+import { ConfirmationDialog } from "@/ui/components/dialog";
 import { Check, DollarSign, Pencil, Plus, Trash2, X } from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading/Spinner";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { Spinner } from "@/ui/components/loading";
+import { Tooltip } from "@/ui/components/tooltip";
 
 const CATEGORY_TRANSLATION_KEYS = {
   transport: "categoryTransport",
@@ -43,7 +43,7 @@ export function BudgetView({ planId, days, initialEntries, active = true, mobile
   const { categoryTotals, totalSpent } = summarizeBudget(days, entries);
 
   return (
-    <div className="bg-background h-full w-full overflow-y-auto p-4 md:p-6">
+    <div className="bg-muted h-full w-full overflow-y-auto p-4 md:p-6">
       {ledger.error ? (
         <div className="space-y-2">
           <p role="alert" className="text-destructive-text text-sm">

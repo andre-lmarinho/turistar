@@ -8,7 +8,6 @@ import type { EventInsert } from "@/features/events/types";
 import type { SnapshotRow } from "@/features/snapshots/repositories/SnapshotsRepository";
 import { SnapshotsRepository } from "@/features/snapshots/repositories/SnapshotsRepository";
 import { SnapshotsService } from "@/features/snapshots/services/SnapshotsService";
-import type { Json } from "@/supabase/types";
 import { appendEventsSchema } from "@/trpc/server/routers/viewer/events/append.schema";
 
 import { EventsService } from "./EventsService";
@@ -58,12 +57,12 @@ describe("coordinate persistence", () => {
     const input = appendEventsSchema.parse(
       JSON.parse(JSON.stringify({ planId, baseVersion: 1, events: [update(patch)] }))
     );
-    let persistedState: Json = null;
+    let persistedState: SnapshotRow["state"] = snapshotRow.state;
     // The database transport is the only fake: production validation, reducer and repositories run.
     rpc.mockImplementation(async (_name, args) => {
       const wire = JSON.parse(JSON.stringify(args)) as {
         events: EventInsert[];
-        snapshot_state: Json;
+        snapshot_state: SnapshotRow["state"];
       };
       persistedState = wire.snapshot_state;
       const inserted = wire.events.map((event) => ({

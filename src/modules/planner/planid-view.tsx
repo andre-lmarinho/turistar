@@ -4,26 +4,28 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { FocusEvent } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef, useState } from "react";
+
 import { createBlankActivity } from "@/features/activity/lib/placeholders";
-import type { Activity, DayPlan } from "@/features/activity/types";
-import type { Entry } from "@/features/budget/types";
+import type { Activity } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
-import { ActivityDialog } from "@/modules/planner/components/ActivityDialog";
-import { DeletePlanDialog } from "@/modules/planner/components/DeletePlanDialog";
-import { SharePlannerDialog } from "@/modules/planner/components/SharePlannerDialog";
-import { BoardView } from "@/modules/planner/views/BoardView";
-import { BudgetView } from "@/modules/planner/views/BudgetView";
+
 import { trpc } from "@/trpc/react";
-import { Button } from "@/ui/components/button/Button";
-import { DateRangePicker } from "@/ui/components/calendar";
+import { Button } from "@/ui/components/button";
+import { ConfirmationDialog } from "@/ui/components/dialog";
 import type { LucideIcon } from "@/ui/components/icon";
-import { Calendar, DollarSign, Kanban, Map as MapIcon, Share2, Trash2 } from "@/ui/components/icon";
+import { Calendar, DollarSign, Kanban, Map as MapIcon, Settings, Share2 } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading";
 import { Tooltip } from "@/ui/components/tooltip";
 
+import { ActivityDialog } from "./components/ActivityDialog";
+import { type SettingsSection, TripSettingsDialog } from "./components/TripSettingsDialog";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
+
 import styles from "./planner.module.css";
+
+import { BoardView } from "./views/BoardView";
+import { BudgetView } from "./views/BudgetView";
 import { TripView } from "./views/TripView";
 
 const MapView = dynamic(() => import("@/modules/planner/views/MapView"), {
@@ -84,26 +86,19 @@ function MapLoading() {
 }
 
 function PlannerContent({
+  experience,
   title: initialTitle,
-  isDemo,
-  initialEntries,
-  planId,
-  initialDays,
-  destination,
-  viewerUserId,
-  isOwner,
-  canManageMembers,
 }: {
+  experience: PlannerExperience;
   title: string;
-  isDemo: boolean;
-  initialEntries?: Entry[];
-  planId: string;
-  initialDays?: DayPlan[];
-  destination?: string;
-  viewerUserId: string | null;
-  isOwner: boolean;
-  canManageMembers: boolean;
 }) {
+  const { initialDays, planId, viewerUserId, initialEntries } = experience;
+  const [trip, applyMetadata] = useOptimistic(experience, (current, patch: Partial<PlannerExperience>) => ({
+    ...current,
+    ...patch,
+  }));
+  const [section, setSection] = useState<SettingsSection | null>(null);
+  const router = useRouter();
   const [mode, setMode] = useState<PlannerMode>("overview");
   const [desktop, setDesktop] = useState(false);
   const [dayId, setDayId] = useState<string | null>(null);
@@ -135,7 +130,13 @@ function PlannerContent({
     currentRange,
     handleRangeChange,
     destCoords,
-  } = usePlannerDocument({ initialDays, planId, dest: destination, viewerUserId });
+  } = usePlannerDocument({
+    initialDays,
+    planId,
+    dest: trip.destination,
+    coordinates: trip.coordinates,
+    viewerUserId,
+  });
   const [selection, setSelection] = useState<{ id: string } | { draft: Activity; dayId: string } | null>(
     null
   );
@@ -152,15 +153,6 @@ function PlannerContent({
     () => (selected ? { ...selected, dayId: selectedDayId } : null),
     [selected, selectedDayId]
   );
-  const [highlight, setHighlight] = useState<{ type: "day" | "activity"; id: string } | null>(null);
-  const highlightDay = useCallback((dayId: string | null) => {
-    setHighlight(dayId ? { type: "day", id: dayId } : null);
-  }, []);
-  const highlightActivity = useCallback((activityId: string | null) => {
-    setHighlight(activityId ? { type: "activity", id: activityId } : null);
-  }, []);
-  const highlightedDayId = highlight?.type === "day" ? highlight.id : null;
-  const highlightedActivityId = highlight?.type === "activity" ? highlight.id : null;
   const selectActivity = useCallback((activity: Activity, day: string) => {
     setDayId(day);
     setSelection({ id: activity.id });
@@ -208,7 +200,7 @@ function PlannerContent({
   const titleRequestPending = useRef(false);
   const [titleSaving, setTitleSaving] = useState(false);
   const [titleError, setTitleError] = useState(false);
-  const updateTitleMutation = trpc.viewer.plan.updateTitle.useMutation();
+  const updatePlanMutation = trpc.viewer.plan.update.useMutation();
 
   const handleFallbackAdd = useCallback((dayId: string) => {
     const activity = createBlankActivity();
@@ -219,22 +211,27 @@ function PlannerContent({
     document.title = `${title}${t("turistarAppSuffix")}`;
   }, [title, t]);
 
-  const handleTitleBlur = async () => {
+  const saveTitle = async (value = title) => {
     if (titleRequestPending.current) return;
-    const nextTitle = title.trim();
+    const nextTitle = value.trim();
     if (!nextTitle) {
       setTitle(savedTitle.current);
       setTitleError(false);
       return;
     }
-    setTitle(nextTitle);
-    if (nextTitle === savedTitle.current) return;
+    if (nextTitle === savedTitle.current) {
+      setTitle(nextTitle);
+      return true;
+    }
     titleRequestPending.current = true;
     setTitleSaving(true);
     setTitleError(false);
     try {
-      await updateTitleMutation.mutateAsync({ planId: documentPlanId, title: nextTitle });
+      await updatePlanMutation.mutateAsync({ planId: documentPlanId, title: nextTitle });
+      setTitle(nextTitle);
       savedTitle.current = nextTitle;
+      router.refresh();
+      return true;
     } catch {
       setTitleError(true);
     } finally {
@@ -249,7 +246,6 @@ function PlannerContent({
       modes={desktop ? ["overview", "kanban", "budget"] : ["overview", "map", "budget"]}
       onChange={(next) => {
         if (next === "budget") setBudgetVisited(true);
-        highlightDay(null);
         setMode(next);
       }}
     />
@@ -277,9 +273,9 @@ function PlannerContent({
               setTitle(event.target.value);
               setTitleError(false);
             }}
-            onBlur={() => void handleTitleBlur()}
+            onBlur={() => void saveTitle()}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) void handleTitleBlur();
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) void saveTitle();
               if (event.key === "Escape") {
                 event.preventDefault();
                 setTitle(savedTitle.current);
@@ -295,48 +291,47 @@ function PlannerContent({
           />
         </h1>
         <div className="flex shrink-0 items-center gap-1">
-          {isDemo ? (
-            <Tooltip content={t("demoActionUnavailable")}>
-              <Button
-                variant="ghost"
-                aria-disabled="true"
-                aria-label={`${t("sharePlanner")} — ${t("demoActionUnavailable")}`}
-                className="h-8 cursor-not-allowed gap-1.5 px-2 py-0 text-muted-foreground md:border-border">
-                <Share2 className="size-4 shrink-0" aria-hidden="true" />
-                <span className="hidden md:inline">{t("shareButton")}</span>
-              </Button>
-            </Tooltip>
-          ) : (
-            <SharePlannerDialog
-              planId={documentPlanId}
-              canManageMembers={canManageMembers}
-              viewerUserId={viewerUserId}
+          <Tooltip content={t("sharePlanner")}>
+            <Button
+              variant="ghost"
+              aria-label={t("sharePlanner")}
+              aria-haspopup="dialog"
+              className="h-8 px-2"
+              onClick={() => setSection("sharing")}>
+              <Share2 className="size-4" />
+              <span className="hidden md:inline">{t("shareButton")}</span>
+            </Button>
+          </Tooltip>
+          <Tooltip content={t("tripSettings")}>
+            <Button
+              variant="ghost"
+              aria-label={t("tripSettings")}
+              aria-haspopup="dialog"
+              className="size-8 p-0"
+              onClick={() => setSection("general")}>
+              <Settings className="size-4" />
+            </Button>
+          </Tooltip>
+          {section && (
+            <TripSettingsDialog
+              trip={trip}
+              initialSection={section}
+              onClose={() => setSection(null)}
+              title={savedTitle.current}
+              titleSaving={titleSaving}
+              saveTitle={saveTitle}
+              range={currentRange}
+              datesBusy={isPending || isLoading || hasPendingChanges || !!syncError}
+              datesSyncFailed={!!syncError}
+              onRangeChange={handleRangeChange}
+              onSaved={(patch) => {
+                startTransition(() => {
+                  applyMetadata(patch);
+                  router.refresh();
+                });
+              }}
             />
           )}
-          <DateRangePicker
-            iconOnly
-            value={currentRange}
-            onChange={handleRangeChange}
-            className="size-8 shrink-0 rounded-lg p-0"
-          />
-          {isOwner && isDemo ? (
-            <Tooltip content={t("demoActionUnavailable")}>
-              <Button
-                variant="ghost"
-                aria-disabled="true"
-                aria-label={`${t("deletePlanner")} — ${t("demoActionUnavailable")}`}
-                className="size-8 cursor-not-allowed p-0 text-muted-foreground">
-                <Trash2 className="size-4" aria-hidden="true" />
-              </Button>
-            </Tooltip>
-          ) : isOwner ? (
-            <DeletePlanDialog
-              planId={documentPlanId}
-              isOwner={isOwner}
-              isDemo={isDemo}
-              className="size-8 rounded-lg p-0"
-            />
-          ) : null}
         </div>
       </header>
 
@@ -346,7 +341,7 @@ function PlannerContent({
           <p id="planner-title-error" role="alert" className="text-destructive-text">
             {t("plannerTitleSaveFailed")}
           </p>
-          <Button variant="ghost" onClick={() => void handleTitleBlur()}>
+          <Button variant="ghost" onClick={() => void saveTitle()}>
             {t("retry")}
           </Button>
         </div>
@@ -366,19 +361,20 @@ function PlannerContent({
             {t("retry")}
           </Button>
           {hasPendingChanges ? (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={isPending || isLoading}
-              onClick={() => {
-                if (window.confirm(t("discardConfirm"))) {
-                  discardPending();
-                  setSelection(null);
-                }
+            <ConfirmationDialog
+              trigger={
+                <Button type="button" variant="ghost" disabled={isPending || isLoading} className="underline">
+                  {t("discardUnsynced")}
+                </Button>
+              }
+              title={t("discardUnsynced")}
+              description={t("discardConfirm")}
+              confirmLabel={t("discardAction")}
+              onConfirm={() => {
+                discardPending();
+                setSelection(null);
               }}
-              className="underline">
-              {t("discardUnsynced")}
-            </Button>
+            />
           ) : null}
         </div>
       ) : null}
@@ -387,15 +383,7 @@ function PlannerContent({
         {desktop ? <div className="w-20 shrink-0 border-e bg-muted p-1.5">{navigation}</div> : null}
         <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           {mode === "overview" ? (
-            <TripView
-              {...activityActions}
-              mobile={!desktop}
-              selectedDayId={dayId}
-              onSelectDay={setDayId}
-              highlightedDayId={highlightedDayId}
-              onDayHover={highlightDay}
-              onActivityHover={highlightActivity}
-            />
+            <TripView {...activityActions} mobile={!desktop} selectedDayId={dayId} onSelectDay={setDayId} />
           ) : null}
           {mode === "map" || (desktop && mode === "overview") ? (
             <div className="min-w-0 flex-1">
@@ -403,9 +391,6 @@ function PlannerContent({
                 days={days}
                 destCoords={destCoords}
                 onActivitySelect={selectActivity}
-                highlightedDayId={highlightedDayId}
-                highlightedActivityId={highlightedActivityId}
-                onDayHover={highlightDay}
                 className="h-full"
               />
             </div>
@@ -437,7 +422,6 @@ function PlannerContent({
         onDayChange={changeDay}
         onPositionChange={changePosition}
         destCoords={destCoords}
-        isDemo={isDemo}
       />
     </main>
   );
@@ -457,18 +441,5 @@ export function PlanIdView({ experience }: { experience: PlannerExperience }) {
     }
   }, [search, router, experience.slug]);
 
-  return (
-    <PlannerContent
-      key={experience.planId}
-      title={title}
-      isDemo={experience.isDemo}
-      initialEntries={experience.initialEntries}
-      planId={experience.planId}
-      initialDays={experience.initialDays}
-      destination={experience.destination}
-      viewerUserId={experience.viewerUserId}
-      isOwner={experience.isOwner}
-      canManageMembers={experience.canManageMembers}
-    />
-  );
+  return <PlannerContent key={experience.planId} experience={experience} title={title} />;
 }

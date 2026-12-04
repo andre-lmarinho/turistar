@@ -50,6 +50,16 @@ describe("plan intentions", () => {
     const resized = changeDateRangeOperations(days, [new Date(2025, 0, 11)]).reduce(applyEvent, days);
     expect(resized[0].activities.map((a) => a.id)).toEqual(["a", "b", "c"]);
   });
+  it("preserves activities added to a removed day while a date change was waiting to sync", () => {
+    const changes = changeDateRangeOperations(days, [new Date(2025, 0, 11)]);
+    const concurrent = applyEvent(days, {
+      type: "activity.created",
+      payload: { dayId: days[0].id, activity: { id: "new", title: "Lunch" }, position: "3072" },
+    });
+    const result = changes.reduce(applyEvent, concurrent);
+    expect(result).toHaveLength(1);
+    expect(result[0].activities.map((activity) => activity.id)).toEqual(["a", "b", "c", "new"]);
+  });
 });
 
 describe("date range transitions", () => {

@@ -108,28 +108,55 @@ describe("PlanService", () => {
   });
 
   describe("member mutations", () => {
-    it.each([
-      ["updatePlanTitle", (s: PlanService) => s.updatePlanTitle("plan-1", "New")],
-      [
-        "updatePlanDates",
-        (s: PlanService) => s.updatePlanDates("plan-1", new Date("2024-01-10"), new Date("2024-01-15")),
-      ],
-    ])("throws UNAUTHORIZED for an anonymous %s caller without hitting the repo", async (_name, call) => {
+    it("throws UNAUTHORIZED for an anonymous update caller without hitting the repo", async () => {
       const service = makeService({}, null);
-      await expect(call(service)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+      await expect(service.update({ planId: "plan-1", title: "New" })).rejects.toMatchObject({
+        code: "UNAUTHORIZED",
+      });
     });
 
-    it("rejects a reversed date update before writing", async () => {
-      const updatePlanDates = vi.fn();
+    it("updates title and metadata through one authorized operation", async () => {
+      const update = vi.fn().mockResolvedValue(undefined);
+      const updatePlanTitle = vi.fn().mockResolvedValue(undefined);
       const service = makeService({
         fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(OWNED_PLAN),
-        updatePlanDates,
+        update,
+        updatePlanTitle,
       });
 
-      await expect(
-        service.updatePlanDates("plan-1", new Date("2024-01-15"), new Date("2024-01-10"))
-      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-      expect(updatePlanDates).not.toHaveBeenCalled();
+      await service.update({
+        planId: "plan-1",
+        title: "New title",
+        description: "Travel notes",
+      });
+
+      expect(updatePlanTitle).toHaveBeenCalledWith("plan-1", "New title");
+      expect(update).toHaveBeenCalledWith({
+        planId: "plan-1",
+        title: "New title",
+        description: "Travel notes",
+      });
+    });
+
+    it("allows demo users to update title and metadata", async () => {
+      const updatePlanTitle = vi.fn().mockResolvedValue(undefined);
+      const update = vi.fn().mockResolvedValue(undefined);
+      const service = makeService(
+        {
+          fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(OWNED_PLAN),
+          update,
+          updatePlanTitle,
+        },
+        { id: "owner-1", email: "demo@turistar.me" }
+      );
+
+      await service.update({ planId: "plan-1", title: "Demo title", description: "Notes" });
+      expect(updatePlanTitle).toHaveBeenCalledWith("plan-1", "Demo title");
+      expect(update).toHaveBeenCalledWith({
+        planId: "plan-1",
+        title: "Demo title",
+        description: "Notes",
+      });
     });
   });
 

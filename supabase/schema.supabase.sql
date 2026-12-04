@@ -55,6 +55,7 @@ CREATE TABLE public.plans (
   destination_country text,
   latitude double precision,
   longitude double precision,
+  description text,
   CONSTRAINT plans_pkey PRIMARY KEY (id),
   CONSTRAINT plans_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
 );

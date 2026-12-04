@@ -59,7 +59,7 @@ const DayUpdatedPayloadSchema = z.object({
   patch: DayUpdatedPatchSchema,
 });
 
-const DayRemovedPayloadSchema = z.object({ dayId: z.string() });
+const DayRemovedPayloadSchema = z.object({ dayId: z.string(), moveRemainingTo: z.string().optional() });
 
 const DayReorderedPayloadSchema = z.object({ dayId: z.string(), position: z.string() });
 

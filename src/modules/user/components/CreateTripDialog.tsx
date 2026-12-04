@@ -166,7 +166,7 @@ function TripCreationForm({
       await createTrip({
         title: tripTitle.trim(),
         destination: {
-          name,
+          name: place.name.trim(),
           latitude: place.latitude,
           longitude: place.longitude,
           country: place.countryCode ?? place.country,

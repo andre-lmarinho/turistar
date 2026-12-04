@@ -15,6 +15,7 @@ export async function goToPlannerPage(page: Page, planSlug = "plan-e2e-001") {
   await authenticateE2EUser(page);
   await page.goto(`/p/${planSlug}`);
   await expect(page.getByRole("list", { name: /days/i })).toBeVisible();
+  await page.waitForLoadState("networkidle");
 }
 
 export async function openPlannerMode(page: Page, mode: PlannerMode) {
@@ -34,11 +35,11 @@ export async function openPlannerMode(page: Page, mode: PlannerMode) {
 }
 
 export async function openInlineActivity(page: Page) {
-  const addButton = page.getByRole("button", { name: /add activity/i }).first();
+  const addButton = page.getByTestId("add-activity").first();
   await expect(addButton).toBeVisible();
   await addButton.click();
 
-  const inlineInput = page.getByRole("dialog").locator("#title");
+  const inlineInput = page.getByRole("dialog").getByTestId("activity-title");
   await expect(inlineInput).toBeVisible();
 
   return inlineInput;
@@ -49,7 +50,7 @@ export async function openShareDialog(page: Page) {
   await expect(shareButton).toBeVisible();
   await shareButton.click();
 
-  const shareDialog = page.getByRole("dialog", { name: /share planner/i });
+  const shareDialog = page.getByRole("dialog", { name: /trip settings/i });
   await expect(shareDialog).toBeVisible();
 
   return shareDialog;
@@ -65,8 +66,9 @@ export async function openPlannerCreationPopover(page: Page) {
   return heading;
 }
 
-export function getPlannerDatePicker(page: Page) {
-  return page.getByTestId("date-picker");
+export async function openPlannerDateSettings(page: Page) {
+  await page.getByRole("button", { name: "Trip settings" }).click();
+  return page.getByRole("button", { name: /travel dates/i });
 }
 
 async function waitForPlannerMode(page: Page, mode: PlannerMode) {

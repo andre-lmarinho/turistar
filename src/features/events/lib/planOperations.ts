@@ -75,9 +75,9 @@ export function changeDateRangeOperations(days: DayPlan[], dates: Date[]): PlanO
         append(operation);
       }
     }
-  }
-  for (const day of days) {
-    if (!targetIds.has(day.id)) append({ type: "day.removed", payload: { dayId: day.id } });
+    // A collaborator can add an activity between this edit and its replay.
+    if (!targetIds.has(day.id))
+      append({ type: "day.removed", payload: { dayId: day.id, moveRemainingTo: target.id } });
   }
   return operations;
 }

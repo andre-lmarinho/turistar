@@ -1,19 +1,17 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import { PlanIdView } from "./planid-view";
 
-const { updatePlanTitleMock, createActivityMock, discardPendingMock, documentState, actions } = vi.hoisted(
-  () => ({
-    createActivityMock: vi.fn(),
-    discardPendingMock: vi.fn(),
-    actions: { update: vi.fn(), remove: vi.fn(), move: vi.fn(), retry: vi.fn() },
-    documentState: { days: [] as DayPlan[], error: null as Error | null, hasPendingChanges: false },
-    updatePlanTitleMock: vi.fn().mockResolvedValue(undefined),
-  })
-);
+const { updatePlanMock, createActivityMock, discardPendingMock, documentState, actions } = vi.hoisted(() => ({
+  createActivityMock: vi.fn(),
+  discardPendingMock: vi.fn(),
+  actions: { update: vi.fn(), remove: vi.fn(), move: vi.fn(), retry: vi.fn() },
+  documentState: { days: [] as DayPlan[], error: null as Error | null, hasPendingChanges: false },
+  updatePlanMock: vi.fn().mockResolvedValue(undefined),
+}));
 
 const experience = {
   planId: "p1",
@@ -27,12 +25,12 @@ const experience = {
 } satisfies PlannerExperience;
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/trpc/react", () => ({
-  trpc: { viewer: { plan: { updateTitle: { useMutation: () => ({ mutateAsync: updatePlanTitleMock }) } } } },
+  trpc: { viewer: { plan: { update: { useMutation: () => ({ mutateAsync: updatePlanMock }) } } } },
 }));
 
 vi.mock("@/modules/planner/hooks/usePlannerDocument", () => ({
@@ -105,14 +103,6 @@ vi.mock("@/modules/planner/components/ActivityDialog", () => ({
     ) : null,
 }));
 
-vi.mock("@/modules/planner/components/SharePlannerDialog", () => ({
-  SharePlannerDialog: () => null,
-}));
-
-vi.mock("@/modules/planner/components/DeletePlanDialog", () => ({
-  DeletePlanDialog: () => null,
-}));
-
 const viewport = Object.assign(new EventTarget(), { matches: false });
 
 vi.mock("@/ui/components/calendar", () => ({
@@ -143,7 +133,7 @@ it("keeps the mobile day and falls back to itinerary when the active view become
   render(<PlanIdView experience={experience} />);
   expect(screen.queryByTestId("planner-mode-kanban")).not.toBeInTheDocument();
   expect(screen.queryByText("Train")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /Fri, Dec 4/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Dec 4" }));
   fireEvent.click(screen.getByTestId("planner-mode-map"));
   expect(screen.queryByText("Train")).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId("planner-mode-overview"));
@@ -173,7 +163,7 @@ describe("PlanIdView", () => {
     fireEvent.blur(input);
 
     await waitFor(() => expect(input).toHaveValue("Trip"));
-    expect(updatePlanTitleMock).not.toHaveBeenCalled();
+    expect(updatePlanMock).not.toHaveBeenCalled();
   });
 
   it("persists the title on blur when editable", async () => {
@@ -183,27 +173,25 @@ describe("PlanIdView", () => {
     fireEvent.change(input, { target: { value: "New Title" } });
     fireEvent.blur(input);
 
-    await waitFor(() =>
-      expect(updatePlanTitleMock).toHaveBeenCalledWith({ planId: "p1", title: "New Title" })
-    );
+    await waitFor(() => expect(updatePlanMock).toHaveBeenCalledWith({ planId: "p1", title: "New Title" }));
   });
 
   it("does not write an unchanged title and restores the last saved title after an empty edit", async () => {
     render(<PlanIdView experience={experience} />);
     const input = screen.getByLabelText("Planner title");
     fireEvent.blur(input);
-    expect(updatePlanTitleMock).not.toHaveBeenCalled();
+    expect(updatePlanMock).not.toHaveBeenCalled();
     fireEvent.change(input, { target: { value: "Saved title" } });
     fireEvent.blur(input);
     await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
     fireEvent.change(input, { target: { value: "" } });
     fireEvent.blur(input);
     expect(input).toHaveValue("Saved title");
-    expect(updatePlanTitleMock).toHaveBeenCalledOnce();
+    expect(updatePlanMock).toHaveBeenCalledOnce();
   });
 
   it("keeps a failed title edit visible and offers a retry", async () => {
-    updatePlanTitleMock.mockRejectedValueOnce(new Error("offline"));
+    updatePlanMock.mockRejectedValueOnce(new Error("offline"));
     render(<PlanIdView experience={experience} />);
     const input = screen.getByLabelText("Planner title");
     fireEvent.change(input, { target: { value: "Retry this title" } });
@@ -212,13 +200,13 @@ describe("PlanIdView", () => {
     expect(input).toHaveValue("Retry this title");
     expect(input).toHaveAttribute("aria-invalid", "true");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(updatePlanTitleMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(updatePlanMock).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
 
   it("prevents overlapping title requests while saving", async () => {
     let resolve!: () => void;
-    updatePlanTitleMock.mockImplementationOnce(
+    updatePlanMock.mockImplementationOnce(
       () =>
         new Promise<void>((done) => {
           resolve = done;
@@ -233,7 +221,7 @@ describe("PlanIdView", () => {
     expect(input).toHaveAttribute("readonly");
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute("aria-busy", "true");
-    expect(updatePlanTitleMock).toHaveBeenCalledOnce();
+    expect(updatePlanMock).toHaveBeenCalledOnce();
     resolve();
     await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
   });
@@ -272,11 +260,12 @@ it.each([true, false])("clears the editor only after confirming discard (%s)", (
   documentState.days[0].activities = [{ id: "a1", title: "Saved activity" }];
   documentState.error = new Error("Failed to sync");
   documentState.hasPendingChanges = true;
-  vi.spyOn(window, "confirm").mockReturnValue(confirmed);
   render(<PlanIdView experience={experience} />);
   fireEvent.click(screen.getAllByText("Saved activity")[0]);
   expect(screen.getByTestId("editor-title")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Discard unsynced changes" }));
+  const dialog = screen.getByRole("alertdialog", { name: "Discard unsynced changes" });
+  fireEvent.click(within(dialog).getByRole("button", { name: confirmed ? "Discard" : "Cancel" }));
   expect(discardPendingMock).toHaveBeenCalledTimes(confirmed ? 1 : 0);
   if (confirmed) expect(screen.queryByTestId("editor-title")).not.toBeInTheDocument();
   else expect(screen.getByTestId("editor-title")).toBeInTheDocument();

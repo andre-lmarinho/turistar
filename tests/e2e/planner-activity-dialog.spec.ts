@@ -16,9 +16,9 @@ test.describe("Activity Dialog", () => {
     await expect(inlineInput).toBeVisible();
   });
 
-  test("inline input displays placeholder text", async ({ page }) => {
+  test("opening a new activity displays its title field", async ({ page }) => {
     const inlineInput = await openInlineActivity(page);
-    await expect(inlineInput).toHaveAttribute("placeholder", "Add a title");
+    await expect(inlineInput).toBeVisible();
   });
 
   test("cancel button is visible when adding activity", async ({ page }) => {

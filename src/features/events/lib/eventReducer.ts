@@ -1,4 +1,4 @@
-import { normalizePositions, parsePosition } from "@/features/activity/lib/gapOrdering";
+import { midpoint, normalizePositions, parsePosition } from "@/features/activity/lib/gapOrdering";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { Snapshot } from "@/features/snapshots/types";
 import type { EventRecord, EventState, PlanOperation } from "../types";
@@ -116,7 +116,14 @@ export function applyEvent(days: DayPlan[], event: PlanOperation): DayPlan[] {
       );
     }
     case "day.removed": {
-      const { dayId } = event.payload;
+      const { dayId, moveRemainingTo } = event.payload;
+      if (moveRemainingTo) {
+        const target = days.find((day) => day.id === moveRemainingTo);
+        if (!target || target.id === dayId) return days;
+        for (const activity of days.find((day) => day.id === dayId)?.activities ?? []) {
+          target.activities.push({ ...activity, position: midpoint(target.activities.at(-1)?.position) });
+        }
+      }
       return days.filter((day) => day.id !== dayId);
     }
     case "day.reordered": {

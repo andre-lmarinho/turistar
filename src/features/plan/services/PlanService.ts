@@ -1,6 +1,6 @@
 import "server-only";
 
-import { format, isAfter, isValid } from "date-fns";
+import { isAfter, isValid } from "date-fns";
 import type { Viewer } from "@/features/auth/lib/session";
 import type { BudgetEntryRow } from "@/features/budget/repositories/BudgetRepository";
 import { BudgetRepository } from "@/features/budget/repositories/BudgetRepository";
@@ -19,6 +19,7 @@ import type {
   UserDestination,
   UserPlannerSummary,
 } from "../repositories/PlanRepository";
+import type { TripUpdate } from "../types";
 
 interface PlannerDestination {
   name: string;
@@ -46,6 +47,9 @@ export interface PlannerExperience {
   slug?: string;
   destination: string;
   title?: string;
+  coverImage?: string | null;
+  description?: string | null;
+  coordinates?: { lat: number; lng: number } | null;
   viewerUserId: string | null;
   isDemo: boolean;
   isOwner: boolean;
@@ -110,8 +114,12 @@ export class PlanService {
     return {
       planId: plan.id,
       slug: bySlug ? trimmed : undefined,
-      destination: dest ?? plan.destinationName ?? "Destination TBD",
+      destination: plan.destinationName ?? dest ?? "Destination TBD",
       title: plan.title ?? undefined,
+      description: plan.description,
+      coverImage: plan.coverImage,
+      coordinates:
+        plan.latitude != null && plan.longitude != null ? { lat: plan.latitude, lng: plan.longitude } : null,
       viewerUserId: viewer.id,
       isDemo: isDemoUser(viewer?.email),
       isOwner,
@@ -156,15 +164,12 @@ export class PlanService {
     return { plans, destinations };
   }
 
-  async updatePlanTitle(planId: string, newTitle: string): Promise<void> {
-    await this.requireMember(planId);
-    await this.repo.updatePlanTitle(planId, newTitle);
-  }
+  async update(input: TripUpdate) {
+    await this.requireMember(input.planId);
 
-  async updatePlanDates(planId: string, from: Date, to: Date): Promise<void> {
-    await this.requireMember(planId);
-    requireValidDateRange(from, to, "updatePlanDates");
-    await this.repo.updatePlanDates(planId, format(from, "yyyy-MM-dd"), format(to, "yyyy-MM-dd"));
+    const hasMetadata = input.destination !== undefined || input.description !== undefined;
+    if (input.title !== undefined) await this.repo.updatePlanTitle(input.planId, input.title);
+    if (hasMetadata) await this.repo.update(input);
   }
 
   async createUserPlan(input: CreateUserPlanInput): Promise<CreateUserPlanResult> {

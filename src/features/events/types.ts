@@ -60,6 +60,7 @@ export interface DayUpdatedPayload {
 
 export interface DayRemovedPayload {
   dayId: string;
+  moveRemainingTo?: string;
 }
 
 export interface DayReorderedPayload {

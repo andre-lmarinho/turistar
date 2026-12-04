@@ -34,7 +34,6 @@ interface EditorDialogProps {
   onDayChange?: (dayId: string) => void;
   onPositionChange?: (index: number) => void;
   destCoords?: { lat: number; lng: number } | null;
-  isDemo?: boolean;
 }
 
 type ActivityDraft = Pick<Activity, "title" | "latitude" | "longitude"> & {
@@ -70,7 +69,6 @@ export const ActivityDialog = memo(function ActivityDialog({
   onDayChange,
   onPositionChange,
   destCoords,
-  isDemo,
 }: EditorDialogProps) {
   const t = useTranslations();
   const format = useFormatter();
@@ -142,7 +140,6 @@ export const ActivityDialog = memo(function ActivityDialog({
     else commit({ ...draft, imageUrl: "" });
   };
   const handleUploadImage = (file: File) => {
-    if (isDemo) return;
     setImageError(null);
     if (file.size > MAX_FILE_SIZE) {
       setImageError(t("imageTooLarge"));
@@ -337,64 +334,60 @@ export const ActivityDialog = memo(function ActivityDialog({
                 />
               )}
 
-              {!isDemo || draft.imageUrl ? (
-                <Popover
-                  open={activePopup === "photo"}
-                  onOpenChange={(open) => setActivePopup(open ? "photo" : null)}>
-                  <Tooltip content={t("activityPhoto")}>
-                    <PopoverTriggerButton className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border bg-background md:size-9">
-                      <ImageIcon className="size-4" aria-hidden="true" />
-                      <span className="sr-only">{t("activityPhoto")}</span>
-                    </PopoverTriggerButton>
-                  </Tooltip>
-                  <PopoverContent
-                    title={t("activityPhoto")}
-                    side="bottom"
-                    align="end"
-                    sideOffset={8}
-                    className="w-76 p-0">
-                    <div className="space-y-3 p-4">
-                      {draft.imageUrl && (
-                        <Button
-                          variant="ghost"
-                          className="border-border hover:bg-interactive-hover border"
-                          onClick={handleRemoveImage}>
-                          {t("removePhoto")}
-                        </Button>
-                      )}
+              <Popover
+                open={activePopup === "photo"}
+                onOpenChange={(open) => setActivePopup(open ? "photo" : null)}>
+                <Tooltip content={t("activityPhoto")}>
+                  <PopoverTriggerButton className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border bg-background md:size-9">
+                    <ImageIcon className="size-4" aria-hidden="true" />
+                    <span className="sr-only">{t("activityPhoto")}</span>
+                  </PopoverTriggerButton>
+                </Tooltip>
+                <PopoverContent
+                  title={t("activityPhoto")}
+                  side="bottom"
+                  align="end"
+                  sideOffset={8}
+                  className="w-76 p-0">
+                  <div className="space-y-3 p-4">
+                    {draft.imageUrl && (
+                      <Button
+                        variant="ghost"
+                        className="border-border hover:bg-interactive-hover border"
+                        onClick={handleRemoveImage}>
+                        {t("removePhoto")}
+                      </Button>
+                    )}
 
-                      {!isDemo && (
-                        <div>
-                          <label
-                            htmlFor={uploadInputId}
-                            className="border-border bg-background text-foreground hover:bg-interactive-hover inline-flex cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring">
-                            {t("uploadImage")}
-                          </label>
-                          <input
-                            id={uploadInputId}
-                            name={uploadInputId}
-                            type="file"
-                            accept="image/png,image/jpeg"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) {
-                                handleUploadImage(file);
-                                e.target.value = "";
-                              }
-                            }}
-                            className="sr-only"
-                          />
-                          {imageError ? (
-                            <p role="alert" className="text-destructive-text mt-2 text-sm">
-                              {imageError}
-                            </p>
-                          ) : null}
-                        </div>
-                      )}
+                    <div>
+                      <label
+                        htmlFor={uploadInputId}
+                        className="border-border bg-background text-foreground hover:bg-interactive-hover inline-flex cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring">
+                        {t("uploadImage")}
+                      </label>
+                      <input
+                        id={uploadInputId}
+                        name={uploadInputId}
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            handleUploadImage(file);
+                            e.target.value = "";
+                          }
+                        }}
+                        className="sr-only"
+                      />
+                      {imageError ? (
+                        <p role="alert" className="text-destructive-text mt-2 text-sm">
+                          {imageError}
+                        </p>
+                      ) : null}
                     </div>
-                  </PopoverContent>
-                </Popover>
-              ) : null}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
         </div>
@@ -406,6 +399,7 @@ export const ActivityDialog = memo(function ActivityDialog({
             </label>
             <PlaceSearchInput
               id="title"
+              data-testid="activity-title"
               aria-label={t("activityTitle")}
               placeholder={t("addTitlePlaceholder")}
               value={draft.title}
@@ -496,6 +490,7 @@ export const ActivityDialog = memo(function ActivityDialog({
             </label>
             <textarea
               id="activity-notes"
+              data-testid="activity-notes"
               name="notes"
               value={draft.description}
               onChange={(e) => updateDraft({ description: e.target.value })}
@@ -528,7 +523,7 @@ export const ActivityDialog = memo(function ActivityDialog({
             }}>
             {t("cancel")}
           </Button>
-          <Button type="button" onClick={commitAndClose}>
+          <Button type="button" data-testid="activity-submit" onClick={commitAndClose}>
             {t(isNew ? "addActivity" : "done")}
           </Button>
         </div>

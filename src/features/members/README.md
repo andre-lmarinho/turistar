@@ -18,12 +18,11 @@ The database prevents removing or demoting the owner and preserves at least one 
 
 ## Main files
 
-| File                                                                              | Responsibility                            |
-| --------------------------------------------------------------------------------- | ----------------------------------------- |
-| [MembersService.ts](services/MembersService.ts)                                   | Plan resolution and member operations.    |
-| [MembersRepository.ts](repositories/MembersRepository.ts)                         | Member/profile reads and membership RPCs. |
-| [types.ts](types.ts)                                                              | Member response types and tier options.   |
-| [SharePlannerDialog.tsx](../../modules/planner/components/SharePlannerDialog.tsx) | Member management UI.                     |
+| File                                                      | Responsibility                            |
+| --------------------------------------------------------- | ----------------------------------------- |
+| [MembersService.ts](services/MembersService.ts)           | Plan resolution and member operations.    |
+| [MembersRepository.ts](repositories/MembersRepository.ts) | Member/profile reads and membership RPCs. |
+| [types.ts](types.ts)                                      | Member response types and tier options.   |
 
 ## Related docs
 

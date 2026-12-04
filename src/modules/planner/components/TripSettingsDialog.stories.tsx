@@ -9,7 +9,7 @@ import superjson from "superjson";
 import type { ShareMembersData } from "@/features/members/types";
 import messages from "@/i18n/locales/en.json";
 import { trpc } from "@/trpc/react";
-import { SharePlannerDialog } from "./SharePlannerDialog";
+import { TripSettingsDialog } from "./TripSettingsDialog";
 
 const roster: ShareMembersData = {
   ownerId: "owner",
@@ -44,17 +44,35 @@ function StoryProviders({ children }: { children: ReactNode }) {
   );
 }
 
-async function openDialog(canvasElement: HTMLElement) {
-  await userEvent.click(within(canvasElement).getByRole("button", { name: "Share planner" }));
-  const dialog = within(await within(document.body).findByRole("dialog", { name: "Share planner" }));
+async function openDialog() {
+  const dialog = within(await within(document.body).findByRole("dialog", { name: "Trip settings" }));
   await dialog.findByRole("combobox", { name: "Role for Alex" });
   return dialog;
 }
 
+const trip = {
+  planId: "storybook",
+  canManageMembers: true,
+  viewerUserId: "owner",
+  isOwner: true,
+  isDemo: false,
+  destination: "Rome",
+};
 const meta = {
-  title: "App/Planner/SharePlannerDialog",
-  component: SharePlannerDialog,
-  args: { planId: "storybook", canManageMembers: true, viewerUserId: "owner" },
+  title: "App/Planner/TripSettingsDialog",
+  component: TripSettingsDialog,
+  args: {
+    trip,
+    title: "A trip to Rome",
+    initialSection: "sharing",
+    range: { from: new Date(2026, 11, 2), to: new Date(2026, 11, 5) },
+    titleSaving: false,
+    datesBusy: false,
+    saveTitle: async () => true,
+    onSaved: () => {},
+    onClose: () => {},
+    onRangeChange: () => true,
+  },
   decorators: [
     (Story) => (
       <StoryProviders>
@@ -62,30 +80,32 @@ const meta = {
       </StoryProviders>
     ),
   ],
-} satisfies Meta<typeof SharePlannerDialog>;
+} satisfies Meta<typeof TripSettingsDialog>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Admin: Story = {
-  play: async ({ canvasElement }) => {
-    const dialog = await openDialog(canvasElement);
+  play: async () => {
+    const dialog = await openDialog();
     await expect(dialog.getByRole("button", { name: "Share" })).toBeEnabled();
   },
 };
 
 export const Member: Story = {
-  args: { canManageMembers: false, viewerUserId: "member" },
-  play: async ({ canvasElement }) => {
-    const dialog = await openDialog(canvasElement);
+  args: { trip: { ...trip, isOwner: false, canManageMembers: false, viewerUserId: "member" } },
+  play: async () => {
+    const dialog = await openDialog();
     await expect(dialog.getByRole("button", { name: "Share" })).toBeDisabled();
   },
 };
 
 export const InviteFailure: Story = {
-  play: async ({ canvasElement }) => {
-    const dialog = await openDialog(canvasElement);
+  play: async () => {
+    const dialog = await openDialog();
     await userEvent.type(dialog.getByRole("textbox", { name: "Email address…" }), "alex@example.com");
     await userEvent.click(dialog.getByRole("button", { name: "Share" }));
     await expect(await dialog.findByRole("alert")).toHaveTextContent(messages.addMemberFailed);
   },
 };
+
+export const General: Story = { args: { initialSection: "general" } };
