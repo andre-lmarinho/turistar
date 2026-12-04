@@ -355,7 +355,6 @@ export type Database = {
         Args: { _plan_id: string; _tier: Database["public"]["Enums"]["plan_member_tier"]; _user_id: string };
         Returns: undefined;
       };
-      update_plan_title: { Args: { _new_title: string; _plan_id: string }; Returns: undefined };
     };
     Enums: {
       plan_member_tier: "admin" | "member";
