@@ -10,7 +10,11 @@ import { type CategoryTotals, emptyCategoryTotals } from "@/features/budget/type
 export function parseAmount(input: string, decimalSeparator: string): number {
   const compact = input.trim().replace(/\s/g, "");
   const normalized =
-    decimalSeparator === "," ? compact.replace(/\./g, "").replace(",", ".") : compact.replace(/,/g, "");
+    decimalSeparator === "," && compact.includes(",")
+      ? compact.replace(/\./g, "").replace(",", ".")
+      : decimalSeparator === ","
+        ? compact
+        : compact.replace(/,/g, "");
   return Number(normalized);
 }
 

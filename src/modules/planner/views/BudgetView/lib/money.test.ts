@@ -4,6 +4,8 @@ import { isValidAmount, parseAmount, sumCategoryTotals, sumTotal } from "./money
 
 it.each([
   ["12.50", ".", 12.5],
+  ["12.5", ",", 12.5],
+  ["12.50", ",", 12.5],
   ["1.234,56", ",", 1234.56],
   ["1,234.56", ".", 1234.56],
 ])("parses %s using decimal separator %s", (input, separator, expected) => {

@@ -5,11 +5,13 @@ import type { Entry } from "@/features/budget/types";
 
 import { ExpenseDialog, ExpenseDialogTrigger, expenseDialogHandle } from "./ExpenseDialog";
 
+const intl = vi.hoisted(() => ({ locale: "en-US" }));
+
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
   useFormatter: () => ({
     number: (value: number, options?: Intl.NumberFormatOptions) =>
-      new Intl.NumberFormat("en-US", options).format(value),
+      new Intl.NumberFormat(intl.locale, options).format(value),
   }),
 }));
 
@@ -48,6 +50,7 @@ function Harness({
 }
 
 afterEach(() => {
+  intl.locale = "en-US";
   cleanup();
   act(() => expenseDialogHandle.close());
 });
@@ -112,4 +115,18 @@ it("loads an entry into the edit form when its payload opens the dialog", async 
   fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
 
   await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...entry, amount: 30 }));
+});
+
+it("saves an untouched pt-BR decimal amount without changing its value", async () => {
+  intl.locale = "pt-BR";
+  const localizedEntry = { ...entry, amount: 12.5 };
+  const ledger = createLedger();
+  render(<Harness ledger={ledger} payload={localizedEntry} triggerLabel="Edit expense" />);
+  fireEvent.click(screen.getByRole("button", { name: "Edit expense" }));
+
+  expect(await screen.findByRole("heading", { name: "editEntry" })).toBeInTheDocument();
+  expect(screen.getByLabelText("amountLabel")).toHaveValue("12.5");
+  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+
+  await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...localizedEntry }));
 });
