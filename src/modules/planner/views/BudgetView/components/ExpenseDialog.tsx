@@ -176,8 +176,8 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
         <Button type="button" variant="ghost" disabled={isLocked} onClick={onCancel}>
           {t("cancel")}
         </Button>
-        <Button type="submit" aria-busy={isSubmitting} aria-disabled={isLocked}>
-          {isSubmitting ? <Spinner className="size-4" /> : null}
+        <Button type="submit" disabled={isLocked} aria-busy={isLocked} aria-disabled={isLocked}>
+          {isLocked ? <Spinner className="size-4" /> : null}
           {t("saveEntry")}
         </Button>
       </div>

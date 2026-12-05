@@ -1,0 +1,36 @@
+import type { DayPlan } from "@/features/activity/types";
+import type { Entry } from "@/features/budget/types";
+import { CATEGORY_KEYS } from "@/features/budget/types";
+
+export const entriesByCategory: Entry[] = CATEGORY_KEYS.map((category, index) => ({
+  id: `entry-${category}`,
+  description:
+    category === "lodging"
+      ? "A very long description for a small family-run hotel near the historic city center"
+      : `Sample ${category}`,
+  category,
+  amount: 10 * (index + 1) + 0.5,
+}));
+
+export const longDescriptionEntry: Entry = {
+  id: "entry-long",
+  description: "Airport transfer with a very long description that should wrap in the list",
+  category: "transport",
+  amount: 1234.56,
+};
+
+export const daysWithBudget: DayPlan[] = [
+  {
+    id: "day-1",
+    label: "Day 1",
+    activities: [
+      { id: "activity-1", title: "Guided city walk", budget: 42.5 },
+      { id: "activity-2", title: "Gallery visit", budget: 18 },
+    ],
+  },
+  {
+    id: "day-2",
+    label: "Day 2",
+    activities: [{ id: "activity-3", title: "Cooking class", budget: 75 }],
+  },
+];

@@ -1,0 +1,118 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { fireEvent } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { useEffect } from "react";
+import { expect, userEvent, within } from "storybook/test";
+
+import { entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
+import type { Entry } from "@/features/budget/types";
+
+import { ExpenseDialog, ExpenseDialogTrigger, expenseDialogHandle } from "./ExpenseDialog";
+import { ExpenseList } from "./ExpenseList";
+
+type StoryArgs = ComponentProps<typeof ExpenseDialog> & {
+  initialEntry?: Entry;
+  saveResult?: boolean;
+};
+
+const meta = {
+  title: "App/Planner/Budget/ExpenseDialog",
+  component: ExpenseDialog,
+  args: {
+    ledger: {
+      saveEntry: async () => true,
+      isBusy: false,
+      isPending: false,
+    },
+    saveResult: true,
+  },
+  decorators: [
+    (Story) => {
+      useEffect(() => () => expenseDialogHandle.close(), []);
+      return <Story />;
+    },
+  ],
+  render: ({ initialEntry, saveResult = true, ledger }) => (
+    <div className="flex min-h-96 items-start justify-center pt-6">
+      {initialEntry ? (
+        <ExpenseList entries={[initialEntry]} disabled={false} onDelete={async () => true} />
+      ) : (
+        <ExpenseDialogTrigger className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+          Add expense
+        </ExpenseDialogTrigger>
+      )}
+      <ExpenseDialog
+        ledger={{
+          ...ledger,
+          saveEntry: async (...args) => (await ledger.saveEntry(...args)) && saveResult,
+        }}
+      />
+    </div>
+  ),
+} satisfies Meta<StoryArgs>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+async function openDialog(canvasElement: HTMLElement, name = "Add expense") {
+  await userEvent.click(within(canvasElement).getByRole("button", { name }));
+  return within(document.body).findByRole("dialog");
+}
+
+export const Create: Story = {
+  play: async ({ canvasElement }) => {
+    const dialog = within(await openDialog(canvasElement));
+    await expect(dialog.getByRole("heading", { name: "Add expense" })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveValue("");
+    await expect(dialog.getByRole("textbox", { name: "Amount" })).toHaveValue("");
+  },
+};
+
+export const Edit: Story = {
+  args: { initialEntry: entriesByCategory[0] },
+  play: async ({ canvasElement }) => {
+    const dialog = within(await openDialog(canvasElement, entriesByCategory[0].description));
+    await expect(dialog.getByRole("heading", { name: "Edit entry" })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveValue("Sample transport");
+    await expect(dialog.getByRole("combobox", { name: "Category" })).toHaveValue("transport");
+    await expect(dialog.getByRole("textbox", { name: "Amount" })).toHaveValue("10.5");
+  },
+};
+
+export const SubmitEmpty: Story = {
+  play: async ({ canvasElement }) => {
+    const dialog = within(await openDialog(canvasElement));
+    await userEvent.click(dialog.getByRole("button", { name: "Save entry" }));
+    await expect(dialog.getAllByRole("alert")).toHaveLength(2);
+  },
+};
+
+export const LedgerBusy: Story = {
+  args: { ledger: { saveEntry: async () => true, isBusy: true, isPending: true } },
+  play: async ({ canvasElement }) => {
+    const dialog = within(await openDialog(canvasElement));
+    await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveAttribute("readonly");
+    await expect(dialog.getByRole("combobox", { name: "Category" })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Save entry" })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Save entry" })).toHaveAttribute("aria-busy", "true");
+    await expect(
+      dialog.getByRole("button", { name: "Save entry" }).querySelector("span.animate-spin")
+    ).toBeInTheDocument();
+  },
+};
+
+export const SaveFailure: Story = {
+  args: { saveResult: false },
+  play: async ({ canvasElement }) => {
+    const dialog = within(await openDialog(canvasElement));
+    fireEvent.change(dialog.getByRole("textbox", { name: "Description" }), {
+      target: { value: "Coffee" },
+    });
+    fireEvent.change(dialog.getByRole("textbox", { name: "Amount" }), { target: { value: "4.50" } });
+    await userEvent.click(dialog.getByRole("button", { name: "Save entry" }));
+    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(
+      "Could not save the expense. Please try again."
+    );
+  },
+};

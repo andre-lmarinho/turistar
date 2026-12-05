@@ -1,8 +1,10 @@
 /// <reference types="vite/client" />
 
 import type { Preview } from "@storybook/nextjs-vite";
+import { NextIntlClientProvider } from "next-intl";
 import { ThemeProvider } from "next-themes";
 import { TRPCProvider } from "../src/app/_trpc/trpc-provider";
+import messages from "../src/i18n/locales/en.json";
 
 import "../src/ui/theme.css";
 
@@ -28,7 +30,9 @@ const preview: Preview = {
     (Story, { globals }) => (
       <ThemeProvider attribute="class" forcedTheme={globals.theme} enableSystem={false}>
         <TRPCProvider>
-          <Story />
+          <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+            <Story />
+          </NextIntlClientProvider>
         </TRPCProvider>
       </ThemeProvider>
     ),

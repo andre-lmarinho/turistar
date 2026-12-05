@@ -29,7 +29,7 @@ it("shows categories in descending spend order with accessible usage", () => {
   ]);
 });
 
-it("shows the empty state when there is no spend", () => {
+it("shows empty category bars when there is no spend", () => {
   render(
     <CategoryBreakdown
       totals={{ transport: 0, lodging: 0, food: 0, activities: 0, shopping: 0, documents: 0 }}
@@ -37,6 +37,9 @@ it("shows the empty state when there is no spend", () => {
     />
   );
 
-  expect(screen.getByText("noExpensesYet")).toBeInTheDocument();
-  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  expect(screen.queryByText("noExpensesYet")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("progressbar")).toHaveLength(6);
+  expect(screen.getAllByRole("progressbar").every((bar) => bar.getAttribute("aria-valuenow") === "0")).toBe(
+    true
+  );
 });
