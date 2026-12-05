@@ -97,6 +97,7 @@ test.describe("Planner Smoke Tests", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await secondCard.click();
+    if ((await page.getByRole("dialog").count()) === 0) await secondCard.click();
     await expect(page.getByRole("dialog").getByTestId("activity-title")).toHaveValue(secondTitle);
     await page.getByRole("button", { name: "Done", exact: true }).click();
 

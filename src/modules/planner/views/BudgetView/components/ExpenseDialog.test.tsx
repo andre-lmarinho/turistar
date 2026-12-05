@@ -1,0 +1,132 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+
+import type { Entry } from "@/features/budget/types";
+
+import { ExpenseDialog, ExpenseDialogTrigger, expenseDialogHandle } from "./ExpenseDialog";
+
+const intl = vi.hoisted(() => ({ locale: "en-US" }));
+
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+  useFormatter: () => ({
+    number: (value: number, options?: Intl.NumberFormatOptions) =>
+      new Intl.NumberFormat(intl.locale, options).format(value),
+  }),
+}));
+
+const entry: Entry = {
+  id: "entry-1",
+  description: "Airport transfer",
+  category: "transport",
+  amount: 25,
+};
+
+function createLedger(overrides: { saveEntry?: () => Promise<boolean> } = {}) {
+  return {
+    saveEntry: vi.fn(overrides.saveEntry ?? (() => Promise.resolve(true))),
+    isBusy: false,
+    isPending: false,
+  };
+}
+
+function Harness({
+  ledger,
+  payload,
+  triggerLabel = "Add expense",
+}: {
+  ledger: ReturnType<typeof createLedger>;
+  payload?: Entry;
+  triggerLabel?: string;
+}) {
+  return (
+    <>
+      <ExpenseDialogTrigger payload={payload} aria-label={payload ? triggerLabel : undefined}>
+        {triggerLabel}
+      </ExpenseDialogTrigger>
+      <ExpenseDialog ledger={ledger} />
+    </>
+  );
+}
+
+afterEach(() => {
+  intl.locale = "en-US";
+  cleanup();
+  act(() => expenseDialogHandle.close());
+});
+
+it("opens a blank form, validates required fields, and does not save invalid values", async () => {
+  const ledger = createLedger();
+  render(<Harness ledger={ledger} />);
+  fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+
+  expect(screen.getByRole("heading", { name: "addExpense" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+
+  await waitFor(() => expect(screen.getByText("expenseDescriptionRequired")).toBeInTheDocument());
+  expect(screen.getByText("expenseAmountInvalid")).toBeInTheDocument();
+  expect(ledger.saveEntry).not.toHaveBeenCalled();
+});
+
+it("trims the description, parses the amount, and closes after a successful save", async () => {
+  const ledger = createLedger();
+  render(<Harness ledger={ledger} />);
+  fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+
+  fireEvent.change(screen.getByLabelText("descriptionLabel"), { target: { value: "  Lunch  " } });
+  fireEvent.change(screen.getByLabelText("amountLabel"), { target: { value: "12.50" } });
+  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+
+  await waitFor(() =>
+    expect(ledger.saveEntry).toHaveBeenCalledWith({
+      description: "Lunch",
+      category: "transport",
+      amount: 12.5,
+    })
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+});
+
+it("keeps the dialog and entered values when saving fails", async () => {
+  const ledger = createLedger({ saveEntry: () => Promise.resolve(false) });
+  render(<Harness ledger={ledger} />);
+  fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+
+  fireEvent.change(screen.getByLabelText("descriptionLabel"), { target: { value: "Lunch" } });
+  fireEvent.change(screen.getByLabelText("amountLabel"), { target: { value: "12" } });
+  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("budgetSaveFailed");
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(screen.getByLabelText("descriptionLabel")).toHaveValue("Lunch");
+  expect(screen.getByLabelText("amountLabel")).toHaveValue("12");
+});
+
+it("loads an entry into the edit form when its payload opens the dialog", async () => {
+  const ledger = createLedger();
+  render(<Harness ledger={ledger} payload={entry} triggerLabel="Edit expense" />);
+  fireEvent.click(screen.getByRole("button", { name: "Edit expense" }));
+
+  expect(await screen.findByRole("heading", { name: "editEntry" })).toBeInTheDocument();
+  expect(screen.getByLabelText("descriptionLabel")).toHaveValue(entry.description);
+  expect(screen.getByLabelText("amountLabel")).toHaveValue("25");
+
+  fireEvent.change(screen.getByLabelText("amountLabel"), { target: { value: "30" } });
+  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+
+  await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...entry, amount: 30 }));
+});
+
+it("saves an untouched pt-BR decimal amount without changing its value", async () => {
+  intl.locale = "pt-BR";
+  const localizedEntry = { ...entry, amount: 12.5 };
+  const ledger = createLedger();
+  render(<Harness ledger={ledger} payload={localizedEntry} triggerLabel="Edit expense" />);
+  fireEvent.click(screen.getByRole("button", { name: "Edit expense" }));
+
+  expect(await screen.findByRole("heading", { name: "editEntry" })).toBeInTheDocument();
+  expect(screen.getByLabelText("amountLabel")).toHaveValue("12.5");
+  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+
+  await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...localizedEntry }));
+});
