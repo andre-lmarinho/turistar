@@ -1,6 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { goToPlannerPage, openPlannerMode } from "./helpers/plannerUi";
+
+const expensesRegion = (page: Page) => page.getByRole("region", { name: "Expenses", exact: true });
+const expenseDialog = (page: Page) => page.getByRole("dialog");
+
+async function openAddExpenseDialog(page: Page) {
+  await page.getByRole("button", { name: /add expense/i }).click();
+  await expect(expenseDialog(page)).toBeVisible();
+}
 
 test.describe("Budget Management", () => {
   test.beforeEach(async ({ page }) => {
@@ -15,52 +23,37 @@ test.describe("Budget Management", () => {
     await expect(summary.getByRole("img", { name: /total spent/i })).toBeVisible();
   });
 
-  test("displays expenses table", async ({ page }) => {
-    const expensesSection = page.getByRole("region", { name: "Expenses", exact: true });
-    await expect(expensesSection).toBeVisible();
-
-    await expect(expensesSection.getByRole("table")).toBeVisible();
-    await expect(expensesSection.getByRole("columnheader", { name: /description/i })).toBeVisible();
-    await expect(expensesSection.getByRole("columnheader", { name: /category/i })).toBeVisible();
-    await expect(expensesSection.getByRole("columnheader", { name: /amount/i })).toBeVisible();
-    await expect(expensesSection.getByRole("columnheader", { name: /actions/i })).toBeVisible();
+  test("opens the add expense dialog from the header", async ({ page }) => {
+    await openAddExpenseDialog(page);
+    await expect(expenseDialog(page).getByRole("textbox", { name: /description/i })).toBeVisible();
+    await expect(expenseDialog(page).getByRole("textbox", { name: /amount/i })).toBeVisible();
   });
 
-  test("adds a new expense", async ({ page }) => {
-    const expensesSection = page.getByRole("region", { name: "Expenses", exact: true });
+  test("shows validation errors and keeps the dialog open on empty submit", async ({ page }) => {
+    await openAddExpenseDialog(page);
 
-    const descriptionInput = expensesSection.getByRole("textbox", { name: /description/i }).first();
-    await expect(descriptionInput).toBeVisible();
+    await expenseDialog(page).getByRole("button", { name: /save/i }).click();
 
-    await descriptionInput.fill("Hotel");
-
-    const categorySelect = expensesSection.getByRole("combobox", { name: /category/i }).first();
-    await expect(categorySelect).toBeVisible();
-    await categorySelect.selectOption("lodging");
-
-    const amountInput = expensesSection.getByRole("textbox", { name: /amount/i }).first();
-    await expect(amountInput).toBeVisible();
-    await amountInput.fill("200");
-    await amountInput.press("Tab");
-
-    const addButton = expensesSection.getByRole("button", { name: /add expense/i });
-    await addButton.scrollIntoViewIfNeeded();
-    await expect(addButton).toBeEnabled();
-    await addButton.click();
-
-    await expect(expensesSection.getByRole("rowheader", { name: "Hotel" }).first()).toBeVisible();
-    await expect(expensesSection.getByRole("cell", { name: "Lodging", exact: true }).first()).toBeVisible();
+    await expect(expenseDialog(page)).toBeVisible();
+    await expect(expenseDialog(page).getByRole("textbox", { name: /description/i })).toBeFocused();
   });
 
-  test("has add expense button enabled when description and amount are filled", async ({ page }) => {
-    const expensesSection = page.getByRole("region", { name: "Expenses", exact: true });
+  test("adds a new expense to the list", async ({ page }) => {
+    // Unique description avoids collision with data from previous runs.
+    const description = `Hotel ${Date.now()}`;
 
-    const addButton = expensesSection.getByRole("button", { name: /add expense/i });
-    const descriptionInput = expensesSection.getByRole("textbox", { name: /description/i }).first();
-    const amountInput = expensesSection.getByRole("textbox", { name: /amount/i }).first();
+    await openAddExpenseDialog(page);
 
-    await descriptionInput.fill("Train ticket");
-    await amountInput.fill("100");
-    await expect(addButton).toBeEnabled();
+    const dialog = expenseDialog(page);
+    await dialog.getByRole("textbox", { name: /description/i }).fill(description);
+    await dialog.getByRole("combobox", { name: /category/i }).selectOption("lodging");
+    await dialog.getByRole("textbox", { name: /amount/i }).fill("200");
+    await dialog.getByRole("button", { name: /save/i }).click();
+
+    await expect(dialog).toBeHidden();
+
+    const row = expensesRegion(page).getByRole("button", { name: description });
+    await expect(row).toBeVisible();
+    await expect(expensesRegion(page).getByText("200.00")).toBeVisible();
   });
 });
