@@ -490,11 +490,12 @@ class MockSupabaseClientImpl {
   }
 
   async deleteBudgetEntryRows(eq: EqFilters) {
-    this.budgetEntries = this.budgetEntries.filter(
-      (row) => !Object.entries(eq).every(([key, value]) => row[key as keyof BudgetEntryRow] === value)
-    );
+    const matches = (row: BudgetEntryRow) =>
+      Object.entries(eq).every(([key, value]) => row[key as keyof BudgetEntryRow] === value);
+    const deletedRows = this.budgetEntries.filter(matches);
+    this.budgetEntries = this.budgetEntries.filter((row) => !matches(row));
 
-    return { data: null, error: null };
+    return { data: deletedRows.map((row) => ({ ...row })), error: null };
   }
 
   async rpc<TName extends keyof RpcParams>(
