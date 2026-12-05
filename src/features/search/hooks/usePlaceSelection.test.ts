@@ -42,6 +42,7 @@ describe("usePlaceSelection", () => {
       imageUrl: "photo.jpg",
       latitude: 0,
       longitude: 12,
+      placeId: "place/1",
     });
     expect(fetch).toHaveBeenCalledWith("/api/places/details?placeId=place%2F1", {
       signal: expect.any(AbortSignal),

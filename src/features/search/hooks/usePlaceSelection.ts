@@ -13,6 +13,7 @@ export function getPlaceSelectionValues(selection: AutocompletePlace) {
     description: selection.description,
     latitude: selection.latitude,
     longitude: selection.longitude,
+    placeId: selection.placeId,
     imageUrl: undefined as string | undefined,
   };
 }
