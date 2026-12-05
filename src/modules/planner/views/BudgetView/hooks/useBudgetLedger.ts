@@ -6,26 +6,28 @@ import { trpc } from "@/trpc/react";
 
 export type ExpenseInput = Omit<Entry, "id"> & { id?: string };
 
-const EMPTY_ENTRIES: Entry[] = [];
+export type LoadStatus = "loading" | "ready" | "error-empty" | "error-stale";
 
 export interface BudgetLedger {
   entries: Entry[];
-  error: unknown;
+  loadStatus: LoadStatus;
+  loadError: unknown;
   isFetching: boolean;
-  isPending: boolean;
   isBusy: boolean;
   saveFailed: boolean;
   refetch: () => Promise<unknown>;
-  saveEntry: (entry: Omit<Entry, "id"> & { id?: string }) => Promise<boolean>;
+  saveEntry: (entry: ExpenseInput) => Promise<boolean>;
   removeEntry: (entryId: string) => Promise<boolean>;
 }
+
+const EMPTY_ENTRIES: Entry[] = [];
 
 export function useBudgetLedger(planId: string, initialEntries?: Entry[]): BudgetLedger {
   const utils = trpc.useUtils();
   const cache = utils.viewer.budget.get;
   const query = trpc.viewer.budget.get.useQuery(
     { planId },
-    { initialData: { budget: 0, entries: initialEntries ?? EMPTY_ENTRIES } }
+    initialEntries ? { initialData: { budget: 0, entries: initialEntries } } : undefined
   );
 
   const createMutation = trpc.viewer.budget.createEntry.useMutation();
@@ -35,6 +37,15 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
   const [isWriting, setIsWriting] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const inFlight = useRef(false);
+
+  const hasData = query.data !== undefined;
+  const loadStatus: LoadStatus = query.isError
+    ? hasData
+      ? "error-stale"
+      : "error-empty"
+    : hasData
+      ? "ready"
+      : "loading";
 
   const isBusy =
     isWriting || createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
@@ -94,7 +105,7 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
     );
   }
 
-  async function removeEntry(entryId: string): Promise<boolean> {
+  function removeEntry(entryId: string): Promise<boolean> {
     return optimisticWrite(
       () =>
         cache.setData(
@@ -110,13 +121,13 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
   }
 
   return {
-    entries: query.data.entries,
-    error: query.error,
+    entries: query.data?.entries ?? EMPTY_ENTRIES,
+    loadStatus,
+    loadError: query.error,
     isFetching: query.isFetching,
-    isPending: query.isPending,
-    refetch: query.refetch,
-    saveFailed,
     isBusy,
+    saveFailed,
+    refetch: query.refetch,
     saveEntry,
     removeEntry,
   };

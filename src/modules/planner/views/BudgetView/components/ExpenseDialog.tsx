@@ -20,7 +20,7 @@ import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
 import { isValidAmount, parseAmount } from "../lib/money";
 
-type DialogLedger = Pick<BudgetLedger, "saveEntry" | "isBusy" | "isPending">;
+type DialogLedger = Pick<BudgetLedger, "saveEntry" | "isBusy">;
 
 export interface ExpenseDraft {
   id?: string;
@@ -61,7 +61,7 @@ export function ExpenseDialog({ ledger }: ExpenseDialogProps) {
             <DialogHeader
               title={t(isEditing ? "editEntry" : "addExpense")}
               description={t(isEditing ? "editExpenseDescription" : "addExpenseDescription")}
-              closeDisabled={ledger.isPending}
+              closeDisabled={ledger.isBusy}
             />
             <ExpenseFormBody
               // Remount the form on each opening so it uses the current entry as its default values.

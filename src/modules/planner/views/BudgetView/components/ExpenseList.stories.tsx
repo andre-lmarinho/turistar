@@ -11,6 +11,8 @@ const meta = {
   args: {
     entries: entriesByCategory,
     disabled: false,
+    loadStatus: "ready",
+    onRetry: () => {},
     onDelete: async () => true,
   },
   decorators: [
@@ -28,11 +30,21 @@ type Story = StoryObj<typeof meta>;
 export const Empty: Story = { args: { entries: [] } };
 
 export const LoadError: Story = {
-  args: { entries: [], disabled: true, loadError: true, retrying: false },
+  args: { entries: [], disabled: true, loadStatus: "error-empty" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("alert")).toHaveTextContent("Could not load expenses. Please try again.");
     await expect(canvas.getByRole("button", { name: "Retry" })).toBeEnabled();
+  },
+};
+
+export const LoadErrorWithStaleExpenses: Story = {
+  args: { loadStatus: "error-stale" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("status")).toHaveTextContent("Expenses may be out of date. Try reloading.");
+    await expect(canvas.getByRole("button", { name: "Retry" })).toBeEnabled();
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(6);
   },
 };
 

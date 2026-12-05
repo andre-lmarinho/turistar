@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import type { DayPlan } from "@/features/activity/types";
 import type { Entry } from "@/features/budget/types";
-import { Button, buttonVariants } from "@/ui/components/button";
+import { buttonVariants } from "@/ui/components/button";
 import { InputError } from "@/ui/components/form";
 import { Plus } from "@/ui/components/icon";
 
@@ -34,15 +34,6 @@ export function BudgetView({ planId, days, initialEntries, active = true }: Prop
   return (
     <>
       <div className="bg-muted h-full w-full overflow-y-auto overscroll-contain p-4 scrollbar-thin md:p-6">
-        {ledger.error ? (
-          <div className="mb-5 space-y-2">
-            <InputError message={t("budgetLoadFailed")} />
-            <Button variant="ghost" disabled={ledger.isFetching} onClick={() => void ledger.refetch()}>
-              {t("retry")}
-            </Button>
-          </div>
-        ) : null}
-
         <div className="mx-auto max-w-6xl">
           <header className="mb-8 flex items-center justify-between gap-4">
             <h2 className="min-w-0 truncate text-2xl font-semibold tracking-[-0.03em]">{t("modeBudget")}</h2>
@@ -72,7 +63,9 @@ export function BudgetView({ planId, days, initialEntries, active = true }: Prop
             <ExpenseList
               className="order-1"
               entries={ledger.entries}
-              disabled={ledger.isBusy || Boolean(ledger.error)}
+              disabled={ledger.isBusy || ledger.loadStatus === "error-empty"}
+              loadStatus={ledger.loadStatus}
+              onRetry={() => void ledger.refetch()}
               onDelete={ledger.removeEntry}
             />
             <CategoryBreakdown className="order-2" totals={categoryTotals} total={total} />

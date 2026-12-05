@@ -153,7 +153,7 @@ function BudgetViewStory({
 }) {
   return (
     <BudgetViewProviders loadMode={loadMode} failCreate={failCreate} initialEntries={initialEntries}>
-      <div className="h-[42rem] overflow-hidden rounded-xl border">
+      <div className="h-168 overflow-hidden rounded-xl border">
         <BudgetView
           planId="storybook-budget"
           days={daysWithBudget}
@@ -177,13 +177,25 @@ export const Empty: Story = {
 };
 
 export const LoadError: Story = {
-  args: { loadMode: "error-once", initialEntries: [] },
+  args: { loadMode: "error-once", initialEntries: undefined },
   play: async ({ canvasElement }) => {
     const expenses = within(within(canvasElement).getByRole("region", { name: "Expenses" }));
     await expect(expenses.findByRole("alert")).resolves.toHaveTextContent(
       "Could not load expenses. Please try again."
     );
-    await expect(expenses.getByRole("button", { name: "Retry" })).toBeVisible();
+    await expect(expenses.getByRole("button", { name: "Retry" })).toBeEnabled();
+  },
+};
+
+export const LoadErrorWithStaleExpenses: Story = {
+  args: { loadMode: "error-once", initialEntries: entriesByCategory },
+  play: async ({ canvasElement }) => {
+    const expenses = within(within(canvasElement).getByRole("region", { name: "Expenses" }));
+    await expect(expenses.findByRole("status")).resolves.toHaveTextContent(
+      "Expenses may be out of date. Try reloading."
+    );
+    await expect(expenses.getByRole("button", { name: "Retry" })).toBeEnabled();
+    await expect(expenses.getAllByRole("listitem")).toHaveLength(6);
   },
 };
 

@@ -5,9 +5,11 @@ import { useState } from "react";
 import type { Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
 import { ConfirmationDialog } from "@/ui/components/dialog";
+import { InputError } from "@/ui/components/form";
 import { Trash2 } from "@/ui/components/icon";
 import { Tooltip } from "@/ui/components/tooltip";
 
+import type { LoadStatus } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
 
 import { AmountDisplay } from "./AmountDisplay";
@@ -17,10 +19,12 @@ interface Props {
   className?: string;
   entries: Entry[];
   disabled: boolean;
+  loadStatus: LoadStatus;
+  onRetry: () => void;
   onDelete: (entryId: string) => Promise<boolean>;
 }
 
-export function ExpenseList({ className, entries, disabled, onDelete }: Props) {
+export function ExpenseList({ className, entries, disabled, loadStatus, onRetry, onDelete }: Props) {
   const t = useTranslations();
   const [pendingDelete, setPendingDelete] = useState<Entry | null>(null);
 
@@ -30,22 +34,24 @@ export function ExpenseList({ className, entries, disabled, onDelete }: Props) {
         {t("expenses")}
       </h2>
 
-      {entries.length === 0 ? (
-        <p className="text-muted-foreground rounded-xl border border-dashed px-4 py-10 text-center text-sm">
-          {t("noExpensesYet")}
-        </p>
-      ) : (
-        <ul aria-labelledby="expenses-heading" className="overflow-hidden divide-y rounded-xl border bg-card">
-          {entries.map((entry) => (
-            <ExpenseRow
-              key={entry.id}
-              entry={entry}
-              disabled={disabled}
-              onRequestDelete={() => setPendingDelete(entry)}
-            />
-          ))}
-        </ul>
-      )}
+      {loadStatus === "error-stale" ? (
+        <div
+          role="status"
+          className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+          <span>{t("budgetStaleWarning")}</span>
+          <Button variant="ghost" onClick={onRetry}>
+            {t("retry")}
+          </Button>
+        </div>
+      ) : null}
+
+      <ExpenseListBody
+        loadStatus={loadStatus}
+        entries={entries}
+        disabled={disabled}
+        onRetry={onRetry}
+        onRequestDelete={setPendingDelete}
+      />
 
       <ConfirmationDialog
         open={pendingDelete !== null}
@@ -65,6 +71,54 @@ export function ExpenseList({ className, entries, disabled, onDelete }: Props) {
         }}
       />
     </section>
+  );
+}
+
+interface ExpenseListBodyProps {
+  loadStatus: LoadStatus;
+  entries: Entry[];
+  disabled: boolean;
+  onRetry: () => void;
+  onRequestDelete: (entry: Entry) => void;
+}
+
+function ExpenseListBody({ loadStatus, entries, disabled, onRetry, onRequestDelete }: ExpenseListBodyProps) {
+  const t = useTranslations();
+
+  if (loadStatus === "loading") {
+    return <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-muted" />;
+  }
+
+  if (loadStatus === "error-empty") {
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed px-4 py-8">
+        <InputError message={t("budgetLoadFailed")} />
+        <Button variant="ghost" onClick={onRetry}>
+          {t("retry")}
+        </Button>
+      </div>
+    );
+  }
+
+  if (entries.length === 0) {
+    return (
+      <p className="text-muted-foreground rounded-xl border border-dashed px-4 py-10 text-center text-sm">
+        {t("noExpensesYet")}
+      </p>
+    );
+  }
+
+  return (
+    <ul aria-labelledby="expenses-heading" className="overflow-hidden divide-y rounded-xl border bg-card">
+      {entries.map((entry) => (
+        <ExpenseRow
+          key={entry.id}
+          entry={entry}
+          disabled={disabled}
+          onRequestDelete={() => onRequestDelete(entry)}
+        />
+      ))}
+    </ul>
   );
 }
 
