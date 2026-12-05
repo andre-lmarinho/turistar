@@ -22,7 +22,6 @@ const meta = {
     ledger: {
       saveEntry: async () => true,
       isBusy: false,
-      isPending: false,
     },
     saveResult: true,
   },
@@ -35,7 +34,13 @@ const meta = {
   render: ({ initialEntry, saveResult = true, ledger }) => (
     <div className="flex min-h-96 items-start justify-center pt-6">
       {initialEntry ? (
-        <ExpenseList entries={[initialEntry]} disabled={false} onDelete={async () => true} />
+        <ExpenseList
+          entries={[initialEntry]}
+          disabled={false}
+          loadStatus="ready"
+          onRetry={() => {}}
+          onDelete={async () => true}
+        />
       ) : (
         <ExpenseDialogTrigger className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
           Add expense
@@ -88,7 +93,7 @@ export const SubmitEmpty: Story = {
 };
 
 export const LedgerBusy: Story = {
-  args: { ledger: { saveEntry: async () => true, isBusy: true, isPending: true } },
+  args: { ledger: { saveEntry: async () => true, isBusy: true } },
   play: async ({ canvasElement }) => {
     const dialog = within(await openDialog(canvasElement));
     await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveAttribute("readonly");

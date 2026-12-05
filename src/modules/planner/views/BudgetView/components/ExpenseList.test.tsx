@@ -22,18 +22,29 @@ const entry: Entry = {
 
 it("renders the expense list and its empty state", () => {
   const onDelete = vi.fn().mockResolvedValue(true);
-  const { rerender } = render(<ExpenseList entries={[entry]} disabled={false} onDelete={onDelete} />);
+  const onRetry = vi.fn();
+  const { rerender } = render(
+    <ExpenseList
+      entries={[entry]}
+      disabled={false}
+      loadStatus="ready"
+      onRetry={onRetry}
+      onDelete={onDelete}
+    />
+  );
 
   expect(screen.getByRole("list", { name: "expenses" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Airport transfer" })).toBeInTheDocument();
   expect(screen.getByText("25.00")).toBeInTheDocument();
 
-  rerender(<ExpenseList entries={[]} disabled={false} onDelete={onDelete} />);
+  rerender(
+    <ExpenseList entries={[]} disabled={false} loadStatus="ready" onRetry={onRetry} onDelete={onDelete} />
+  );
   expect(screen.getByText("noExpensesYet")).toBeInTheDocument();
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
 });
 
 it("disables the delete button while the ledger is busy", () => {
-  render(<ExpenseList entries={[entry]} disabled onDelete={vi.fn()} />);
+  render(<ExpenseList entries={[entry]} disabled loadStatus="ready" onRetry={vi.fn()} onDelete={vi.fn()} />);
   expect(screen.getByRole("button", { name: "deleteEntry" })).toBeDisabled();
 });
