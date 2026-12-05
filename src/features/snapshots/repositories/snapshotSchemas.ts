@@ -18,6 +18,7 @@ export const ActivitySchema = z.object({
   category: z.string().nullish(),
   latitude: z.number().nullish(),
   longitude: z.number().nullish(),
+  placeId: z.string().nullish(),
 });
 
 export const DayPlanSchema = z.object({
@@ -52,6 +53,7 @@ export function mapActivity(row: ActivityRow): Activity {
     category: row.category ?? undefined,
     latitude: row.latitude ?? undefined,
     longitude: row.longitude ?? undefined,
+    placeId: row.placeId ?? undefined,
   };
 }
 

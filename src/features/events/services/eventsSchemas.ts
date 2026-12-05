@@ -16,6 +16,7 @@ const ActivityPayloadSchema = z.object({
   category: z.string().optional(),
   latitude: z.number().optional(),
   longitude: z.number().optional(),
+  placeId: z.string().optional(),
 });
 
 const DayPayloadSchema = z.object({

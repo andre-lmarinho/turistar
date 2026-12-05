@@ -16,6 +16,7 @@ export interface Activity {
   category?: string;
   latitude?: number;
   longitude?: number;
+  placeId?: string;
 }
 
 /** A day containing activities */
