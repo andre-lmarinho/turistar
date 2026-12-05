@@ -148,9 +148,7 @@ function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
         }
       />
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none relative z-10 flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+      <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
         <span className="bg-muted/70 text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg">
           <Icon size={18} aria-hidden="true" />
         </span>
