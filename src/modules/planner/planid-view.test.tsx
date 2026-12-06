@@ -94,14 +94,12 @@ vi.mock("@/modules/planner/components/ActivityDialog", () => ({
     onDelete,
     onClose,
     onDayChange,
-    onPositionChange,
   }: {
     activity: Activity | null;
     onSave: (patch: Partial<Activity>) => void;
     onDelete: () => void;
     onClose: () => void;
     onDayChange: (dayId: string) => void;
-    onPositionChange: (index: number) => void;
   }) =>
     activity ? (
       <div>
@@ -113,12 +111,6 @@ vi.mock("@/modules/planner/components/ActivityDialog", () => ({
         </button>
         <button type="button" onClick={() => onDayChange("day-2")}>
           Move day
-        </button>
-        <button type="button" onClick={() => onPositionChange(0)}>
-          Move first
-        </button>
-        <button type="button" onClick={() => onPositionChange(99)}>
-          Move last
         </button>
         <span data-testid="editor-title">{activity.title}</span>
         <button type="button" onClick={() => onSave({ budget: 25 })}>
@@ -297,7 +289,7 @@ it.each([true, false])("clears the editor only after confirming discard (%s)", (
   else expect(screen.getByTestId("editor-title")).toBeInTheDocument();
 });
 
-it("updates, reorders and moves the selected activity by ID", () => {
+it("updates, moves and deletes the selected activity by ID", () => {
   documentState.days[0].activities = [
     { id: "a1", title: "Saved activity" },
     { id: "a2", title: "Other activity" },
@@ -307,10 +299,6 @@ it("updates, reorders and moves the selected activity by ID", () => {
   fireEvent.click(screen.getByRole("button", { name: "Name draft" }));
   expect(actions.update).toHaveBeenCalledWith("a1", { title: "New museum" });
   expect(createActivityMock).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Move first" }));
-  expect(actions.move).toHaveBeenLastCalledWith("a1", { toDayId: "day-1", beforeActivityId: "a2" });
-  fireEvent.click(screen.getByRole("button", { name: "Move last" }));
-  expect(actions.move).toHaveBeenLastCalledWith("a1", { toDayId: "day-1", beforeActivityId: undefined });
   fireEvent.click(screen.getByRole("button", { name: "Move day" }));
   expect(actions.move).toHaveBeenLastCalledWith("a1", { toDayId: "day-2" });
   fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
@@ -323,7 +311,6 @@ it("changes a draft's day locally and only creates it after accepting a title", 
   render(<PlanIdView experience={experience} />);
   fireEvent.click(screen.getAllByRole("button", { name: /add activity/i })[0]);
   fireEvent.click(screen.getByRole("button", { name: "Move day" }));
-  fireEvent.click(screen.getByRole("button", { name: "Move first" }));
   expect(actions.move).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Name draft" }));
   expect(createActivityMock).toHaveBeenCalledWith("day-2", expect.objectContaining({ title: "New museum" }));

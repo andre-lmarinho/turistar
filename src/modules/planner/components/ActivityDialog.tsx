@@ -1,28 +1,20 @@
 "use client";
 
-import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
-import { memo, useId, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 
 import type { Activity, DayPlan } from "@/features/activity/types";
+
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import type { AutocompletePlace } from "@/features/search/types";
 import { Button } from "@/ui/components/button";
-import { Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
-import { ConfirmationDialog } from "@/ui/components/dialog/ConfirmationDialog";
-import {
-  AlignLeft,
-  ChevronDown,
-  DollarSign,
-  Hourglass,
-  ImageIcon,
-  MapPin,
-  Trash2,
-} from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading/Spinner";
+import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
+import { InputField, inputStyles, Label } from "@/ui/components/form";
+import { Calendar, Check, ChevronDown, Trash2 } from "@/ui/components/icon";
+import { Spinner } from "@/ui/components/loading";
 import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/popover";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { cn } from "@/ui/utils/cn";
 
 interface EditorDialogProps {
   isNew?: boolean;
@@ -32,32 +24,62 @@ interface EditorDialogProps {
   onDelete?: () => void;
   onClose: () => void;
   onDayChange?: (dayId: string) => void;
-  onPositionChange?: (index: number) => void;
   destCoords?: { lat: number; lng: number } | null;
 }
 
-type ActivityDraft = Pick<Activity, "title" | "latitude" | "longitude"> & {
+type ActivityDraft = Pick<Activity, "title" | "latitude" | "longitude" | "placeId"> & {
   description: string;
   address: string;
   imageUrl: string;
+  startTime: string;
   duration: string;
   budget: string;
 };
 
-function createDraft(activity: Activity | null): ActivityDraft {
+function createDraft(activity: Activity | null, isNew: boolean): ActivityDraft {
   return {
     title: activity?.title ?? "",
     latitude: activity?.latitude,
     longitude: activity?.longitude,
+    placeId: activity?.placeId,
     description: activity?.description ?? "",
     address: activity?.address ?? "",
     imageUrl: activity?.imageUrl ?? "",
-    duration: activity?.duration != null ? String(activity.duration) : "",
-    budget: activity?.budget != null ? String(activity.budget) : "",
+    startTime: activity?.startTime ?? "",
+    duration: !isNew && activity?.duration != null && activity.duration > 0 ? String(activity.duration) : "",
+    budget: !isNew && activity?.budget != null ? String(activity.budget) : "",
   };
 }
 
-const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB
+function timeToMinutes(time: string): number | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function timeFromMinutes(minutes: number): string {
+  const normalized = ((minutes % 1440) + 1440) % 1440;
+  const hours = Math.floor(normalized / 60);
+  const remainder = normalized % 60;
+  return `${String(hours).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+}
+
+function getEndTime(startTime: string, duration: string): string {
+  const startMinutes = timeToMinutes(startTime);
+  const durationHours = Number(duration);
+  if (startMinutes === null || duration === "" || !Number.isFinite(durationHours) || durationHours < 0) {
+    return "";
+  }
+  return timeFromMinutes(startMinutes + Math.round(durationHours * 60));
+}
+
+function getDuration(startTime: string, endTime: string): string {
+  const startMinutes = timeToMinutes(startTime);
+  const endMinutes = timeToMinutes(endTime);
+  if (startMinutes === null || endMinutes === null) return "";
+  const durationMinutes = (endMinutes - startMinutes + 1440) % 1440;
+  return String(durationMinutes / 60);
+}
 
 export const ActivityDialog = memo(function ActivityDialog({
   activity,
@@ -67,25 +89,21 @@ export const ActivityDialog = memo(function ActivityDialog({
   onDelete,
   onClose,
   onDayChange,
-  onPositionChange,
   destCoords,
 }: EditorDialogProps) {
   const t = useTranslations();
   const format = useFormatter();
-  const uploadInputId = useId();
-  const [activePopup, setActivePopup] = useState<"day" | "photo" | null>(null);
-  const [draft, setDraft] = useState(() => createDraft(activity));
+  const [dayOpen, setDayOpen] = useState(false);
+  const [draft, setDraft] = useState(() => createDraft(activity, isNew));
+  const [placeSearchValue, setPlaceSearchValue] = useState("");
   const [saveError, setSaveError] = useState<"title" | "number" | "save" | null>(null);
-  const [imageError, setImageError] = useState<string | null>(null);
   const [isSelectingPlace, setIsSelectingPlace] = useState(false);
   const placeRequest = useRef(0);
   const lastSubmitted = useRef(draft);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const { selectPlace, cancelSelection } = usePlaceSelection();
   const currentDay = days.find((d) => d.id === activity?.dayId);
-  const currentIndex = currentDay?.activities.findIndex((a) => a.id === activity?.id) ?? -1;
-  const dayPositions = currentDay ? currentDay.activities.map((_, i) => i) : [];
-  const closePopovers = () => setActivePopup(null);
+  const endTime = getEndTime(draft.startTime, draft.duration);
   const updateDraft = (patch: Partial<ActivityDraft>) => {
     cancelSelection();
     placeRequest.current += 1;
@@ -134,41 +152,23 @@ export const ActivityDialog = memo(function ActivityDialog({
     setSaveError(null);
     setDraft(lastSubmitted.current);
   };
-  const handleRemoveImage = () => {
-    cancelSelection();
-    if (isNew) updateDraft({ imageUrl: "" });
-    else commit({ ...draft, imageUrl: "" });
-  };
-  const handleUploadImage = (file: File) => {
-    setImageError(null);
-    if (file.size > MAX_FILE_SIZE) {
-      setImageError(t("imageTooLarge"));
-      return;
-    }
-    if (!["image/png", "image/jpeg"].includes(file.type)) {
-      setImageError(t("imageTypeUnsupported"));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === "string") updateDraft({ imageUrl: reader.result });
-    };
-    reader.onerror = () => setImageError(t("imageUploadFailed"));
-    reader.readAsDataURL(file);
-  };
-  const handleTitleChange = async (value: string | AutocompletePlace) => {
+  const handlePlaceSearchChange = async (value: string | AutocompletePlace) => {
     if (typeof value === "string") {
-      updateDraft({ title: value });
+      cancelSelection();
+      placeRequest.current += 1;
+      setIsSelectingPlace(false);
+      setPlaceSearchValue(value);
       return;
     }
     const request = ++placeRequest.current;
     const selectedPlace = getPlaceSelectionValues(value);
-    const selectedDraft = {
+    const selectedDraft: ActivityDraft = {
       ...draft,
       ...selectedPlace,
-      description: selectedPlace.description ?? "",
+      description: selectedPlace.description ?? draft.description,
       imageUrl: draft.imageUrl,
     };
+    setPlaceSearchValue(value.name);
     setDraft(selectedDraft);
     setSaveError(null);
     setIsSelectingPlace(true);
@@ -176,11 +176,11 @@ export const ActivityDialog = memo(function ActivityDialog({
     if (request !== placeRequest.current) return;
     setIsSelectingPlace(false);
     if (!place) return;
-    const next = {
+    const next: ActivityDraft = {
       ...selectedDraft,
       ...place,
-      description: place.description ?? "",
-      address: place.address ?? "",
+      description: place.description ?? selectedDraft.description,
+      address: place.address ?? selectedDraft.address,
       imageUrl: place.imageUrl ?? selectedDraft.imageUrl,
     };
     if (isNew) setDraft(next);
@@ -189,13 +189,21 @@ export const ActivityDialog = memo(function ActivityDialog({
 
   if (!activity) return null;
 
+  const dayLabel = currentDay
+    ? format.dateTime(new Date(currentDay.id), {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: "UTC",
+      })
+    : t("changeDay");
+
   return (
     <Dialog
       open={Boolean(activity)}
       onOpenChange={(open, details) => {
         if (open) return;
         if (isNew) {
-          cancelSelection();
           onClose();
           return;
         }
@@ -207,7 +215,7 @@ export const ActivityDialog = memo(function ActivityDialog({
         commitAndClose();
       }}>
       <DialogContent
-        className="flex w-[calc(100%-2rem)] max-w-xl flex-col rounded-2xl"
+        className="scrollbar-thin [scrollbar-color:var(--border)_transparent] flex w-[calc(100%-2rem)] max-w-xl flex-col max-md:w-[calc(100%-1rem)]"
         onKeyDown={(event) => {
           if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "Enter") return;
           const target = event.target;
@@ -222,287 +230,215 @@ export const ActivityDialog = memo(function ActivityDialog({
         <DialogHeader
           title={t(isNew ? "addActivity" : "editActivity")}
           description={t(isNew ? "newActivityDescription" : "editActivityDescription")}
-        />
-
-        <div className={`relative shrink-0 border-b bg-muted ${draft.imageUrl ? "h-32" : ""}`}>
-          {draft.imageUrl && (
-            <Image
-              src={draft.imageUrl}
-              alt={draft.title}
-              className="absolute inset-0 size-full object-cover"
-              width={400}
-              height={200}
-            />
-          )}
-          {draft.imageUrl && (
-            <Button
-              variant="ghost"
-              className="absolute right-3 bottom-2 z-20 border bg-background py-1 text-xs"
-              onClick={handleRemoveImage}>
-              {t("removePhoto")}
-            </Button>
-          )}
-
-          <div className="relative z-10 flex items-center justify-between px-5 py-2">
-            <div className="flex items-center gap-2">
-              <Popover
-                open={activePopup === "day"}
-                onOpenChange={(open) => setActivePopup(open ? "day" : null)}>
-                <PopoverTriggerButton className="border-border bg-background text-foreground hover:bg-interactive-hover inline-flex cursor-pointer items-center gap-1 rounded-md border px-3 py-1 text-xs font-medium transition-colors">
-                  {currentDay
-                    ? format.dateTime(new Date(currentDay.id), {
-                        weekday: "short",
-                        day: "2-digit",
-                        month: "short",
-                        timeZone: "UTC",
-                      })
-                    : t("changeDay")}
-                  <ChevronDown className="size-4" aria-hidden="true" />
-                </PopoverTriggerButton>
-                <PopoverContent
-                  title={t("changeDay")}
-                  side="bottom"
-                  align="start"
-                  sideOffset={8}
-                  className="w-72 p-0">
-                  <div className="flex gap-2 p-4">
-                    <div className="min-w-0 flex-1">
-                      <label htmlFor="day-select" className="text-xs font-bold">
-                        {t("day")}
-                      </label>
-                      <select
-                        id="day-select"
-                        value={activity.dayId}
-                        onChange={(e) => {
-                          onDayChange?.(e.target.value);
-                          closePopovers();
+          titleVisuallyHidden>
+          <Popover open={dayOpen} onOpenChange={setDayOpen}>
+            <PopoverTriggerButton
+              aria-label={`${t("changeDay")}: ${dayLabel}`}
+              title={t("changeDay")}
+              className="group text-muted-foreground hover:text-foreground hover:bg-interactive-hover focus-visible:ring-ring data-popup-open:text-foreground flex shrink-0 cursor-pointer items-center gap-2 rounded-md p-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-inset">
+              <Calendar className="size-4" aria-hidden="true" />
+              <span>{dayLabel}</span>
+              <ChevronDown
+                className="size-3.5 opacity-60 transition-transform duration-150 group-data-popup-open:rotate-180 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
+            </PopoverTriggerButton>
+            <PopoverContent align="start" sideOffset={8} className="w-36 p-1.5">
+              <ul aria-label={t("changeDay")} className="flex max-h-72 flex-col gap-0.5">
+                {days.map((day) => {
+                  const selected = day.id === activity.dayId;
+                  return (
+                    <li key={day.id}>
+                      <button
+                        type="button"
+                        aria-current={selected ? "date" : undefined}
+                        onClick={() => {
+                          onDayChange?.(day.id);
+                          setDayOpen(false);
                         }}
-                        className="border-input bg-background text-foreground mt-1 w-full rounded border px-2 py-1 text-sm">
-                        {days.map((day) => (
-                          <option key={day.id} value={day.id}>
-                            {format.dateTime(new Date(day.id), {
-                              weekday: "short",
-                              day: "2-digit",
-                              month: "short",
-                              timeZone: "UTC",
-                            })}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    {!isNew && (
-                      <div className="w-[30%]">
-                        <label htmlFor="position-select" className="text-xs font-bold">
-                          {t("position")}
-                        </label>
-                        <select
-                          id="position-select"
-                          value={Math.max(currentIndex, 0)}
-                          onChange={(e) => onPositionChange?.(Number(e.target.value))}
-                          className="border-input bg-background text-foreground mt-1 w-full rounded border px-2 py-1 text-sm">
-                          {dayPositions.map((pos) => (
-                            <option key={pos} value={pos}>
-                              {pos + 1}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
+                        className={cn(
+                          "focus-visible:outline-ring flex w-full cursor-pointer items-center gap-3 rounded-md px-1.5 py-2 text-start text-sm transition-colors focus-visible:outline-2",
+                          selected
+                            ? "bg-selection text-selection-foreground"
+                            : "hover:bg-interactive-hover focus-visible:bg-interactive-hover"
+                        )}>
+                        <span className="min-w-0 flex-1 truncate">
+                          {format.dateTime(new Date(day.id), {
+                            weekday: "short",
+                            day: "2-digit",
+                            month: "short",
+                            timeZone: "UTC",
+                          })}
+                        </span>
+                        {selected ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </PopoverContent>
+          </Popover>
+        </DialogHeader>
 
-            <div className="flex items-center gap-2">
-              {onDelete && !isNew && (
-                <ConfirmationDialog
-                  title={t("delete")}
-                  description={t("deleteActivityConfirm")}
-                  confirmLabel={t("deleteAction")}
-                  cancelLabel={t("cancel")}
-                  closeLabel={t("close")}
-                  errorMessage={t("activitySaveFailed")}
-                  onConfirm={onDelete}
-                  trigger={
-                    <Button
-                      variant="ghost"
-                      aria-label={t("delete")}
-                      className="size-11 rounded-full bg-background p-0 md:size-9">
-                      <Trash2 className="size-4" aria-hidden="true" />
-                    </Button>
-                  }
-                />
-              )}
-
-              <Popover
-                open={activePopup === "photo"}
-                onOpenChange={(open) => setActivePopup(open ? "photo" : null)}>
-                <Tooltip content={t("activityPhoto")}>
-                  <PopoverTriggerButton className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border bg-background md:size-9">
-                    <ImageIcon className="size-4" aria-hidden="true" />
-                    <span className="sr-only">{t("activityPhoto")}</span>
-                  </PopoverTriggerButton>
-                </Tooltip>
-                <PopoverContent
-                  title={t("activityPhoto")}
-                  side="bottom"
-                  align="end"
-                  sideOffset={8}
-                  className="w-76 p-0">
-                  <div className="space-y-3 p-4">
-                    {draft.imageUrl && (
-                      <Button
-                        variant="ghost"
-                        className="border-border hover:bg-interactive-hover border"
-                        onClick={handleRemoveImage}>
-                        {t("removePhoto")}
-                      </Button>
-                    )}
-
-                    <div>
-                      <label
-                        htmlFor={uploadInputId}
-                        className="border-border bg-background text-foreground hover:bg-interactive-hover inline-flex cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring">
-                        {t("uploadImage")}
-                      </label>
-                      <input
-                        id={uploadInputId}
-                        name={uploadInputId}
-                        type="file"
-                        accept="image/png,image/jpeg"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            handleUploadImage(file);
-                            e.target.value = "";
-                          }
-                        }}
-                        className="sr-only"
-                      />
-                      {imageError ? (
-                        <p role="alert" className="text-destructive-text mt-2 text-sm">
-                          {imageError}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid gap-5 p-4">
-          <div className="grid gap-2">
-            <label htmlFor="title" className="text-sm font-medium">
-              {t("activityTitle")}
-            </label>
+        <div className="relative grid gap-5 p-4">
+          <div data-testid="activity-search-row">
+            <Label htmlFor="activity-place-search" className="sr-only">
+              {t("searchActivityPlace")}
+            </Label>
             <PlaceSearchInput
-              id="title"
-              data-testid="activity-title"
-              aria-label={t("activityTitle")}
-              placeholder={t("addTitlePlaceholder")}
-              value={draft.title}
-              onChange={handleTitleChange}
+              id="activity-place-search"
+              placeholder={t("searchActivityPlacePlaceholder")}
+              value={placeSearchValue}
+              onChange={handlePlaceSearchChange}
               latitude={destCoords?.lat}
               longitude={destCoords?.lng}
               source="search"
-              ref={titleInputRef}
-              className="min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-lg font-semibold focus-visible:outline-2 focus-visible:outline-ring"
-              onBlur={() => !isNew && commit()}
-              name="title"
-              required
-              aria-invalid={saveError === "title" || undefined}
-              aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
+              name="placeSearch"
             />
             {isSelectingPlace ? (
-              <output className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
+              <output className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
                 <Spinner className="size-4" />
                 {t("loadingPlaceDetails")}
               </output>
             ) : null}
           </div>
-
-          <fieldset className="grid grid-cols-2 gap-4" aria-labelledby="time-budget-legend">
-            <legend id="time-budget-legend" className="sr-only">
-              {t("duration")} {t("budgetLabel")}
-            </legend>
-
-            {(
-              [
-                ["duration", t("duration"), t("durationHours"), t("hrs"), Hourglass],
-                ["budget", t("budgetLabel"), t("budgetAmount"), t("budgetLabel"), DollarSign],
-              ] as const
-            ).map(([field, label, accessibleLabel, placeholder, Icon]) => (
-              <div key={field}>
-                <label htmlFor={field} className="mb-2 flex items-center gap-2 text-sm font-medium">
-                  <Icon size={12} aria-hidden="true" />
-                  <span>{label}</span>
-                </label>
+          <div data-testid="activity-columns" className="@container grid gap-5">
+            <section className="min-w-0">
+              <h2 aria-label={draft.title}>
                 <input
-                  id={field}
-                  value={draft[field]}
-                  onChange={(event) => updateDraft({ [field]: event.target.value })}
+                  id="title"
+                  ref={titleInputRef}
+                  data-testid="activity-title"
+                  name="title"
+                  aria-label={t("activityTitle")}
+                  value={draft.title}
+                  onChange={(event) => updateDraft({ title: event.target.value })}
                   onBlur={() => !isNew && commit()}
-                  aria-label={accessibleLabel}
+                  onFocus={(event) => event.currentTarget.select()}
+                  onKeyDown={(event) => {
+                    if (isNew || event.nativeEvent.isComposing) return;
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      if (isSelectingPlace) commitAndClose();
+                      else commit();
+                    }
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setSaveError(null);
+                      setDraft((previous) => ({ ...previous, title: lastSubmitted.current.title }));
+                    }
+                  }}
+                  placeholder={t("activityTitle")}
+                  required
+                  aria-invalid={saveError === "title" || undefined}
+                  aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
+                  className="block min-w-0 w-full cursor-pointer truncate rounded-md bg-transparent p-1.5 -ml-1.5 text-lg font-semibold tracking-tight md:text-xl transition-colors hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring read-only:cursor-wait"
+                />
+              </h2>
+              <div className="mt-3 grid grid-cols-1 gap-5 @md:grid-cols-[minmax(0,1.65fr)_minmax(8rem,1fr)]">
+                <div className="grid min-w-0 grid-cols-2 items-start gap-2">
+                  <InputField
+                    id="start-time"
+                    name="startTime"
+                    label={t("startTime")}
+                    type="time"
+                    step={60}
+                    value={draft.startTime}
+                    onChange={(event) => {
+                      const startTime = event.target.value;
+                      updateDraft({ startTime, ...(!startTime ? { duration: "" } : {}) });
+                    }}
+                    onBlur={() => !isNew && commit()}
+                    className="tabular-nums"
+                  />
+                  <div>
+                    <InputField
+                      id="end-time"
+                      name="endTime"
+                      label={t("endTime")}
+                      type="time"
+                      step={60}
+                      value={endTime}
+                      onChange={(event) =>
+                        updateDraft({ duration: getDuration(draft.startTime, event.target.value) })
+                      }
+                      onBlur={() => !isNew && commit()}
+                      disabled={!draft.startTime}
+                      aria-describedby={!draft.startTime ? "activity-end-time-hint" : undefined}
+                      className="tabular-nums"
+                    />
+                    {!draft.startTime ? (
+                      <p id="activity-end-time-hint" className="mt-1 text-xs text-muted-foreground">
+                        {t("endTimeNeedsStart")}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                <InputField
+                  id="budget"
+                  name="budget"
+                  label={t("budgetLabel")}
+                  type="number"
+                  value={draft.budget}
+                  onChange={(event) => updateDraft({ budget: event.target.value })}
+                  onBlur={() => !isNew && commit()}
+                  aria-label={t("budgetAmount")}
                   aria-invalid={saveError === "number" || undefined}
                   aria-describedby={saveError === "number" ? "activity-save-error" : undefined}
-                  type="number"
-                  placeholder={placeholder}
-                  className="min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
-                  autoComplete="off"
                   min={0}
                   step="any"
                   inputMode="decimal"
+                  className="tabular-nums"
                 />
               </div>
-            ))}
-          </fieldset>
+            </section>
 
-          <div className="grid gap-2">
-            <label htmlFor="activity-address" className="flex items-center gap-2 text-sm font-medium">
-              <MapPin size={12} aria-hidden="true" />
-              <span>{t("activityAddress")}</span>
-            </label>
-            <PlaceSearchInput
-              id="activity-address"
-              value={draft.address}
-              onChange={(val) => {
-                if (typeof val === "string") {
-                  updateDraft({ address: val, latitude: undefined, longitude: undefined });
-                } else {
-                  updateDraft({ address: val.name, latitude: val.latitude, longitude: val.longitude });
-                }
-              }}
-              onBlur={() => !isNew && commit()}
-              placeholder={t("searchAddress")}
-              name="address"
-              latitude={destCoords?.lat}
-              longitude={destCoords?.lng}
-              source="address"
-            />
-          </div>
+            <section>
+              <Label htmlFor="activity-address">{t("activityAddress")}</Label>
+              <PlaceSearchInput
+                id="activity-address"
+                value={draft.address}
+                onChange={(value) => {
+                  if (typeof value === "string") {
+                    updateDraft({ address: value, latitude: undefined, longitude: undefined });
+                  } else {
+                    updateDraft({
+                      address: value.name,
+                      latitude: value.latitude,
+                      longitude: value.longitude,
+                    });
+                  }
+                }}
+                onBlur={() => !isNew && commit()}
+                placeholder={t("searchAddress")}
+                name="address"
+                latitude={destCoords?.lat}
+                longitude={destCoords?.lng}
+                source="address"
+              />
+            </section>
 
-          <div className="grid gap-2">
-            <label htmlFor="activity-notes" className="flex items-center gap-2 text-sm font-medium">
-              <AlignLeft size={12} aria-hidden="true" />
-              <span>{t("activityNotes")}</span>
-            </label>
-            <textarea
-              id="activity-notes"
-              data-testid="activity-notes"
-              name="notes"
-              value={draft.description}
-              onChange={(e) => updateDraft({ description: e.target.value })}
-              onBlur={() => !isNew && commit()}
-              placeholder={t("addNotesPlaceholder")}
-              rows={3}
-              className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-ring"
-            />
+            <section>
+              <Label htmlFor="activity-notes">{t("activityNotes")}</Label>
+              <textarea
+                id="activity-notes"
+                data-testid="activity-notes"
+                name="notes"
+                value={draft.description}
+                onChange={(event) => updateDraft({ description: event.target.value })}
+                onBlur={() => !isNew && commit()}
+                placeholder={t("addNotesPlaceholder")}
+                rows={3}
+                className={cn(inputStyles(), "min-h-20 resize-y py-2")}
+              />
+            </section>
           </div>
         </div>
+
         {saveError ? (
-          <p id="activity-save-error" role="alert" className="text-destructive-text px-4 pb-3 text-sm">
+          <p id="activity-save-error" role="alert" className="p-4 text-sm text-destructive-text">
             {t(
               saveError === "title"
                 ? "activityTitleRequired"
@@ -512,20 +448,42 @@ export const ActivityDialog = memo(function ActivityDialog({
             )}
           </p>
         ) : null}
-        <div className="bg-popover sticky bottom-0 z-10 flex items-center justify-end gap-2 p-4">
-          <Button
-            type="button"
-            variant="ghost"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              revert();
-              onClose();
-            }}>
-            {t("cancel")}
-          </Button>
-          <Button type="button" data-testid="activity-submit" onClick={commitAndClose}>
-            {t(isNew ? "addActivity" : "done")}
-          </Button>
+        <div className="flex shrink-0 items-center gap-2 p-4">
+          {onDelete && !isNew ? (
+            <ConfirmationDialog
+              title={t("delete")}
+              description={t("deleteActivityConfirm")}
+              confirmLabel={t("deleteAction")}
+              cancelLabel={t("cancel")}
+              closeLabel={t("close")}
+              errorMessage={t("activitySaveFailed")}
+              onConfirm={onDelete}
+              trigger={
+                <Button
+                  data-testid="activity-delete-trigger"
+                  variant="ghost"
+                  className="px-2 text-muted-foreground">
+                  <Trash2 className="size-4" aria-hidden="true" />
+                  {t("deleteActivity")}
+                </Button>
+              }
+            />
+          ) : null}
+          <div className="ml-auto flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                revert();
+                onClose();
+              }}>
+              {t("cancel")}
+            </Button>
+            <Button type="button" data-testid="activity-submit" onClick={commitAndClose}>
+              {t(isNew ? "addActivity" : "done")}
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

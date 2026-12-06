@@ -169,14 +169,6 @@ function PlannerContent({
     },
     [selection, moveActivity]
   );
-  const changePosition = useCallback(
-    (index: number) => {
-      if (!selectedActivity || !selectedDay) return;
-      const remaining = selectedDay.activities.filter((activity) => activity.id !== selectedActivity.id);
-      moveActivity(selectedActivity.id, { toDayId: selectedDay.id, beforeActivityId: remaining[index]?.id });
-    },
-    [selectedActivity, selectedDay, moveActivity]
-  );
   const deleteActivity = useCallback(() => {
     if (selection && "id" in selection) removeActivity(selection.id);
     setSelection(null);
@@ -416,7 +408,6 @@ function PlannerContent({
         onDelete={deleteActivity}
         onClose={closeDialog}
         onDayChange={changeDay}
-        onPositionChange={changePosition}
         destCoords={destCoords}
       />
     </main>

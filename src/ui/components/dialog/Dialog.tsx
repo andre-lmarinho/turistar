@@ -14,7 +14,9 @@ const createDialogHandle = DialogPrimitive.createHandle;
 type DialogHeaderProps = {
   title: string;
   description: string;
+  children?: React.ReactNode;
   visuallyHidden?: boolean;
+  titleVisuallyHidden?: boolean;
   closeLabel?: string;
   closeDisabled?: boolean;
 };
@@ -22,7 +24,9 @@ type DialogHeaderProps = {
 function DialogHeader({
   title,
   description,
+  children,
   visuallyHidden = false,
+  titleVisuallyHidden = false,
   closeLabel,
   closeDisabled = false,
 }: DialogHeaderProps) {
@@ -32,8 +36,15 @@ function DialogHeader({
       {visuallyHidden ? (
         <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
       ) : (
-        <div className="relative flex items-center justify-between px-4 py-3">
-          <DialogPrimitive.Title className="text-lg font-semibold">{title}</DialogPrimitive.Title>
+        <div
+          className={cn(
+            "relative flex items-center px-4 py-3",
+            titleVisuallyHidden && !children ? "justify-end" : "justify-between"
+          )}>
+          <DialogPrimitive.Title className={titleVisuallyHidden ? "sr-only" : "text-lg font-semibold"}>
+            {title}
+          </DialogPrimitive.Title>
+          {children}
           <Tooltip content={closeLabel ?? t("close")}>
             <DialogPrimitive.Close
               disabled={closeDisabled}
