@@ -4,7 +4,6 @@ import { skipToken, useQuery } from "@tanstack/react-query";
 import { addDays, differenceInCalendarDays } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { ComponentProps } from "react";
 import type { DateRange } from "react-day-picker";
 import { useController, useForm } from "react-hook-form";
 
@@ -16,28 +15,15 @@ import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.s
 import { Button } from "@/ui/components/button";
 import { ImageIcon, Spinner } from "@/ui/components/display";
 import { DateRangePicker, Form, HintsOrErrors, InputError, InputField } from "@/ui/components/inputs";
-import {
-  createDialogHandle,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTriggerButton,
-} from "@/ui/components/overlays";
+import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 type InitialCountry = {
   name: string;
   countryCode: string;
 };
 
-const createTripDialogHandle = createDialogHandle<InitialCountry>();
-
-type CreateTripDialogTriggerProps = Omit<ComponentProps<typeof DialogTriggerButton>, "handle" | "payload"> & {
-  payload?: InitialCountry;
-};
-
-export function CreateTripDialogTrigger(props: CreateTripDialogTriggerProps) {
-  return <DialogTriggerButton {...props} handle={createTripDialogHandle} />;
-}
+export const { handle: createTripDialogHandle, Trigger: CreateTripDialogTrigger } =
+  createDialog<InitialCountry>();
 
 export function CreateTripDialog() {
   const router = useRouter();

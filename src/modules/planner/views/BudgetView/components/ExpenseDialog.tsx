@@ -1,20 +1,13 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import type { ComponentProps } from "react";
 import { useForm } from "react-hook-form";
 
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
 import { Form, HintsOrErrors, InputError, InputField, Label } from "@/ui/components/inputs";
-import {
-  createDialogHandle,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTriggerButton,
-} from "@/ui/components/overlays";
+import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
@@ -35,14 +28,8 @@ export const EMPTY_DRAFT: ExpenseDraft = {
   amount: "",
 };
 
-export const expenseDialogHandle = createDialogHandle<Entry>();
-
-type TriggerProps = Omit<ComponentProps<typeof DialogTriggerButton>, "handle">;
-
 /** Opens the dialog in edit mode when a payload is provided. */
-export function ExpenseDialogTrigger(props: TriggerProps) {
-  return <DialogTriggerButton {...props} handle={expenseDialogHandle} />;
-}
+export const { handle: expenseDialogHandle, Trigger: ExpenseDialogTrigger } = createDialog<Entry>();
 
 interface ExpenseDialogProps {
   ledger: DialogLedger;
