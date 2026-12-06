@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import type { Activity, DayPlan } from "@/features/activity/types";
+import { Dialog } from "@/ui/components/dialog";
+import { activityDialogHandle } from "../components/ActivityDialog";
 
 import { BoardView } from "./BoardView";
 
@@ -47,6 +48,16 @@ const days: DayPlan[] = [
   { id: "2021-07-06", label: "Tue, Jul 06", activities: [] },
 ];
 
+function renderDialogPayload() {
+  render(
+    <Dialog handle={activityDialogHandle}>
+      {({ payload }) => (
+        <output>{payload && ("dayId" in payload ? payload.dayId : payload.activityId)}</output>
+      )}
+    </Dialog>
+  );
+}
+
 beforeEach(() => {
   shared.useDragHandlersMock.mockReturnValue({
     previewDays: days,
@@ -68,13 +79,13 @@ describe("BoardView", () => {
     expect(screen.getByText("Tue, Jul 06")).toBeInTheDocument();
   });
 
-  it("delegates adding an activity to the dialog callback", () => {
-    const onAddActivity = vi.fn();
-    render(<BoardView days={days} onFallbackAdd={onAddActivity} />);
+  it("opens the activity dialog for the day", () => {
+    renderDialogPayload();
+    render(<BoardView days={days} />);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Add activity" })[0]);
 
-    expect(onAddActivity).toHaveBeenCalledWith("2021-07-05", 1);
+    expect(screen.getByRole("status")).toHaveTextContent(days[0].id);
   });
 });
 
@@ -90,15 +101,16 @@ it.each(["preview", "removed"])(
     });
     render(<BoardView days={days} />);
     expect(screen.getAllByText("New remote title")).toHaveLength(activeId === "preview" ? 2 : 1);
+    expect(screen.getAllByRole("button", { name: "New remote title", hidden: true })).toHaveLength(1);
     expect(screen.getAllByText("Museum")).toHaveLength(1);
   }
 );
 
-it("selects an activity with its current day", () => {
-  const select = vi.fn();
-  render(<BoardView days={days} onActivitySelect={select} />);
+it("opens the selected activity", () => {
+  renderDialogPayload();
+  render(<BoardView days={days} />);
   fireEvent.click(screen.getByRole("button", { name: "Museum" }));
-  expect(select).toHaveBeenCalledExactlyOnceWith(activity, "2021-07-05");
+  expect(screen.getByRole("status")).toHaveTextContent(activity.id);
 });
 
 it("stops background drag scrolling when the mouse is released", () => {

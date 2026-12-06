@@ -4,10 +4,8 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { FocusEvent } from "react";
-import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef, useState } from "react";
+import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
 
-import { createBlankActivity } from "@/features/activity/lib/placeholders";
-import type { Activity } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 
 import { trpc } from "@/trpc/react";
@@ -18,7 +16,7 @@ import { Calendar, DollarSign, Kanban, Map as MapIcon, Settings, Share2 } from "
 import { Spinner } from "@/ui/components/loading";
 import { Tooltip } from "@/ui/components/tooltip";
 
-import { ActivityDialog } from "./components/ActivityDialog";
+import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
 import { type SettingsSection, TripSettingsDialog } from "./components/TripSettingsDialog";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
 
@@ -106,7 +104,7 @@ function PlannerContent({
     days,
     createActivity,
     updateActivity,
-    deleteActivity: removeActivity,
+    deleteActivity,
     moveActivity,
     error: syncError,
     retryPending,
@@ -124,75 +122,12 @@ function PlannerContent({
     coordinates: trip.coordinates,
     viewerUserId,
   });
-  const [selection, setSelection] = useState<{ id: string } | { draft: Activity; dayId: string } | null>(
-    null
-  );
-  const selectedDay =
-    selection && "id" in selection
-      ? days.find((day) => day.activities.some((activity) => activity.id === selection.id))
-      : undefined;
-  const selected =
-    selection && "id" in selection
-      ? selectedDay?.activities.find((activity) => activity.id === selection.id)
-      : selection?.draft;
-  const selectedDayId = selectedDay?.id ?? (selection && "dayId" in selection ? selection.dayId : "");
-  const selectedActivity = useMemo(
-    () => (selected ? { ...selected, dayId: selectedDayId } : null),
-    [selected, selectedDayId]
-  );
-  const selectActivity = useCallback((activity: Activity, day: string) => {
-    setDayId(day);
-    setSelection({ id: activity.id });
-  }, []);
-  const save = useCallback(
-    (updates: Partial<Activity>) => {
-      if (!selectedActivity || !selection) return false;
-      if ("draft" in selection) {
-        const activity = { ...selection.draft, ...updates };
-        if (!activity.title.trim() || !createActivity(selection.dayId, activity)) {
-          setSelection({ ...selection, draft: activity });
-          return false;
-        }
-        setSelection({ id: activity.id });
-      } else {
-        updateActivity(selection.id, updates);
-      }
-      return true;
-    },
-    [selectedActivity, selection, createActivity, updateActivity]
-  );
-  const changeDay = useCallback(
-    (toDayId: string) => {
-      if (!selection) return;
-      if ("draft" in selection) setSelection({ ...selection, dayId: toDayId });
-      else moveActivity(selection.id, { toDayId });
-    },
-    [selection, moveActivity]
-  );
-  const changePosition = useCallback(
-    (index: number) => {
-      if (!selectedActivity || !selectedDay) return;
-      const remaining = selectedDay.activities.filter((activity) => activity.id !== selectedActivity.id);
-      moveActivity(selectedActivity.id, { toDayId: selectedDay.id, beforeActivityId: remaining[index]?.id });
-    },
-    [selectedActivity, selectedDay, moveActivity]
-  );
-  const deleteActivity = useCallback(() => {
-    if (selection && "id" in selection) removeActivity(selection.id);
-    setSelection(null);
-  }, [selection, removeActivity]);
-  const closeDialog = useCallback(() => setSelection(null), []);
   const [title, setTitle] = useState(initialTitle);
   const savedTitle = useRef(initialTitle);
   const titleRequestPending = useRef(false);
   const updatePlanMutation = trpc.viewer.plan.update.useMutation();
   const titleSaving = updatePlanMutation.isPending;
   const titleError = Boolean(updatePlanMutation.error);
-
-  const handleFallbackAdd = useCallback((dayId: string) => {
-    const activity = createBlankActivity();
-    setSelection({ draft: activity, dayId });
-  }, []);
 
   useEffect(() => {
     document.title = `${title}${t("turistarAppSuffix")}`;
@@ -226,12 +161,6 @@ function PlannerContent({
   const navigation = (
     <PlannerNavigation value={mode} modes={["overview", "kanban", "map", "budget"]} onChange={setMode} />
   );
-  const activityActions = {
-    days,
-    onActivitySelect: selectActivity,
-    onActivityMove: moveActivity,
-    onFallbackAdd: handleFallbackAdd,
-  };
   return (
     <main
       id="main-content"
@@ -348,7 +277,7 @@ function PlannerContent({
               confirmLabel={t("discardAction")}
               onConfirm={() => {
                 discardPending();
-                setSelection(null);
+                activityDialogHandle.close();
               }}
             />
           ) : null}
@@ -362,37 +291,25 @@ function PlannerContent({
         <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           {mode === "overview" ? (
             <>
-              <TripView {...activityActions} selectedDayId={dayId} onSelectDay={setDayId} />
+              <TripView
+                days={days}
+                onActivityMove={moveActivity}
+                selectedDayId={dayId}
+                onSelectDay={setDayId}
+              />
               <div className="hidden min-w-0 flex-1 md:block">
-                <MapView
-                  days={days}
-                  destCoords={destCoords}
-                  onActivitySelect={selectActivity}
-                  className="h-full"
-                />
+                <MapView days={days} destCoords={destCoords} className="h-full" />
               </div>
             </>
           ) : null}
-          {mode === "map" ? (
-            <MapView
-              days={days}
-              destCoords={destCoords}
-              onActivitySelect={selectActivity}
-              className="h-full w-full"
-            />
-          ) : null}
+          {mode === "map" ? <MapView days={days} destCoords={destCoords} className="h-full w-full" /> : null}
           {mode === "kanban" ? (
             <>
               <div className="hidden min-h-0 min-w-0 flex-1 md:flex">
-                <BoardView {...activityActions} />
+                <BoardView days={days} onActivityMove={moveActivity} />
               </div>
               <div className="min-h-0 min-w-0 flex-1 md:hidden">
-                <MapView
-                  days={days}
-                  destCoords={destCoords}
-                  onActivitySelect={selectActivity}
-                  className="h-full"
-                />
+                <MapView days={days} destCoords={destCoords} className="h-full" />
               </div>
             </>
           ) : null}
@@ -408,15 +325,11 @@ function PlannerContent({
       </div>
 
       <ActivityDialog
-        key={selectedActivity?.id}
-        activity={selectedActivity}
-        isNew={Boolean(selection && "draft" in selection)}
         days={days}
-        onSave={save}
-        onDelete={deleteActivity}
-        onClose={closeDialog}
-        onDayChange={changeDay}
-        onPositionChange={changePosition}
+        createActivity={createActivity}
+        updateActivity={updateActivity}
+        moveActivity={moveActivity}
+        deleteActivity={deleteActivity}
         destCoords={destCoords}
       />
     </main>

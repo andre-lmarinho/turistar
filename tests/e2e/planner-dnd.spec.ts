@@ -119,7 +119,7 @@ test.describe("Planner Smoke Tests", () => {
     await expect(titles).toHaveText([firstTitle, secondTitle]);
     for (const title of [firstTitle, secondTitle]) {
       await page.getByRole("button", { name: title, exact: true }).click();
-      await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+      await page.getByRole("dialog").getByTestId("activity-delete-trigger").click();
       await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
       await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
     }

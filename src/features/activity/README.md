@@ -11,11 +11,12 @@ Defines the itinerary's days and activities, and creates local drafts.
 
 ## Main files
 
-| File                                     | Responsibility                                          |
-| ---------------------------------------- | ------------------------------------------------------- |
-| [types.ts](types.ts)                     | `Activity` and `DayPlan`.                               |
-| [dayOperations.ts](lib/dayOperations.ts) | Date labels and initial days.                           |
-| [placeholders.ts](lib/placeholders.ts)   | Activity IDs, draft defaults and placeholder detection. |
+| File                                     | Responsibility                                           |
+| ---------------------------------------- | -------------------------------------------------------- |
+| [types.ts](types.ts)                     | `Activity` and `DayPlan`.                                |
+| [dayOperations.ts](lib/dayOperations.ts) | Date labels and initial days.                            |
+| [placeholders.ts](lib/placeholders.ts)   | Activity IDs, draft defaults and placeholder detection.  |
+| [schedule.ts](lib/schedule.ts)           | Start/end time and duration calculations for activities. |
 
 ## Related docs
 

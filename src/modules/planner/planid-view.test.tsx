@@ -82,54 +82,16 @@ vi.mock("@/modules/planner/views/BudgetView", () => ({
   BudgetView: () => <div data-testid="budget-board" />,
 }));
 
-vi.mock("@/modules/planner/views/MapView", () => ({
-  __esModule: true,
-  default: () => <div data-testid="map-board" />,
-}));
-
-vi.mock("@/modules/planner/components/ActivityDialog", () => ({
-  ActivityDialog: ({
-    activity,
-    onSave,
-    onDelete,
-    onClose,
-    onDayChange,
-    onPositionChange,
-  }: {
-    activity: Activity | null;
-    onSave: (patch: Partial<Activity>) => void;
-    onDelete: () => void;
-    onClose: () => void;
-    onDayChange: (dayId: string) => void;
-    onPositionChange: (index: number) => void;
-  }) =>
-    activity ? (
-      <div>
-        <button type="button" onClick={onDelete}>
-          Delete selected
-        </button>
-        <button type="button" onClick={onClose}>
-          Close editor
-        </button>
-        <button type="button" onClick={() => onDayChange("day-2")}>
-          Move day
-        </button>
-        <button type="button" onClick={() => onPositionChange(0)}>
-          Move first
-        </button>
-        <button type="button" onClick={() => onPositionChange(99)}>
-          Move last
-        </button>
-        <span data-testid="editor-title">{activity.title}</span>
-        <button type="button" onClick={() => onSave({ budget: 25 })}>
-          Set draft details
-        </button>
-        <button type="button" onClick={() => onSave({ title: "New museum" })}>
-          Name draft
-        </button>
-      </div>
-    ) : null,
-}));
+vi.mock("@/modules/planner/views/MapView", async () => {
+  const { activityDialogHandle } = await import("./components/ActivityDialog");
+  return {
+    default: () => (
+      <button type="button" onClick={() => activityDialogHandle.openWithPayload({ activityId: "a" })}>
+        Map marker
+      </button>
+    ),
+  };
+});
 
 vi.mock("@/ui/components/calendar", () => ({
   DateRangePicker: () => null,
@@ -140,7 +102,7 @@ beforeEach(() => {
   createActivityMock.mockImplementation((_dayId: string, activity: Activity) =>
     Boolean(activity.title.trim())
   );
-  documentState.days = [{ id: "day-1", label: "Day 1", activities: [] }];
+  documentState.days = [{ id: "2026-12-03", label: "Day 1", activities: [] }];
   documentState.error = null;
   documentState.hasPendingChanges = false;
 });
@@ -149,10 +111,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("keeps the selected itinerary day across view changes without viewport state", () => {
+it("keeps the selected itinerary day across view changes when opening a marker from another day", async () => {
   documentState.days = [
-    { id: "2026-12-03", label: "", activities: [] },
-    { id: "2026-12-04", label: "", activities: [{ id: "a", title: "Train" }] },
+    { id: "2026-12-03", label: "", activities: [{ id: "a", title: "Train" }] },
+    { id: "2026-12-04", label: "", activities: [] },
   ];
   render(<PlanIdView experience={experience} />);
   expect(screen.getByTestId("planner-mode-kanban")).toBeInTheDocument();
@@ -160,8 +122,11 @@ it("keeps the selected itinerary day across view changes without viewport state"
   expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "Dec 4" }));
   fireEvent.click(screen.getByTestId("planner-mode-map"));
-  expect(screen.queryByText("Train")).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "Map marker" }));
+  expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Train");
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
   fireEvent.click(screen.getByTestId("planner-mode-overview"));
+  expect(screen.getByRole("button", { name: "Dec 4" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByTestId("planner-mode-map"));
   fireEvent.click(screen.getByTestId("planner-mode-kanban"));
@@ -253,91 +218,35 @@ describe("PlanIdView", () => {
   });
 });
 
-it("preserves edits made to a new activity before its title is entered", () => {
+it("keeps the draft after rejection and returns focus to Add after a successful retry", async () => {
+  createActivityMock.mockReturnValueOnce(false);
   render(<PlanIdView experience={experience} />);
-  fireEvent.click(screen.getAllByRole("button", { name: /add activity/i })[0]);
-  fireEvent.click(screen.getByRole("button", { name: "Set draft details" }));
+  const trigger = screen.getByTestId("add-activity");
+  trigger.focus();
+  fireEvent.click(trigger);
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.change(dialog.getByRole("spinbutton", { name: "Budget amount" }), { target: { value: "25" } });
+  fireEvent.change(dialog.getByRole("textbox", { name: "Title" }), { target: { value: "New museum" } });
   expect(createActivityMock).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Name draft" }));
-  expect(createActivityMock).toHaveBeenCalledWith(
-    "day-1",
-    expect.objectContaining({ title: "New museum", budget: 25 })
-  );
-});
-
-it("keeps the draft and its fields when creation is rejected", () => {
-  createActivityMock.mockReturnValue(false);
-  render(<PlanIdView experience={experience} />);
-  fireEvent.click(screen.getAllByRole("button", { name: /add activity/i })[0]);
-  fireEvent.click(screen.getByRole("button", { name: "Set draft details" }));
-  fireEvent.click(screen.getByRole("button", { name: "Name draft" }));
-  expect(screen.getByTestId("editor-title")).toHaveTextContent("New museum");
-  fireEvent.click(screen.getByRole("button", { name: "Name draft" }));
-  expect(screen.getByTestId("editor-title")).toHaveTextContent("New museum");
-  createActivityMock.mockReturnValue(true);
-  fireEvent.click(screen.getByRole("button", { name: "Name draft" }));
+  fireEvent.click(dialog.getByTestId("activity-submit"));
+  expect(dialog.getByRole("alert")).toBeInTheDocument();
+  fireEvent.click(dialog.getByTestId("activity-submit"));
+  expect(createActivityMock).toHaveBeenCalledTimes(2);
   expect(createActivityMock).toHaveBeenLastCalledWith(
-    "day-1",
+    "2026-12-03",
     expect.objectContaining({ title: "New museum", budget: 25 })
   );
+  await waitFor(() => expect(trigger).toHaveFocus());
 });
 
-it.each([true, false])("clears the editor only after confirming discard (%s)", (confirmed) => {
-  documentState.days[0].activities = [{ id: "a1", title: "Saved activity" }];
+it.each([true, false])("discards unsynced changes only after confirmation (%s)", (confirmed) => {
   documentState.error = new Error("Failed to sync");
   documentState.hasPendingChanges = true;
   render(<PlanIdView experience={experience} />);
-  fireEvent.click(screen.getAllByText("Saved activity")[0]);
-  expect(screen.getByTestId("editor-title")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Discard unsynced changes" }));
   const dialog = screen.getByRole("alertdialog", { name: "Discard unsynced changes" });
   fireEvent.click(within(dialog).getByRole("button", { name: confirmed ? "Discard" : "Cancel" }));
   expect(discardPendingMock).toHaveBeenCalledTimes(confirmed ? 1 : 0);
-  if (confirmed) expect(screen.queryByTestId("editor-title")).not.toBeInTheDocument();
-  else expect(screen.getByTestId("editor-title")).toBeInTheDocument();
-});
-
-it("updates, reorders and moves the selected activity by ID", () => {
-  documentState.days[0].activities = [
-    { id: "a1", title: "Saved activity" },
-    { id: "a2", title: "Other activity" },
-  ];
-  render(<PlanIdView experience={experience} />);
-  fireEvent.click(screen.getAllByText("Saved activity")[0]);
-  fireEvent.click(screen.getByRole("button", { name: "Name draft" }));
-  expect(actions.update).toHaveBeenCalledWith("a1", { title: "New museum" });
-  expect(createActivityMock).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Move first" }));
-  expect(actions.move).toHaveBeenLastCalledWith("a1", { toDayId: "day-1", beforeActivityId: "a2" });
-  fireEvent.click(screen.getByRole("button", { name: "Move last" }));
-  expect(actions.move).toHaveBeenLastCalledWith("a1", { toDayId: "day-1", beforeActivityId: undefined });
-  fireEvent.click(screen.getByRole("button", { name: "Move day" }));
-  expect(actions.move).toHaveBeenLastCalledWith("a1", { toDayId: "day-2" });
-  fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
-  expect(actions.remove).toHaveBeenCalledExactlyOnceWith("a1");
-  expect(screen.queryByTestId("editor-title")).not.toBeInTheDocument();
-});
-
-it("changes a draft's day locally and only creates it after accepting a title", () => {
-  createActivityMock.mockReturnValue(false);
-  render(<PlanIdView experience={experience} />);
-  fireEvent.click(screen.getAllByRole("button", { name: /add activity/i })[0]);
-  fireEvent.click(screen.getByRole("button", { name: "Move day" }));
-  fireEvent.click(screen.getByRole("button", { name: "Move first" }));
-  expect(actions.move).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Name draft" }));
-  expect(createActivityMock).toHaveBeenCalledWith("day-2", expect.objectContaining({ title: "New museum" }));
-  fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
-  expect(actions.remove).not.toHaveBeenCalled();
-  expect(screen.queryByTestId("editor-title")).not.toBeInTheDocument();
-});
-
-it("closes a draft without saving it", () => {
-  render(<PlanIdView experience={experience} />);
-  fireEvent.click(screen.getAllByRole("button", { name: /add activity/i })[0]);
-  fireEvent.click(screen.getByRole("button", { name: "Close editor" }));
-  expect(screen.queryByTestId("editor-title")).not.toBeInTheDocument();
-  expect(createActivityMock).not.toHaveBeenCalled();
 });
 
 it("offers retry without discard when initial synchronization fails", () => {

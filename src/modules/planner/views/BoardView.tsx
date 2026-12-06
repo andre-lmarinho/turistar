@@ -6,8 +6,9 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
-import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { memo, useEffect, useMemo, useRef } from "react";
+
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
@@ -16,18 +17,16 @@ import { DollarSign, GripVertical, Hourglass, Plus } from "@/ui/components/icon"
 import { Tooltip } from "@/ui/components/tooltip";
 import { cn } from "@/ui/utils/cn";
 
+import { ActivityDialogTrigger } from "../components/ActivityDialog";
+
 interface BoardProps {
   days: DayPlan[];
-  onActivitySelect?: (activity: Activity, dayId: string) => void;
   onActivityMove?: (activityId: string, destination: ActivityDestination) => void;
-  onFallbackAdd?: (dayId: string, index: number) => void;
 }
 
 interface DayColumnProps {
   day: DayPlan;
   dayNumber?: number;
-  onActivitySelect?: (activity: Activity, dayId: string) => void;
-  onFallbackAdd?: (dayId: string, index: number) => void;
 }
 
 const isInteractiveElement = (el: EventTarget | null): boolean =>
@@ -36,12 +35,7 @@ const isInteractiveElement = (el: EventTarget | null): boolean =>
     'button, a, input, textarea, select, [role="button"], [draggable="true"], [data-no-drag-scroll]'
   ) !== null;
 
-export const BoardView = memo(function Board({
-  days,
-  onActivitySelect,
-  onActivityMove,
-  onFallbackAdd,
-}: BoardProps) {
+export const BoardView = memo(function Board({ days, onActivityMove }: BoardProps) {
   const t = useTranslations();
   const {
     previewDays: draftDays,
@@ -116,31 +110,31 @@ export const BoardView = memo(function Board({
         )}
         {draftDays.map((day, dayIndex) => (
           <li key={day.id} className="w-[clamp(16rem,28vw,22rem)] shrink-0">
-            <DayColumn
-              day={day}
-              dayNumber={dayIndex + 1}
-              onActivitySelect={onActivitySelect}
-              onFallbackAdd={onFallbackAdd}
-            />
+            <DayColumn day={day} dayNumber={dayIndex + 1} />
           </li>
         ))}
       </ul>
 
       <DragOverlay>
         {activeActivity && (
-          <DraggableCard id={activeActivity.id} activity={activeActivity} dragOverlay aria-grabbed="true" />
+          <div
+            inert
+            aria-hidden="true"
+            className="bg-popover pointer-events-none origin-bottom rotate-2 cursor-grabbing rounded-xl border shadow-lg opacity-95 backdrop-blur-md">
+            <ActivityCardContent activity={activeActivity} />
+          </div>
         )}
       </DragOverlay>
     </DndContext>
   );
 });
-interface ActivityCardProps {
+function ActivityCardContent({
+  activity,
+  hasDragHandle = false,
+}: {
   activity: Activity;
-  onSelect?: () => void;
-  dragHandle?: ReactNode;
-}
-
-const ActivityCard = memo(function ActivityCard({ activity, onSelect, dragHandle }: ActivityCardProps) {
+  hasDragHandle?: boolean;
+}) {
   const t = useTranslations();
   const { title, duration, budget, imageUrl } = activity;
   const format = useFormatter();
@@ -149,92 +143,54 @@ const ActivityCard = memo(function ActivityCard({ activity, onSelect, dragHandle
   const budgetValue = budget ?? 0;
 
   return (
-    <article className="group relative">
-      <button
-        type="button"
-        className="focus-visible:ring-ring w-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-        onClick={onSelect}>
-        <div className="relative flex w-full cursor-grab items-start gap-3 overflow-hidden rounded-lg border bg-card p-3 text-start hover:shadow-sm">
-          {imageUrl ? (
-            <Image
-              src={imageUrl}
-              alt=""
-              width={96}
-              height={96}
-              className="size-12 shrink-0 rounded-md object-cover"
-              onError={(event) => {
-                event.currentTarget.style.display = "none";
-              }}
-            />
-          ) : null}
-          <div className={cn("min-w-0 flex-1", dragHandle && "pe-8")}>
-            <h3 className="line-clamp-3 wrap-break-word text-sm font-semibold leading-5">
-              {title.trim() ? title : t("untitledActivity")}
-            </h3>
-            {activity.description ? (
-              <p className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-4">
-                {activity.description}
-              </p>
+    <div className="relative flex w-full cursor-grab items-start gap-3 overflow-hidden rounded-lg border bg-card p-3 text-start hover:shadow-sm">
+      {imageUrl ? (
+        <Image
+          src={imageUrl}
+          alt=""
+          width={96}
+          height={96}
+          className="size-12 shrink-0 rounded-md object-cover"
+          onError={(event) => {
+            event.currentTarget.style.display = "none";
+          }}
+        />
+      ) : null}
+      <div className={cn("min-w-0 flex-1", hasDragHandle && "pe-8")}>
+        <h3 className="line-clamp-3 wrap-break-word text-sm font-semibold leading-5">
+          {title.trim() ? title : t("untitledActivity")}
+        </h3>
+        {activity.description ? (
+          <p className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-4">{activity.description}</p>
+        ) : null}
+        {durationValue > 0 || budgetValue > 0 ? (
+          <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            {durationValue > 0 ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Hourglass size={13} aria-hidden="true" />
+                <span>{durationValue}h</span>
+              </span>
             ) : null}
-            {durationValue > 0 || budgetValue > 0 ? (
-              <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                {durationValue > 0 ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Hourglass size={13} aria-hidden="true" />
-                    <span>{durationValue}h</span>
-                  </span>
-                ) : null}
-                {budgetValue > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 tabular-nums">
-                    <DollarSign size={13} aria-hidden="true" />
-                    <span>{format.number(budgetValue)}</span>
-                  </span>
-                ) : null}
-              </div>
+            {budgetValue > 0 ? (
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <DollarSign size={13} aria-hidden="true" />
+                <span>{format.number(budgetValue)}</span>
+              </span>
             ) : null}
           </div>
-        </div>
-      </button>
-      {dragHandle}
-    </article>
+        ) : null}
+      </div>
+    </div>
   );
-});
-
-export interface DraggableCardProps {
-  id: string;
-  activity: Activity;
-  onSelect?: () => void;
-  dragOverlay?: boolean;
-  className?: string;
 }
 
-const DraggableCard = memo(function DraggableCard({
-  id,
-  activity,
-  onSelect,
-  dragOverlay = false,
-  className,
-}: DraggableCardProps) {
+const DraggableCard = memo(function DraggableCard({ activity }: { activity: Activity }) {
   const t = useTranslations();
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({
-      id,
+      id: activity.id,
       animateLayoutChanges: () => false,
     });
-
-  if (dragOverlay) {
-    return (
-      <div
-        inert
-        aria-hidden="true"
-        className={cn(
-          "bg-popover pointer-events-none origin-bottom rotate-2 cursor-grabbing rounded-xl border shadow-lg opacity-95 backdrop-blur-md",
-          className
-        )}>
-        <ActivityCard activity={activity} onSelect={onSelect} />
-      </div>
-    );
-  }
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -247,32 +203,30 @@ const DraggableCard = memo(function DraggableCard({
       style={style}
       className={cn(
         "relative list-none transition-opacity duration-200 motion-reduce:transition-none",
-        isDragging ? "cursor-grabbing" : "cursor-grab",
-        className
+        isDragging ? "cursor-grabbing" : "cursor-grab"
       )}
       data-no-drag-scroll
       onPointerDown={(event) => {
         if (event.pointerType === "mouse") listeners?.onPointerDown?.(event);
       }}>
-      <div className={cn(isDragging && "opacity-0")}>
-        <ActivityCard
-          activity={activity}
-          onSelect={onSelect}
-          dragHandle={
-            <Tooltip content={t("reorderActivity")}>
-              <button
-                ref={setActivatorNodeRef}
-                type="button"
-                {...attributes}
-                {...listeners}
-                aria-label={`${t("reorderActivity")} ${activity.title || t("untitledActivity")}`}
-                className="text-muted-foreground hover:bg-interactive-hover focus-visible:ring-ring absolute top-1 inset-e-1 inline-flex size-11 cursor-grab touch-none items-center justify-center rounded-md focus-visible:ring-2 active:cursor-grabbing">
-                <GripVertical className="size-4" aria-hidden="true" />
-              </button>
-            </Tooltip>
-          }
-        />
-      </div>
+      <article className={cn("group relative", isDragging && "opacity-0")}>
+        <ActivityDialogTrigger
+          payload={{ activityId: activity.id }}
+          className="focus-visible:ring-ring w-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2">
+          <ActivityCardContent activity={activity} hasDragHandle />
+        </ActivityDialogTrigger>
+        <Tooltip content={t("reorderActivity")}>
+          <button
+            ref={setActivatorNodeRef}
+            type="button"
+            {...attributes}
+            {...listeners}
+            aria-label={`${t("reorderActivity")} ${activity.title || t("untitledActivity")}`}
+            className="text-muted-foreground hover:bg-interactive-hover focus-visible:ring-ring absolute top-1 inset-e-1 inline-flex size-11 cursor-grab touch-none items-center justify-center rounded-md focus-visible:ring-2 active:cursor-grabbing">
+            <GripVertical className="size-4" aria-hidden="true" />
+          </button>
+        </Tooltip>
+      </article>
       {isDragging && (
         <div className="bg-selection border-primary absolute inset-0 rounded-xl border-2 border-dashed" />
       )}
@@ -280,12 +234,7 @@ const DraggableCard = memo(function DraggableCard({
   );
 });
 
-export const DayColumn = memo(function DayColumn({
-  day,
-  dayNumber,
-  onActivitySelect,
-  onFallbackAdd,
-}: DayColumnProps) {
+export const DayColumn = memo(function DayColumn({ day, dayNumber }: DayColumnProps) {
   const t = useTranslations();
   const format = useFormatter();
   const { setNodeRef, isOver } = useDroppable({
@@ -321,25 +270,19 @@ export const DayColumn = memo(function DayColumn({
         )}
         <SortableContext id={day.id} items={activityIds} strategy={verticalListSortingStrategy}>
           {day.activities.map((activity) => (
-            <DraggableCard
-              key={activity.id}
-              id={activity.id}
-              activity={activity}
-              onSelect={() => onActivitySelect?.(activity, day.id)}
-            />
+            <DraggableCard key={activity.id} activity={activity} />
           ))}
         </SortableContext>
       </div>
 
       <div className="border-t px-2 py-2">
-        <button
-          type="button"
+        <ActivityDialogTrigger
+          payload={{ dayId: day.id }}
           data-testid="add-activity"
-          onClick={() => onFallbackAdd?.(day.id, day.activities.length)}
           className="bg-card hover:bg-interactive-hover text-foreground flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left text-sm font-medium transition active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
           <Plus size={18} aria-hidden="true" />
           <span>{t("addActivity")}</span>
-        </button>
+        </ActivityDialogTrigger>
       </div>
     </section>
   );
