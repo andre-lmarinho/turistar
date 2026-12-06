@@ -18,7 +18,7 @@ import { normalizeUsername, validUsername } from "@/features/profile/utils/valid
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button/Button";
 import { ChevronLeft, Logo, Plane, Spinner } from "@/ui/components/display";
-import { EmailField, Form, PasswordField, TextField } from "@/ui/components/inputs";
+import { EmailField, Form, InputField, PasswordField } from "@/ui/components/inputs";
 
 import { LanguageSelect } from "./LanguageSelect";
 import styles from "./SignupForm.module.css";
@@ -254,7 +254,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
             aria-busy={isPending}
             noValidate>
             <div className="relative">
-              <TextField
+              <InputField
                 label={t("username")}
                 autoComplete="username"
                 autoCapitalize="none"

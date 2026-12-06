@@ -1,10 +1,12 @@
 "use client";
 
+import { Autocomplete } from "@base-ui/react/autocomplete";
 import { useTranslations } from "next-intl";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 import { Spinner } from "@/ui/components/display";
-import { SuggestionCombobox } from "@/ui/components/inputs";
+import { inputStyles } from "@/ui/components/inputs";
+import { cn } from "@/ui/utils/cn";
 import { usePlaceSuggestions } from "../hooks/usePlaceSuggestions";
 import type { AutocompletePlace, PlaceSearch } from "../types";
 import { MIN_SEARCH_LENGTH } from "../types";
@@ -17,7 +19,15 @@ type Props = Omit<ComponentProps<"input">, "value" | "onChange"> & {
   longitude?: number;
 };
 
-export function PlaceSearchInput({ source, value, onChange, latitude, longitude, ...props }: Props) {
+export function PlaceSearchInput({
+  source,
+  value,
+  onChange,
+  latitude,
+  longitude,
+  className,
+  ...inputProps
+}: Props) {
   const t = useTranslations();
   const [requested, setRequested] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
@@ -26,44 +36,63 @@ export function PlaceSearchInput({ source, value, onChange, latitude, longitude,
   const { data, isError } = usePlaceSuggestions(source, searchable ? query : "", latitude, longitude);
   const busy = open && !data && !isError;
   return (
-    <SuggestionCombobox
-      {...props}
+    <Autocomplete.Root
       value={value}
       open={open}
       onOpenChange={(next) => {
         if (next) setQuery((current) => current ?? value.trim());
         setRequested(next);
       }}
-      onChange={(next) => {
-        if (typeof next === "string") setQuery(next.trim());
-        onChange(next);
+      onValueChange={(next, details) => {
+        if (details.reason === "input-change" || details.reason === "input-clear") {
+          setQuery(next.trim());
+          onChange(next);
+        }
       }}
-      aria-busy={busy}
+      openOnInputClick
       items={data ?? []}
-      itemKey={(p) => p.placeId ?? `${p.name}:${p.latitude}:${p.longitude}`}
-      itemLabel={(p) => p.name}
-      status={
-        isError ? (
-          t(source === "search" ? "failedToLoadSuggestions" : "failedToLoadLocations")
-        ) : busy ? (
-          <>
-            <Spinner className="size-4" />
-            <span className="sr-only">{t("loadingDefault")}</span>
-          </>
-        ) : (
-          !data?.length && t("noSuggestionsFound")
-        )
-      }
-      renderItem={(p) => (
-        <>
-          <span>{p.name}</span>
-          {source === "search" && (
-            <span className="text-muted-foreground text-xs">
-              {[p.formatted, p.category].filter(Boolean).join(" · ")}
-            </span>
-          )}
-        </>
-      )}
-    />
+      filter={null}
+      itemToStringValue={(place) => place.name}>
+      <Autocomplete.Input
+        {...inputProps}
+        autoComplete="off"
+        aria-busy={busy}
+        className={cn(inputStyles(), className)}
+      />
+      <Autocomplete.Portal>
+        <Autocomplete.Positioner sideOffset={4} className="z-60 w-(--anchor-width) max-w-(--available-width)">
+          <Autocomplete.Popup className="bg-popover text-popover-foreground max-h-(--available-height) overflow-y-auto overscroll-contain rounded-md border text-sm shadow-md">
+            {isError ? (
+              <Autocomplete.Status className="block px-3 py-2">
+                {t(source === "search" ? "failedToLoadSuggestions" : "failedToLoadLocations")}
+              </Autocomplete.Status>
+            ) : busy ? (
+              <Autocomplete.Status className="flex items-center gap-2 px-3 py-2">
+                <Spinner className="size-4" />
+                <span className="sr-only">{t("loadingDefault")}</span>
+              </Autocomplete.Status>
+            ) : !data?.length ? (
+              <Autocomplete.Status className="block px-3 py-2">{t("noSuggestionsFound")}</Autocomplete.Status>
+            ) : null}
+            <Autocomplete.List>
+              {(place) => (
+                <Autocomplete.Item
+                  key={place.placeId ?? `${place.name}:${place.latitude}:${place.longitude}`}
+                  value={place}
+                  onClick={() => onChange(place)}
+                  className="flex min-h-11 cursor-pointer flex-col justify-center px-3 py-2 data-highlighted:bg-interactive-hover hover:bg-interactive-hover">
+                  <span>{place.name}</span>
+                  {source === "search" ? (
+                    <span className="text-muted-foreground text-xs">
+                      {[place.formatted, place.category].filter(Boolean).join(" · ")}
+                    </span>
+                  ) : null}
+                </Autocomplete.Item>
+              )}
+            </Autocomplete.List>
+          </Autocomplete.Popup>
+        </Autocomplete.Positioner>
+      </Autocomplete.Portal>
+    </Autocomplete.Root>
   );
 }

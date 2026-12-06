@@ -20,8 +20,8 @@ import { Button } from "@/ui/components/button";
 import { Avatar, ImageIcon, Settings, Share2, Spinner } from "@/ui/components/display";
 import {
   DateRangePicker,
+  FieldErrorMessage,
   Form,
-  HintsOrErrors,
   InputError,
   InputField,
   inputStyles,
@@ -261,7 +261,7 @@ export function TripSettingsDialog({
                     aria-invalid={destination.fieldState.invalid}
                     aria-describedby={destination.fieldState.invalid ? "destination-error" : undefined}
                   />
-                  <HintsOrErrors fieldName="destination" id="destination-error" />
+                  <FieldErrorMessage fieldName="destination" id="destination-error" />
                 </div>
                 <div>
                   <Label id="trip-dates-label" htmlFor="trip-dates">

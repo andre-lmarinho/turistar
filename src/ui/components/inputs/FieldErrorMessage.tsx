@@ -1,19 +1,18 @@
 "use client";
 
 import { type AppConfig, useTranslations } from "next-intl";
-import type { FieldValues, Path } from "react-hook-form";
 import { useFormContext } from "react-hook-form";
 
 import { InputError } from "./InputError";
 
-type HintsOrErrorsProps<T extends FieldValues> = {
-  fieldName: Path<T>;
+type FieldErrorMessageProps = {
+  fieldName: string;
   id?: string;
 };
 
-export function HintsOrErrors<T extends FieldValues = FieldValues>({ fieldName, id }: HintsOrErrorsProps<T>) {
+export function FieldErrorMessage({ fieldName, id }: FieldErrorMessageProps) {
   const t = useTranslations();
-  const methods = useFormContext<T>();
+  const methods = useFormContext();
 
   if (!methods) return null;
 

@@ -23,8 +23,8 @@ export const inputStyles = cva(
   {
     variants: {
       size: {
-        sm: "h-8 px-2 text-sm",
-        md: "h-10 px-3 text-base",
+        sm: "h-8 px-1.5 text-sm",
+        md: "h-9 px-2 text-base",
       },
     },
     defaultVariants: {

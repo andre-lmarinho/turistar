@@ -14,7 +14,7 @@ import { trpc } from "@/trpc/react";
 import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.schema";
 import { Button } from "@/ui/components/button";
 import { ImageIcon, Spinner } from "@/ui/components/display";
-import { DateRangePicker, Form, HintsOrErrors, InputError, InputField } from "@/ui/components/inputs";
+import { DateRangePicker, FieldErrorMessage, Form, InputError, InputField } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 type InitialCountry = {
@@ -198,7 +198,7 @@ function TripCreationForm({
           aria-invalid={destination.fieldState.invalid}
           aria-describedby={destination.fieldState.invalid ? "destination-error" : undefined}
         />
-        <HintsOrErrors fieldName="destination" id="destination-error" />
+        <FieldErrorMessage fieldName="destination" id="destination-error" />
       </div>
       <InputField
         {...title.field}
@@ -230,7 +230,7 @@ function TripCreationForm({
             {t("dayCount", { count: differenceInCalendarDays(to, from) + 1 })}
           </p>
         )}
-        <HintsOrErrors fieldName="range" id="dates-error" />
+        <FieldErrorMessage fieldName="range" id="dates-error" />
       </div>
       <div className="flex items-center justify-end gap-2">
         <Button variant="ghost" disabled={loading} onClick={() => createTripDialogHandle.close()}>

@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
-import { Form, HintsOrErrors, InputError, InputField, Label } from "@/ui/components/inputs";
+import { FieldErrorMessage, Form, InputError, InputField, Label } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
@@ -134,7 +134,7 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
               </option>
             ))}
           </select>
-          <HintsOrErrors fieldName="category" />
+          <FieldErrorMessage fieldName="category" />
         </div>
 
         <div className="relative">
