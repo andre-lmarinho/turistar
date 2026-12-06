@@ -15,7 +15,7 @@ import { LanguageSelect } from "@/modules/auth/components/LanguageSelect";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
-import { Form, InputField } from "@/ui/components/inputs";
+import { Form, InputError, InputField } from "@/ui/components/inputs";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
@@ -168,11 +168,7 @@ function ProfileForm({
         <LanguageSelect className="flex flex-col items-end" />
       </div>
 
-      {errors.root?.submit ? (
-        <p className="text-destructive-text text-sm" role="alert">
-          {t("settingsSaveFailed")}
-        </p>
-      ) : null}
+      {errors.root?.submit ? <InputError message={t("settingsSaveFailed")} /> : null}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="ghost" disabled={isSaving} onClick={onCancel}>

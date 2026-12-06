@@ -5,8 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 import { setLocale } from "@/i18n/actions";
 import { isLocale } from "@/i18n/config";
-import { Button } from "@/ui/components/button/Button";
+import { Button } from "@/ui/components/button";
 import { Check, ChevronDown, Globe2, Spinner } from "@/ui/components/display";
+import { InputError } from "@/ui/components/inputs";
 
 const languages = [
   { value: "en", label: "English" },
@@ -75,11 +76,7 @@ export function LanguageSelect({ className }: { className?: string }) {
           </Select.Positioner>
         </Select.Portal>
       </Select.Root>
-      {failed ? (
-        <p id={`${id}-error`} role="alert" className="text-destructive-text max-w-60 text-right text-sm">
-          {t("languageError")}
-        </p>
-      ) : null}
+      {failed ? <InputError id={`${id}-error`} message={t("languageError")} /> : null}
     </div>
   );
 }

@@ -18,7 +18,7 @@ import { normalizeUsername, validUsername } from "@/features/profile/utils/valid
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button/Button";
 import { ChevronLeft, Logo, Plane, Spinner } from "@/ui/components/display";
-import { EmailField, Form, InputField, PasswordField } from "@/ui/components/inputs";
+import { EmailField, Form, InputError, InputField, PasswordField } from "@/ui/components/inputs";
 
 import { LanguageSelect } from "./LanguageSelect";
 import styles from "./SignupForm.module.css";
@@ -296,11 +296,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               {...register("password")}
             />
 
-            {formError && (
-              <p role="alert" className="text-sm text-destructive-text">
-                {t(formError)}
-              </p>
-            )}
+            {formError && <InputError message={t(formError)} />}
 
             {confirmationRequired && (
               <p role="status" className="text-sm text-muted-foreground">
@@ -345,11 +341,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               {t("createAccount")}
             </Button>
 
-            {formError && (
-              <p role="alert" className="text-sm text-destructive-text">
-                {t(formError)}
-              </p>
-            )}
+            {formError && <InputError message={t(formError)} />}
           </div>
         )}
 

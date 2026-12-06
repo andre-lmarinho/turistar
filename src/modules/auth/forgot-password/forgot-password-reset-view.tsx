@@ -14,7 +14,7 @@ import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validP
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button/Button";
 import { Spinner } from "@/ui/components/display";
-import { Form, PasswordField } from "@/ui/components/inputs";
+import { Form, InputError, PasswordField } from "@/ui/components/inputs";
 
 function getHashParams(): URLSearchParams | null {
   if (typeof window === "undefined") return null;
@@ -122,9 +122,7 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
         </p>
       ) : exchangeState === "error" ? (
         <div className="grid gap-6">
-          <p role="alert" className="text-destructive-text text-sm">
-            {t("invalidResetLink")}
-          </p>
+          <InputError message={t("invalidResetLink")} />
           <Button href={forgotPasswordHref} className="min-h-11">
             {t("requestNewResetLink")}
           </Button>
@@ -152,11 +150,7 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
               validate: (value) => (validPassword(value) ? true : "passwordMinLength"),
             })}
           />
-          {formError ? (
-            <p role="alert" className="text-destructive-text text-sm">
-              {t(formError)}
-            </p>
-          ) : null}
+          {formError ? <InputError message={t(formError)} /> : null}
           <Button
             type="submit"
             disabled={formState.isSubmitting}

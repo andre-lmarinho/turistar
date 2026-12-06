@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { AccountSettingsDialog } from "@/modules/layout/AccountSettingsDialog";
 import { supabase } from "@/supabase/client";
 import { Avatar, LogOut, Settings, Spinner } from "@/ui/components/display";
+import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
 
 type AvatarMenuProps = {
@@ -95,11 +96,7 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
             )}
             {t("signOut")}
           </button>
-          {signOutFailed ? (
-            <p id="sign-out-error" role="alert" className="text-destructive-text px-3 py-2 text-sm">
-              {t("signOutFailed")}
-            </p>
-          ) : null}
+          {signOutFailed ? <InputError id="sign-out-error" message={t("signOutFailed")} /> : null}
 
           <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 text-[11px]">
             <Link

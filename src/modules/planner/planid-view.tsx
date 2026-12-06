@@ -20,6 +20,7 @@ import {
   Share2,
   Spinner,
 } from "@/ui/components/display";
+import { InputError } from "@/ui/components/inputs";
 import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
 
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
@@ -249,9 +250,7 @@ function PlannerContent({
       {titleSaving ? <output className="sr-only">{t("savingChanges")}</output> : null}
       {titleError ? (
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm md:px-5">
-          <p id="planner-title-error" role="alert" className="text-destructive-text">
-            {t("plannerTitleSaveFailed")}
-          </p>
+          <InputError id="planner-title-error" message={t("plannerTitleSaveFailed")} />
           <Button variant="ghost" onClick={() => void saveTitle()}>
             {t("retry")}
           </Button>
@@ -259,8 +258,8 @@ function PlannerContent({
       ) : null}
 
       {syncError ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm md:px-5">
-          <span>{hasPendingChanges ? t("unsyncedChanges") : t("syncFailed")}</span>
+        <div className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm md:px-5">
+          <InputError message={hasPendingChanges ? t("unsyncedChanges") : t("syncFailed")} />
           <Button
             type="button"
             variant="ghost"

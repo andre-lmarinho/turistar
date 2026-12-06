@@ -11,6 +11,7 @@ import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
 import { loadMapCountries } from "@/modules/user/lib/mapCountries";
 import { buttonVariants } from "@/ui/components/button";
 import { ChevronRight, Plus, X } from "@/ui/components/display";
+import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverClose, PopoverContent } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 import type { SelectedCountry } from "./TravelMapSvg";
@@ -85,9 +86,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
 
         {isError ? (
           <div className="mt-5 flex aspect-1000/470 flex-col items-center justify-center gap-3 p-6 text-center">
-            <p className="text-sm text-muted-foreground" role="alert">
-              {t("mapLoadFailed")}
-            </p>
+            <InputError message={t("mapLoadFailed")} />
 
             <button
               type="button"
