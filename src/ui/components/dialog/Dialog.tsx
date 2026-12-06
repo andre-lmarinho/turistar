@@ -85,4 +85,17 @@ function DialogTriggerButton<Payload = unknown>({
   return <DialogPrimitive.Trigger type={type} {...props} />;
 }
 
-export { createDialogHandle, Dialog, DialogContent, DialogHeader, DialogTriggerButton };
+type DialogTriggerProps<Payload> = Omit<React.ComponentProps<typeof DialogTriggerButton<Payload>>, "handle">;
+
+function createDialog<Payload>() {
+  const handle = createDialogHandle<Payload>();
+
+  // biome-ignore lint/correctness/noComponentHookFactories: the factory runs once at module scope, so Trigger keeps its identity.
+  function Trigger(props: DialogTriggerProps<Payload>) {
+    return <DialogTriggerButton {...props} handle={handle} />;
+  }
+
+  return { handle, Trigger };
+}
+
+export { createDialog, createDialogHandle, Dialog, DialogContent, DialogHeader, DialogTriggerButton };

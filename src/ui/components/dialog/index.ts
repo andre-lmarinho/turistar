@@ -1,2 +1,9 @@
 export { ConfirmationDialog } from "./ConfirmationDialog";
-export { createDialogHandle, Dialog, DialogContent, DialogHeader, DialogTriggerButton } from "./Dialog";
+export {
+  createDialog,
+  createDialogHandle,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTriggerButton,
+} from "./Dialog";
