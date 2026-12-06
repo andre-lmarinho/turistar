@@ -22,6 +22,8 @@
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-input-disabled-background: var(--input-disabled-background);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-destructive-hover: var(--destructive-hover);
@@ -60,6 +62,8 @@
   --card-foreground: var(--foreground);
   --popover: #ffffff;
   --popover-foreground: var(--foreground);
+  --input-background: color-mix(in srgb, var(--popover) 92%, var(--background));
+  --input-disabled-background: color-mix(in srgb, var(--input-background) 70%, var(--background));
 
   --primary: var(--foreground);
   --primary-hover: color-mix(in srgb, var(--primary) 82%, var(--background));

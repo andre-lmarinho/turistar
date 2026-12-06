@@ -90,7 +90,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
 
             <button
               type="button"
-              className="min-h-11 cursor-pointer rounded-md border px-4 py-2 text-sm hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-ring"
+              className="cursor-pointer rounded-md border px-4 py-2 text-sm hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-ring"
               onClick={() => refetch()}>
               {t("tryAgain")}
             </button>
@@ -160,7 +160,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                           <li key={trip.id}>
                             <Link
                               href={`/p/${trip.id}`}
-                              className="flex min-h-11 items-center justify-between gap-2 py-2 text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                              className="flex items-center justify-between gap-2 py-2 text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring">
                               <span className="wrap-break-word">{trip.title}</span>
 
                               <ChevronRight

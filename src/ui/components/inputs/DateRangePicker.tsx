@@ -10,6 +10,7 @@ import { Calendar as CalendarIcon } from "@/ui/components/display";
 import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 import { Calendar } from "./Calendar";
+import { inputStyles } from "./inputStyles";
 
 interface Props extends Omit<React.ComponentPropsWithoutRef<"button">, "value" | "onChange" | "children"> {
   className?: string;
@@ -45,7 +46,10 @@ export const DateRangePicker = React.forwardRef<HTMLButtonElement, Props>(functi
       className={cn(
         iconOnly
           ? "text-foreground hover:bg-interactive-hover inline-flex size-8 cursor-pointer items-center justify-center rounded-sm px-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          : "border-input bg-background text-foreground inline-flex w-full cursor-pointer items-center justify-between gap-4 rounded-md border px-3 py-2 text-sm font-normal transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          : cn(
+              inputStyles(),
+              "inline-flex cursor-pointer items-center justify-between gap-4 text-sm font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            ),
         !iconOnly && !value?.from && "text-muted-foreground",
         className
       )}

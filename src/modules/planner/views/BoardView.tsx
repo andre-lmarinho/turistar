@@ -279,7 +279,7 @@ export const DayColumn = memo(function DayColumn({ day, dayNumber }: DayColumnPr
         <ActivityDialogTrigger
           payload={{ dayId: day.id }}
           data-testid="add-activity"
-          className="bg-card hover:bg-interactive-hover text-foreground flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left text-sm font-medium transition active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
+          className="bg-card hover:bg-interactive-hover text-foreground flex w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left text-sm font-medium transition active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
           <Plus size={18} aria-hidden="true" />
           <span>{t("addActivity")}</span>
         </ActivityDialogTrigger>

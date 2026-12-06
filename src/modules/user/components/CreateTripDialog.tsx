@@ -207,7 +207,6 @@ function TripCreationForm({
         value={tripTitle}
         disabled={loading}
         aria-describedby="trip-name-hint"
-        className="h-11"
       />
       <div className="grid gap-2">
         <label id="daterange-label" htmlFor="travel-dates" className="text-sm font-medium">
@@ -216,7 +215,6 @@ function TripCreationForm({
         <DateRangePicker
           {...dates.field}
           id="travel-dates"
-          className="min-h-11"
           value={dates.field.value ?? undefined}
           onChange={(value) => dates.field.onChange(value ?? null)}
           resetOnSelect

@@ -39,7 +39,7 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
 
         <CreateTripDialogTrigger
           id="create-trip-highlight-trigger"
-          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none">
+          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none">
           <Plus className="size-5 shrink-0" aria-hidden="true" />
           {t("createTrip")}
         </CreateTripDialogTrigger>

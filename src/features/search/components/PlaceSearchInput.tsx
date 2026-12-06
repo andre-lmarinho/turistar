@@ -80,7 +80,7 @@ export function PlaceSearchInput({
                   key={place.placeId ?? `${place.name}:${place.latitude}:${place.longitude}`}
                   value={place}
                   onClick={() => onChange(place)}
-                  className="flex min-h-11 cursor-pointer flex-col justify-center px-3 py-2 data-highlighted:bg-interactive-hover hover:bg-interactive-hover">
+                  className="flex cursor-pointer flex-col justify-center px-3 py-2 data-highlighted:bg-interactive-hover hover:bg-interactive-hover">
                   <span>{place.name}</span>
                   {source === "search" ? (
                     <span className="text-muted-foreground text-xs">

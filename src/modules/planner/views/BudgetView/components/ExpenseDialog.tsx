@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
-import { FieldErrorMessage, Form, InputError, InputField, Label } from "@/ui/components/inputs";
+import { FieldErrorMessage, Form, InputError, InputField, inputStyles, Label } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
@@ -124,7 +124,7 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
             id={`category-${idSuffix}`}
             disabled={isLocked}
             aria-invalid={Boolean(errors.category)}
-            className="border-input bg-background text-foreground focus:ring-ring h-10 w-full rounded-md border px-3 text-base focus:ring-1 disabled:cursor-not-allowed disabled:bg-muted"
+            className={inputStyles()}
             {...register("category", {
               validate: (value) => CATEGORY_KEYS.includes(value) || "categoryRequired",
             })}>

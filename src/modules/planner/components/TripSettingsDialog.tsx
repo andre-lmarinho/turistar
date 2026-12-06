@@ -24,9 +24,10 @@ import {
   Form,
   InputError,
   InputField,
-  inputStyles,
   Label,
 } from "@/ui/components/inputs";
+import { EmailField } from "@/ui/components/inputs/EmailField";
+import { inputStyles } from "@/ui/components/inputs/inputStyles";
 import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
@@ -402,9 +403,6 @@ function SharingSection({
   );
 }
 
-const selectClassName =
-  "border-input bg-background text-foreground min-h-11 w-32 shrink-0 rounded-md border px-3 py-2 text-base focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 md:min-h-9 md:text-sm";
-
 function InviteForm({
   planId,
   canManageMembers,
@@ -428,7 +426,7 @@ function InviteForm({
   } = form;
   const busy = addMember.isPending || isSubmitting;
   const disabled = !canManageMembers || isLoading || isMutating || busy;
-  const errorMessage = errors.email?.message ?? errors.root?.message;
+  const rootErrorMessage = errors.root?.message;
 
   const onSubmit = async ({ email, tier }: InviteFormValues) => {
     if (disabled) return;
@@ -437,7 +435,7 @@ function InviteForm({
       resetField("email");
     } catch (error) {
       if (typeof error === "object" && error && "code" in error && error.code === "USER_NOT_REGISTERED") {
-        setError("email", { message: t("userNotRegistered") });
+        setError("email", { message: "userNotRegistered" });
       } else {
         setError("root", { message: t("addMemberFailed") });
       }
@@ -449,25 +447,20 @@ function InviteForm({
       <Form
         form={form}
         onSubmit={onSubmit}
-        className="flex w-full flex-wrap items-center gap-2"
+        className="flex w-full flex-wrap items-start justify-center gap-2"
         noValidate
         aria-busy={busy}>
-        <label htmlFor={emailId} className="sr-only">
-          {t("emailAddressPlaceholder")}
-        </label>
-        <input
+        <EmailField
           id={emailId}
-          type="email"
+          label=""
+          aria-label={t("emailAddressPlaceholder")}
           required
-          autoComplete="email"
           spellCheck={false}
           placeholder={t("emailAddressPlaceholder")}
-          aria-invalid={Boolean(errors.email)}
-          aria-describedby={errorMessage ? `${emailId}-error` : undefined}
-          className="border-input bg-background text-foreground min-h-11 min-w-0 basis-full rounded-md border px-3 py-2 text-base md:min-h-9 md:flex-1 md:basis-auto md:text-sm"
+          className="min-w-0 basis-full px-3 py-2 md:w-auto md:flex-1 md:basis-auto md:text-sm"
           disabled={disabled}
           {...register("email", {
-            validate: (value) => validEmail(value) || t("enterValidEmail"),
+            validate: (value) => validEmail(value) || "enterValidEmail",
             onChange: () => {
               if (errors.root) clearErrors("root");
               if (addMember.isSuccess) addMember.reset();
@@ -477,7 +470,7 @@ function InviteForm({
         <select
           {...register("tier")}
           aria-label={t("selectMemberRole")}
-          className={selectClassName}
+          className={cn(inputStyles(), "w-32 shrink-0 ")}
           disabled={disabled}>
           {SHARE_TIER_OPTIONS.map(({ value, label }) => (
             <option key={value} value={value}>
@@ -485,7 +478,7 @@ function InviteForm({
             </option>
           ))}
         </select>
-        <Button type="submit" className="ml-auto shrink-0 gap-2" aria-busy={busy} disabled={disabled}>
+        <Button type="submit" className="ml-auto h-9 shrink-0" aria-busy={busy} disabled={disabled}>
           {busy ? <Spinner className="size-4" /> : null}
           {t("shareButton")}
         </Button>
@@ -495,7 +488,7 @@ function InviteForm({
           {t("memberAdded")}
         </output>
       ) : null}
-      {errorMessage ? <InputError id={`${emailId}-error`} message={errorMessage} /> : null}
+      {rootErrorMessage ? <InputError message={rootErrorMessage} /> : null}
     </div>
   );
 }
@@ -548,7 +541,7 @@ function ShareMemberRow({
       </div>
       <div className="flex items-center gap-2">
         <select
-          className={selectClassName}
+          className={cn(inputStyles(), "w-32 shrink-0 ")}
           value={member.tier}
           disabled={!canSelect || isMutating}
           aria-label={t("memberRoleLabel", { name: displayName })}

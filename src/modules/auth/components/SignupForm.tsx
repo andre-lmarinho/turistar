@@ -309,7 +309,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               disabled={isPending}
               aria-disabled={isPending}
               aria-busy={pendingAction === "signup"}
-              className="min-h-11 gap-2 text-base font-semibold">
+              className="gap-2 text-base font-semibold">
               {pendingAction === "signup" && <Spinner className="size-4" />}
               {t("createAccount")}
             </Button>
@@ -322,7 +322,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               disabled={isPending}
               aria-disabled={isPending}
               aria-busy={pendingAction === "demo"}
-              className="min-h-11 bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
+              className="bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
               {pendingAction === "demo" ? (
                 <Spinner className="size-4" />
               ) : (
@@ -334,7 +334,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
             <Button
               ref={createButton}
               variant="ghost"
-              className="min-h-11 border-border"
+              className="border-border"
               disabled={isPending}
               aria-disabled={isPending}
               onClick={() => changeStep(true)}>
