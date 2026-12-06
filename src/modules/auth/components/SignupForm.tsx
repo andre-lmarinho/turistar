@@ -17,10 +17,8 @@ import { demoSignIn } from "@/features/demo/lib/demoSignIn";
 import { normalizeUsername, validUsername } from "@/features/profile/utils/validUsername";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button/Button";
+import { ChevronLeft, Logo, Plane, Spinner } from "@/ui/components/display";
 import { EmailField, Form, PasswordField, TextField } from "@/ui/components/form";
-import { ChevronLeft, Plane } from "@/ui/components/icon/lucide-icons";
-import { Spinner } from "@/ui/components/loading/Spinner";
-import { Logo } from "@/ui/components/logo/Logo";
 
 import { LanguageSelect } from "./LanguageSelect";
 import styles from "./SignupForm.module.css";

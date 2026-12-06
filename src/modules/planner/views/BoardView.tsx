@@ -13,7 +13,7 @@ import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
 import { containerCollisionDetection } from "@/modules/planner/lib/dragUtils";
-import { DollarSign, GripVertical, Hourglass, Plus } from "@/ui/components/icon";
+import { DollarSign, GripVertical, Hourglass, Plus } from "@/ui/components/display";
 import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 

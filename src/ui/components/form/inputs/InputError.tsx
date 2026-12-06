@@ -1,4 +1,4 @@
-import { Info } from "@/ui/components/icon";
+import { Info } from "@/ui/components/display";
 
 type InputErrorProps = {
   message: string;

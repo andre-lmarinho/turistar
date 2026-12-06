@@ -5,7 +5,7 @@ import { LoadingScreen } from "./LoadingScreen";
 
 vi.mock("next/image", () => ({ __esModule: true, default: () => null }));
 vi.mock("react-dom", () => ({ createPortal: (node: unknown) => node }));
-vi.mock("@/ui/components/loading/Spinner", () => ({
+vi.mock("./Spinner", () => ({
   Spinner: () => <span data-testid="spinner" />,
 }));
 

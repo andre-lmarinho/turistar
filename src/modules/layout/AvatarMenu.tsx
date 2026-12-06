@@ -7,9 +7,7 @@ import { useRef, useState } from "react";
 
 import { AccountSettingsDialog } from "@/modules/layout/AccountSettingsDialog";
 import { supabase } from "@/supabase/client";
-import { Avatar } from "@/ui/components/avatar";
-import { LogOut, Settings } from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading/Spinner";
+import { Avatar, LogOut, Settings, Spinner } from "@/ui/components/display";
 import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
 
 type AvatarMenuProps = {

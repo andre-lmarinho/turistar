@@ -10,9 +10,8 @@ import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput"
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import type { AutocompletePlace } from "@/features/search/types";
 import { Button } from "@/ui/components/button";
+import { Calendar, Check, ChevronDown, Spinner, Trash2 } from "@/ui/components/display";
 import { InputError, InputField, inputStyles, Label } from "@/ui/components/form";
-import { Calendar, Check, ChevronDown, Trash2 } from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading";
 import {
   ConfirmationDialog,
   createDialog,

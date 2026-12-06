@@ -5,8 +5,8 @@ import { useMemo } from "react";
 import type { DayPlan } from "@/features/activity/types";
 import type { Entry } from "@/features/budget/types";
 import { buttonVariants } from "@/ui/components/button";
+import { Plus } from "@/ui/components/display";
 import { InputError } from "@/ui/components/form";
-import { Plus } from "@/ui/components/icon";
 
 import { AmountDisplay } from "./components/AmountDisplay";
 import { CategoryBreakdown } from "./components/CategoryBreakdown";

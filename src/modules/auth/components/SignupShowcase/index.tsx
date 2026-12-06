@@ -2,7 +2,7 @@ import Image, { getImageProps } from "next/image";
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 
-import { Check, DollarSign, Kanban, LandPlot, Plane } from "@/ui/components/icon";
+import { Check, DollarSign, Kanban, LandPlot, Plane } from "@/ui/components/display";
 
 import { WorldMapTexture } from "../WorldMapTexture";
 import alps from "./media/alps.webp";

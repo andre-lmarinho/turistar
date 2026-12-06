@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
-import { Logo } from "@/ui/components/logo";
+import { Logo } from "@/ui/components/display";
 
 const EXTERNAL_LINK_CLASS = "underline underline-offset-2 hover:text-primary-text";
 

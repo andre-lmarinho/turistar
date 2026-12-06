@@ -13,7 +13,7 @@ import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
 import { containerCollisionDetection } from "@/modules/planner/lib/dragUtils";
 import { Button } from "@/ui/components/button";
-import { ChevronDown, EyeOff, GripVertical, List, MapPin, Plus } from "@/ui/components/icon";
+import { ChevronDown, EyeOff, GripVertical, List, MapPin, Plus } from "@/ui/components/display";
 import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 

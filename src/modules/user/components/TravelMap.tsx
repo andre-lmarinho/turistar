@@ -10,7 +10,7 @@ import { CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDia
 import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
 import { loadMapCountries } from "@/modules/user/lib/mapCountries";
 import { buttonVariants } from "@/ui/components/button";
-import { ChevronRight, Plus, X } from "@/ui/components/icon";
+import { ChevronRight, Plus, X } from "@/ui/components/display";
 import { Popover, PopoverClose, PopoverContent } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 import type { SelectedCountry } from "./TravelMapSvg";

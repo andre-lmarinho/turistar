@@ -4,7 +4,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 
-import { X } from "@/ui/components/icon";
+import { X } from "@/ui/components/display";
 import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 

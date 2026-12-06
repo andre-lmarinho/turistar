@@ -6,7 +6,7 @@ import { CreateTripDialog, CreateTripDialogTrigger } from "@/modules/user/compon
 import { HighlightedTrip } from "@/modules/user/components/HighlightedTrip";
 import { TravelMap } from "@/modules/user/components/TravelMap";
 import { TripsSection } from "@/modules/user/components/TripsSection";
-import { Plus } from "@/ui/components/icon";
+import { Plus } from "@/ui/components/display";
 
 interface DashboardViewProps {
   plans: UserPlannerSummary[];

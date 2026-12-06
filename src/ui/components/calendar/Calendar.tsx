@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { ChevronProps, RootProps, WeekNumberProps } from "react-day-picker";
 import { type DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
-import { ChevronDown, ChevronLeft, ChevronRight } from "@/ui/components/icon";
+import { ChevronDown, ChevronLeft, ChevronRight } from "@/ui/components/display";
 import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 

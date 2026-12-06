@@ -6,8 +6,7 @@ import { useId, useState, useTransition } from "react";
 import { setLocale } from "@/i18n/actions";
 import { isLocale } from "@/i18n/config";
 import { Button } from "@/ui/components/button/Button";
-import { Check, ChevronDown, Globe2 } from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading/Spinner";
+import { Check, ChevronDown, Globe2, Spinner } from "@/ui/components/display";
 
 const languages = [
   { value: "en", label: "English" },

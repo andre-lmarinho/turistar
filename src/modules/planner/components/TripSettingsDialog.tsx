@@ -16,12 +16,10 @@ import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
-import { Avatar } from "@/ui/components/avatar";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker } from "@/ui/components/calendar";
+import { Avatar, ImageIcon, Settings, Share2, Spinner } from "@/ui/components/display";
 import { Form, HintsOrErrors, InputError, InputField, inputStyles, Label } from "@/ui/components/form";
-import { ImageIcon, Settings, Share2 } from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading";
 import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 

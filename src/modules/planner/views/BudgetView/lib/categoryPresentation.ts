@@ -1,5 +1,5 @@
 import type { CategoryKey } from "@/features/budget/types";
-import { Bus, FileText, Hotel, ShoppingCart, Ticket, Utensils } from "@/ui/components/icon";
+import { Bus, FileText, Hotel, ShoppingCart, Ticket, Utensils } from "@/ui/components/display";
 
 export const CATEGORY_META = {
   transport: { labelKey: "categoryTransport", icon: Bus, color: "var(--chart-1)" },

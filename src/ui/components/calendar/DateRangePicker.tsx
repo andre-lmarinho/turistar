@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import type { DateRange } from "react-day-picker";
 
-import { Calendar as CalendarIcon } from "@/ui/components/icon";
+import { Calendar as CalendarIcon } from "@/ui/components/display";
 import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 import { Calendar } from "./Calendar";

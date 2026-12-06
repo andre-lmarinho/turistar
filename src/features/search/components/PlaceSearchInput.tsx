@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 import { SuggestionCombobox } from "@/ui/components/combobox/SuggestionCombobox";
-import { Spinner } from "@/ui/components/loading/Spinner";
+import { Spinner } from "@/ui/components/display";
 import { usePlaceSuggestions } from "../hooks/usePlaceSuggestions";
 import type { AutocompletePlace, PlaceSearch } from "../types";
 import { MIN_SEARCH_LENGTH } from "../types";

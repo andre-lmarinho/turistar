@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Logo } from "@/ui/components/logo";
+import { Logo } from "@/ui/components/display";
 import { DesktopActions } from "./components/DesktopActions";
 
 export function Navbar() {

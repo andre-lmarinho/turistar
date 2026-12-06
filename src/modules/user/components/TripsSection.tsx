@@ -5,7 +5,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/config";
 import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
 import { isPlanInProgress } from "@/modules/user/lib/dashboardModel";
-import { ChevronRight } from "@/ui/components/icon";
+import { ChevronRight } from "@/ui/components/display";
 
 interface TripsSectionProps {
   plans: UserPlannerSummary[];

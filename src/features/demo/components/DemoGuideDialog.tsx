@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/ui/components/button/Button";
-import { Hourglass, Link2, Map as MapIcon, Upload } from "@/ui/components/icon/lucide-icons";
+import { Hourglass, Link2, Map as MapIcon, Upload } from "@/ui/components/display";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 type DemoGuideDialogProps = {

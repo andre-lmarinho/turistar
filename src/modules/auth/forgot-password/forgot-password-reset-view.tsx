@@ -13,8 +13,8 @@ import { readResetPasswordParams } from "@/features/auth/utils/readResetPassword
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validPassword";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button/Button";
+import { Spinner } from "@/ui/components/display";
 import { Form, PasswordField } from "@/ui/components/form";
-import { Spinner } from "@/ui/components/loading/Spinner";
 
 function getHashParams(): URLSearchParams | null {
   if (typeof window === "undefined") return null;

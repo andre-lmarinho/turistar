@@ -6,8 +6,8 @@ import { useForm } from "react-hook-form";
 
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
+import { Spinner } from "@/ui/components/display";
 import { Form, HintsOrErrors, InputError, InputField, Label } from "@/ui/components/form";
-import { Spinner } from "@/ui/components/loading";
 import {
   createDialogHandle,
   Dialog,

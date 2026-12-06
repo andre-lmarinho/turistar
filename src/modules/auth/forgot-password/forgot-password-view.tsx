@@ -10,8 +10,8 @@ import { buildLoginHref, buildResetPasswordRedirectUrl, resolveNextPath } from "
 import { validEmail } from "@/features/auth/utils/validEmail";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button/Button";
+import { Spinner } from "@/ui/components/display";
 import { EmailField, Form } from "@/ui/components/form";
-import { Spinner } from "@/ui/components/loading/Spinner";
 
 export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
   const t = useTranslations();
