@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { supabase } from "@/supabase/client";
 import { trpc } from "@/trpc/react";
-import { Button } from "@/ui/components/button";
+import { Button, buttonStyles } from "@/ui/components/button";
+import { cn } from "@/ui/utils/cn";
 
 type Profile = { slug: string | null };
 
@@ -83,9 +85,9 @@ export function DesktopActions() {
           <span className="sr-only">{t("loadingDefault")}</span>
         </div>
       ) : destination ? (
-        <Button href={destination} variant="accent">
+        <Link href={destination} className={cn(buttonStyles({ variant: "accent" }))}>
           {t("goToPlanner")}
-        </Button>
+        </Link>
       ) : failed ? (
         <div>
           <p role="alert" className="sr-only">
@@ -100,10 +102,12 @@ export function DesktopActions() {
         </div>
       ) : (
         <>
-          <Button href="/login" variant="ghost">
+          <Link href="/login" className={cn(buttonStyles({ variant: "ghost" }))}>
             {t("logIn")}
-          </Button>
-          <Button href="/">{t("getStarted")}</Button>
+          </Link>
+          <Link href="/" className={cn(buttonStyles())}>
+            {t("getStarted")}
+          </Link>
         </>
       )}
     </div>

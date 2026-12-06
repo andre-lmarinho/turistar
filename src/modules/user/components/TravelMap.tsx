@@ -9,7 +9,7 @@ import type { UserDestination } from "@/features/plan/repositories/PlanRepositor
 import { CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDialog";
 import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
 import { loadMapCountries } from "@/modules/user/lib/mapCountries";
-import { buttonVariants } from "@/ui/components/button";
+import { buttonStyles } from "@/ui/components/button";
 import { ChevronRight, Plus, X } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverClose, PopoverContent } from "@/ui/components/overlays";
@@ -184,7 +184,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                         }}
                       />
                     }
-                    className={cn(buttonVariants(), "w-full")}>
+                    className={cn(buttonStyles(), "w-full")}>
                     <Plus className="size-4 shrink-0" aria-hidden="true" />
                     {t("createTrip")}
                   </PopoverClose>

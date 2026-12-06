@@ -12,9 +12,10 @@ import { buildLoginHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { readResetPasswordParams } from "@/features/auth/utils/readResetPasswordParams";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validPassword";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
-import { Button } from "@/ui/components/button";
+import { Button, buttonStyles } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
 import { Form, InputError, PasswordField } from "@/ui/components/inputs";
+import { cn } from "@/ui/utils/cn";
 
 function getHashParams(): URLSearchParams | null {
   if (typeof window === "undefined") return null;
@@ -123,7 +124,9 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
       ) : exchangeState === "error" ? (
         <div className="grid gap-6">
           <InputError message={t("invalidResetLink")} />
-          <Button href={forgotPasswordHref}>{t("requestNewResetLink")}</Button>
+          <Link href={forgotPasswordHref} className={cn(buttonStyles())}>
+            {t("requestNewResetLink")}
+          </Link>
         </div>
       ) : passwordUpdated ? (
         <p ref={successMessageRef} role="status" tabIndex={-1} className="text-muted-foreground text-sm">

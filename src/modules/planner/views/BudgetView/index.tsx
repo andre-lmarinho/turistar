@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import type { DayPlan } from "@/features/activity/types";
 import type { Entry } from "@/features/budget/types";
-import { buttonVariants } from "@/ui/components/button";
+import { buttonStyles } from "@/ui/components/button";
 import { Plus } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 
@@ -37,7 +37,7 @@ export function BudgetView({ planId, days, initialEntries, active = true }: Prop
         <div className="mx-auto max-w-6xl">
           <header className="mb-8 flex items-center justify-between gap-4">
             <h2 className="min-w-0 truncate text-2xl font-semibold tracking-[-0.03em]">{t("modeBudget")}</h2>
-            <ExpenseDialogTrigger className={`${buttonVariants()} shrink-0 gap-2`}>
+            <ExpenseDialogTrigger className={`${buttonStyles()} shrink-0 gap-2`}>
               <Plus className="size-4" aria-hidden="true" />
               {t("addExpense")}
             </ExpenseDialogTrigger>
