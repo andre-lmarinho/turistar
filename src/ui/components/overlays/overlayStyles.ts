@@ -1,0 +1,2 @@
+export const overlayPopupStyles =
+  "bg-popover text-popover-foreground data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 z-50 max-h-(--available-height) min-w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-md border border-border p-1 shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:animate-none";

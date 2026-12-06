@@ -354,7 +354,6 @@ describe("ActivityDialog", () => {
     const onSave = vi.fn().mockReturnValue(true);
 
     openEditor({ updateActivity: onSave });
-    await waitFor(() => expect(screen.getAllByRole("button")[0]).toHaveFocus());
     const title = screen.getByRole("textbox", { name: "Title" });
     fireEvent.change(title, { target: { value: " " } });
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -403,23 +402,26 @@ it("keeps a rejected creation open and retries the same draft", () => {
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-it("creates on the chosen day without moving an activity", () => {
+it("creates on the chosen day without moving an activity", async () => {
   const createActivity = vi.fn(() => true),
     moveActivity = vi.fn();
   openEditor({ isNew: true, createActivity, moveActivity });
-  fireEvent.click(screen.getByRole("button", { name: /Change day/i }));
-  fireEvent.click(screen.getByRole("button", { name: /Jan.*2|2.*Jan/i }));
+  const daySelect = screen.getByRole("combobox", { name: /Change day/i });
+  expect(daySelect).toHaveClass("p-1.5");
+  expect(daySelect).not.toHaveClass("bg-input-background");
+  fireEvent.click(daySelect);
+  fireEvent.keyDown(await screen.findByRole("option", { name: /Jan.*2|2.*Jan/i }), { key: "Enter" });
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Walk" } });
   fireEvent.click(screen.getByRole("button", { name: "Add activity" }));
   expect(createActivity).toHaveBeenCalledWith("2024-01-02", expect.objectContaining({ title: "Walk" }));
   expect(moveActivity).not.toHaveBeenCalled();
 });
-it("moves and deletes the selected activity by ID", () => {
+it("moves and deletes the selected activity by ID", async () => {
   const moveActivity = vi.fn(),
     deleteActivity = vi.fn();
   openEditor({ moveActivity, deleteActivity });
-  fireEvent.click(screen.getByRole("button", { name: /Change day/i }));
-  fireEvent.click(screen.getByRole("button", { name: /Jan.*2|2.*Jan/i }));
+  fireEvent.click(screen.getByRole("combobox", { name: /Change day/i }));
+  fireEvent.keyDown(await screen.findByRole("option", { name: /Jan.*2|2.*Jan/i }), { key: "Enter" });
   expect(moveActivity).toHaveBeenCalledWith(activity.id, { toDayId: "2024-01-02" });
   fireEvent.click(screen.getByTestId("activity-delete-trigger"));
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));

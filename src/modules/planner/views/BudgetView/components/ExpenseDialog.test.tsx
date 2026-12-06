@@ -75,12 +75,14 @@ it("trims the description, parses the amount, and closes after a successful save
 
   fireEvent.change(screen.getByLabelText("descriptionLabel"), { target: { value: "  Lunch  " } });
   fireEvent.change(screen.getByLabelText("amountLabel"), { target: { value: "12.50" } });
+  fireEvent.click(screen.getByRole("combobox", { name: "categoryLabel" }));
+  fireEvent.keyDown(await screen.findByRole("option", { name: "categoryFood" }), { key: "Enter" });
   fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
 
   await waitFor(() =>
     expect(ledger.saveEntry).toHaveBeenCalledWith({
       description: "Lunch",
-      category: "transport",
+      category: "food",
       amount: 12.5,
     })
   );

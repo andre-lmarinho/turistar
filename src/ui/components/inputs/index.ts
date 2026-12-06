@@ -8,4 +8,5 @@ export { InputError } from "./InputError";
 export { inputStyles } from "./inputStyles";
 export { Label } from "./Label";
 export { PasswordField } from "./PasswordField";
+export * from "./Select";
 export type { InputFieldProps, InputProps } from "./types";

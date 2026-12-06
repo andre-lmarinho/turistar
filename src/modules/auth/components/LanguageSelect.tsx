@@ -1,19 +1,16 @@
 "use client";
 
-import { Select } from "@base-ui/react/select";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 import { setLocale } from "@/i18n/actions";
 import { isLocale } from "@/i18n/config";
-import { Button } from "@/ui/components/button";
-import { Check, ChevronDown, Globe2, Spinner } from "@/ui/components/display";
-import { InputError } from "@/ui/components/inputs";
+import { Globe2, Spinner } from "@/ui/components/display";
+import { InputError, Select } from "@/ui/components/inputs";
 
 const languages = [
-  { value: "en", label: "English" },
-  { value: "pt-BR", label: "Português (Brasil)" },
+  { value: "en", label: "English", lang: "en" },
+  { value: "pt-BR", label: "Português (Brasil)", lang: "pt-BR" },
 ];
-
 export function LanguageSelect({ className }: { className?: string }) {
   const locale = useLocale();
   const t = useTranslations();
@@ -22,9 +19,10 @@ export function LanguageSelect({ className }: { className?: string }) {
   const [failed, setFailed] = useState(false);
   return (
     <div className={className ?? "fixed top-4 right-4 z-50 flex flex-col items-end gap-2"}>
-      <Select.Root
-        items={languages}
+      <Select
+        options={languages}
         value={locale}
+        valueLang={locale}
         readOnly={pending}
         modal={false}
         onValueChange={(value) => {
@@ -37,45 +35,17 @@ export function LanguageSelect({ className }: { className?: string }) {
               setFailed(true);
             }
           });
-        }}>
-        <Select.Trigger
-          render={<Button variant="ghost" />}
-          aria-label={t("language")}
-          aria-busy={pending}
-          aria-describedby={failed ? `${id}-error` : undefined}
-          className="group border-border/70 bg-card/80 text-foreground hover:bg-interactive-hover active:bg-interactive-active data-popup-open:bg-interactive-active flex items-center gap-2.5 rounded-full border px-3.5 py-2 text-sm font-medium shadow-md backdrop-blur-sm transition-colors duration-150 disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none">
-          <Globe2 className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-          <Select.Value lang={locale} />
-          {pending ? (
-            <Spinner className="size-3.5 shrink-0" />
-          ) : (
-            <ChevronDown
-              className="text-muted-foreground size-3.5 shrink-0 transition-transform duration-150 group-data-popup-open:rotate-180 motion-reduce:transition-none"
-              aria-hidden="true"
-            />
-          )}
-        </Select.Trigger>
-        <Select.Portal>
-          <Select.Positioner sideOffset={8} align="end" alignItemWithTrigger={false} className="z-60">
-            <Select.Popup className="border-border bg-popover text-popover-foreground w-45 max-w-[calc(100vw-2rem)] origin-(--transform-origin) rounded-2xl border p-1.5 shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-ring transition-[opacity,transform] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none">
-              <Select.List aria-label={t("language")}>
-                {languages.map(({ value, label }) => (
-                  <Select.Item
-                    key={value}
-                    value={value}
-                    label={label}
-                    className="data-highlighted:bg-interactive-hover data-highlighted:text-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-selected:bg-selection data-selected:text-selection-foreground data-selected:data-highlighted:bg-selection-hover flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm outline-none">
-                    <Select.ItemText lang={value}>{label}</Select.ItemText>
-                    <Select.ItemIndicator>
-                      <Check className="size-4" aria-hidden="true" />
-                    </Select.ItemIndicator>
-                  </Select.Item>
-                ))}
-              </Select.List>
-            </Select.Popup>
-          </Select.Positioner>
-        </Select.Portal>
-      </Select.Root>
+        }}
+        aria-label={t("language")}
+        className="w-auto min-w-44 gap-2.5 rounded-md px-3 text-sm font-medium"
+        leadingIcon={<Globe2 className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />}
+        endAdornment={pending ? <Spinner className="size-3.5 shrink-0" /> : undefined}
+        triggerProps={{
+          "aria-busy": pending,
+          "aria-describedby": failed ? `${id}-error` : undefined,
+        }}
+        positionerProps={{ sideOffset: 8, align: "end", alignItemWithTrigger: false }}
+      />
       {failed ? <InputError id={`${id}-error`} message={t("languageError")} /> : null}
     </div>
   );

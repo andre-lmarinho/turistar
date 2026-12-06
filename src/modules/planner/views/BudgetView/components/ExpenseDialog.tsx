@@ -1,12 +1,12 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { useController, useForm } from "react-hook-form";
 
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
-import { FieldErrorMessage, Form, InputError, InputField, inputStyles, Label } from "@/ui/components/inputs";
+import { FieldErrorMessage, Form, InputError, InputField, Select } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
@@ -85,11 +85,21 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
     register,
     setError,
     clearErrors,
+    control,
     formState: { isSubmitting, errors },
   } = form;
+  const categoryField = useController({
+    control,
+    name: "category",
+    rules: { validate: (value) => CATEGORY_KEYS.includes(value) || "categoryRequired" },
+  });
 
   const idSuffix = initialValues.id ?? "new-expense";
   const isLocked = disabled || isSubmitting;
+  const categoryOptions = CATEGORY_KEYS.map((key) => ({
+    value: key,
+    label: t(CATEGORY_META[key].labelKey),
+  }));
 
   return (
     <Form
@@ -119,24 +129,24 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <Label htmlFor={`category-${idSuffix}`}>{t("categoryLabel")}</Label>
-          <select
-            id={`category-${idSuffix}`}
+          <Select
+            name={categoryField.field.name}
+            value={categoryField.field.value}
+            onValueChange={(value) => {
+              if (value !== null) categoryField.field.onChange(value);
+            }}
             disabled={isLocked}
-            aria-invalid={Boolean(errors.category)}
-            className={inputStyles()}
-            {...register("category", {
-              validate: (value) => CATEGORY_KEYS.includes(value) || "categoryRequired",
-            })}>
-            {CATEGORY_KEYS.map((key) => (
-              <option key={key} value={key}>
-                {t(CATEGORY_META[key].labelKey)}
-              </option>
-            ))}
-          </select>
+            label={t("categoryLabel")}
+            options={categoryOptions}
+            triggerProps={{
+              id: `category-${idSuffix}`,
+              ref: categoryField.field.ref,
+              onBlur: categoryField.field.onBlur,
+              "aria-invalid": categoryField.fieldState.invalid,
+            }}
+          />
           <FieldErrorMessage fieldName="category" />
         </div>
-
         <div className="relative">
           <span className="text-muted-foreground pointer-events-none absolute inset-y-0 inset-s-3 flex items-center">
             $

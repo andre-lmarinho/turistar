@@ -25,6 +25,7 @@ import {
   InputError,
   InputField,
   Label,
+  Select,
 } from "@/ui/components/inputs";
 import { EmailField } from "@/ui/components/inputs/EmailField";
 import { inputStyles } from "@/ui/components/inputs/inputStyles";
@@ -424,9 +425,11 @@ function InviteForm({
     clearErrors,
     formState: { errors, isSubmitting, isSubmitSuccessful },
   } = form;
+  const tierField = useController({ control: form.control, name: "tier" });
   const busy = addMember.isPending || isSubmitting;
   const disabled = !canManageMembers || isLoading || isMutating || busy;
   const rootErrorMessage = errors.root?.message;
+  const tierOptions = SHARE_TIER_OPTIONS.map(({ value, label }) => ({ value, label: t(label) }));
 
   const onSubmit = async ({ email, tier }: InviteFormValues) => {
     if (disabled) return;
@@ -467,17 +470,18 @@ function InviteForm({
             },
           })}
         />
-        <select
-          {...register("tier")}
+        <Select
+          options={tierOptions}
+          name={tierField.field.name}
+          value={tierField.field.value}
+          onValueChange={(value) => {
+            if (value !== null) tierField.field.onChange(value);
+          }}
+          disabled={disabled}
           aria-label={t("selectMemberRole")}
-          className={cn(inputStyles(), "w-32 shrink-0 ")}
-          disabled={disabled}>
-          {SHARE_TIER_OPTIONS.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {t(label)}
-            </option>
-          ))}
-        </select>
+          className="w-32 shrink-0"
+          triggerProps={{ ref: tierField.field.ref, onBlur: tierField.field.onBlur }}
+        />
         <Button type="submit" className="ml-auto h-9 shrink-0" aria-busy={busy} disabled={disabled}>
           {busy ? <Spinner className="size-4" /> : null}
           {t("shareButton")}
@@ -529,6 +533,7 @@ function ShareMemberRow({
   const displayName = member.displayName ?? (policy.isOwner ? t("ownerFallback") : t("userFallback"));
   const displayLabel = policy.isOwner ? `${displayName} ${t("ownerSuffix")}` : displayName;
   const [confirmation, setConfirmation] = useState<"leave" | "remove" | null>(null);
+  const selectItems = menuOptions.map(({ value, label }) => ({ value, label: t(label) }));
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-md py-2">
@@ -540,24 +545,22 @@ function ShareMemberRow({
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <select
-          className={cn(inputStyles(), "w-32 shrink-0 ")}
+        <Select
+          options={selectItems}
           value={member.tier}
           disabled={!canSelect || isMutating}
-          aria-label={t("memberRoleLabel", { name: displayName })}
-          onChange={(event) => {
+          onValueChange={(value) => {
+            if (value === null) return;
             if (!canSelect || isMutating) return;
-            const value = menuOptions.find((option) => option.value === event.target.value)?.value;
-            if (value === "leave" || value === "remove") setConfirmation(value);
-            else if (value && canManageMember)
-              mutations.updateTier.mutate({ planId, userId: member.userId, tier: value });
-          }}>
-          {menuOptions.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {t(label)}
-            </option>
-          ))}
-        </select>
+            const option = menuOptions.find((item) => item.value === value);
+            if (!option) return;
+            if (option.value === "leave" || option.value === "remove") setConfirmation(option.value);
+            else if (canManageMember)
+              mutations.updateTier.mutate({ planId, userId: member.userId, tier: option.value });
+          }}
+          aria-label={t("memberRoleLabel", { name: displayName })}
+          className="w-32 shrink-0"
+        />
       </div>
       <ConfirmationDialog
         open={confirmation !== null}
