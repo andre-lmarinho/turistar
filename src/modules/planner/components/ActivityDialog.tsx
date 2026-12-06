@@ -3,8 +3,8 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { memo, useRef, useState } from "react";
 
+import { getActivityDuration, getActivityEndTime } from "@/features/activity/lib/schedule";
 import type { Activity, DayPlan } from "@/features/activity/types";
-
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import type { AutocompletePlace } from "@/features/search/types";
@@ -51,36 +51,6 @@ function createDraft(activity: Activity | null, isNew: boolean): ActivityDraft {
   };
 }
 
-function timeToMinutes(time: string): number | null {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
-  if (!match) return null;
-  return Number(match[1]) * 60 + Number(match[2]);
-}
-
-function timeFromMinutes(minutes: number): string {
-  const normalized = ((minutes % 1440) + 1440) % 1440;
-  const hours = Math.floor(normalized / 60);
-  const remainder = normalized % 60;
-  return `${String(hours).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
-}
-
-function getEndTime(startTime: string, duration: string): string {
-  const startMinutes = timeToMinutes(startTime);
-  const durationHours = Number(duration);
-  if (startMinutes === null || duration === "" || !Number.isFinite(durationHours) || durationHours < 0) {
-    return "";
-  }
-  return timeFromMinutes(startMinutes + Math.round(durationHours * 60));
-}
-
-function getDuration(startTime: string, endTime: string): string {
-  const startMinutes = timeToMinutes(startTime);
-  const endMinutes = timeToMinutes(endTime);
-  if (startMinutes === null || endMinutes === null) return "";
-  const durationMinutes = (endMinutes - startMinutes + 1440) % 1440;
-  return String(durationMinutes / 60);
-}
-
 export const ActivityDialog = memo(function ActivityDialog({
   activity,
   isNew = false,
@@ -103,7 +73,7 @@ export const ActivityDialog = memo(function ActivityDialog({
   const titleInputRef = useRef<HTMLInputElement>(null);
   const { selectPlace, cancelSelection } = usePlaceSelection();
   const currentDay = days.find((d) => d.id === activity?.dayId);
-  const endTime = getEndTime(draft.startTime, draft.duration);
+  const endTime = getActivityEndTime(draft.startTime, draft.duration);
   const updateDraft = (patch: Partial<ActivityDraft>) => {
     cancelSelection();
     placeRequest.current += 1;
@@ -362,7 +332,7 @@ export const ActivityDialog = memo(function ActivityDialog({
                       step={60}
                       value={endTime}
                       onChange={(event) =>
-                        updateDraft({ duration: getDuration(draft.startTime, event.target.value) })
+                        updateDraft({ duration: getActivityDuration(draft.startTime, event.target.value) })
                       }
                       onBlur={() => !isNew && commit()}
                       disabled={!draft.startTime}

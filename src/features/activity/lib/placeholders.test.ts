@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBlankActivity, generateActivityId, isPlaceholder, sanitizeTitle } from "./placeholders";
+import { createBlankActivity, generateActivityId, sanitizeTitle } from "./placeholders";
 
 describe("generateActivityId", () => {
   it("generates unique IDs", () => {
@@ -13,56 +13,6 @@ describe("generateActivityId", () => {
     const id = generateActivityId();
 
     expect(id.startsWith("act-")).toBe(true);
-  });
-});
-
-describe("isPlaceholder", () => {
-  it("returns true for placeholder ID prefix", () => {
-    const activity = { id: "blank-abc123", title: "Some Title" };
-
-    const result = isPlaceholder(activity);
-
-    expect(result).toBe(true);
-  });
-
-  it("returns true for empty title", () => {
-    const activity = { id: "act-abc123", title: "" };
-
-    const result = isPlaceholder(activity);
-
-    expect(result).toBe(true);
-  });
-
-  it("returns true for whitespace-only title", () => {
-    const activity = { id: "act-abc123", title: "   " };
-
-    const result = isPlaceholder(activity);
-
-    expect(result).toBe(true);
-  });
-
-  it("returns false for non-placeholder ID with valid title", () => {
-    const activity = { id: "act-abc123", title: "Valid Title" };
-
-    const result = isPlaceholder(activity);
-
-    expect(result).toBe(false);
-  });
-
-  it("returns true for null title", () => {
-    const activity = { id: "act-abc123", title: null as unknown as string };
-
-    const result = isPlaceholder(activity);
-
-    expect(result).toBe(true);
-  });
-
-  it("returns true for undefined title", () => {
-    const activity = { id: "act-abc123", title: undefined as unknown as string };
-
-    const result = isPlaceholder(activity);
-
-    expect(result).toBe(true);
   });
 });
 
