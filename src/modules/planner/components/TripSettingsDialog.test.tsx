@@ -66,7 +66,7 @@ vi.mock("@/features/search/components/PlaceSearchInput", () => ({
   ),
 }));
 
-vi.mock("@/ui/components/calendar/DateRangePicker", () => ({
+vi.mock("@/ui/components/inputs", () => ({
   DateRangePicker: ({ onChange }: { onChange: (range: { from: Date; to: Date }) => void }) => (
     <button type="button" onClick={() => onChange({ from: new Date(2026, 5, 1), to: new Date(2026, 5, 4) })}>
       Select dates

@@ -14,7 +14,7 @@ import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validP
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button/Button";
 import { Spinner } from "@/ui/components/display";
-import { Form, PasswordField } from "@/ui/components/form";
+import { Form, PasswordField } from "@/ui/components/inputs";
 
 function getHashParams(): URLSearchParams | null {
   if (typeof window === "undefined") return null;

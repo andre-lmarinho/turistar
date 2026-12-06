@@ -1,45 +1,15 @@
 "use client";
 
 import { Input as BaseInput } from "@base-ui/react/input";
-import { cva } from "class-variance-authority";
 import { forwardRef, useId } from "react";
 import { useFormContext } from "react-hook-form";
 
 import { cn } from "@/ui/utils/cn";
 
 import { HintsOrErrors } from "./HintOrErrors";
+import { inputStyles } from "./inputStyles";
 import { Label } from "./Label";
 import type { InputFieldProps, InputProps } from "./types";
-
-export const inputStyles = cva(
-  [
-    "rounded-md border",
-    "w-full",
-    "bg-background",
-    "border-input",
-    "text-foreground",
-    "placeholder:text-muted-foreground",
-    "hover:border-primary",
-    "focus:border-primary",
-    "focus:ring-1",
-    "focus:ring-ring",
-    "aria-invalid:border-destructive",
-    "disabled:bg-muted",
-    "disabled:cursor-not-allowed",
-    "transition-colors",
-  ],
-  {
-    variants: {
-      size: {
-        sm: "h-8 px-2 text-sm",
-        md: "h-10 px-3 text-base",
-      },
-    },
-    defaultVariants: {
-      size: "md",
-    },
-  }
-);
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { size = "md", className, ...props },

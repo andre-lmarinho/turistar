@@ -93,7 +93,7 @@ vi.mock("@/modules/planner/views/MapView", async () => {
   };
 });
 
-vi.mock("@/ui/components/calendar", () => ({
+vi.mock("@/ui/components/inputs", () => ({
   DateRangePicker: () => null,
 }));
 

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/ui/components/button/Button";
 import { Spinner, X } from "@/ui/components/display";
-import { InputError } from "@/ui/components/form/inputs/InputError";
+import { InputError } from "@/ui/components/inputs/InputError";
 import { Tooltip } from "@/ui/components/overlays";
 
 type ConfirmationDialogProps = {

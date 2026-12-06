@@ -1,6 +1,6 @@
 import type { VariantProps } from "class-variance-authority";
 
-import type { inputStyles } from "./TextField";
+import type { inputStyles } from "./inputStyles";
 
 export type InputProps = Omit<JSX.IntrinsicElements["input"], "size" | "ref"> &
   VariantProps<typeof inputStyles>;

@@ -18,7 +18,7 @@ import { normalizeUsername, validUsername } from "@/features/profile/utils/valid
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button/Button";
 import { ChevronLeft, Logo, Plane, Spinner } from "@/ui/components/display";
-import { EmailField, Form, PasswordField, TextField } from "@/ui/components/form";
+import { EmailField, Form, PasswordField, TextField } from "@/ui/components/inputs";
 
 import { LanguageSelect } from "./LanguageSelect";
 import styles from "./SignupForm.module.css";

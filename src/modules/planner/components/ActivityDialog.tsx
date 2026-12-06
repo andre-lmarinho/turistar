@@ -11,7 +11,7 @@ import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/ho
 import type { AutocompletePlace } from "@/features/search/types";
 import { Button } from "@/ui/components/button";
 import { Calendar, Check, ChevronDown, Spinner, Trash2 } from "@/ui/components/display";
-import { InputError, InputField, inputStyles, Label } from "@/ui/components/form";
+import { InputError, InputField, inputStyles, Label } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   createDialog,

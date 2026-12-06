@@ -14,9 +14,8 @@ import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
 import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.schema";
 import { Button } from "@/ui/components/button";
-import { DateRangePicker } from "@/ui/components/calendar";
 import { ImageIcon, Spinner } from "@/ui/components/display";
-import { Form, HintsOrErrors, InputError, InputField } from "@/ui/components/form";
+import { DateRangePicker, Form, HintsOrErrors, InputError, InputField } from "@/ui/components/inputs";
 import {
   createDialogHandle,
   Dialog,

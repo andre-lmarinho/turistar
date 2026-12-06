@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/i18n/locales/en.json";
 import pt from "@/i18n/locales/pt-BR.json";
 
-import { EmailField, PasswordField } from "@/ui/components/form";
+import { EmailField, PasswordField } from "@/ui/components/inputs";
 
 describe("PasswordField", () => {
   it("toggles password visibility", () => {

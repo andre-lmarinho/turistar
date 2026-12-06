@@ -15,7 +15,7 @@ import { validEmail } from "@/features/auth/utils/validEmail";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button/Button";
 import { Spinner } from "@/ui/components/display";
-import { EmailField, Form, PasswordField } from "@/ui/components/form";
+import { EmailField, Form, PasswordField } from "@/ui/components/inputs";
 
 const loginSchema = z.object({
   email: z.string().min(1, "emailRequired").refine(validEmail, "emailInvalid"),

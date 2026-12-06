@@ -15,7 +15,7 @@ import { LanguageSelect } from "@/modules/auth/components/LanguageSelect";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
-import { Form, InputField } from "@/ui/components/form";
+import { Form, InputField } from "@/ui/components/inputs";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
