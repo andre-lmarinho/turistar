@@ -47,7 +47,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
   }
 
   return (
-    <div ref={containerRef} className="relative isolate mt-2 overflow-hidden rounded-lg bg-card">
+    <div ref={containerRef} className="relative isolate mt-2 overflow-hidden rounded-xl bg-card">
       <svg
         role="group"
         aria-label={t("worldTravelMap")}
@@ -142,7 +142,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
         </span>
       </div>
 
-      <div className="absolute inset-e-3 top-3 grid overflow-hidden rounded-lg border bg-card shadow-sm">
+      <div className="absolute inset-e-3 top-3 grid overflow-hidden rounded-xl border bg-card shadow-sm">
         <IconButton
           icon="Plus"
           position="left"

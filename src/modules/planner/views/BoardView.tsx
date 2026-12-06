@@ -143,7 +143,7 @@ function ActivityCardContent({
   const budgetValue = budget ?? 0;
 
   return (
-    <div className="relative flex w-full cursor-grab items-start gap-3 overflow-hidden rounded-lg border bg-card p-3 text-start hover:shadow-sm">
+    <div className="relative flex w-full cursor-grab items-start gap-3 overflow-hidden rounded-xl border bg-card p-3 text-start hover:shadow-sm">
       {imageUrl ? (
         <Image
           src={imageUrl}
@@ -248,7 +248,7 @@ export const DayColumn = memo(function DayColumn({ day, dayNumber }: DayColumnPr
       className={cn("bg-muted/60 flex flex-col rounded-xl", isOver && "ring-primary/40 shadow-md ring-2")}>
       <div className="flex items-center gap-2 border-b px-3 py-3">
         {dayNumber ? (
-          <span className="bg-primary text-primary-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold tabular-nums">
+          <span className="bg-primary text-primary-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-xs font-semibold tabular-nums">
             {dayNumber}
           </span>
         ) : null}
@@ -278,7 +278,7 @@ export const DayColumn = memo(function DayColumn({ day, dayNumber }: DayColumnPr
         <ActivityDialogTrigger
           payload={{ dayId: day.id }}
           data-testid="add-activity"
-          className="bg-card hover:bg-interactive-hover text-foreground flex w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left text-sm font-medium transition active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
+          className="bg-card hover:bg-interactive-hover text-foreground flex w-full cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-2 text-left text-sm font-medium transition active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
           <Plus size={18} aria-hidden="true" />
           <span>{t("addActivity")}</span>
         </ActivityDialogTrigger>

@@ -58,7 +58,7 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
         </Tooltip>
 
         <PopoverContent
-          className="w-60 max-w-[calc(100vw-2rem)] rounded-2xl p-1.5 shadow-lg"
+          className="w-60 max-w-[calc(100vw-2rem)] rounded-lg p-1.5 shadow-lg"
           side="bottom"
           align="end"
           sideOffset={8}>
@@ -77,7 +77,7 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
                 setOpen(false);
                 setSettingsOpen(true);
               }}
-              className="hover:bg-interactive-hover focus-visible:ring-ring flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm text-foreground transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none">
+              className="hover:bg-interactive-hover focus-visible:ring-ring flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-sm px-3 text-left text-sm text-foreground transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none">
               <Settings className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
               {t("settings")}
             </button>
@@ -89,7 +89,7 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
             aria-busy={signingOut}
             aria-describedby={signOutFailed ? "sign-out-error" : undefined}
             onClick={handleSignOut}
-            className="text-destructive-text hover:bg-destructive/10 focus-visible:ring-ring flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none aria-disabled:cursor-wait aria-disabled:opacity-60 motion-reduce:transition-none">
+            className="text-destructive-text hover:bg-destructive/10 focus-visible:ring-ring flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-sm px-3 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none aria-disabled:cursor-wait aria-disabled:opacity-60 motion-reduce:transition-none">
             {signingOut ? (
               <Spinner className="size-4" />
             ) : (

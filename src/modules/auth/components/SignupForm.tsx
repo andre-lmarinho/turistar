@@ -217,7 +217,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
             login: (chunks) => (
               <Link
                 href={loginHref}
-                className="ms-1 inline-flex min-h-9 items-center rounded-lg border px-3 font-medium text-foreground hover:bg-muted">
+                className="ms-1 inline-flex min-h-9 items-center rounded-md border px-3 font-medium text-foreground hover:bg-muted">
                 {chunks}
               </Link>
             ),

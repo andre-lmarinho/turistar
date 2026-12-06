@@ -104,14 +104,14 @@ function SortableActivity({ activity, title, onMoveUp, onMoveDown, labels }: Sor
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "group flex min-w-0 items-center gap-1 rounded-lg transition-colors",
+        "group flex min-w-0 items-center gap-1 rounded-md transition-colors",
         "hover:bg-interactive-hover focus-within:bg-interactive-hover",
         isDragging && "opacity-0"
       )}>
       <ActivityDialogTrigger
         payload={{ activityId: activity.id }}
         data-no-drag-scroll
-        className="flex min-w-0 flex-1 cursor-pointer rounded-lg px-3 py-3 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+        className="flex min-w-0 flex-1 cursor-pointer rounded-md px-3 py-3 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
         <ActivityContent activity={activity} title={title} />
       </ActivityDialogTrigger>
 
@@ -200,14 +200,14 @@ function TripDay({
       ref={setNodeRef}
       data-selected={selected}
       className={cn(
-        "rounded-lg bg-card max-md:[&:not([data-selected=true])]:hidden",
+        "rounded-xl bg-card max-md:[&:not([data-selected=true])]:hidden",
         isOver && "ring-2 ring-primary/40"
       )}>
       <div
         className={cn(
-          "flex min-w-0 items-center gap-2 rounded-t-lg px-3 py-2",
+          "flex min-w-0 items-center gap-2 rounded-t-md px-3 py-2",
           "bg-secondary/50",
-          collapsed && "rounded-b-lg"
+          collapsed && "rounded-b-md"
         )}>
         <span className="hidden size-7 shrink-0 place-items-center rounded-md bg-card text-xs font-semibold tabular-nums md:grid">
           {dayNumber}
@@ -418,7 +418,7 @@ export function TripView({ selectedDayId, onSelectDay, days, onActivityMove }: T
 
           <DragOverlay>
             {activeActivity && (
-              <div inert aria-hidden="true" className="rounded-lg border bg-card px-3 py-3 shadow-lg">
+              <div inert aria-hidden="true" className="rounded-xl border bg-card px-3 py-3 shadow-lg">
                 <ActivityContent
                   activity={activeActivity}
                   title={activeActivity.title.trim() || t("untitledActivity")}

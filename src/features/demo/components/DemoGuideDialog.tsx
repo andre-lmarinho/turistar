@@ -60,7 +60,7 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
           </span>
         </div>
 
-        <section className="bg-muted border-border mt-6 rounded-lg border p-4">
+        <section className="bg-muted border-border mt-6 rounded-xl border p-4">
           <h2 className="text-sm font-semibold">{t("demoWhatIs")}</h2>
           <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{t("demoWhatIsDescription")}</p>
         </section>

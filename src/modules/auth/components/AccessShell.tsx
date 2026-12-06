@@ -17,7 +17,7 @@ export function AccessShell({ title, footer, children }: AccessShellProps) {
       className="relative isolate grid min-h-dvh place-items-center overflow-clip px-4 py-20 outline-none">
       <AccessWorldMap />
       <LanguageSelect />
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <div className="w-full max-w-md overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="px-6 py-9 sm:px-10">
           <header className="mb-7 text-center">
             <Logo href="/" />

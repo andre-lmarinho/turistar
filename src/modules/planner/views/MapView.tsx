@@ -112,10 +112,10 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
               const label = activity.title.trim() || t("untitledActivity");
               const background = "var(--primary)";
               const image = activity.imageUrl?.trim()
-                ? `<img src="${escapeAttribute(activity.imageUrl.trim())}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />`
+                ? `<img src="${escapeAttribute(activity.imageUrl.trim())}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-full);" />`
                 : "";
               const icon = L.divIcon({
-                html: `<div style="position: relative; width: 40px; height: 40px; border: 2px solid ${background}; border-radius: 50%; overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="width: 100%; height: 100%; border-radius: 50%; background: ${background};">${image}</div><span style="position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border: 2px solid var(--card); border-radius: 50%; background: var(--primary); color: var(--primary-foreground); font-size: 9px; line-height: 12px; text-align: center; font-weight: 700;">${dayIndex + 1}</span></div>`,
+                html: `<div style="position: relative; width: 40px; height: 40px; border: 2px solid ${background}; border-radius: var(--radius-full); overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="width: 100%; height: 100%; border-radius: var(--radius-full); background: ${background};">${image}</div><span style="position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border: 2px solid var(--card); border-radius: var(--radius-full); background: var(--primary); color: var(--primary-foreground); font-size: 9px; line-height: 12px; text-align: center; font-weight: 700;">${dayIndex + 1}</span></div>`,
                 className: "",
                 iconSize: [40, 40],
                 iconAnchor: [20, 20],
@@ -144,12 +144,12 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
         ))}
       </MapContainer>
       {!allCoords.length && (
-        <p className="pointer-events-none absolute inset-s-3 top-3 z-1000 max-w-[calc(100%-5rem)] rounded-md bg-card px-3 py-2 text-sm shadow-sm">
+        <p className="pointer-events-none absolute inset-s-3 top-3 z-1000 max-w-[calc(100%-5rem)] rounded-sm bg-card px-3 py-2 text-sm shadow-sm">
           {t("noMappedActivities")}
         </p>
       )}
       {map && (
-        <div className="absolute top-3 inset-e-3 z-1000 grid overflow-hidden rounded-lg border bg-card shadow-sm">
+        <div className="absolute top-3 inset-e-3 z-1000 grid overflow-hidden rounded-xl border bg-card shadow-sm">
           {(
             [
               ["zoomIn", "Plus"],

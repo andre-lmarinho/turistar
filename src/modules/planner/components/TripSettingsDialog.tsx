@@ -196,7 +196,7 @@ export function TripSettingsDialog({
         }
         onClose();
       }}>
-      <DialogContent className="flex h-[min(40rem,calc(100dvh-2rem))] w-[min(48rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl">
+      <DialogContent className="flex h-[min(40rem,calc(100dvh-2rem))] w-[min(48rem,calc(100vw-2rem))] flex-col overflow-hidden">
         <DialogHeader title={t("tripSettings")} description={t("tripSettingsHint")} closeDisabled={busy} />
         <div className="flex min-h-0 flex-1 flex-col border-t md:flex-row">
           <nav
@@ -315,7 +315,7 @@ export function TripSettingsDialog({
                   height={506}
                   alt={t("tripCover")}
                   src={trip.coverImage?.trim() || DEFAULT_PLAN_COVER_IMAGE}
-                  className="aspect-video h-auto w-full rounded-lg bg-muted object-cover"
+                  className="aspect-video h-auto w-full rounded-xl bg-muted object-cover"
                 />
                 <p className="text-sm text-muted-foreground">{t("coverManagedHint")}</p>
               </div>

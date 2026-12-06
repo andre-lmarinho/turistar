@@ -46,7 +46,7 @@ export function AccountSettingsDialog({ open, onOpenChange, displayName, slug }:
       onOpenChange={(nextOpen) => {
         if (!updateProfile.isPending) onOpenChange(nextOpen);
       }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-lg">
         <DialogHeader
           title={t("accountSettings")}
           description={t("accountSettingsDescription")}
@@ -146,7 +146,7 @@ function ProfileForm({
                 onChange={() => setTheme(value)}
                 className="peer sr-only"
               />
-              <span className="flex h-full flex-col items-center gap-2 rounded-lg border p-2 text-center text-xs peer-checked:border-foreground peer-checked:bg-muted peer-checked:font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+              <span className="flex h-full flex-col items-center gap-2 rounded-md border p-2 text-center text-xs peer-checked:border-foreground peer-checked:bg-muted peer-checked:font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
                 <span
                   aria-hidden="true"
                   className={cn(

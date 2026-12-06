@@ -35,7 +35,7 @@ export function ExpenseList({ className, entries, disabled, loadStatus, onRetry,
       {loadStatus === "error-stale" ? (
         <div
           role="status"
-          className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+          className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">
           <span>{t("budgetStaleWarning")}</span>
           <Button variant="ghost" onClick={onRetry}>
             {t("retry")}
@@ -142,7 +142,7 @@ function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
       />
 
       <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-        <span className="bg-muted/70 text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg">
+        <span className="bg-muted/70 text-muted-foreground grid size-9 shrink-0 place-items-center rounded-sm">
           <Icon size={18} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">

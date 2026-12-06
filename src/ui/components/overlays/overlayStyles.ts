@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 export const popupStyles = cva(
   [
     // Surface and border
-    "rounded-md border border-border bg-popover",
+    "rounded-lg border border-border bg-popover",
 
     // Text
     "text-sm text-popover-foreground",
@@ -29,6 +29,7 @@ export const popupStyles = cva(
         modal: [
           // Position
           "fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2",
+          "rounded-2xl",
           "max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)]",
           "overflow-y-auto overscroll-contain shadow-xl",
 
@@ -72,7 +73,7 @@ export const backdropStyles =
 
 export const tooltipStyles = [
   // Layout
-  "z-70 origin-(--transform-origin) rounded-md px-2 py-1",
+  "z-70 origin-(--transform-origin) rounded-sm px-2 py-1",
 
   // Surface (inverted colors)
   "bg-foreground text-background",

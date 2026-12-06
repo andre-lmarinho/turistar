@@ -92,7 +92,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
             </Button>
           </div>
         ) : !boundaries ? (
-          <div className="mt-5 aspect-1000/470 rounded-lg bg-muted motion-safe:animate-pulse" role="status">
+          <div className="mt-5 aspect-1000/470 rounded-xl bg-muted motion-safe:animate-pulse" role="status">
             <span className="sr-only">{t("loadingMap")}</span>
           </div>
         ) : (
@@ -111,7 +111,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                   side="top"
                   sideOffset={8}
                   aria-labelledby="selected-country-heading"
-                  className="w-64 space-y-3 rounded-xl p-3">
+                  className="w-64 space-y-3 rounded-lg p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 id="selected-country-heading" className="wrap-break-word text-base font-semibold">

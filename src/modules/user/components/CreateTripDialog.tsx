@@ -43,7 +43,7 @@ export function CreateTripDialog() {
         if (!open && isPending && details.reason !== "imperative-action") details.cancel();
       }}>
       {({ payload }) => (
-        <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-lg">
           <DialogHeader
             title={t("createTrip")}
             description={t("createTripDescription")}

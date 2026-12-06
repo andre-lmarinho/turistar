@@ -63,7 +63,7 @@ function PlannerNavigation({
             data-testid={`planner-mode-${mode}`}
             data-mode-option={mode}
             onClick={() => onChange(mode)}
-            className={`min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover md:flex-none md:rounded-lg md:px-1 md:py-2 md:aria-pressed:bg-interactive-active md:aria-pressed:text-foreground md:aria-pressed:hover:bg-interactive-active ${mode === "kanban" ? "max-md:hidden" : ""} ${mode === "map" ? "md:hidden" : ""}`}>
+            className={`min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover md:flex-none md:rounded-md md:px-1 md:py-2 md:aria-pressed:bg-interactive-active md:aria-pressed:text-foreground md:aria-pressed:hover:bg-interactive-active ${mode === "kanban" ? "max-md:hidden" : ""} ${mode === "map" ? "md:hidden" : ""}`}>
             {t(labelKey)}
           </Button>
         );
