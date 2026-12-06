@@ -19,10 +19,10 @@ import { trpc } from "@/trpc/react";
 import { Avatar } from "@/ui/components/avatar";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker } from "@/ui/components/calendar";
-import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
 import { Form, HintsOrErrors, InputError, InputField, inputStyles, Label } from "@/ui/components/form";
 import { ImageIcon, Settings, Share2 } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading";
+import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 const sections = { general: Settings, appearance: ImageIcon, sharing: Share2 };

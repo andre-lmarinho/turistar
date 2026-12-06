@@ -14,9 +14,9 @@ import { isRecord } from "@/lib/typeGuards";
 import { LanguageSelect } from "@/modules/auth/components/LanguageSelect";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
-import { Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
 import { Form, InputField } from "@/ui/components/form";
 import { Spinner } from "@/ui/components/loading/Spinner";
+import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 const themeChoices = [

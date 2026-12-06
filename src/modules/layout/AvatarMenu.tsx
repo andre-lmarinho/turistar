@@ -10,8 +10,7 @@ import { supabase } from "@/supabase/client";
 import { Avatar } from "@/ui/components/avatar";
 import { LogOut, Settings } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading/Spinner";
-import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/popover";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
 
 type AvatarMenuProps = {
   displayName: string | null;

@@ -6,15 +6,15 @@ import { useForm } from "react-hook-form";
 
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
+import { Form, HintsOrErrors, InputError, InputField, Label } from "@/ui/components/form";
+import { Spinner } from "@/ui/components/loading";
 import {
   createDialogHandle,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTriggerButton,
-} from "@/ui/components/dialog";
-import { Form, HintsOrErrors, InputError, InputField, Label } from "@/ui/components/form";
-import { Spinner } from "@/ui/components/loading";
+} from "@/ui/components/overlays";
 
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";

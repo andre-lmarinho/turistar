@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { createQueryClient } from "@/app/_trpc/query-client";
 import en from "@/i18n/locales/en.json";
 import pt from "@/i18n/locales/pt-BR.json";
-import { Toaster, toastManager } from "./Toast";
+import { Toaster, toastManager } from "@/ui/components/overlays";
 
 it("retranslates a fallback error without recreating the query client or losing cached data", async () => {
   const client = createQueryClient();

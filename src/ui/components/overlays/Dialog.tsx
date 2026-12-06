@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import type * as React from "react";
 
 import { X } from "@/ui/components/icon";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 const Dialog = DialogPrimitive.Root;

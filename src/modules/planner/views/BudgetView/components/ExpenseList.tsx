@@ -4,10 +4,9 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
-import { ConfirmationDialog } from "@/ui/components/dialog";
 import { InputError } from "@/ui/components/form";
 import { Trash2 } from "@/ui/components/icon";
-import { Tooltip } from "@/ui/components/tooltip";
+import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
 
 import type { LoadStatus } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";

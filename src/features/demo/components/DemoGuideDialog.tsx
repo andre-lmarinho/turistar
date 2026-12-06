@@ -4,8 +4,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/ui/components/button/Button";
-import { Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog/Dialog";
 import { Hourglass, Link2, Map as MapIcon, Upload } from "@/ui/components/icon/lucide-icons";
+import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 type DemoGuideDialogProps = {
   isDemo: boolean;

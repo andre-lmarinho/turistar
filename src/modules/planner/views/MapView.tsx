@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 
 import type { DayPlan } from "@/features/activity/types";
-import { Tooltip } from "@/ui/components/tooltip";
+import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 import { activityDialogHandle } from "../components/ActivityDialog";

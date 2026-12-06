@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { forwardRef, useState } from "react";
 
 import { Eye, EyeOff } from "@/ui/components/icon/lucide-icons";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { Tooltip } from "@/ui/components/overlays";
 
 import { InputField } from "./TextField";
 import type { InputFieldProps } from "./types";

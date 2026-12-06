@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Tooltip } from "@/ui/components/tooltip";
+import { Tooltip } from "@/ui/components/overlays";
 
 describe("Tooltip", () => {
   it("renders content when the trigger receives focus", async () => {

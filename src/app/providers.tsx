@@ -2,7 +2,7 @@
 
 import { ThemeProvider } from "next-themes";
 import { PostHogProvider } from "@/lib/analytics/PostHogProvider";
-import { Toaster } from "@/ui/components/toast/Toast";
+import { Toaster } from "@/ui/components/overlays";
 
 import { TRPCProvider } from "./_trpc/trpc-provider";
 

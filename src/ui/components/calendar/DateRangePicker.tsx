@@ -7,8 +7,7 @@ import * as React from "react";
 import type { DateRange } from "react-day-picker";
 
 import { Calendar as CalendarIcon } from "@/ui/components/icon";
-import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/popover";
-import { Tooltip } from "@/ui/components/tooltip";
+import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 import { Calendar } from "./Calendar";
 

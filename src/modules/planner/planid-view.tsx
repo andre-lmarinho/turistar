@@ -10,11 +10,10 @@ import type { PlannerExperience } from "@/features/plan/services/PlanService";
 
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
-import { ConfirmationDialog } from "@/ui/components/dialog";
 import type { LucideIcon } from "@/ui/components/icon";
 import { Calendar, DollarSign, Kanban, Map as MapIcon, Settings, Share2 } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading";
-import { Tooltip } from "@/ui/components/tooltip";
+import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
 
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
 import { type SettingsSection, TripSettingsDialog } from "./components/TripSettingsDialog";

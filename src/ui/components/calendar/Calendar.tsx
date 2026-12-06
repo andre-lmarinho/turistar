@@ -4,7 +4,7 @@ import * as React from "react";
 import type { ChevronProps, RootProps, WeekNumberProps } from "react-day-picker";
 import { type DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
 import { ChevronDown, ChevronLeft, ChevronRight } from "@/ui/components/icon";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 export function Calendar({

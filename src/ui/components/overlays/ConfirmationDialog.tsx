@@ -9,7 +9,7 @@ import { Button } from "@/ui/components/button/Button";
 import { InputError } from "@/ui/components/form/inputs/InputError";
 import { X } from "@/ui/components/icon/lucide-icons";
 import { Spinner } from "@/ui/components/loading/Spinner";
-import { Tooltip } from "@/ui/components/tooltip/Tooltip";
+import { Tooltip } from "@/ui/components/overlays";
 
 type ConfirmationDialogProps = {
   trigger?: ReactElement;

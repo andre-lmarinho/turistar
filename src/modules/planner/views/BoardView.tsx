@@ -14,7 +14,7 @@ import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
 import { containerCollisionDetection } from "@/modules/planner/lib/dragUtils";
 import { DollarSign, GripVertical, Hourglass, Plus } from "@/ui/components/icon";
-import { Tooltip } from "@/ui/components/tooltip";
+import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 import { ActivityDialogTrigger } from "../components/ActivityDialog";

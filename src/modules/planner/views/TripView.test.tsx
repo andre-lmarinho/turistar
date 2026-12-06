@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import en from "@/i18n/locales/en.json";
 import pt from "@/i18n/locales/pt-BR.json";
-import { Dialog } from "@/ui/components/dialog";
+import { Dialog } from "@/ui/components/overlays";
 import { activityDialogHandle } from "../components/ActivityDialog";
 import { TripView } from "./TripView";
 
@@ -36,7 +36,7 @@ vi.mock("@dnd-kit/modifiers", () => ({
 vi.mock("@/modules/planner/hooks/useDragHandlers", () => ({
   useDragHandlers: (...args: unknown[]) => shared.useDragHandlers(...args),
 }));
-vi.mock("@/ui/components/tooltip", () => ({
+vi.mock("@/ui/components/overlays", () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 const activity: Activity = { id: "activity-1", title: "Museum" };

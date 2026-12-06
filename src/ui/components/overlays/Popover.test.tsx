@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/popover";
+import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/overlays";
 
 function PopoverExample() {
   return (
