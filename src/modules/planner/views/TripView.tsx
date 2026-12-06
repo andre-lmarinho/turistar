@@ -13,7 +13,7 @@ import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
 import { containerCollisionDetection } from "@/modules/planner/lib/dragUtils";
 import { Button, IconButton } from "@/ui/components/button";
-import { GripVertical, List, MapPin } from "@/ui/components/display";
+import { List, MapPin } from "@/ui/components/display";
 import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
@@ -140,18 +140,16 @@ function SortableActivity({ activity, title, onMoveUp, onMoveDown, labels }: Sor
           />
         </div>
 
-        <Tooltip content={labels.reorder}>
-          <button
-            type="button"
-            ref={setActivatorNodeRef}
-            {...attributes}
-            {...listeners}
-            aria-label={`${labels.reorder}: ${title}`}
-            data-testid="activity-drag-handle"
-            className="grid h-9 w-9 cursor-grab touch-none place-items-center rounded-lg hover:bg-interactive-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:cursor-grabbing">
-            <GripVertical className="size-4" aria-hidden="true" />
-          </button>
-        </Tooltip>
+        <IconButton
+          icon="GripVertical"
+          tooltip={labels.reorder}
+          label={`${labels.reorder}: ${title}`}
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          data-testid="activity-drag-handle"
+          className="h-9 w-9 cursor-grab touch-none active:cursor-grabbing"
+        />
       </div>
     </article>
   );

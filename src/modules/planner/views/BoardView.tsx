@@ -13,8 +13,8 @@ import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
 import { containerCollisionDetection } from "@/modules/planner/lib/dragUtils";
-import { DollarSign, GripVertical, Hourglass, Plus } from "@/ui/components/display";
-import { Tooltip } from "@/ui/components/overlays";
+import { IconButton } from "@/ui/components/button";
+import { DollarSign, Hourglass, Plus } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 
 import { ActivityDialogTrigger } from "../components/ActivityDialog";
@@ -215,17 +215,16 @@ const DraggableCard = memo(function DraggableCard({ activity }: { activity: Acti
           className="focus-visible:ring-ring w-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2">
           <ActivityCardContent activity={activity} hasDragHandle />
         </ActivityDialogTrigger>
-        <Tooltip content={t("reorderActivity")}>
-          <button
-            ref={setActivatorNodeRef}
-            type="button"
-            {...attributes}
-            {...listeners}
-            aria-label={`${t("reorderActivity")} ${activity.title || t("untitledActivity")}`}
-            className="text-muted-foreground hover:bg-interactive-hover focus-visible:ring-ring absolute top-1 inset-e-1 inline-flex size-11 cursor-grab touch-none items-center justify-center rounded-md focus-visible:ring-2 active:cursor-grabbing">
-            <GripVertical className="size-4" aria-hidden="true" />
-          </button>
-        </Tooltip>
+        <IconButton
+          ref={setActivatorNodeRef}
+          type="button"
+          icon="GripVertical"
+          tooltip={t("reorderActivity")}
+          label={`${t("reorderActivity")} ${activity.title || t("untitledActivity")}`}
+          {...attributes}
+          {...listeners}
+          className="text-muted-foreground absolute top-1 inset-e-1 size-11 cursor-grab touch-none rounded-md focus-visible:ring-2 active:cursor-grabbing"
+        />
       </article>
       {isDragging && (
         <div className="bg-selection border-primary absolute inset-0 rounded-xl border-2 border-dashed" />

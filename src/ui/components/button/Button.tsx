@@ -1,8 +1,8 @@
 "use client";
 
 import { Button as BaseButton } from "@base-ui/react/button";
-import * as icons from "@/ui/components/display/lucide-icons";
-import { Spinner } from "@/ui/components/display/Spinner";
+import * as icons from "@/ui/components/display";
+import { Spinner } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 import { buttonStyles } from "./buttonStyles";
 import type { ButtonProps } from "./types";

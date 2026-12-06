@@ -6,7 +6,7 @@ export const buttonStyles = cva(
     "inline-flex min-h-9 min-w-9 items-center justify-center gap-2 px-3 py-2",
 
     // Shape and border
-    "rounded-lg border border-transparent",
+    "rounded-md border border-transparent",
 
     // Interaction states
     "cursor-pointer",

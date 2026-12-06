@@ -20,15 +20,15 @@ import { Button } from "@/ui/components/button";
 import { Avatar, Spinner } from "@/ui/components/display";
 import {
   DateRangePicker,
+  EmailField,
   FieldErrorMessage,
   Form,
   InputError,
   InputField,
+  inputStyles,
   Label,
   Select,
 } from "@/ui/components/inputs";
-import { EmailField } from "@/ui/components/inputs/EmailField";
-import { inputStyles } from "@/ui/components/inputs/inputStyles";
 import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 

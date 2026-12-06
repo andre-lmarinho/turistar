@@ -1,6 +1,6 @@
 "use client";
 
-import { Tooltip } from "@/ui/components/overlays/Tooltip";
+import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 import { Button } from "./Button";
 import type { IconButtonProps } from "./types";
