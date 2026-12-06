@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 export const popupStyles = cva(
   [
     // Surface and border
-    "rounded-lg border border-border bg-popover",
+    "bg-popover rounded-lg border border-border",
 
     // Text
     "text-sm text-popover-foreground",

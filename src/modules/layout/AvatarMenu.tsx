@@ -8,7 +8,7 @@ import { useRef, useState } from "react";
 import { AccountSettingsDialog } from "@/modules/layout/AccountSettingsDialog";
 import { supabase } from "@/supabase/client";
 import { Button } from "@/ui/components/button";
-import { Avatar, LogOut, Settings, Spinner } from "@/ui/components/display";
+import { Avatar } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
 
@@ -58,7 +58,7 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
         </Tooltip>
 
         <PopoverContent
-          className="w-60 max-w-[calc(100vw-2rem)] rounded-lg p-1.5 shadow-lg"
+          className="w-48 max-w-[calc(100vw-2rem)] p-2"
           side="bottom"
           align="end"
           sideOffset={8}>
@@ -69,34 +69,29 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
             {email ? <p className="text-muted-foreground/70 truncate text-xs">{email}</p> : null}
           </div>
 
-          <div className="grid gap-0.5">
-            <button
-              type="button"
-              disabled={signingOut}
-              onClick={() => {
-                setOpen(false);
-                setSettingsOpen(true);
-              }}
-              className="hover:bg-interactive-hover focus-visible:ring-ring flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-sm px-3 text-left text-sm text-foreground transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none">
-              <Settings className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-              {t("settings")}
-            </button>
-          </div>
+          <Button
+            icon="Settings"
+            iconClassName="text-muted-foreground"
+            variant="ghost"
+            disabled={signingOut}
+            onClick={() => {
+              setOpen(false);
+              setSettingsOpen(true);
+            }}
+            className="w-full justify-start">
+            {t("settings")}
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            icon="LogOut"
+            variant="ghost"
+            loading={signingOut}
             aria-disabled={signingOut}
-            aria-busy={signingOut}
             aria-describedby={signOutFailed ? "sign-out-error" : undefined}
             onClick={handleSignOut}
-            className="text-destructive-text hover:bg-destructive/10 focus-visible:ring-ring flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-sm px-3 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none aria-disabled:cursor-wait aria-disabled:opacity-60 motion-reduce:transition-none">
-            {signingOut ? (
-              <Spinner className="size-4" />
-            ) : (
-              <LogOut className="size-4 shrink-0" aria-hidden="true" />
-            )}
+            className="w-full justify-start text-destructive-text hover:bg-destructive/10 hover:text-destructive-text">
             {t("signOut")}
-          </button>
+          </Button>
           {signOutFailed ? <InputError id="sign-out-error" message={t("signOutFailed")} /> : null}
 
           <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 text-[11px]">

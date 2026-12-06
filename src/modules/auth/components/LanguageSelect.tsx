@@ -37,7 +37,7 @@ export function LanguageSelect({ className }: { className?: string }) {
           });
         }}
         aria-label={t("language")}
-        className="w-auto min-w-44 gap-2.5 rounded-md px-3 text-sm font-medium"
+        className="w-auto gap-2.5 rounded-md text-sm font-medium"
         leadingIcon={<Globe2 className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />}
         endAdornment={pending ? <Spinner className="size-3.5 shrink-0" /> : undefined}
         triggerProps={{
