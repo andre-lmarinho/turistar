@@ -325,7 +325,8 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               aria-disabled={isPending}
               aria-busy={pendingAction === "demo"}
               loading={pendingAction === "demo"}
-              typography="prominent">
+              typography="prominent"
+              className="bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
               {t("exploreDemo")}
             </Button>
 
