@@ -8,9 +8,6 @@ export const buttonStyles = cva(
     // Shape and border
     "rounded-lg border border-transparent",
 
-    // Typography
-    "text-sm font-medium",
-
     // Interaction states
     "cursor-pointer",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -22,13 +19,19 @@ export const buttonStyles = cva(
   ],
   {
     variants: {
+      typography: {
+        default: "text-sm font-medium",
+        prominent: "text-base font-semibold",
+      },
       variant: {
         primary: ["bg-primary text-primary-foreground", "hover:bg-primary-hover"],
         accent: ["bg-secondary text-secondary-foreground", "hover:bg-interactive-hover"],
+        destructive: ["bg-destructive text-destructive-foreground", "hover:bg-destructive-hover"],
         ghost: ["hover:bg-interactive-hover hover:text-foreground", "active:bg-interactive-active"],
       },
     },
     defaultVariants: {
+      typography: "default",
       variant: "primary",
     },
   }

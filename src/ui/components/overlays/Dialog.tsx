@@ -3,9 +3,8 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useTranslations } from "next-intl";
 import type * as React from "react";
+import { IconButton } from "@/ui/components/button";
 
-import { X } from "@/ui/components/display";
-import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 const Dialog = DialogPrimitive.Root;
@@ -45,14 +44,13 @@ function DialogHeader({
             {title}
           </DialogPrimitive.Title>
           {children}
-          <Tooltip content={closeLabel ?? t("close")}>
-            <DialogPrimitive.Close
-              disabled={closeDisabled}
-              className="text-muted-foreground hover:bg-interactive-hover hover:text-foreground inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
-              aria-label={closeLabel ?? t("close")}>
-              <X className="size-4" aria-hidden="true" />
-            </DialogPrimitive.Close>
-          </Tooltip>
+          <IconButton
+            icon="X"
+            render={<DialogPrimitive.Close />}
+            disabled={closeDisabled}
+            className="text-muted-foreground"
+            label={closeLabel ?? t("close")}
+          />
         </div>
       )}
       <DialogPrimitive.Description className="sr-only">{description}</DialogPrimitive.Description>

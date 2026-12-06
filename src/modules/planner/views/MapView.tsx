@@ -2,13 +2,11 @@
 
 import type { LatLngExpression, LeafletMouseEvent } from "leaflet";
 import L from "leaflet";
-import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
-
 import type { DayPlan } from "@/features/activity/types";
-import { Tooltip } from "@/ui/components/overlays";
+import { IconButton } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
 
 import { activityDialogHandle } from "../components/ActivityDialog";
@@ -154,20 +152,20 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
         <div className="absolute top-3 inset-e-3 z-1000 grid overflow-hidden rounded-lg border bg-card shadow-sm">
           {(
             [
-              ["zoomIn", Plus],
-              ["zoomOut", Minus],
+              ["zoomIn", "Plus"],
+              ["zoomOut", "Minus"],
             ] as const
-          ).map(([action, Icon]) => (
-            <Tooltip key={action} content={t(action)} position="left">
-              <button
-                type="button"
-                aria-label={t(action)}
-                disabled={action === "zoomIn" ? zoom >= map.getMaxZoom() : zoom <= map.getMinZoom()}
-                onClick={(event) => map[action]((map.options.zoomDelta ?? 1) * (event.shiftKey ? 3 : 1))}
-                className="grid size-11 cursor-pointer place-items-center hover:bg-interactive-hover focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-50">
-                <Icon className="size-4" aria-hidden="true" />
-              </button>
-            </Tooltip>
+          ).map(([action, icon]) => (
+            <IconButton
+              icon={icon}
+              key={action}
+              position="left"
+              type="button"
+              label={t(action)}
+              disabled={action === "zoomIn" ? zoom >= map.getMaxZoom() : zoom <= map.getMinZoom()}
+              onClick={(event) => map[action]((map.options.zoomDelta ?? 1) * (event.shiftKey ? 3 : 1))}
+              className="size-11 rounded-none"
+            />
           ))}
         </div>
       )}

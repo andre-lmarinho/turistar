@@ -12,8 +12,8 @@ import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
 import { containerCollisionDetection } from "@/modules/planner/lib/dragUtils";
-import { Button } from "@/ui/components/button";
-import { ChevronDown, EyeOff, GripVertical, List, MapPin, Plus } from "@/ui/components/display";
+import { Button, IconButton } from "@/ui/components/button";
+import { GripVertical, List, MapPin } from "@/ui/components/display";
 import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
@@ -27,8 +27,6 @@ interface TripViewProps {
   days: DayPlan[];
   onActivityMove: (activityId: string, destination: ActivityDestination) => void;
 }
-
-const iconButtonClass = "size-8 shrink-0 p-0 text-muted-foreground focus-visible:-outline-offset-2";
 
 function ActivityContent({ activity, title }: { activity: Activity; title: string }) {
   const { imageUrl, startTime, address } = activity;
@@ -119,44 +117,40 @@ function SortableActivity({ activity, title, onMoveUp, onMoveDown, labels }: Sor
 
       <div className="flex shrink-0 items-center pe-2 text-muted-foreground opacity-50 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         <div className="flex flex-col">
-          <Tooltip content={labels.moveUp}>
-            <Button
-              variant="ghost"
-              aria-label={`${labels.moveUp}: ${title}`}
-              aria-disabled={!onMoveUp || isDragging}
-              onClick={() => {
-                if (!isDragging) onMoveUp?.();
-              }}
-              className="size-6 rounded-sm p-0 focus-visible:-outline-offset-2">
-              <ChevronDown className="size-3.5 rotate-180" aria-hidden="true" />
-            </Button>
-          </Tooltip>
+          <IconButton
+            icon="ChevronUp"
+            iconClassName="size-3.5"
+            tooltip={labels.moveUp}
+            label={`${labels.moveUp}: ${title}`}
+            aria-disabled={!onMoveUp || isDragging}
+            onClick={() => {
+              if (!isDragging) onMoveUp?.();
+            }}
+          />
 
-          <Tooltip content={labels.moveDown}>
-            <Button
-              variant="ghost"
-              aria-label={`${labels.moveDown}: ${title}`}
-              aria-disabled={!onMoveDown || isDragging}
-              onClick={() => {
-                if (!isDragging) onMoveDown?.();
-              }}
-              className="size-6 rounded-sm p-0 focus-visible:-outline-offset-2">
-              <ChevronDown className="size-3.5" aria-hidden="true" />
-            </Button>
-          </Tooltip>
+          <IconButton
+            icon="ChevronDown"
+            iconClassName="size-3.5"
+            tooltip={labels.moveDown}
+            label={`${labels.moveDown}: ${title}`}
+            aria-disabled={!onMoveDown || isDragging}
+            onClick={() => {
+              if (!isDragging) onMoveDown?.();
+            }}
+          />
         </div>
 
         <Tooltip content={labels.reorder}>
-          <Button
+          <button
+            type="button"
             ref={setActivatorNodeRef}
-            variant="ghost"
             {...attributes}
             {...listeners}
             aria-label={`${labels.reorder}: ${title}`}
             data-testid="activity-drag-handle"
-            className="h-10 w-6 cursor-grab touch-none p-0 active:cursor-grabbing focus-visible:-outline-offset-2">
+            className="grid h-10 w-9 cursor-grab touch-none place-items-center rounded-lg hover:bg-interactive-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:cursor-grabbing">
             <GripVertical className="size-4" aria-hidden="true" />
-          </Button>
+          </button>
         </Tooltip>
       </div>
     </article>
@@ -226,36 +220,27 @@ function TripDay({
           <span className="hidden md:inline">{dateLabel}</span>
         </h2>
 
-        <Tooltip content={t("addActivity")}>
+        <Tooltip content={t("addActivity")} className="hidden md:block">
           <ActivityDialogTrigger
             payload={{ dayId: day.id }}
-            render={<Button variant="ghost" />}
+            render={<Button icon="Plus" variant="ghost" />}
             aria-label={t("addActivity")}
             data-testid="add-activity"
             onClick={() => onCollapsedChange(false)}
-            className={cn(iconButtonClass, "w-auto gap-1.5 px-2 text-xs md:size-8 md:w-8 md:gap-0 md:p-0")}>
-            <Plus className="size-4" aria-hidden="true" />
+            className="shrink-0 text-muted-foreground md:size-9 md:p-0">
             <span className="md:hidden">{t("addActivity")}</span>
           </ActivityDialogTrigger>
         </Tooltip>
 
         <span className="hidden md:inline">
-          <Tooltip content={t(collapsed ? "expandDay" : "collapseDay")}>
-            <Button
-              variant="ghost"
-              aria-label={t(collapsed ? "expandDay" : "collapseDay")}
-              aria-expanded={!collapsed}
-              onClick={() => onCollapsedChange(!collapsed)}
-              className={iconButtonClass}>
-              <ChevronDown
-                aria-hidden="true"
-                className={cn(
-                  "size-4 motion-safe:transition-transform",
-                  collapsed && "-rotate-90 rtl:rotate-90"
-                )}
-              />
-            </Button>
-          </Tooltip>
+          <IconButton
+            icon="ChevronDown"
+            iconClassName={cn("motion-safe:transition-transform", collapsed && "-rotate-90 rtl:rotate-90")}
+            label={t(collapsed ? "expandDay" : "collapseDay")}
+            aria-expanded={!collapsed}
+            onClick={() => onCollapsedChange(!collapsed)}
+            className="text-muted-foreground"
+          />
         </span>
       </div>
 
@@ -373,32 +358,24 @@ export function TripView({ selectedDayId, onSelectDay, days, onActivityMove }: T
           <p className="text-sm font-semibold">{t("itinerary")}</p>
 
           <div className="flex items-center gap-1">
-            <Tooltip content={t(allCollapsed ? "expandAllDays" : "collapseAllDays")}>
-              <Button
-                variant="ghost"
-                disabled={draftDays.length === 0}
-                aria-label={t(allCollapsed ? "expandAllDays" : "collapseAllDays")}
-                onClick={toggleAllDays}
-                className={iconButtonClass}>
-                <ChevronDown
-                  aria-hidden="true"
-                  className={cn(
-                    "size-4 motion-safe:transition-transform",
-                    allCollapsed && "-rotate-90 rtl:rotate-90"
-                  )}
-                />
-              </Button>
-            </Tooltip>
+            <IconButton
+              icon="ChevronDown"
+              iconClassName={cn(
+                "motion-safe:transition-transform",
+                allCollapsed && "-rotate-90 rtl:rotate-90"
+              )}
+              disabled={draftDays.length === 0}
+              label={t(allCollapsed ? "expandAllDays" : "collapseAllDays")}
+              onClick={toggleAllDays}
+              className="text-muted-foreground"
+            />
 
-            <Tooltip content={t("hideItinerary")}>
-              <Button
-                variant="ghost"
-                aria-label={t("hideItinerary")}
-                onClick={() => setIsItineraryOpen(false)}
-                className={iconButtonClass}>
-                <EyeOff className="size-4" aria-hidden="true" />
-              </Button>
-            </Tooltip>
+            <IconButton
+              icon="EyeOff"
+              label={t("hideItinerary")}
+              onClick={() => setIsItineraryOpen(false)}
+              className="text-muted-foreground"
+            />
           </div>
         </div>
         <DndContext
@@ -454,18 +431,12 @@ export function TripView({ selectedDayId, onSelectDay, days, onActivityMove }: T
         </DndContext>
       </div>
       {!isItineraryOpen && (
-        <Tooltip content={t("showItinerary")}>
-          <Button
-            variant="ghost"
-            aria-label={t("showItinerary")}
-            onClick={() => setIsItineraryOpen(true)}
-            className={cn(
-              iconButtonClass,
-              "absolute inset-block-start-1 inset-inline-start-1 hidden size-8 md:inline-flex"
-            )}>
-            <List className="size-4" aria-hidden="true" />
-          </Button>
-        </Tooltip>
+        <IconButton
+          icon="List"
+          label={t("showItinerary")}
+          onClick={() => setIsItineraryOpen(true)}
+          className="absolute inset-block-start-1 inset-inline-start-1 hidden text-muted-foreground md:inline-flex"
+        />
       )}
     </section>
   );

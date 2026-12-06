@@ -5,10 +5,8 @@ import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/ui/components/button";
-import { Spinner, X } from "@/ui/components/display";
+import { Button, IconButton } from "@/ui/components/button";
 import { InputError } from "@/ui/components/inputs";
-import { Tooltip } from "@/ui/components/overlays";
 
 type ConfirmationDialogProps = {
   trigger?: ReactElement;
@@ -79,11 +77,7 @@ function ConfirmationDialog({
       onOpenChange={(value) => {
         if (!pendingRef.current && !isPending) setOpen(value);
       }}>
-      {trigger ? (
-        <Tooltip content={title}>
-          <AlertDialog.Trigger render={trigger} />
-        </Tooltip>
-      ) : null}
+      {trigger ? <AlertDialog.Trigger render={trigger} /> : null}
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="bg-backdrop data-open:animate-in data-closed:animate-out data-open:fade-in data-closed:fade-out fixed inset-0 z-40 backdrop-blur-sm motion-reduce:animate-none" />
         <AlertDialog.Popup
@@ -91,14 +85,13 @@ function ConfirmationDialog({
           className="bg-popover text-popover-foreground data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 fixed top-1/2 left-1/2 z-50 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-md border p-4 shadow-md outline-hidden motion-reduce:animate-none">
           <div className="flex items-start justify-between gap-3">
             <AlertDialog.Title className="text-sm font-medium">{title}</AlertDialog.Title>
-            <Tooltip content={closeLabel ?? t("close")}>
-              <AlertDialog.Close
-                disabled={busy}
-                className="text-muted-foreground hover:bg-interactive-hover hover:text-foreground focus-visible:ring-ring inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60"
-                aria-label={closeLabel ?? t("close")}>
-                <X className="size-4" aria-hidden="true" />
-              </AlertDialog.Close>
-            </Tooltip>
+            <IconButton
+              icon="X"
+              render={<AlertDialog.Close />}
+              disabled={busy}
+              className="text-muted-foreground"
+              label={closeLabel ?? t("close")}
+            />
           </div>
           <AlertDialog.Description className="mt-3 text-sm">{description}</AlertDialog.Description>
           {failed ? <InputError message={errorMessage ?? t("unexpectedError")} /> : null}
@@ -106,12 +99,7 @@ function ConfirmationDialog({
             <AlertDialog.Close render={<Button variant="ghost" />} ref={cancelRef} disabled={busy}>
               {cancelLabel ?? t("cancel")}
             </AlertDialog.Close>
-            <Button
-              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover"
-              onClick={handleConfirm}
-              aria-disabled={busy}
-              aria-busy={busy}>
-              {busy ? <Spinner className="size-4" /> : null}
+            <Button variant="destructive" onClick={handleConfirm} aria-disabled={busy} loading={busy}>
               {confirmLabel}
             </Button>
           </div>

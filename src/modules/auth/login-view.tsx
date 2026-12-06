@@ -14,7 +14,6 @@ import { buildSignupHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { validEmail } from "@/features/auth/utils/validEmail";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button";
-import { Spinner } from "@/ui/components/display";
 import { EmailField, Form, InputError, PasswordField } from "@/ui/components/inputs";
 
 const loginSchema = z.object({
@@ -125,8 +124,8 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
           disabled={isPending}
           aria-disabled={isPending}
           aria-busy={isPending}
-          className="gap-2 text-base font-semibold">
-          {isPending ? <Spinner className="size-4" /> : null}
+          loading={isPending}
+          typography="prominent">
           {t("signIn")}
         </Button>
       </Form>

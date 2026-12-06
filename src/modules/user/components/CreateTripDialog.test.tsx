@@ -15,7 +15,8 @@ vi.mock("@/trpc/react", () => ({
     },
   },
 }));
-vi.mock("@/ui/components/inputs", () => ({
+vi.mock("@/ui/components/inputs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ui/components/inputs")>()),
   DateRangePicker: ({
     ref,
     onChange,

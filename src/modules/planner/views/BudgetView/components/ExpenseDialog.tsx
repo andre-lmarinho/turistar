@@ -5,7 +5,6 @@ import { useController, useForm } from "react-hook-form";
 
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
-import { Spinner } from "@/ui/components/display";
 import { FieldErrorMessage, Form, InputError, InputField, Select } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
@@ -173,8 +172,7 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
         <Button type="button" variant="ghost" disabled={isLocked} onClick={onCancel}>
           {t("cancel")}
         </Button>
-        <Button type="submit" disabled={isLocked} aria-busy={isLocked} aria-disabled={isLocked}>
-          {isLocked ? <Spinner className="size-4" /> : null}
+        <Button type="submit" disabled={isLocked} aria-disabled={isLocked} loading={isLocked}>
           {t("saveEntry")}
         </Button>
       </div>

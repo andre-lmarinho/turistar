@@ -156,8 +156,8 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
             type="submit"
             disabled={formState.isSubmitting}
             aria-busy={formState.isSubmitting}
-            className="gap-2 text-base font-semibold">
-            {formState.isSubmitting ? <Spinner className="size-4" /> : null}
+            loading={formState.isSubmitting}
+            typography="prominent">
             {t("updatePassword")}
           </Button>
         </Form>

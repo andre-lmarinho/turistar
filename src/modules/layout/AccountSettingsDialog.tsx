@@ -14,7 +14,6 @@ import { isRecord } from "@/lib/typeGuards";
 import { LanguageSelect } from "@/modules/auth/components/LanguageSelect";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
-import { Spinner } from "@/ui/components/display";
 import { Form, InputError, InputField } from "@/ui/components/inputs";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
@@ -174,8 +173,7 @@ function ProfileForm({
         <Button type="button" variant="ghost" disabled={isSaving} onClick={onCancel}>
           {t("cancel")}
         </Button>
-        <Button type="submit" aria-disabled={isSaving} aria-busy={isSaving} className="gap-2">
-          {isSaving ? <Spinner className="size-4" /> : null}
+        <Button type="submit" aria-disabled={isSaving} loading={isSaving}>
           {t("saveChanges")}
         </Button>
       </div>

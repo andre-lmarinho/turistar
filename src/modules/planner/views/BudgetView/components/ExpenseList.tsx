@@ -3,10 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Entry } from "@/features/budget/types";
-import { Button } from "@/ui/components/button";
-import { Trash2 } from "@/ui/components/display";
+import { Button, IconButton } from "@/ui/components/button";
 import { InputError } from "@/ui/components/inputs";
-import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
+import { ConfirmationDialog } from "@/ui/components/overlays";
 
 import type { LoadStatus } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
@@ -139,12 +138,7 @@ function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
         payload={entry}
         disabled={disabled}
         aria-label={entry.description}
-        render={
-          <Button
-            variant="ghost"
-            className="absolute inset-0 z-0 rounded-none border-0 bg-transparent p-0 hover:bg-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          />
-        }
+        className="absolute inset-0 z-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed"
       />
 
       <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
@@ -158,17 +152,14 @@ function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
         <AmountDisplay value={entry.amount} label={t("amountLabel")} />
       </div>
 
-      <Tooltip content={t("deleteEntry")}>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onRequestDelete}
-          aria-label={t("deleteEntry")}
-          disabled={disabled}
-          className="relative z-20 hover:text-destructive-text hover:bg-destructive/10 size-10 shrink-0 p-0">
-          <Trash2 className="size-4" aria-hidden="true" />
-        </Button>
-      </Tooltip>
+      <IconButton
+        icon="Trash2"
+        type="button"
+        onClick={onRequestDelete}
+        label={t("deleteEntry")}
+        disabled={disabled}
+        className="relative z-20 hover:text-destructive-text hover:bg-destructive/10 size-10"
+      />
     </li>
   );
 }

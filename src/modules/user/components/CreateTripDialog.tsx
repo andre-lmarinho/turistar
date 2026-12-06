@@ -13,7 +13,7 @@ import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
 import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.schema";
 import { Button } from "@/ui/components/button";
-import { ImageIcon, Spinner } from "@/ui/components/display";
+import { ImageIcon } from "@/ui/components/display";
 import { DateRangePicker, FieldErrorMessage, Form, InputError, InputField } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
@@ -234,13 +234,7 @@ function TripCreationForm({
         <Button variant="ghost" disabled={loading} onClick={() => createTripDialogHandle.close()}>
           {t("cancel")}
         </Button>
-        <Button
-          data-testid="create-trip-submit"
-          type="submit"
-          aria-disabled={loading}
-          aria-busy={loading}
-          className="gap-2">
-          {loading && <Spinner className="size-4" />}
+        <Button data-testid="create-trip-submit" type="submit" aria-disabled={loading} loading={loading}>
           {t("createTrip")}
         </Button>
       </div>

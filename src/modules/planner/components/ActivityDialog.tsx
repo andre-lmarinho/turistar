@@ -10,7 +10,7 @@ import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput"
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import type { AutocompletePlace } from "@/features/search/types";
 import { Button } from "@/ui/components/button";
-import { Calendar, ChevronDown, Spinner, Trash2 } from "@/ui/components/display";
+import { Calendar, ChevronDown, Spinner } from "@/ui/components/display";
 import { InputError, InputField, inputStyles, Label, Select } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
@@ -471,10 +471,10 @@ function ActivityEditor({
             onConfirm={() => deleteActivity(activity.id)}
             trigger={
               <Button
+                icon="Trash2"
                 data-testid="activity-delete-trigger"
                 variant="ghost"
-                className="px-2 text-muted-foreground">
-                <Trash2 className="size-4" aria-hidden="true" />
+                className="text-muted-foreground">
                 {t("deleteActivity")}
               </Button>
             }

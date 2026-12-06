@@ -17,7 +17,7 @@ import { demoSignIn } from "@/features/demo/lib/demoSignIn";
 import { normalizeUsername, validUsername } from "@/features/profile/utils/validUsername";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
-import { ChevronLeft, Logo, Plane, Spinner } from "@/ui/components/display";
+import { Logo } from "@/ui/components/display";
 import { EmailField, Form, InputError, InputField, PasswordField } from "@/ui/components/inputs";
 
 import { LanguageSelect } from "./LanguageSelect";
@@ -231,8 +231,9 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
             variant="ghost"
             className="-ms-2 mb-4 min-h-9 self-start gap-1.5 ps-1.75 pe-3 leading-none"
             disabled={isPending}
+            icon="ChevronLeft"
+            iconClassName="shrink-0 rtl:rotate-180"
             onClick={() => changeStep(false)}>
-            <ChevronLeft aria-hidden="true" className="size-4 shrink-0 rtl:rotate-180" />
             {t("back")}
           </Button>
         )}
@@ -309,8 +310,8 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               disabled={isPending}
               aria-disabled={isPending}
               aria-busy={pendingAction === "signup"}
-              className="gap-2 text-base font-semibold">
-              {pendingAction === "signup" && <Spinner className="size-4" />}
+              loading={pendingAction === "signup"}
+              typography="prominent">
               {t("createAccount")}
             </Button>
           </Form>
@@ -318,16 +319,13 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
           <div className={`${styles.stepContent} mt-8 grid gap-3`}>
             <Button
               variant="accent"
+              icon={pendingAction === "demo" ? undefined : "Plane"}
               onClick={handleDemo}
               disabled={isPending}
               aria-disabled={isPending}
               aria-busy={pendingAction === "demo"}
-              className="bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
-              {pendingAction === "demo" ? (
-                <Spinner className="size-4" />
-              ) : (
-                <Plane className="size-4" aria-hidden="true" />
-              )}
+              loading={pendingAction === "demo"}
+              typography="prominent">
               {t("exploreDemo")}
             </Button>
 

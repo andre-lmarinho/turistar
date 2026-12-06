@@ -17,7 +17,7 @@ import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput"
 import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
-import { Avatar, ImageIcon, Settings, Share2, Spinner } from "@/ui/components/display";
+import { Avatar, Spinner } from "@/ui/components/display";
 import {
   DateRangePicker,
   FieldErrorMessage,
@@ -32,7 +32,7 @@ import { inputStyles } from "@/ui/components/inputs/inputStyles";
 import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
-const sections = { general: Settings, appearance: ImageIcon, sharing: Share2 };
+const sections = { general: "Settings", appearance: "ImageIcon", sharing: "Share2" } as const;
 export type SettingsSection = keyof typeof sections;
 
 type DestinationValue = { name: string } & Partial<Omit<AutocompletePlace, "name">>;
@@ -203,10 +203,11 @@ export function TripSettingsDialog({
             aria-label={t("tripSettings")}
             className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-40 md:flex-col md:border-e md:border-b-0 md:bg-muted/30">
             {(["general", "appearance", "sharing"] as const).map((key) => {
-              const Icon = sections[key];
               return (
                 <Button
                   key={key}
+                  icon={sections[key]}
+                  iconClassName="hidden md:block"
                   variant="ghost"
                   aria-pressed={section === key}
                   disabled={busy}
@@ -214,8 +215,7 @@ export function TripSettingsDialog({
                     setSection(key);
                     setFeedback(null);
                   }}
-                  className="flex-1 px-2 aria-pressed:bg-interactive-active md:flex-none md:justify-start">
-                  <Icon className="hidden size-4 md:block" />
+                  className="flex-1 aria-pressed:bg-interactive-active md:flex-none md:justify-start">
                   {t(key)}
                 </Button>
               );
@@ -325,12 +325,9 @@ export function TripSettingsDialog({
                 <p className="text-sm text-muted-foreground">{t("deletePlannerDescription")}</p>
                 <ConfirmationDialog
                   trigger={
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className="rounded-lg bg-destructive px-3 py-2 text-sm text-destructive-foreground disabled:opacity-50">
+                    <Button type="button" disabled={busy} variant="destructive">
                       {t("deleteAction")}
-                    </button>
+                    </Button>
                   }
                   title={t("deletePlanner")}
                   description={t("deletePlannerDescription")}
@@ -482,8 +479,7 @@ function InviteForm({
           className="w-32 shrink-0"
           triggerProps={{ ref: tierField.field.ref, onBlur: tierField.field.onBlur }}
         />
-        <Button type="submit" className="ml-auto h-9 shrink-0" aria-busy={busy} disabled={disabled}>
-          {busy ? <Spinner className="size-4" /> : null}
+        <Button type="submit" className="ml-auto h-9 shrink-0" loading={busy} disabled={disabled}>
           {t("shareButton")}
         </Button>
       </Form>
@@ -626,13 +622,7 @@ function MembersSection({
       {error ? (
         <div className="space-y-2">
           <InputError message={t("unableToLoadMembers")} />
-          <Button
-            variant="ghost"
-            disabled={isFetching}
-            aria-busy={isFetching}
-            onClick={() => void refetch()}
-            className="gap-2">
-            {isFetching ? <Spinner className="size-4" /> : null}
+          <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={() => void refetch()}>
             {t("retry")}
           </Button>
         </div>

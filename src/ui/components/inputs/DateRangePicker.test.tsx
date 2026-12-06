@@ -75,7 +75,7 @@ describe("DateRangePicker", () => {
     act(() => iconTrigger.focus());
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Pick a date range");
     expect(iconTrigger).toHaveAttribute("aria-label", "Pick a date range");
-    expect(iconTrigger).toHaveClass("size-8");
+    expect(iconTrigger).toHaveClass("size-9");
 
     rerender(<DateRangePicker value={undefined} onChange={vi.fn()} />);
 

@@ -36,7 +36,8 @@ vi.mock("@dnd-kit/modifiers", () => ({
 vi.mock("@/modules/planner/hooks/useDragHandlers", () => ({
   useDragHandlers: (...args: unknown[]) => shared.useDragHandlers(...args),
 }));
-vi.mock("@/ui/components/overlays", () => ({
+vi.mock(import("@/ui/components/overlays"), async (importOriginal) => ({
+  ...(await importOriginal()),
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 const activity: Activity = { id: "activity-1", title: "Museum" };

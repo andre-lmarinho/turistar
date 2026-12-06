@@ -10,7 +10,6 @@ import { buildLoginHref, buildResetPasswordRedirectUrl, resolveNextPath } from "
 import { validEmail } from "@/features/auth/utils/validEmail";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button";
-import { Spinner } from "@/ui/components/display";
 import { EmailField, Form, InputError } from "@/ui/components/inputs";
 
 export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
@@ -72,8 +71,8 @@ export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
           type="submit"
           disabled={formState.isSubmitting}
           aria-busy={formState.isSubmitting}
-          className="gap-2 text-base font-semibold">
-          {formState.isSubmitting ? <Spinner className="size-4" /> : null}
+          loading={formState.isSubmitting}
+          typography="prominent">
           {t("sendResetLink")}
         </Button>
       </Form>

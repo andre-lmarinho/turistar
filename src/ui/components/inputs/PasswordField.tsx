@@ -2,9 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { forwardRef, useState } from "react";
-
-import { Eye, EyeOff } from "@/ui/components/display";
-import { Tooltip } from "@/ui/components/overlays";
+import { IconButton } from "@/ui/components/button";
 
 import { InputField } from "./Input";
 import type { InputFieldProps } from "./types";
@@ -21,21 +19,15 @@ export const PasswordField = forwardRef<HTMLInputElement, InputFieldProps>(
         ref={ref}
         type={isVisible ? "text" : "password"}
         addOnSuffix={
-          <Tooltip content={toggleLabel}>
-            <button
-              type="button"
-              onClick={toggleVisibility}
-              aria-label={toggleLabel}
-              aria-pressed={isVisible}
-              disabled={props.disabled}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-8 items-center justify-center rounded-sm focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60">
-              {isVisible ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          </Tooltip>
+          <IconButton
+            icon={isVisible ? "EyeOff" : "Eye"}
+            type="button"
+            onClick={toggleVisibility}
+            label={toggleLabel}
+            aria-pressed={isVisible}
+            disabled={props.disabled}
+            className="text-muted-foreground"
+          />
         }
         {...props}
       />

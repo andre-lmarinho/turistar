@@ -9,7 +9,7 @@ import type { UserDestination } from "@/features/plan/repositories/PlanRepositor
 import { CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDialog";
 import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
 import { loadMapCountries } from "@/modules/user/lib/mapCountries";
-import { buttonStyles } from "@/ui/components/button";
+import { Button, buttonStyles } from "@/ui/components/button";
 import { ChevronRight, Plus, X } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverClose, PopoverContent } from "@/ui/components/overlays";
@@ -88,12 +88,9 @@ export function TravelMap({ destinations }: TravelMapProps) {
           <div className="mt-5 flex aspect-1000/470 flex-col items-center justify-center gap-3 p-6 text-center">
             <InputError message={t("mapLoadFailed")} />
 
-            <button
-              type="button"
-              className="cursor-pointer rounded-md border px-4 py-2 text-sm hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-ring"
-              onClick={() => refetch()}>
+            <Button variant="ghost" onClick={() => refetch()}>
               {t("tryAgain")}
-            </button>
+            </Button>
           </div>
         ) : !boundaries ? (
           <div className="mt-5 aspect-1000/470 rounded-lg bg-muted motion-safe:animate-pulse" role="status">
