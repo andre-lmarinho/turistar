@@ -68,7 +68,7 @@ function PopoverContent({
   );
 }
 
-type PopoverTriggerButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement>;
+type PopoverTriggerButtonProps = React.ComponentProps<typeof PopoverPrimitive.Trigger>;
 
 const PopoverTriggerButton = React.forwardRef<HTMLButtonElement, PopoverTriggerButtonProps>(
   function PopoverTriggerButton({ type = "button", ...props }, ref) {

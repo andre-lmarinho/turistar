@@ -4,6 +4,7 @@ import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
+import { Button } from "@/ui/components/button";
 
 import { ActivityDialog, ActivityDialogTrigger, activityDialogHandle } from "./ActivityDialog";
 import {
@@ -57,9 +58,7 @@ function StoryHarness({ initialDays, payload, createResult = true }: StoryArgs) 
   const [days, setDays] = useState(initialDays);
   return (
     <div className="flex min-h-96 items-start justify-center pt-6">
-      <ActivityDialogTrigger
-        payload={payload}
-        className="bg-primary text-primary-foreground hover:bg-primary-hover h-10 cursor-pointer rounded-md px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2">
+      <ActivityDialogTrigger payload={payload} render={<Button />} className="h-10 rounded-md px-4">
         Open activity
       </ActivityDialogTrigger>
       <ActivityDialog

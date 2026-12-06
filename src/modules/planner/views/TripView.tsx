@@ -148,7 +148,7 @@ function SortableActivity({ activity, title, onMoveUp, onMoveDown, labels }: Sor
             {...listeners}
             aria-label={`${labels.reorder}: ${title}`}
             data-testid="activity-drag-handle"
-            className="grid h-10 w-9 cursor-grab touch-none place-items-center rounded-lg hover:bg-interactive-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:cursor-grabbing">
+            className="grid h-9 w-9 cursor-grab touch-none place-items-center rounded-lg hover:bg-interactive-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:cursor-grabbing">
             <GripVertical className="size-4" aria-hidden="true" />
           </button>
         </Tooltip>

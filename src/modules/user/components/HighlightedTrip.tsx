@@ -5,7 +5,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/config";
 import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
 import { getHighlightedPlan, isPlanInProgress } from "@/modules/user/lib/dashboardModel";
-import { Calendar, ChevronRight, Plus } from "@/ui/components/display";
+import { Button } from "@/ui/components/button";
+import { Calendar, ChevronRight } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 
 import { CreateTripDialogTrigger } from "./CreateTripDialog";
@@ -37,10 +38,7 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
           <p className="text-pretty text-muted-foreground">{t("nextAdventureDescription")}</p>
         </div>
 
-        <CreateTripDialogTrigger
-          id="create-trip-highlight-trigger"
-          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none">
-          <Plus className="size-5 shrink-0" aria-hidden="true" />
+        <CreateTripDialogTrigger render={<Button icon="Plus" />} id="create-trip-highlight-trigger">
           {t("createTrip")}
         </CreateTripDialogTrigger>
       </section>

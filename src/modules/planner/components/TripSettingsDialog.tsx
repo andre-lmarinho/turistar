@@ -534,7 +534,7 @@ function ShareMemberRow({
   return (
     <div className="flex items-center justify-between gap-3 rounded-md py-2">
       <div className="flex min-w-0 items-center gap-3">
-        <Avatar size="lg" displayName={displayName} />
+        <Avatar displayName={displayName} />
         <div className="min-w-0">
           <p className="text-foreground truncate text-sm font-medium">{displayLabel}</p>
           {updateFailed ? <InputError message={t("unableToUpdateMembers")} /> : null}

@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 
 import { AccountSettingsDialog } from "@/modules/layout/AccountSettingsDialog";
 import { supabase } from "@/supabase/client";
+import { Button } from "@/ui/components/button";
 import { Avatar, LogOut, Settings, Spinner } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
@@ -48,11 +49,11 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
       <Popover open={open} onOpenChange={setOpen}>
         <Tooltip content={t("accountMenu")} position="bottom">
           <PopoverTriggerButton
+            render={<Button variant="ghost" className="rounded-full p-0" />}
             aria-haspopup="dialog"
             aria-expanded={open}
-            aria-label={t("accountMenu")}
-            className="focus-visible:ring-ring flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-interactive-hover focus-visible:ring-2 focus-visible:outline-none active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
-            <Avatar displayName={displayName} size="lg" />
+            aria-label={t("accountMenu")}>
+            <Avatar displayName={displayName} />
           </PopoverTriggerButton>
         </Tooltip>
 

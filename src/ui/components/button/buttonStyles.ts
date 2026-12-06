@@ -10,12 +10,14 @@ export const buttonStyles = cva(
 
     // Interaction states
     "cursor-pointer",
+    "active:scale-95 motion-reduce:active:scale-100",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     "disabled:cursor-not-allowed disabled:opacity-50",
     "aria-disabled:opacity-60",
 
     // Transition
-    "transition-colors",
+    "transition-colors transition-transform",
+    "motion-reduce:transition-none",
   ],
   {
     variants: {
