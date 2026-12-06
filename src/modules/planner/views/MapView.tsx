@@ -6,9 +6,12 @@ import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
-import type { Activity, DayPlan } from "@/features/activity/types";
+
+import type { DayPlan } from "@/features/activity/types";
 import { Tooltip } from "@/ui/components/tooltip";
 import { cn } from "@/ui/utils/cn";
+
+import { activityDialogHandle } from "../components/ActivityDialog";
 
 const plannerTileUrl = "/api/tiles/voyager/{z}/{x}/{y}.png";
 const tileAttribution =
@@ -43,16 +46,10 @@ function FitAllMarkers({ coords }: { coords: LatLngExpression[] }) {
 interface MapViewProps {
   days: DayPlan[];
   destCoords: { lat: number; lng: number } | null;
-  onActivitySelect: (activity: Activity, dayId: string) => void;
   className?: string;
 }
 
-export const MapView = React.memo(function MapView({
-  days,
-  destCoords,
-  onActivitySelect,
-  className,
-}: MapViewProps) {
+export const MapView = React.memo(function MapView({ days, destCoords, className }: MapViewProps) {
   const t = useTranslations();
   const [map, setMap] = useState<L.Map | null>(null);
   const [zoom, setZoom] = useState(0);
@@ -133,10 +130,10 @@ export const MapView = React.memo(function MapView({
                   position={position}
                   icon={icon}
                   eventHandlers={{
-                    click: () => onActivitySelect(activity, day.id),
+                    click: () => activityDialogHandle.openWithPayload({ activityId: activity.id }),
                     contextmenu: (event: LeafletMouseEvent) => {
                       event.originalEvent.preventDefault();
-                      onActivitySelect(activity, day.id);
+                      activityDialogHandle.openWithPayload({ activityId: activity.id });
                     },
                   }}>
                   <LeafletTooltip direction="top" offset={[0, -16]}>

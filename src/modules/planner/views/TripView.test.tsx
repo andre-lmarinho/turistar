@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import en from "@/i18n/locales/en.json";
 import pt from "@/i18n/locales/pt-BR.json";
+import { Dialog } from "@/ui/components/dialog";
+import { activityDialogHandle } from "../components/ActivityDialog";
 import { TripView } from "./TripView";
 
 const shared = vi.hoisted(() => ({ useDragHandlers: vi.fn() }));
@@ -55,23 +57,26 @@ function mockDragPreview(previewDays: DayPlan[]) {
   });
 }
 
+function renderDialogPayload() {
+  render(
+    <Dialog handle={activityDialogHandle}>
+      {({ payload }) => (
+        <output>{payload && ("dayId" in payload ? payload.dayId : payload.activityId)}</output>
+      )}
+    </Dialog>
+  );
+}
+
 beforeEach(() => {
   mockDragPreview(days);
 });
 describe("TripView", () => {
   it("renders the itinerary and selects an activity", () => {
-    const onActivitySelect = vi.fn();
-    render(
-      <TripView
-        days={days}
-        onActivitySelect={onActivitySelect}
-        onActivityMove={vi.fn()}
-        onFallbackAdd={vi.fn()}
-      />
-    );
+    renderDialogPayload();
+    render(<TripView days={days} onActivityMove={vi.fn()} />);
     expect(within(screen.getByRole("list")).getAllByRole("listitem")[0]).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Museum" }));
-    expect(onActivitySelect).toHaveBeenCalledWith(activity, "2021-07-05");
+    expect(screen.getByRole("status")).toHaveTextContent(activity.id);
   });
   it("hides a failed activity image and retries when its URL changes", () => {
     const imageActivity = { ...activity, imageUrl: "/broken.jpg" };
@@ -79,9 +84,7 @@ describe("TripView", () => {
     mockDragPreview(imageDays);
     const props = {
       days: imageDays,
-      onActivitySelect: vi.fn(),
       onActivityMove: vi.fn(),
-      onFallbackAdd: vi.fn(),
     };
     const { container, rerender } = render(<TripView {...props} />);
     const image = container.querySelector("img");
@@ -97,29 +100,20 @@ describe("TripView", () => {
     expect(container.querySelector("img")).toHaveAttribute("src", "/new.jpg");
   });
   it("hides and restores the itinerary", () => {
-    render(
-      <TripView days={days} onActivitySelect={vi.fn()} onActivityMove={vi.fn()} onFallbackAdd={vi.fn()} />
-    );
+    render(<TripView days={days} onActivityMove={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Hide itinerary" }));
     expect(screen.getByRole("button", { name: "Show itinerary" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show itinerary" }));
     expect(screen.getByText("Itinerary")).toBeInTheDocument();
   });
   it("collapses all days and delegates adding", () => {
-    const onFallbackAdd = vi.fn();
-    render(
-      <TripView
-        days={days}
-        onActivitySelect={vi.fn()}
-        onActivityMove={vi.fn()}
-        onFallbackAdd={onFallbackAdd}
-      />
-    );
+    renderDialogPayload();
+    render(<TripView days={days} onActivityMove={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Collapse all days" }));
     expect(screen.queryByText("Museum")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Expand all days" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Add activity" })[0]);
-    expect(onFallbackAdd).toHaveBeenCalledWith("2021-07-05", 1);
+    expect(screen.getByRole("status")).toHaveTextContent(days[0].id);
   });
 });
 
@@ -133,57 +127,48 @@ it.each(["preview", "removed"])(
       activeId,
       previewDays: [{ ...days[0], activities: [activity, preview] }],
     });
-    render(
-      <TripView days={days} onActivitySelect={vi.fn()} onActivityMove={vi.fn()} onFallbackAdd={vi.fn()} />
-    );
+    render(<TripView days={days} onActivityMove={vi.fn()} />);
     expect(screen.getAllByText("New remote title")).toHaveLength(activeId === "preview" ? 2 : 1);
     expect(screen.getAllByText("Museum")).toHaveLength(1);
   }
 );
 
 it("selects an activity without selecting from its drag handle", () => {
-  const select = vi.fn();
-  render(<TripView days={days} onActivitySelect={select} onActivityMove={vi.fn()} onFallbackAdd={vi.fn()} />);
+  renderDialogPayload();
+  render(<TripView days={days} onActivityMove={vi.fn()} />);
   const card = screen.getByRole("button", { name: "Museum" });
   const dragHandle = screen.getByTestId("activity-drag-handle");
   fireEvent.click(dragHandle);
-  expect(select).not.toHaveBeenCalled();
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
   expect(card.tagName).toBe("BUTTON");
   expect(card.contains(dragHandle)).toBe(false);
   fireEvent.click(card);
-  expect(select).toHaveBeenCalledWith(activity, "2021-07-05");
+  expect(screen.getByRole("status")).toHaveTextContent(activity.id);
 });
 
 it("expands a collapsed day when adding an activity", () => {
-  const add = vi.fn();
-  render(<TripView days={days} onActivitySelect={vi.fn()} onActivityMove={vi.fn()} onFallbackAdd={add} />);
+  renderDialogPayload();
+  render(<TripView days={days} onActivityMove={vi.fn()} />);
   fireEvent.click(screen.getAllByRole("button", { name: "Collapse day" })[0]);
   expect(screen.queryByText("Museum")).not.toBeInTheDocument();
   fireEvent.click(screen.getAllByRole("button", { name: "Add activity" })[0]);
   expect(screen.getByText("Museum")).toBeInTheDocument();
-  expect(add).toHaveBeenCalledWith("2021-07-05", 1);
+  expect(screen.getByRole("status")).toHaveTextContent(days[0].id);
 });
 
 it("changes the date language without shifting the trip day in a western timezone", () => {
-  const view = (
-    <TripView days={days} onActivitySelect={vi.fn()} onActivityMove={vi.fn()} onFallbackAdd={vi.fn()} />
-  );
+  const view = <TripView days={days} onActivityMove={vi.fn()} />;
   const { rerender } = render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="America/Sao_Paulo">
       {view}
     </NextIntlClientProvider>
   );
-  const onActivitySelect = vi.fn();
+  renderDialogPayload();
   rerender(
     <NextIntlClientProvider locale="pt-BR" messages={pt} timeZone="America/Sao_Paulo">
-      <TripView
-        days={days}
-        onActivitySelect={onActivitySelect}
-        onActivityMove={vi.fn()}
-        onFallbackAdd={vi.fn()}
-      />
+      <TripView days={days} onActivityMove={vi.fn()} />
     </NextIntlClientProvider>
   );
   fireEvent.click(screen.getByRole("button", { name: "Museum" }));
-  expect(onActivitySelect).toHaveBeenCalledWith(activity, "2021-07-05");
+  expect(screen.getByRole("status")).toHaveTextContent(activity.id);
 });

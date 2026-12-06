@@ -17,15 +17,15 @@ import { ChevronDown, EyeOff, GripVertical, List, MapPin, Plus } from "@/ui/comp
 import { Tooltip } from "@/ui/components/tooltip";
 import { cn } from "@/ui/utils/cn";
 
+import { ActivityDialogTrigger } from "../components/ActivityDialog";
+
 import styles from "./TripView.module.css";
 
 interface TripViewProps {
   selectedDayId?: string | null;
   onSelectDay?: (day: string) => void;
   days: DayPlan[];
-  onActivitySelect: (activity: Activity, dayId: string) => void;
   onActivityMove: (activityId: string, destination: ActivityDestination) => void;
-  onFallbackAdd: (dayId: string, index: number) => void;
 }
 
 const iconButtonClass = "size-8 shrink-0 p-0 text-muted-foreground focus-visible:-outline-offset-2";
@@ -85,7 +85,6 @@ function ActivityImage({ src }: { src: string }) {
 type SortableActivityProps = {
   activity: Activity;
   title: string;
-  onSelect: () => void;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   labels: {
@@ -95,14 +94,7 @@ type SortableActivityProps = {
   };
 };
 
-function SortableActivity({
-  activity,
-  title,
-  onSelect,
-  onMoveUp,
-  onMoveDown,
-  labels,
-}: SortableActivityProps) {
+function SortableActivity({ activity, title, onMoveUp, onMoveDown, labels }: SortableActivityProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({
       id: activity.id,
@@ -118,13 +110,12 @@ function SortableActivity({
         "hover:bg-interactive-hover focus-within:bg-interactive-hover",
         isDragging && "opacity-0"
       )}>
-      <button
-        type="button"
+      <ActivityDialogTrigger
+        payload={{ activityId: activity.id }}
         data-no-drag-scroll
-        onClick={onSelect}
         className="flex min-w-0 flex-1 cursor-pointer rounded-lg px-3 py-3 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
         <ActivityContent activity={activity} title={title} />
-      </button>
+      </ActivityDialogTrigger>
 
       <div className="flex shrink-0 items-center pe-2 text-muted-foreground opacity-50 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         <div className="flex flex-col">
@@ -172,7 +163,7 @@ function SortableActivity({
   );
 }
 
-type TripDayProps = Pick<TripViewProps, "onActivitySelect" | "onActivityMove" | "onFallbackAdd"> & {
+type TripDayProps = Pick<TripViewProps, "onActivityMove"> & {
   day: DayPlan;
   dayNumber: number;
   dateLabel: string;
@@ -189,9 +180,7 @@ function TripDay({
   selected,
   collapsed,
   onCollapsedChange,
-  onActivitySelect,
   onActivityMove,
-  onFallbackAdd,
   t,
 }: TripDayProps) {
   const { setNodeRef, isOver } = useDroppable({ id: day.id });
@@ -238,18 +227,16 @@ function TripDay({
         </h2>
 
         <Tooltip content={t("addActivity")}>
-          <Button
-            variant="ghost"
+          <ActivityDialogTrigger
+            payload={{ dayId: day.id }}
+            render={<Button variant="ghost" />}
             aria-label={t("addActivity")}
             data-testid="add-activity"
-            onClick={() => {
-              onCollapsedChange(false);
-              onFallbackAdd(day.id, activities.length);
-            }}
+            onClick={() => onCollapsedChange(false)}
             className={cn(iconButtonClass, "w-auto gap-1.5 px-2 text-xs md:size-8 md:w-8 md:gap-0 md:p-0")}>
             <Plus className="size-4" aria-hidden="true" />
             <span className="md:hidden">{t("addActivity")}</span>
-          </Button>
+          </ActivityDialogTrigger>
         </Tooltip>
 
         <span className="hidden md:inline">
@@ -284,7 +271,6 @@ function TripDay({
                 activity={activity}
                 title={activity.title.trim() || t("untitledActivity")}
                 labels={labels}
-                onSelect={() => onActivitySelect(activity, day.id)}
                 onMoveUp={index > 0 ? () => moveActivity(index, -1) : undefined}
                 onMoveDown={index < activities.length - 1 ? () => moveActivity(index, 1) : undefined}
               />
@@ -300,14 +286,7 @@ function TripDay({
   );
 }
 
-export function TripView({
-  selectedDayId,
-  onSelectDay,
-  days,
-  onActivitySelect,
-  onActivityMove,
-  onFallbackAdd,
-}: TripViewProps) {
+export function TripView({ selectedDayId, onSelectDay, days, onActivityMove }: TripViewProps) {
   const t = useTranslations();
   const format = useFormatter();
 
@@ -449,9 +428,7 @@ export function TripView({
                   selected={day.id === currentDayId}
                   collapsed={collapsedDayIds.has(day.id)}
                   onCollapsedChange={(collapsed) => setDayCollapsed(day.id, collapsed)}
-                  onActivitySelect={onActivitySelect}
                   onActivityMove={onActivityMove}
-                  onFallbackAdd={onFallbackAdd}
                   t={t}
                 />
               ))}

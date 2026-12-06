@@ -1,8 +1,8 @@
 import { render } from "@testing-library/react";
 import type React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import type { DayPlan } from "@/features/activity/types";
+import { activityDialogHandle } from "../components/ActivityDialog";
 
 import { MapView } from "./MapView";
 
@@ -12,7 +12,6 @@ const shared = vi.hoisted(() => ({
     title?: string;
     eventHandlers?: Record<string, (...args: unknown[]) => void>;
   }>,
-  setSelectedActivity: vi.fn(),
   containerProps: undefined as { center?: unknown } | undefined,
   mockDays: [] as DayPlan[],
   mockDestCoords: null as { lat: number; lng: number } | null,
@@ -51,9 +50,7 @@ vi.mock("leaflet", () => ({
 function renderMapView(days: DayPlan[], destCoords: { lat: number; lng: number } | null = null) {
   shared.mockDays = days;
   shared.mockDestCoords = destCoords;
-  return render(
-    <MapView days={days} destCoords={destCoords} onActivitySelect={shared.setSelectedActivity} />
-  );
+  return render(<MapView days={days} destCoords={destCoords} />);
 }
 
 beforeEach(() => {
@@ -62,7 +59,9 @@ beforeEach(() => {
   shared.containerProps = undefined;
   shared.mockDays = [];
   shared.mockDestCoords = null;
-  shared.setSelectedActivity.mockClear();
+  vi.spyOn(activityDialogHandle, "openWithPayload")
+    .mockImplementation(() => {})
+    .mockClear();
 });
 
 describe("FitAllMarkers effect", () => {
@@ -79,35 +78,17 @@ describe("FitAllMarkers effect", () => {
   it("runs when coordinates change", () => {
     shared.mockDays = buildDays([1, 1]);
 
-    const { rerender } = render(
-      <MapView
-        days={shared.mockDays}
-        destCoords={shared.mockDestCoords}
-        onActivitySelect={shared.setSelectedActivity}
-      />
-    );
+    const { rerender } = render(<MapView days={shared.mockDays} destCoords={shared.mockDestCoords} />);
 
     expect(shared.map.fitBounds).toHaveBeenCalledTimes(1);
 
-    rerender(
-      <MapView
-        days={shared.mockDays}
-        destCoords={shared.mockDestCoords}
-        onActivitySelect={shared.setSelectedActivity}
-      />
-    );
+    rerender(<MapView days={shared.mockDays} destCoords={shared.mockDestCoords} />);
 
     expect(shared.map.fitBounds).toHaveBeenCalledTimes(1);
 
     shared.mockDays = buildDays([2, 2]);
 
-    rerender(
-      <MapView
-        days={shared.mockDays}
-        destCoords={shared.mockDestCoords}
-        onActivitySelect={shared.setSelectedActivity}
-      />
-    );
+    rerender(<MapView days={shared.mockDays} destCoords={shared.mockDestCoords} />);
 
     expect(shared.map.fitBounds).toHaveBeenCalledTimes(2);
   });
@@ -167,7 +148,32 @@ describe("map render integration", () => {
     renderMapView(days);
     shared.markers[0].eventHandlers?.click?.();
 
-    expect(shared.setSelectedActivity).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }), "d1");
+    expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "a1" });
+  });
+
+  it("updates an existing marker label after renaming", () => {
+    const days: DayPlan[] = [
+      {
+        id: "d1",
+        label: "Day 1",
+        activities: [{ id: "a1", title: "Museum", latitude: 1, longitude: 2 }],
+      },
+    ];
+
+    const { rerender } = renderMapView(days);
+    expect(shared.markers[0].title).toBe("Museum");
+
+    rerender(
+      <MapView
+        days={[{ ...days[0], activities: [{ ...days[0].activities[0], title: "City Museum" }] }]}
+        destCoords={null}
+      />
+    );
+
+    const marker = shared.markers.at(-1);
+    expect(marker?.title).toBe("City Museum");
+    marker?.eventHandlers?.click?.();
+    expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "a1" });
   });
 
   it("handles activities missing coordinates", () => {
@@ -219,7 +225,7 @@ describe("map render integration", () => {
     } as unknown as { originalEvent: { preventDefault: () => void } });
 
     expect(preventDefault).toHaveBeenCalled();
-    expect(shared.setSelectedActivity).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }), "d1");
+    expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "a1" });
   });
 
   it("falls back to default center when no coordinates provided", () => {
@@ -247,9 +253,7 @@ describe("map render integration", () => {
   it("fits a destination resolved after the map mounted, without zooming beyond street level", () => {
     const { rerender } = renderMapView([]);
     expect(shared.map.fitBounds).not.toHaveBeenCalled();
-    rerender(
-      <MapView days={[]} destCoords={{ lat: 3, lng: 4 }} onActivitySelect={shared.setSelectedActivity} />
-    );
+    rerender(<MapView days={[]} destCoords={{ lat: 3, lng: 4 }} />);
     expect(shared.map.fitBounds).toHaveBeenCalledWith({}, { padding: [50, 50], maxZoom: 13 });
   });
 });
