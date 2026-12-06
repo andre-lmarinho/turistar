@@ -373,7 +373,7 @@ describe("ActivityDialog", () => {
     fireEvent.blur(budget);
     expect(budget).toHaveValue(-5);
     expect(budget).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("alert")).toHaveTextContent("greater than or equal to zero");
+    expect(screen.getByRole("alert")).toHaveTextContent("zero or more");
     expect(onSave).not.toHaveBeenCalled();
   });
 

@@ -291,7 +291,7 @@
   "mapKeyboardInstructions": "Use the arrow keys to explore countries. Press Escape to close country details.",
   "plannerTitleSaveFailed": "Could not save the trip title. Please try again.",
   "activityTitleRequired": "Enter an activity title.",
-  "activityNumberInvalid": "Enter a valid number greater than or equal to zero.",
+  "activityNumberInvalid": "Enter zero or more.",
   "activitySaveFailed": "Could not save the activity. Please try again.",
   "imageTooLarge": "Choose an image smaller than 1 MB.",
   "imageTypeUnsupported": "Choose an image file.",

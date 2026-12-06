@@ -291,7 +291,7 @@
   "mapKeyboardInstructions": "Use as setas para explorar os países. Pressione Escape para fechar os detalhes do país.",
   "plannerTitleSaveFailed": "Não foi possível salvar o título da viagem. Tente novamente.",
   "activityTitleRequired": "Digite um título para a atividade.",
-  "activityNumberInvalid": "Digite um número válido maior ou igual a zero.",
+  "activityNumberInvalid": "Digite zero ou mais.",
   "activitySaveFailed": "Não foi possível salvar a atividade. Tente novamente.",
   "imageTooLarge": "Escolha uma imagem menor que 1 MB.",
   "imageTypeUnsupported": "Escolha um arquivo de imagem.",

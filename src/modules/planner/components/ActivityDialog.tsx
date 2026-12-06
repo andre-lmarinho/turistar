@@ -17,7 +17,7 @@ import {
   DialogContent,
   DialogHeader,
 } from "@/ui/components/dialog";
-import { InputField, inputStyles, Label } from "@/ui/components/form";
+import { InputError, InputField, inputStyles, Label } from "@/ui/components/form";
 import { Calendar, Check, ChevronDown, Trash2 } from "@/ui/components/icon";
 import { Spinner } from "@/ui/components/loading";
 import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/popover";
@@ -407,22 +407,27 @@ function ActivityEditor({
                   ) : null}
                 </div>
               </div>
-              <InputField
-                id="budget"
-                name="budget"
-                label={t("budgetLabel")}
-                type="number"
-                value={draft.budget}
-                onChange={(event) => updateDraft({ budget: event.target.value })}
-                onBlur={() => !isNew && commit()}
-                aria-label={t("budgetAmount")}
-                aria-invalid={saveError === "number" || undefined}
-                aria-describedby={saveError === "number" ? "activity-save-error" : undefined}
-                min={0}
-                step="any"
-                inputMode="decimal"
-                className="tabular-nums"
-              />
+              <div>
+                <InputField
+                  id="budget"
+                  name="budget"
+                  label={t("budgetLabel")}
+                  type="number"
+                  value={draft.budget}
+                  onChange={(event) => updateDraft({ budget: event.target.value })}
+                  onBlur={() => !isNew && commit()}
+                  aria-label={t("budgetAmount")}
+                  aria-invalid={saveError === "number" || undefined}
+                  aria-describedby={saveError === "number" ? "activity-budget-error" : undefined}
+                  min={0}
+                  step="any"
+                  inputMode="decimal"
+                  className="tabular-nums"
+                />
+                {saveError === "number" ? (
+                  <InputError id="activity-budget-error" message={t("activityNumberInvalid")} />
+                ) : null}
+              </div>
             </div>
           </section>
 
@@ -468,16 +473,13 @@ function ActivityEditor({
         </div>
       </div>
 
-      {saveError ? (
-        <p id="activity-save-error" role="alert" className="p-4 text-sm text-destructive-text">
-          {t(
-            saveError === "title"
-              ? "activityTitleRequired"
-              : saveError === "number"
-                ? "activityNumberInvalid"
-                : "activitySaveFailed"
-          )}
-        </p>
+      {saveError === "title" || saveError === "save" ? (
+        <div className="px-4 pt-2">
+          <InputError
+            id="activity-save-error"
+            message={t(saveError === "title" ? "activityTitleRequired" : "activitySaveFailed")}
+          />
+        </div>
       ) : null}
       <div className="flex shrink-0 items-center gap-2 p-4">
         {!isNew ? (
