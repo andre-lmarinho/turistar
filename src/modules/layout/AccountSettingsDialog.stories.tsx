@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import messages from "@/i18n/locales/en.json";
-import { Button } from "@/ui/components/button/Button";
+import { Button } from "@/ui/components/button";
 import { AccountSettingsDialog } from "./AccountSettingsDialog";
 
 function SettingsExample({ displayName, slug }: { displayName: string; slug: string }) {

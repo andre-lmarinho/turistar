@@ -12,7 +12,7 @@ import { buildLoginHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { readResetPasswordParams } from "@/features/auth/utils/readResetPasswordParams";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validPassword";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
-import { Button } from "@/ui/components/button/Button";
+import { Button } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
 import { Form, InputError, PasswordField } from "@/ui/components/inputs";
 

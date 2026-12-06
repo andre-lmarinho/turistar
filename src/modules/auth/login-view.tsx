@@ -13,7 +13,7 @@ import { signInWithPassword } from "@/features/auth/handlers/signInWithPassword"
 import { buildSignupHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { validEmail } from "@/features/auth/utils/validEmail";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
-import { Button } from "@/ui/components/button/Button";
+import { Button } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
 import { EmailField, Form, InputError, PasswordField } from "@/ui/components/inputs";
 

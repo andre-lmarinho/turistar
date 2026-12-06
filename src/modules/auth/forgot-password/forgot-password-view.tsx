@@ -9,7 +9,7 @@ import { sendResetPasswordEmail } from "@/features/auth/handlers/sendResetPasswo
 import { buildLoginHref, buildResetPasswordRedirectUrl, resolveNextPath } from "@/features/auth/lib/redirect";
 import { validEmail } from "@/features/auth/utils/validEmail";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
-import { Button } from "@/ui/components/button/Button";
+import { Button } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
 import { EmailField, Form, InputError } from "@/ui/components/inputs";
 

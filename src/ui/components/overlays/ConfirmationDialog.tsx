@@ -5,9 +5,9 @@ import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/ui/components/button/Button";
+import { Button } from "@/ui/components/button";
 import { Spinner, X } from "@/ui/components/display";
-import { InputError } from "@/ui/components/inputs/InputError";
+import { InputError } from "@/ui/components/inputs";
 import { Tooltip } from "@/ui/components/overlays";
 
 type ConfirmationDialogProps = {
