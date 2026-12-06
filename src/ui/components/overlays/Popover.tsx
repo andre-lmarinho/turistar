@@ -4,7 +4,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { IconButton } from "@/ui/components/button";
-
+import { popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 const Popover = PopoverPrimitive.Root;
@@ -44,10 +44,7 @@ function PopoverContent({
         className="z-60">
         <PopoverPrimitive.Popup
           data-slot="popover-content"
-          className={cn(
-            "bg-popover text-popover-foreground data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 max-h-(--available-height) max-w-(--available-width) origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-md border shadow-md outline-hidden motion-reduce:animate-none",
-            className
-          )}
+          className={cn(popupStyles({ placement: "anchored" }), className)}
           {...props}>
           {title ? (
             <div className="relative flex items-center justify-end p-2">

@@ -3,7 +3,7 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import type * as React from "react";
 import { ChevronDown } from "@/ui/components/display";
-import { overlayPopupStyles } from "@/ui/components/overlays/overlayStyles";
+import { popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 import { inputStyles } from "./inputStyles";
 import { Label } from "./Label";
@@ -59,7 +59,11 @@ export function Select({
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
         <BaseSelect.Positioner {...positioner} className={cn("z-60", positionerClassName)}>
-          <BaseSelect.Popup className={overlayPopupStyles}>
+          <BaseSelect.Popup
+            className={cn(
+              popupStyles({ placement: "anchored", width: "anchor", padding: "menu" }),
+              className
+            )}>
             <BaseSelect.List aria-label={typeof label === "string" ? label : ariaLabel}>
               {options.map(({ value, label: optionLabel, lang }) => (
                 <BaseSelect.Item

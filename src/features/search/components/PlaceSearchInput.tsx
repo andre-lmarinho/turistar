@@ -6,6 +6,7 @@ import type { ComponentProps } from "react";
 import { useState } from "react";
 import { Spinner } from "@/ui/components/display";
 import { inputStyles } from "@/ui/components/inputs";
+import { popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 import { usePlaceSuggestions } from "../hooks/usePlaceSuggestions";
 import type { AutocompletePlace, PlaceSearch } from "../types";
@@ -61,7 +62,11 @@ export function PlaceSearchInput({
       />
       <Autocomplete.Portal>
         <Autocomplete.Positioner sideOffset={4} className="z-60 w-(--anchor-width) max-w-(--available-width)">
-          <Autocomplete.Popup className="bg-popover text-popover-foreground max-h-(--available-height) overflow-y-auto overscroll-contain rounded-md border text-sm shadow-md">
+          <Autocomplete.Popup
+            className={cn(
+              popupStyles({ placement: "anchored", width: "anchor", padding: "menu" }),
+              className
+            )}>
             {isError ? (
               <Autocomplete.Status className="block px-3 py-2">
                 {t(source === "search" ? "failedToLoadSuggestions" : "failedToLoadLocations")}

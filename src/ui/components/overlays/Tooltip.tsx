@@ -3,6 +3,7 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import type * as React from "react";
 
+import { tooltipStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 type TooltipPosition = "top" | "right" | "bottom" | "left";
@@ -28,9 +29,7 @@ export function Tooltip({
         <TooltipPrimitive.Trigger render={children} />
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Positioner side={position} align="center" sideOffset={6} className="z-70">
-            <TooltipPrimitive.Popup
-              role="tooltip"
-              className={cn("text-background bg-foreground z-70 rounded px-2 py-1 text-xs", className)}>
+            <TooltipPrimitive.Popup role="tooltip" className={cn(tooltipStyles, className)}>
               {content}
             </TooltipPrimitive.Popup>
           </TooltipPrimitive.Positioner>

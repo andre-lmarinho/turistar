@@ -4,6 +4,7 @@ import { Toast as BaseToast } from "@base-ui/react/toast";
 
 import { useTranslations } from "next-intl";
 
+import { popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 export const toastManager = BaseToast.createToastManager();
@@ -23,10 +24,9 @@ function ToastList() {
       key={item.id}
       toast={item}
       className={cn(
-        "bg-popover text-popover-foreground w-80 max-w-[calc(100vw-2rem)] rounded-lg border p-4 text-sm shadow-lg",
+        popupStyles({ placement: "toast" }),
         "data-[type=error]:border-destructive data-[type=error]:text-destructive-text",
-        "data-[type=success]:border-success data-[type=success]:text-success-text",
-        "data-starting-style:opacity-0 data-ending-style:opacity-0 transition-opacity motion-reduce:transition-none"
+        "data-[type=success]:border-success data-[type=success]:text-success-text"
       )}>
       <BaseToast.Title className="font-medium">{item.title ?? t("unexpectedError")}</BaseToast.Title>
       <BaseToast.Description className="text-muted-foreground" />
