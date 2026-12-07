@@ -20,13 +20,11 @@ Work in this pnpm-managed Next.js application with type safety, security, and sm
 - [Product](PRODUCT.md): product scope, principles, and roadmap.
 - [Architecture](ARCHITECTURE.md): code ownership, request flow, and data model.
 - [Contributing](CONTRIBUTING.md): setup, commands, database workflow, and PRs.
-- [Engineering rules](agents/rules/README.md): repository-specific implementation guidance.
 
 Routes live in `src/app/`, domain code in `src/features/`, composed screens in `src/modules/`, tRPC in `src/trpc/`, shared UI in `src/ui/`, and utilities in `src/lib/`. Database migrations live in `supabase/migrations/`; `supabase/schema.supabase.sql` is a context snapshot, not an executable setup script.
 
 ## Implementation rules
 
-- Follow the [repository rules](agents/rules/README.md).
 - Use explicit column selection in Supabase queries; avoid `select('*')`.
 - Keep business logic in Services and data access in Repositories.
 - Use `import type { X }` for TypeScript type imports.
@@ -34,7 +32,6 @@ Routes live in `src/app/`, domain code in `src/features/`, composed screens in `
 - Use early returns to reduce nesting.
 - Include the operation and relevant identifiers in descriptive errors.
 - Use `date-fns` or native `Date` instead of Day.js.
-- Put permission checks in `page.tsx`, never in `layout.tsx`. Follow the [authorization rule](agents/rules/architecture-page-level-auth.md) for Services and protected entry points.
 - Use `ast-grep` for searching if available; otherwise use `rg`, then `grep`.
 
 ## Checks and pull requests
