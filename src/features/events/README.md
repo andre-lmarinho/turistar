@@ -76,7 +76,7 @@ Tests cover edits during pending requests, retry after a lost response, version 
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Snapshots](../snapshots/README.md)
 - [Contributing](../../../CONTRIBUTING.md)
 - [Feature guide](../README.md)

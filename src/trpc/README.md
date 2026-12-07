@@ -2,7 +2,7 @@
 
 The browser calls domain operations through `/api/trpc`. Routers validate inputs, handlers connect feature services and repositories, and a request context carries the viewer and Supabase client for that request.
 
-See the [architecture overview](../../ARCHITECTURE.md) for how tRPC fits with pages, Supabase Auth, realtime events, and external API proxies.
+See the [architecture overview](../../docs/ARCHITECTURE.md) for how tRPC fits with pages, Supabase Auth, realtime events, and external API proxies.
 
 ## Request flow
 

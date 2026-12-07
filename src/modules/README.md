@@ -1,6 +1,6 @@
 # Modules
 
-Modules compose the screens rendered by [App Router pages](../app/) using feature logic and [shared UI components](../ui/). See the [architecture overview](../../ARCHITECTURE.md) for the complete request and data flows.
+Modules compose the screens rendered by [App Router pages](../app/) using feature logic and [shared UI components](../ui/). See the [architecture overview](../../docs/ARCHITECTURE.md) for the complete request and data flows.
 
 ## Areas
 

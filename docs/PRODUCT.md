@@ -19,7 +19,7 @@ Turistar focuses on:
 - Access across different devices.
 
 This scope includes current capabilities and intended product direction. The
-[README](README.md#features) summarizes the main capabilities available now. The feature guides linked
+[README](../README.md#features) summarizes the main capabilities available now. The feature guides linked
 from that document describe the implementation in more detail.
 
 ## Non-goals
@@ -136,4 +136,4 @@ to confirm its scope and avoid duplicate work.
 Discuss features under consideration or outside the roadmap through GitHub Issues before
 implementation. Moving an item into the planned roadmap requires product and technical review.
 
-For technical requirements and development guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).
+For technical requirements and development guidelines, see [CONTRIBUTING.md](../CONTRIBUTING.md).

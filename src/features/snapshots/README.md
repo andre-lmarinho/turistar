@@ -9,7 +9,7 @@ Reads and validates the latest saved itinerary so a plan can load without replay
 - `EventsService` computes the next state with the shared event reducer. `append_plan_events` saves the snapshot and event batch atomically.
 - The plan service uses snapshots for initial data; the collaboration hook loads snapshots and subsequent events for recovery. See [events](../events/README.md) for retry and realtime behavior.
 
-Expense entries and members use their own tables and queries; [Architecture](../../../ARCHITECTURE.md) describes those persistence paths.
+Expense entries and members use their own tables and queries; [Architecture](../../../docs/ARCHITECTURE.md) describes those persistence paths.
 
 ## Main files
 
@@ -22,6 +22,6 @@ Expense entries and members use their own tables and queries; [Architecture](../
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Plan](../plan/README.md)
 - [Feature guide](../README.md)

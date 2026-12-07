@@ -23,7 +23,7 @@ Coordinates plan creation, access, initial planner data, dashboard queries and m
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Snapshots](../snapshots/README.md)
 - [Members](../members/README.md)
 - [Feature guide](../README.md)

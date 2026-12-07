@@ -20,5 +20,5 @@ Defines the itinerary's days and activities, and creates local drafts.
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Feature guide](../README.md)

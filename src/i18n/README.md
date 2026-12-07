@@ -23,4 +23,4 @@ Language does not determine a trip's currency or time zone. Translation coverage
 
 [config.test.ts](config.test.ts) checks locale resolution, matching catalog keys, and nonempty translations. [actions.test.ts](actions.test.ts) covers preference writes, and [auth translation tests](../modules/auth/auth-translations.test.tsx) check translated forms and language changes.
 
-See [contribution checks](../../CONTRIBUTING.md#checks) for test commands and the [architecture overview](../../ARCHITECTURE.md) for application context.
+See [contribution checks](../../CONTRIBUTING.md#checks) for test commands and the [architecture overview](../../docs/ARCHITECTURE.md) for application context.

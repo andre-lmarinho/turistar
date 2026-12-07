@@ -22,6 +22,6 @@ Provisions user profiles and manages their slug, display name and avatar metadat
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Auth](../auth/README.md)
 - [Feature guide](../README.md)

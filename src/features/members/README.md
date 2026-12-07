@@ -26,6 +26,6 @@ The database prevents removing or demoting the owner and preserves at least one 
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Plan](../plan/README.md)
 - [Feature guide](../README.md)

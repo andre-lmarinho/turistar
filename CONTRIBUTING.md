@@ -1,7 +1,7 @@
 # Contributing
 
-Start with the [README](README.md) for the current product, [Product](PRODUCT.md) for product direction,
-[Architecture](ARCHITECTURE.md) for the system model, and [Infrastructure](INFRASTRUCTURE.md) for
+Start with the [README](README.md) for the current product, [Product](docs/PRODUCT.md) for product direction,
+[Architecture](docs/ARCHITECTURE.md) for the system model, and [Infrastructure](docs/INFRASTRUCTURE.md) for
 runtime dependencies and delivery. This guide covers development, checks, and repository maintenance.
 
 ## Local development
@@ -192,7 +192,7 @@ target; the CLI uses the local database by default.
 
 ## Pull requests
 
-- For product changes, confirm that the proposal fits the [product scope and roadmap](PRODUCT.md).
+- For product changes, confirm that the proposal fits the [product scope and roadmap](docs/PRODUCT.md).
   Discuss features outside the planned roadmap in a GitHub issue before implementation.
 - Use a conventional title, such as `docs: clarify planner synchronization`.
 - Open PRs as drafts and keep each within 500 changed lines and 10 files; split larger work into

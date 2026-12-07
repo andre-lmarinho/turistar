@@ -35,6 +35,6 @@ They restore the curated examples after each test; use a disposable local stack.
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Feature index](../README.md)
 - [Database workflow](../../../CONTRIBUTING.md#database-workflow)

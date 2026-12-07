@@ -30,6 +30,6 @@ Selecting a place combines suggestion data with optional place details for the a
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Plan](../plan/README.md)
 - [Feature guide](../README.md)

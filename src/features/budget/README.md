@@ -16,6 +16,6 @@ Owns the plan's budget value and manually recorded expense entries.
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Activity](../activity/README.md)
 - [Feature guide](../README.md)

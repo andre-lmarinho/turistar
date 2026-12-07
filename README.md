@@ -7,7 +7,7 @@ find places, and plan with other registered users. Plans are accessible to their
 
 **Try Turistar:** [Open the app](https://turistar.me) · [Explore the demo](https://turistar.me/login)
 
-**Explore the project:** [Product](PRODUCT.md) · [Architecture](ARCHITECTURE.md) ·
+**Explore the project:** [Product](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) ·
 [Contributing](CONTRIBUTING.md)
 
 ![Turistar itinerary, map, and expenses](.github/assets/preview_01.png)
@@ -55,9 +55,9 @@ TanStack Query, and Supabase Auth/PostgreSQL/Realtime. See [`package.json`](pack
 
 | Start here                                 | What it explains                                              |
 | ------------------------------------------ | ------------------------------------------------------------- |
-| [Product](PRODUCT.md)                      | Vision, product boundaries, principles, and roadmap.          |
-| [Architecture](ARCHITECTURE.md)            | Domain concepts, data flows, persistence, and access control. |
-| [Infrastructure](INFRASTRUCTURE.md)        | Runtime dependencies, CI, releases, and deployment limits.    |
+| [Product](docs/PRODUCT.md)                      | Vision, product boundaries, principles, and roadmap.          |
+| [Architecture](docs/ARCHITECTURE.md)            | Domain concepts, data flows, persistence, and access control. |
+| [Infrastructure](docs/INFRASTRUCTURE.md)        | Runtime dependencies, CI, releases, and deployment limits.    |
 | [Feature index](src/features/README.md)    | Product capabilities and their code entry points.             |
 | [Modules](src/modules/README.md)           | Page composition and interactive views.                       |
 | [tRPC](src/trpc/README.md)                 | API context, routers, and procedures.                         |

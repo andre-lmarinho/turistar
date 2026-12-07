@@ -23,6 +23,6 @@ Handles Supabase sign-in, registration, password recovery and server-side viewer
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Profile](../profile/README.md)
 - [Feature guide](../README.md)
