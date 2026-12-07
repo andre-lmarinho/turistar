@@ -5,6 +5,8 @@
 
 @theme inline {
   --font-sans: var(--font-inter);
+  --font-heading: var(--font-manrope);
+  --font-mono: ui-monospace, SFMono-Regular, monospace;
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-background: var(--background);
@@ -59,7 +61,6 @@
 
 :root {
   --radius: 0.625rem;
-  --font-geist-mono: ui-monospace, SFMono-Regular, monospace;
   --background: #f3f3f3;
   --foreground: #171717;
   --card: #ffffff;
@@ -140,5 +141,13 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
   }
 }

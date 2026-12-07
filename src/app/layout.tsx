@@ -1,4 +1,4 @@
-import { Inter } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -14,6 +14,11 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
+const manrope = Manrope({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-manrope",
+});
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   const t = await getTranslations();
@@ -22,7 +27,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={locale} suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${inter.variable} bg-background text-foreground flex h-dvh flex-col font-sans antialiased`}>
+        className={`${inter.variable} ${manrope.variable} bg-background text-foreground flex h-dvh flex-col font-sans antialiased`}>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute bg-primary text-primary-foreground hover:bg-primary-hover focus:px-3 focus:py-2 left-3 top-3 focus:z-100">
