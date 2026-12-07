@@ -35,7 +35,18 @@ async function openAddExpenseDialog(page: Page) {
 async function fillExpenseForm(page: Page, { description, category, amount }: NewExpense) {
   const form = expenseDialog(page);
   await form.getByRole("textbox", { name: /description/i }).fill(description);
-  if (category) await form.getByRole("combobox", { name: /category/i }).selectOption(category);
+  if (category) {
+    const labels: Record<CategoryKey, string> = {
+      transport: "Transportation",
+      lodging: "Lodging",
+      food: "Food",
+      activities: "Tours & Activities",
+      shopping: "Shopping & Extras",
+      documents: "Documents & Fees",
+    };
+    await form.getByRole("combobox", { name: /category/i }).click();
+    await page.getByRole("option", { name: labels[category], exact: true }).click();
+  }
   await form.getByRole("textbox", { name: /amount/i }).fill(amount);
 }
 
