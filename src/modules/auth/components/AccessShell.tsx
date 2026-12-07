@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AccessWorldMap } from "@/modules/auth/components/AccessWorldMap";
 import { LanguageSelect } from "@/modules/auth/components/LanguageSelect";
-import { Logo } from "@/ui/components/logo/Logo";
+import { Logo, surfaceStyles } from "@/ui/components/display";
 
 type AccessShellProps = {
   title: string;
@@ -17,7 +17,7 @@ export function AccessShell({ title, footer, children }: AccessShellProps) {
       className="relative isolate grid min-h-dvh place-items-center overflow-clip px-4 py-20 outline-none">
       <AccessWorldMap />
       <LanguageSelect />
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <div className={surfaceStyles({ elevation: "raised", className: "w-full max-w-md overflow-hidden" })}>
         <div className="px-6 py-9 sm:px-10">
           <header className="mb-7 text-center">
             <Logo href="/" />

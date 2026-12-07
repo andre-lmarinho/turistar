@@ -16,16 +16,23 @@ import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
-import { Avatar } from "@/ui/components/avatar";
 import { Button } from "@/ui/components/button";
-import { DateRangePicker } from "@/ui/components/calendar";
-import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
-import { Form, HintsOrErrors, InputError, InputField, inputStyles, Label } from "@/ui/components/form";
-import { ImageIcon, Settings, Share2 } from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading";
+import { Avatar, Spinner } from "@/ui/components/display";
+import {
+  DateRangePicker,
+  EmailField,
+  FieldErrorMessage,
+  Form,
+  InputError,
+  InputField,
+  inputStyles,
+  Label,
+  Select,
+} from "@/ui/components/inputs";
+import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
-const sections = { general: Settings, appearance: ImageIcon, sharing: Share2 };
+const sections = { general: "Settings", appearance: "ImageIcon", sharing: "Share2" } as const;
 export type SettingsSection = keyof typeof sections;
 
 type DestinationValue = { name: string } & Partial<Omit<AutocompletePlace, "name">>;
@@ -189,17 +196,18 @@ export function TripSettingsDialog({
         }
         onClose();
       }}>
-      <DialogContent className="flex h-[min(40rem,calc(100dvh-2rem))] w-[min(48rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl">
+      <DialogContent className="flex h-[min(40rem,calc(100dvh-2rem))] w-[min(48rem,calc(100vw-2rem))] flex-col overflow-hidden">
         <DialogHeader title={t("tripSettings")} description={t("tripSettingsHint")} closeDisabled={busy} />
         <div className="flex min-h-0 flex-1 flex-col border-t md:flex-row">
           <nav
             aria-label={t("tripSettings")}
             className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-40 md:flex-col md:border-e md:border-b-0 md:bg-muted/30">
             {(["general", "appearance", "sharing"] as const).map((key) => {
-              const Icon = sections[key];
               return (
                 <Button
                   key={key}
+                  icon={sections[key]}
+                  iconClassName="hidden md:block"
                   variant="ghost"
                   aria-pressed={section === key}
                   disabled={busy}
@@ -207,8 +215,7 @@ export function TripSettingsDialog({
                     setSection(key);
                     setFeedback(null);
                   }}
-                  className="flex-1 px-2 aria-pressed:bg-interactive-active md:flex-none md:justify-start">
-                  <Icon className="hidden size-4 md:block" />
+                  className="flex-1 aria-pressed:bg-interactive-active md:flex-none md:justify-start">
                   {t(key)}
                 </Button>
               );
@@ -256,7 +263,7 @@ export function TripSettingsDialog({
                     aria-invalid={destination.fieldState.invalid}
                     aria-describedby={destination.fieldState.invalid ? "destination-error" : undefined}
                   />
-                  <HintsOrErrors fieldName="destination" id="destination-error" />
+                  <FieldErrorMessage fieldName="destination" id="destination-error" />
                 </div>
                 <div>
                   <Label id="trip-dates-label" htmlFor="trip-dates">
@@ -308,7 +315,7 @@ export function TripSettingsDialog({
                   height={506}
                   alt={t("tripCover")}
                   src={trip.coverImage?.trim() || DEFAULT_PLAN_COVER_IMAGE}
-                  className="aspect-video h-auto w-full rounded-lg bg-muted object-cover"
+                  className="aspect-video h-auto w-full rounded-xl bg-muted object-cover"
                 />
                 <p className="text-sm text-muted-foreground">{t("coverManagedHint")}</p>
               </div>
@@ -318,12 +325,9 @@ export function TripSettingsDialog({
                 <p className="text-sm text-muted-foreground">{t("deletePlannerDescription")}</p>
                 <ConfirmationDialog
                   trigger={
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className="rounded-lg bg-destructive px-3 py-2 text-sm text-destructive-foreground disabled:opacity-50">
+                    <Button type="button" disabled={busy} variant="destructive">
                       {t("deleteAction")}
-                    </button>
+                    </Button>
                   }
                   title={t("deletePlanner")}
                   description={t("deletePlannerDescription")}
@@ -397,9 +401,6 @@ function SharingSection({
   );
 }
 
-const selectClassName =
-  "border-input bg-background text-foreground min-h-11 w-32 shrink-0 rounded-md border px-3 py-2 text-base focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 md:min-h-9 md:text-sm";
-
 function InviteForm({
   planId,
   canManageMembers,
@@ -421,9 +422,11 @@ function InviteForm({
     clearErrors,
     formState: { errors, isSubmitting, isSubmitSuccessful },
   } = form;
+  const tierField = useController({ control: form.control, name: "tier" });
   const busy = addMember.isPending || isSubmitting;
   const disabled = !canManageMembers || isLoading || isMutating || busy;
-  const errorMessage = errors.email?.message ?? errors.root?.message;
+  const rootErrorMessage = errors.root?.message;
+  const tierOptions = SHARE_TIER_OPTIONS.map(({ value, label }) => ({ value, label: t(label) }));
 
   const onSubmit = async ({ email, tier }: InviteFormValues) => {
     if (disabled) return;
@@ -432,7 +435,7 @@ function InviteForm({
       resetField("email");
     } catch (error) {
       if (typeof error === "object" && error && "code" in error && error.code === "USER_NOT_REGISTERED") {
-        setError("email", { message: t("userNotRegistered") });
+        setError("email", { message: "userNotRegistered" });
       } else {
         setError("root", { message: t("addMemberFailed") });
       }
@@ -444,44 +447,39 @@ function InviteForm({
       <Form
         form={form}
         onSubmit={onSubmit}
-        className="flex w-full flex-wrap items-center gap-2"
+        className="flex w-full flex-wrap items-start justify-center gap-2"
         noValidate
         aria-busy={busy}>
-        <label htmlFor={emailId} className="sr-only">
-          {t("emailAddressPlaceholder")}
-        </label>
-        <input
+        <EmailField
           id={emailId}
-          type="email"
+          label=""
+          aria-label={t("emailAddressPlaceholder")}
           required
-          autoComplete="email"
           spellCheck={false}
           placeholder={t("emailAddressPlaceholder")}
-          aria-invalid={Boolean(errors.email)}
-          aria-describedby={errorMessage ? `${emailId}-error` : undefined}
-          className="border-input bg-background text-foreground min-h-11 min-w-0 basis-full rounded-md border px-3 py-2 text-base md:min-h-9 md:flex-1 md:basis-auto md:text-sm"
+          className="min-w-0 basis-full px-3 py-2 md:w-auto md:flex-1 md:basis-auto md:text-sm"
           disabled={disabled}
           {...register("email", {
-            validate: (value) => validEmail(value) || t("enterValidEmail"),
+            validate: (value) => validEmail(value) || "enterValidEmail",
             onChange: () => {
               if (errors.root) clearErrors("root");
               if (addMember.isSuccess) addMember.reset();
             },
           })}
         />
-        <select
-          {...register("tier")}
+        <Select
+          options={tierOptions}
+          name={tierField.field.name}
+          value={tierField.field.value}
+          onValueChange={(value) => {
+            if (value !== null) tierField.field.onChange(value);
+          }}
+          disabled={disabled}
           aria-label={t("selectMemberRole")}
-          className={selectClassName}
-          disabled={disabled}>
-          {SHARE_TIER_OPTIONS.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {t(label)}
-            </option>
-          ))}
-        </select>
-        <Button type="submit" className="ml-auto shrink-0 gap-2" aria-busy={busy} disabled={disabled}>
-          {busy ? <Spinner className="size-4" /> : null}
+          className="w-32 shrink-0"
+          triggerProps={{ ref: tierField.field.ref, onBlur: tierField.field.onBlur }}
+        />
+        <Button type="submit" className="ml-auto h-9 shrink-0" loading={busy} disabled={disabled}>
           {t("shareButton")}
         </Button>
       </Form>
@@ -490,7 +488,7 @@ function InviteForm({
           {t("memberAdded")}
         </output>
       ) : null}
-      {errorMessage ? <InputError id={`${emailId}-error`} message={errorMessage} /> : null}
+      {rootErrorMessage ? <InputError message={rootErrorMessage} /> : null}
     </div>
   );
 }
@@ -531,35 +529,34 @@ function ShareMemberRow({
   const displayName = member.displayName ?? (policy.isOwner ? t("ownerFallback") : t("userFallback"));
   const displayLabel = policy.isOwner ? `${displayName} ${t("ownerSuffix")}` : displayName;
   const [confirmation, setConfirmation] = useState<"leave" | "remove" | null>(null);
+  const selectItems = menuOptions.map(({ value, label }) => ({ value, label: t(label) }));
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-md py-2">
       <div className="flex min-w-0 items-center gap-3">
-        <Avatar size="lg" displayName={displayName} />
+        <Avatar displayName={displayName} />
         <div className="min-w-0">
           <p className="text-foreground truncate text-sm font-medium">{displayLabel}</p>
           {updateFailed ? <InputError message={t("unableToUpdateMembers")} /> : null}
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <select
-          className={selectClassName}
+        <Select
+          options={selectItems}
           value={member.tier}
           disabled={!canSelect || isMutating}
-          aria-label={t("memberRoleLabel", { name: displayName })}
-          onChange={(event) => {
+          onValueChange={(value) => {
+            if (value === null) return;
             if (!canSelect || isMutating) return;
-            const value = menuOptions.find((option) => option.value === event.target.value)?.value;
-            if (value === "leave" || value === "remove") setConfirmation(value);
-            else if (value && canManageMember)
-              mutations.updateTier.mutate({ planId, userId: member.userId, tier: value });
-          }}>
-          {menuOptions.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {t(label)}
-            </option>
-          ))}
-        </select>
+            const option = menuOptions.find((item) => item.value === value);
+            if (!option) return;
+            if (option.value === "leave" || option.value === "remove") setConfirmation(option.value);
+            else if (canManageMember)
+              mutations.updateTier.mutate({ planId, userId: member.userId, tier: option.value });
+          }}
+          aria-label={t("memberRoleLabel", { name: displayName })}
+          className="w-32 shrink-0"
+        />
       </div>
       <ConfirmationDialog
         open={confirmation !== null}
@@ -625,13 +622,7 @@ function MembersSection({
       {error ? (
         <div className="space-y-2">
           <InputError message={t("unableToLoadMembers")} />
-          <Button
-            variant="ghost"
-            disabled={isFetching}
-            aria-busy={isFetching}
-            onClick={() => void refetch()}
-            className="gap-2">
-            {isFetching ? <Spinner className="size-4" /> : null}
+          <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={() => void refetch()}>
             {t("retry")}
           </Button>
         </div>

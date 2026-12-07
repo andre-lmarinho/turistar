@@ -6,6 +6,7 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
 import type { Entry } from "@/features/budget/types";
+import { Button } from "@/ui/components/button";
 
 import { ExpenseDialog, ExpenseDialogTrigger, expenseDialogHandle } from "./ExpenseDialog";
 import { ExpenseList } from "./ExpenseList";
@@ -42,9 +43,7 @@ const meta = {
           onDelete={async () => true}
         />
       ) : (
-        <ExpenseDialogTrigger className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-          Add expense
-        </ExpenseDialogTrigger>
+        <ExpenseDialogTrigger render={<Button />}>Add expense</ExpenseDialogTrigger>
       )}
       <ExpenseDialog
         ledger={{

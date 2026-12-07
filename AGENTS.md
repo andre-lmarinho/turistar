@@ -30,7 +30,6 @@ Routes live in `src/app/`, domain code in `src/features/`, composed screens in `
 - Use explicit column selection in Supabase queries; avoid `select('*')`.
 - Keep business logic in Services and data access in Repositories.
 - Use `import type { X }` for TypeScript type imports.
-- Import directly from source files, never from `index.ts` barrels. For example: `@/ui/components/button/Button`.
 - Use early returns to reduce nesting.
 - Include the operation and relevant identifiers in descriptive errors.
 - Use `date-fns` or native `Date` instead of Day.js.

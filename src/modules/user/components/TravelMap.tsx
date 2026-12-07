@@ -9,10 +9,10 @@ import type { UserDestination } from "@/features/plan/repositories/PlanRepositor
 import { CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDialog";
 import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
 import { loadMapCountries } from "@/modules/user/lib/mapCountries";
-import { buttonVariants } from "@/ui/components/button";
-import { ChevronRight, Plus, X } from "@/ui/components/icon";
-import { Popover, PopoverClose, PopoverContent } from "@/ui/components/popover";
-import { cn } from "@/ui/utils/cn";
+import { Button } from "@/ui/components/button";
+import { ChevronRight, surfaceStyles, X } from "@/ui/components/display";
+import { InputError } from "@/ui/components/inputs";
+import { Popover, PopoverClose, PopoverContent } from "@/ui/components/overlays";
 import type { SelectedCountry } from "./TravelMapSvg";
 import { TravelMapSvg } from "./TravelMapSvg";
 
@@ -71,7 +71,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
         {t("yourTravelMap")}
       </h2>
 
-      <div className="rounded-xl border bg-card p-4 sm:p-5">
+      <div className={surfaceStyles({ className: "p-4 sm:p-5" })}>
         <dl className="grid grid-cols-3 gap-3 border-b pb-5">
           {metrics.map(({ label, value }) => (
             <div key={label} className="flex min-w-0 flex-col-reverse gap-1">
@@ -85,19 +85,14 @@ export function TravelMap({ destinations }: TravelMapProps) {
 
         {isError ? (
           <div className="mt-5 flex aspect-1000/470 flex-col items-center justify-center gap-3 p-6 text-center">
-            <p className="text-sm text-muted-foreground" role="alert">
-              {t("mapLoadFailed")}
-            </p>
+            <InputError message={t("mapLoadFailed")} />
 
-            <button
-              type="button"
-              className="min-h-11 cursor-pointer rounded-md border px-4 py-2 text-sm hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-ring"
-              onClick={() => refetch()}>
+            <Button variant="ghost" onClick={() => refetch()}>
               {t("tryAgain")}
-            </button>
+            </Button>
           </div>
         ) : !boundaries ? (
-          <div className="mt-5 aspect-1000/470 rounded-lg bg-muted motion-safe:animate-pulse" role="status">
+          <div className="mt-5 aspect-1000/470 rounded-xl bg-muted motion-safe:animate-pulse" role="status">
             <span className="sr-only">{t("loadingMap")}</span>
           </div>
         ) : (
@@ -116,7 +111,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                   side="top"
                   sideOffset={8}
                   aria-labelledby="selected-country-heading"
-                  className="w-64 space-y-3 rounded-xl p-3">
+                  className="w-64 space-y-3 rounded-lg p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 id="selected-country-heading" className="wrap-break-word text-base font-semibold">
@@ -161,7 +156,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                           <li key={trip.id}>
                             <Link
                               href={`/p/${trip.id}`}
-                              className="flex min-h-11 items-center justify-between gap-2 py-2 text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                              className="flex items-center justify-between gap-2 py-2 text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring">
                               <span className="wrap-break-word">{trip.title}</span>
 
                               <ChevronRight
@@ -178,15 +173,14 @@ export function TravelMap({ destinations }: TravelMapProps) {
                   <PopoverClose
                     render={
                       <CreateTripDialogTrigger
+                        render={<Button icon="Plus" />}
                         id="create-trip-map-trigger"
                         payload={{
                           name: selected.name,
                           countryCode: selected.code,
                         }}
                       />
-                    }
-                    className={cn(buttonVariants(), "w-full")}>
-                    <Plus className="size-4 shrink-0" aria-hidden="true" />
+                    }>
                     {t("createTrip")}
                   </PopoverClose>
                 </PopoverContent>

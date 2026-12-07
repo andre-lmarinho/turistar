@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DateRangePicker } from "@/ui/components/calendar/DateRangePicker";
+import type { DateRangePicker } from "@/ui/components/inputs";
 
 import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
 
@@ -15,7 +15,8 @@ vi.mock("@/trpc/react", () => ({
     },
   },
 }));
-vi.mock("@/ui/components/calendar/DateRangePicker", () => ({
+vi.mock("@/ui/components/inputs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ui/components/inputs")>()),
   DateRangePicker: ({
     ref,
     onChange,

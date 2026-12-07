@@ -2,41 +2,31 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Activity, DayPlan } from "@/features/activity/types";
-import { Dialog } from "@/ui/components/dialog";
+import { Dialog } from "@/ui/components/overlays";
 import { activityDialogHandle } from "../components/ActivityDialog";
 
 import { BoardView } from "./BoardView";
 
 const shared = vi.hoisted(() => ({
   useDragHandlersMock: vi.fn(),
+  sortablePointerDown: vi.fn(),
 }));
 
 vi.mock("@dnd-kit/core", () => ({
   DndContext: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DragOverlay: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  PointerSensor: vi.fn(),
-  TouchSensor: vi.fn(),
-  closestCenter: vi.fn(() => []),
-  pointerWithin: vi.fn(() => []),
-  useDroppable: () => ({ setNodeRef: vi.fn(), isOver: false }),
-  useSensor: vi.fn(),
-  useSensors: vi.fn(() => []),
+  useDroppable: () => ({ setNodeRef: vi.fn() }),
 }));
 
 vi.mock("@dnd-kit/sortable", () => ({
   SortableContext: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   useSortable: () => ({
     attributes: {},
-    listeners: {},
+    listeners: { onPointerDown: shared.sortablePointerDown, onKeyDown: vi.fn() },
     setNodeRef: vi.fn(),
-    transform: null,
-    transition: undefined,
     isDragging: false,
   }),
-  verticalListSortingStrategy: vi.fn(),
 }));
-
-vi.mock("@dnd-kit/utilities", () => ({ CSS: { Transform: { toString: () => undefined } } }));
 
 vi.mock("@/modules/planner/hooks/useDragHandlers", () => ({
   useDragHandlers: (...args: unknown[]) => shared.useDragHandlersMock(...args),
@@ -60,8 +50,8 @@ function renderDialogPayload() {
 
 beforeEach(() => {
   shared.useDragHandlersMock.mockReturnValue({
-    previewDays: days,
     activeId: null,
+    destination: null,
     sensors: [],
     handleDragStart: vi.fn(),
     handleDragOver: vi.fn(),
@@ -87,19 +77,25 @@ describe("BoardView", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent(days[0].id);
   });
+
+  it("starts a drag only once when pressing the drag handle", () => {
+    render(<BoardView days={days} />);
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Reorder activity: Museum" }));
+
+    expect(shared.sortablePointerDown).toHaveBeenCalledTimes(1);
+  });
 });
 
 it.each(["preview", "removed"])(
-  "renders the current preview and resolves its overlay by ID (%s)",
+  "renders the current days and resolves the drag overlay by ID (%s)",
   (activeId) => {
     const preview = { id: "preview", title: "New remote title" };
     const state = shared.useDragHandlersMock();
     shared.useDragHandlersMock.mockReturnValue({
       ...state,
       activeId,
-      previewDays: [{ ...days[0], activities: [activity, preview] }],
     });
-    render(<BoardView days={days} />);
+    render(<BoardView days={[{ ...days[0], activities: [activity, preview] }]} />);
     expect(screen.getAllByText("New remote title")).toHaveLength(activeId === "preview" ? 2 : 1);
     expect(screen.getAllByRole("button", { name: "New remote title", hidden: true })).toHaveLength(1);
     expect(screen.getAllByText("Museum")).toHaveLength(1);

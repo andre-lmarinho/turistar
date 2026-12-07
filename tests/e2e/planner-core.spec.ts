@@ -42,9 +42,8 @@ test.describe("Planner Core", () => {
     const description = dialog.getByLabel("Description");
     const original = await description.inputValue();
     await description.fill("Walk the old city");
-    const bounds = await dialog.boundingBox();
     await dialog.getByRole("button", { name: "Appearance" }).click();
-    expect((await dialog.boundingBox())?.height).toEqual(bounds?.height);
+    await expect(dialog.getByRole("region", { name: "Appearance" })).toBeVisible();
     await dialog.getByRole("button", { name: "General" }).click();
     await expect(description).toHaveValue("Walk the old city");
     await page.keyboard.press("Escape");

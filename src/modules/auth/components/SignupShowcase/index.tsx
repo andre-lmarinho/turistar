@@ -2,7 +2,7 @@ import Image, { getImageProps } from "next/image";
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 
-import { Check, DollarSign, Kanban, LandPlot, Plane } from "@/ui/components/icon";
+import { Check, DollarSign, Kanban, LandPlot, Plane } from "@/ui/components/display";
 
 import { WorldMapTexture } from "../WorldMapTexture";
 import alps from "./media/alps.webp";
@@ -84,7 +84,7 @@ export function SignupShowcase() {
       />
 
       <aside
-        className={`${styles.showcase} relative isolate m-3 hidden min-h-0 min-w-0 rounded-2xl border bg-muted/50 lg:flex lg:flex-col`}>
+        className={`${styles.showcase} relative isolate m-3 hidden min-h-0 min-w-0 rounded-xl border bg-muted/50 lg:flex lg:flex-col`}>
         {/* Animation preference */}
         <label
           className={`${styles.motionControl} flex shrink-0 items-center justify-end gap-2 px-5 pt-4 text-xs text-muted-foreground`}>
@@ -273,7 +273,7 @@ export function SignupShowcase() {
                     sizes={destination.sizes}
                     fill
                     alt=""
-                    className="rounded-[1px] object-cover"
+                    className="rounded-sm object-cover"
                   />
                 </div>
 

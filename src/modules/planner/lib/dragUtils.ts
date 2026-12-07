@@ -1,77 +1,41 @@
-import type { CollisionDetection, DragOverEvent } from "@dnd-kit/core";
+import type { CollisionDetection, UniqueIdentifier } from "@dnd-kit/core";
 import { closestCenter, pointerWithin } from "@dnd-kit/core";
 import type { DayPlan } from "@/features/activity/types";
+import type { ActivityDestination } from "@/features/events/lib/planOperations";
 
-export interface DragTarget {
-  dayIndex: number;
-  activityIndex: number;
-}
-
-/**
- * Build index maps for fast lookups during drag operations.
- */
-export function buildIndexMaps(days: DayPlan[]) {
-  const dayMap = new Map<string, number>();
-  const activityMap = new Map<string, { dayIdx: number; actIdx: number }>();
-
-  days.forEach((day, dayIdx) => {
-    dayMap.set(day.id, dayIdx);
-    day.activities.forEach((activity, actIdx) => {
-      activityMap.set(activity.id, { dayIdx, actIdx });
-    });
-  });
-
-  return { dayMap, activityMap };
-}
-
-/**
- * Determine the drag target from a drag-over event.
- */
-export function getDragTarget(
+export function getActivityDestination(
   days: DayPlan[],
-  over: DragOverEvent["over"],
-  dayMap: Map<string, number>,
-  activityMap: Map<string, { dayIdx: number; actIdx: number }>
-): DragTarget | null {
-  if (!over) return null;
+  activityId: string,
+  targetId: UniqueIdentifier | undefined,
+  keyboard: boolean
+): ActivityDestination | null {
+  if (targetId === undefined || targetId === activityId) return null;
 
-  // Check if over a sortable item
-  const sortable = over.data?.current?.sortable;
-  if (sortable) {
-    const dayIndex = dayMap.get(String(sortable.containerId));
-    if (dayIndex !== undefined) {
-      return { dayIndex, activityIndex: sortable.index };
-    }
-  }
+  const source = days.find((day) => day.activities.some((activity) => activity.id === activityId));
+  const destination = days.find(
+    (day) => day.id === targetId || day.activities.some((activity) => activity.id === targetId)
+  );
+  if (!source || !destination) return null;
 
-  // Check if over a day column
-  const dayIndex = dayMap.get(String(over.id));
-  if (dayIndex !== undefined) {
-    return { dayIndex, activityIndex: days[dayIndex].activities.length };
-  }
+  const { activities } = destination;
+  const from = activities.findIndex((activity) => activity.id === activityId);
+  const target = activities.findIndex((activity) => activity.id === targetId);
+  // Keyboard moves down past the focused row; pointer drops insert before the hovered row.
+  const after = keyboard && from !== -1 && from < target;
+  const beforeActivityId = activities[after ? target + 1 : target]?.id;
+  if (source === destination && activities[from + 1]?.id === beforeActivityId) return null;
 
-  // Check if over an activity
-  const activityMeta = activityMap.get(String(over.id));
-  if (activityMeta) {
-    return { dayIndex: activityMeta.dayIdx, activityIndex: activityMeta.actIdx };
-  }
-
-  return null;
+  return { toDayId: destination.id, beforeActivityId };
 }
 
-/**
- * Collision detection that prefers the container the pointer is over,
- * then falls back to closest-center among sortables in that container.
- */
-export const containerCollisionDetection: CollisionDetection = (args) => {
-  const pointerCollisions = pointerWithin(args);
-  if (pointerCollisions.length > 0) {
-    const containerId = pointerCollisions[0].id;
-    const centerCollisions = closestCenter(args);
-    const sortablesInContainer = centerCollisions.filter(
-      (collision) => collision.data?.droppableContainer?.data?.current?.sortable?.containerId === containerId
-    );
-    return sortablesInContainer.length > 0 ? sortablesInContainer : pointerCollisions;
-  }
-  return closestCenter(args);
+export const activityCollisionDetection: CollisionDetection = (args) => {
+  if (args.pointerCoordinates) return pointerWithin(args);
+
+  // Keyboard coordinates align the top-left edges, even for the short end-of-list drop zone.
+  const { top, left } = args.collisionRect;
+  const aligned = args.droppableContainers.find(({ id }) => {
+    const rect = args.droppableRects.get(id);
+    return rect?.top === top && rect.left === left;
+  });
+  return aligned ? [{ id: aligned.id }] : closestCenter(args);
 };

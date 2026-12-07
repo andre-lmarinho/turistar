@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 import { PlusDivider } from "./Divider";
 
@@ -18,8 +19,7 @@ export function Section({ children, variant = "transparent" }: SectionProps) {
           <div
             className={cn(
               "relative",
-              variant === "card" &&
-                "border-border bg-card overflow-hidden rounded-xl border shadow-[rgba(36,36,36,0.7)_0px_1px_5px_-4px,rgba(36,36,36,0.05)_0px_4px_8px_0px]"
+              variant === "card" && surfaceStyles({ elevation: "raised", className: "overflow-hidden" })
             )}>
             <section
               className={cn(

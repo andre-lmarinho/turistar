@@ -2,12 +2,12 @@
 
 "use client";
 
-import { Minus, Plus, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
-
 import type { MapCountries } from "@/modules/user/lib/mapCountries";
+import { IconButton } from "@/ui/components/button";
+import { surfaceStyles } from "@/ui/components/display";
 
 export type SelectedCountry = {
   code: string;
@@ -48,7 +48,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
   }
 
   return (
-    <div ref={containerRef} className="relative isolate mt-2 overflow-hidden rounded-lg bg-card">
+    <div ref={containerRef} className="relative isolate mt-5">
       <svg
         role="group"
         aria-label={t("worldTravelMap")}
@@ -143,38 +143,45 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
         </span>
       </div>
 
-      <div className="absolute inset-e-3 top-3 grid overflow-hidden rounded-lg border bg-card shadow-sm">
-        <button
+      <div
+        className={surfaceStyles({
+          elevation: "raised",
+          className: "absolute inset-e-3 top-3 grid overflow-hidden",
+        })}>
+        <IconButton
+          icon="Plus"
+          position="left"
           type="button"
-          aria-label={t("zoomIn")}
+          label={t("zoomIn")}
           disabled={zoom >= 4}
           onClick={() => setZoom((value) => Math.min(4, value * 1.4))}
-          className="grid size-11 cursor-pointer place-items-center hover:bg-interactive-hover focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-50">
-          <Plus className="size-4" aria-hidden="true" />
-        </button>
-        <button
+          className="size-11 rounded-none"
+        />
+        <IconButton
+          icon="Minus"
+          position="left"
           type="button"
-          aria-label={t("zoomOut")}
+          label={t("zoomOut")}
           disabled={zoom <= 1}
           onClick={() => {
             const nextZoom = Math.max(1, zoom / 1.4);
             setZoom(nextZoom);
             if (nextZoom === 1) setPan({ x: 0, y: 0 });
           }}
-          className="grid size-11 cursor-pointer place-items-center border-t hover:bg-interactive-hover focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-50">
-          <Minus className="size-4" aria-hidden="true" />
-        </button>
-        <button
+          className="size-11 rounded-none border-t-border"
+        />
+        <IconButton
+          icon="RotateCcw"
+          position="left"
           type="button"
-          aria-label={t("mapReset")}
+          label={t("mapReset")}
           onClick={() => {
             setZoom(1);
             setPan({ x: 0, y: 0 });
             onCountrySelect(null);
           }}
-          className="grid size-11 cursor-pointer place-items-center border-t hover:bg-interactive-hover focus-visible:outline-2 focus-visible:-outline-offset-2">
-          <RotateCcw className="size-4" aria-hidden="true" />
-        </button>
+          className="size-11 rounded-none border-t-border"
+        />
       </div>
     </div>
   );

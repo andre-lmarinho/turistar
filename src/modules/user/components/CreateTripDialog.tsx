@@ -4,7 +4,6 @@ import { skipToken, useQuery } from "@tanstack/react-query";
 import { addDays, differenceInCalendarDays } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { ComponentProps } from "react";
 import type { DateRange } from "react-day-picker";
 import { useController, useForm } from "react-hook-form";
 
@@ -14,32 +13,17 @@ import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
 import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.schema";
 import { Button } from "@/ui/components/button";
-import { DateRangePicker } from "@/ui/components/calendar";
-import {
-  createDialogHandle,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTriggerButton,
-} from "@/ui/components/dialog";
-import { Form, HintsOrErrors, InputError, InputField } from "@/ui/components/form";
-import { ImageIcon } from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading";
+import { ImageIcon } from "@/ui/components/display";
+import { DateRangePicker, FieldErrorMessage, Form, InputError, InputField } from "@/ui/components/inputs";
+import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 type InitialCountry = {
   name: string;
   countryCode: string;
 };
 
-const createTripDialogHandle = createDialogHandle<InitialCountry>();
-
-type CreateTripDialogTriggerProps = Omit<ComponentProps<typeof DialogTriggerButton>, "handle" | "payload"> & {
-  payload?: InitialCountry;
-};
-
-export function CreateTripDialogTrigger(props: CreateTripDialogTriggerProps) {
-  return <DialogTriggerButton {...props} handle={createTripDialogHandle} />;
-}
+export const { handle: createTripDialogHandle, Trigger: CreateTripDialogTrigger } =
+  createDialog<InitialCountry>();
 
 export function CreateTripDialog() {
   const router = useRouter();
@@ -59,7 +43,7 @@ export function CreateTripDialog() {
         if (!open && isPending && details.reason !== "imperative-action") details.cancel();
       }}>
       {({ payload }) => (
-        <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-lg">
           <DialogHeader
             title={t("createTrip")}
             description={t("createTripDescription")}
@@ -214,7 +198,7 @@ function TripCreationForm({
           aria-invalid={destination.fieldState.invalid}
           aria-describedby={destination.fieldState.invalid ? "destination-error" : undefined}
         />
-        <HintsOrErrors fieldName="destination" id="destination-error" />
+        <FieldErrorMessage fieldName="destination" id="destination-error" />
       </div>
       <InputField
         {...title.field}
@@ -223,7 +207,6 @@ function TripCreationForm({
         value={tripTitle}
         disabled={loading}
         aria-describedby="trip-name-hint"
-        className="h-11"
       />
       <div className="grid gap-2">
         <label id="daterange-label" htmlFor="travel-dates" className="text-sm font-medium">
@@ -232,7 +215,6 @@ function TripCreationForm({
         <DateRangePicker
           {...dates.field}
           id="travel-dates"
-          className="min-h-11"
           value={dates.field.value ?? undefined}
           onChange={(value) => dates.field.onChange(value ?? null)}
           resetOnSelect
@@ -246,19 +228,13 @@ function TripCreationForm({
             {t("dayCount", { count: differenceInCalendarDays(to, from) + 1 })}
           </p>
         )}
-        <HintsOrErrors fieldName="range" id="dates-error" />
+        <FieldErrorMessage fieldName="range" id="dates-error" />
       </div>
       <div className="flex items-center justify-end gap-2">
         <Button variant="ghost" disabled={loading} onClick={() => createTripDialogHandle.close()}>
           {t("cancel")}
         </Button>
-        <Button
-          data-testid="create-trip-submit"
-          type="submit"
-          aria-disabled={loading}
-          aria-busy={loading}
-          className="gap-2">
-          {loading && <Spinner className="size-4" />}
+        <Button data-testid="create-trip-submit" type="submit" aria-disabled={loading} loading={loading}>
           {t("createTrip")}
         </Button>
       </div>

@@ -3,11 +3,10 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Entry } from "@/features/budget/types";
-import { Button } from "@/ui/components/button";
-import { ConfirmationDialog } from "@/ui/components/dialog";
-import { InputError } from "@/ui/components/form";
-import { Trash2 } from "@/ui/components/icon";
-import { Tooltip } from "@/ui/components/tooltip";
+import { Button, IconButton } from "@/ui/components/button";
+import { surfaceStyles } from "@/ui/components/display";
+import { InputError } from "@/ui/components/inputs";
+import { ConfirmationDialog } from "@/ui/components/overlays";
 
 import type { LoadStatus } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
@@ -37,7 +36,7 @@ export function ExpenseList({ className, entries, disabled, loadStatus, onRetry,
       {loadStatus === "error-stale" ? (
         <div
           role="status"
-          className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+          className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">
           <span>{t("budgetStaleWarning")}</span>
           <Button variant="ghost" onClick={onRetry}>
             {t("retry")}
@@ -109,7 +108,9 @@ function ExpenseListBody({ loadStatus, entries, disabled, onRetry, onRequestDele
   }
 
   return (
-    <ul aria-labelledby="expenses-heading" className="overflow-hidden divide-y rounded-xl border bg-card">
+    <ul
+      aria-labelledby="expenses-heading"
+      className={surfaceStyles({ className: "overflow-hidden divide-y" })}>
       {entries.map((entry) => (
         <ExpenseRow
           key={entry.id}
@@ -140,16 +141,11 @@ function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
         payload={entry}
         disabled={disabled}
         aria-label={entry.description}
-        render={
-          <Button
-            variant="ghost"
-            className="absolute inset-0 z-0 rounded-none border-0 bg-transparent p-0 hover:bg-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          />
-        }
+        className="absolute inset-0 z-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed"
       />
 
       <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-        <span className="bg-muted/70 text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg">
+        <span className="bg-muted/70 text-muted-foreground grid size-9 shrink-0 place-items-center rounded-sm">
           <Icon size={18} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
@@ -159,17 +155,14 @@ function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
         <AmountDisplay value={entry.amount} label={t("amountLabel")} />
       </div>
 
-      <Tooltip content={t("deleteEntry")}>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onRequestDelete}
-          aria-label={t("deleteEntry")}
-          disabled={disabled}
-          className="relative z-20 hover:text-destructive-text hover:bg-destructive/10 size-10 shrink-0 p-0">
-          <Trash2 className="size-4" aria-hidden="true" />
-        </Button>
-      </Tooltip>
+      <IconButton
+        icon="Trash2"
+        type="button"
+        onClick={onRequestDelete}
+        label={t("deleteEntry")}
+        disabled={disabled}
+        className="relative z-20 hover:text-destructive-text hover:bg-destructive/10 size-10"
+      />
     </li>
   );
 }

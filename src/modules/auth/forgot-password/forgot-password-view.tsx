@@ -9,9 +9,8 @@ import { sendResetPasswordEmail } from "@/features/auth/handlers/sendResetPasswo
 import { buildLoginHref, buildResetPasswordRedirectUrl, resolveNextPath } from "@/features/auth/lib/redirect";
 import { validEmail } from "@/features/auth/utils/validEmail";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
-import { Button } from "@/ui/components/button/Button";
-import { EmailField, Form } from "@/ui/components/form";
-import { Spinner } from "@/ui/components/loading/Spinner";
+import { Button } from "@/ui/components/button";
+import { EmailField, Form, InputError } from "@/ui/components/inputs";
 
 export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
   const t = useTranslations();
@@ -62,11 +61,7 @@ export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
             validate: (value) => (validEmail(value) ? true : "emailInvalid"),
           })}
         />
-        {formError ? (
-          <p role="alert" className="text-destructive-text text-sm">
-            {t(formError)}
-          </p>
-        ) : null}
+        {formError ? <InputError message={t(formError)} /> : null}
         {emailSent ? (
           <output className="text-muted-foreground text-sm" aria-live="polite">
             {t("resetEmailSent")}
@@ -76,8 +71,8 @@ export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
           type="submit"
           disabled={formState.isSubmitting}
           aria-busy={formState.isSubmitting}
-          className="min-h-11 gap-2 text-base font-semibold">
-          {formState.isSubmitting ? <Spinner className="size-4" /> : null}
+          loading={formState.isSubmitting}
+          typography="prominent">
           {t("sendResetLink")}
         </Button>
       </Form>

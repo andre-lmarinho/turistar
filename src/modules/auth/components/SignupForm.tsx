@@ -16,11 +16,9 @@ import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validP
 import { demoSignIn } from "@/features/demo/lib/demoSignIn";
 import { normalizeUsername, validUsername } from "@/features/profile/utils/validUsername";
 import { trpc } from "@/trpc/react";
-import { Button } from "@/ui/components/button/Button";
-import { EmailField, Form, PasswordField, TextField } from "@/ui/components/form";
-import { ChevronLeft, Plane } from "@/ui/components/icon/lucide-icons";
-import { Spinner } from "@/ui/components/loading/Spinner";
-import { Logo } from "@/ui/components/logo/Logo";
+import { Button } from "@/ui/components/button";
+import { Logo } from "@/ui/components/display";
+import { EmailField, Form, InputError, InputField, PasswordField } from "@/ui/components/inputs";
 
 import { LanguageSelect } from "./LanguageSelect";
 import styles from "./SignupForm.module.css";
@@ -219,7 +217,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
             login: (chunks) => (
               <Link
                 href={loginHref}
-                className="ms-1 inline-flex min-h-9 items-center rounded-lg border px-3 font-medium text-foreground hover:bg-muted">
+                className="ms-1 inline-flex min-h-9 items-center rounded-md border px-3 font-medium text-foreground hover:bg-muted">
                 {chunks}
               </Link>
             ),
@@ -233,8 +231,9 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
             variant="ghost"
             className="-ms-2 mb-4 min-h-9 self-start gap-1.5 ps-1.75 pe-3 leading-none"
             disabled={isPending}
+            icon="ChevronLeft"
+            iconClassName="shrink-0 rtl:rotate-180"
             onClick={() => changeStep(false)}>
-            <ChevronLeft aria-hidden="true" className="size-4 shrink-0 rtl:rotate-180" />
             {t("back")}
           </Button>
         )}
@@ -256,7 +255,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
             aria-busy={isPending}
             noValidate>
             <div className="relative">
-              <TextField
+              <InputField
                 label={t("username")}
                 autoComplete="username"
                 autoCapitalize="none"
@@ -298,11 +297,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               {...register("password")}
             />
 
-            {formError && (
-              <p role="alert" className="text-sm text-destructive-text">
-                {t(formError)}
-              </p>
-            )}
+            {formError && <InputError message={t(formError)} />}
 
             {confirmationRequired && (
               <p role="status" className="text-sm text-muted-foreground">
@@ -315,8 +310,8 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               disabled={isPending}
               aria-disabled={isPending}
               aria-busy={pendingAction === "signup"}
-              className="min-h-11 gap-2 text-base font-semibold">
-              {pendingAction === "signup" && <Spinner className="size-4" />}
+              loading={pendingAction === "signup"}
+              typography="prominent">
               {t("createAccount")}
             </Button>
           </Form>
@@ -324,34 +319,28 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
           <div className={`${styles.stepContent} mt-8 grid gap-3`}>
             <Button
               variant="accent"
+              icon={pendingAction === "demo" ? undefined : "Plane"}
               onClick={handleDemo}
               disabled={isPending}
               aria-disabled={isPending}
               aria-busy={pendingAction === "demo"}
-              className="min-h-11 bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
-              {pendingAction === "demo" ? (
-                <Spinner className="size-4" />
-              ) : (
-                <Plane className="size-4" aria-hidden="true" />
-              )}
+              loading={pendingAction === "demo"}
+              typography="prominent"
+              className="bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
               {t("exploreDemo")}
             </Button>
 
             <Button
               ref={createButton}
               variant="ghost"
-              className="min-h-11 border-border"
+              className="border-border"
               disabled={isPending}
               aria-disabled={isPending}
               onClick={() => changeStep(true)}>
               {t("createAccount")}
             </Button>
 
-            {formError && (
-              <p role="alert" className="text-sm text-destructive-text">
-                {t(formError)}
-              </p>
-            )}
+            {formError && <InputError message={t(formError)} />}
           </div>
         )}
 

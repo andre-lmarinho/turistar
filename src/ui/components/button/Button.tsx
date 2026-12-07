@@ -1,70 +1,40 @@
 "use client";
 
 import { Button as BaseButton } from "@base-ui/react/button";
-import { cva, type VariantProps } from "class-variance-authority";
-import Link from "next/link";
-import type React from "react";
-import { forwardRef } from "react";
+import * as icons from "@/ui/components/display";
+import { Spinner } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
+import { buttonStyles } from "./buttonStyles";
+import type { ButtonProps } from "./types";
 
-export const buttonVariants = cva(
-  "inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-60",
-  {
-    variants: {
-      variant: {
-        primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
-        accent: "bg-secondary text-secondary-foreground hover:bg-interactive-hover",
-        ghost: "hover:bg-interactive-hover hover:text-foreground active:bg-interactive-active",
-      },
-    },
-    defaultVariants: { variant: "primary" },
-  }
-);
-type ButtonVariant = VariantProps<typeof buttonVariants>["variant"];
-
-type AnchorButtonProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & {
-  href: string;
-  variant?: ButtonVariant;
-};
-
-type NativeButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  href?: undefined;
-  variant?: ButtonVariant;
-};
-
-type ButtonProps = (AnchorButtonProps | NativeButtonProps) & {
-  className?: string;
-  children?: React.ReactNode;
-};
-
-export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(
-  ({ children, className, variant, href, ...props }, ref) => {
-    const classes = cn(buttonVariants({ variant: variant ?? "primary" }), className);
-    if (href) {
-      const anchorProps = props as React.AnchorHTMLAttributes<HTMLAnchorElement>;
-      return (
-        <Link
-          {...anchorProps}
-          href={href}
-          ref={ref as React.ForwardedRef<HTMLAnchorElement>}
-          className={classes}>
-          {children}
-        </Link>
-      );
-    }
-
-    const buttonProps = props as React.ButtonHTMLAttributes<HTMLButtonElement>;
-    return (
-      <BaseButton
-        data-slot="button"
-        {...buttonProps}
-        ref={ref as React.ForwardedRef<HTMLButtonElement>}
-        type={buttonProps.type ?? "button"}
-        className={classes}>
-        {children}
-      </BaseButton>
-    );
-  }
-);
+export function Button({
+  children,
+  icon,
+  iconClassName,
+  loading = false,
+  className,
+  variant,
+  typography,
+  type = "button",
+  ...props
+}: ButtonProps) {
+  // biome-ignore lint/performance/noDynamicNamespaceImportAccess: this local catalog exports only the app's selected icons.
+  const Icon = icon && icons[icon];
+  return (
+    <BaseButton
+      data-slot="button"
+      {...props}
+      type={type}
+      aria-busy={props["aria-busy"] ?? loading}
+      className={cn(buttonStyles({ variant: variant ?? "primary", typography }), className)}>
+      {loading ? (
+        <Spinner className="size-4" />
+      ) : (
+        Icon && <Icon className={cn("size-4", iconClassName)} aria-hidden="true" />
+      )}
+      {children}
+    </BaseButton>
+  );
+}
 
 Button.displayName = "Button";

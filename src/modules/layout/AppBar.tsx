@@ -2,7 +2,7 @@ import { getViewer } from "@/features/auth/lib/session";
 import { ProfileRepository } from "@/features/profile/repositories/ProfileRepository";
 import { ProfileService } from "@/features/profile/services/ProfileService";
 import { createSupabaseServerClient } from "@/supabase/server";
-import { Logo } from "@/ui/components/logo";
+import { Logo } from "@/ui/components/display";
 
 import { AvatarMenu } from "./AvatarMenu";
 

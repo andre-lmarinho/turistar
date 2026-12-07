@@ -12,9 +12,10 @@ import { buildLoginHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { readResetPasswordParams } from "@/features/auth/utils/readResetPasswordParams";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validPassword";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
-import { Button } from "@/ui/components/button/Button";
-import { Form, PasswordField } from "@/ui/components/form";
-import { Spinner } from "@/ui/components/loading/Spinner";
+import { Button, buttonStyles } from "@/ui/components/button";
+import { Spinner } from "@/ui/components/display";
+import { Form, InputError, PasswordField } from "@/ui/components/inputs";
+import { cn } from "@/ui/utils/cn";
 
 function getHashParams(): URLSearchParams | null {
   if (typeof window === "undefined") return null;
@@ -122,12 +123,10 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
         </p>
       ) : exchangeState === "error" ? (
         <div className="grid gap-6">
-          <p role="alert" className="text-destructive-text text-sm">
-            {t("invalidResetLink")}
-          </p>
-          <Button href={forgotPasswordHref} className="min-h-11">
+          <InputError message={t("invalidResetLink")} />
+          <Link href={forgotPasswordHref} className={cn(buttonStyles())}>
             {t("requestNewResetLink")}
-          </Button>
+          </Link>
         </div>
       ) : passwordUpdated ? (
         <p ref={successMessageRef} role="status" tabIndex={-1} className="text-muted-foreground text-sm">
@@ -152,17 +151,13 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
               validate: (value) => (validPassword(value) ? true : "passwordMinLength"),
             })}
           />
-          {formError ? (
-            <p role="alert" className="text-destructive-text text-sm">
-              {t(formError)}
-            </p>
-          ) : null}
+          {formError ? <InputError message={t(formError)} /> : null}
           <Button
             type="submit"
             disabled={formState.isSubmitting}
             aria-busy={formState.isSubmitting}
-            className="min-h-11 gap-2 text-base font-semibold">
-            {formState.isSubmitting ? <Spinner className="size-4" /> : null}
+            loading={formState.isSubmitting}
+            typography="prominent">
             {t("updatePassword")}
           </Button>
         </Form>

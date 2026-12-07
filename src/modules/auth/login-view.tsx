@@ -13,9 +13,8 @@ import { signInWithPassword } from "@/features/auth/handlers/signInWithPassword"
 import { buildSignupHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { validEmail } from "@/features/auth/utils/validEmail";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
-import { Button } from "@/ui/components/button/Button";
-import { EmailField, Form, PasswordField } from "@/ui/components/form";
-import { Spinner } from "@/ui/components/loading/Spinner";
+import { Button } from "@/ui/components/button";
+import { EmailField, Form, InputError, PasswordField } from "@/ui/components/inputs";
 
 const loginSchema = z.object({
   email: z.string().min(1, "emailRequired").refine(validEmail, "emailInvalid"),
@@ -119,18 +118,14 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
             {...register("password")}
           />
         </div>
-        {formError ? (
-          <p role="alert" className="text-destructive-text text-sm">
-            {t(formError)}
-          </p>
-        ) : null}
+        {formError ? <InputError message={t(formError)} /> : null}
         <Button
           type="submit"
           disabled={isPending}
           aria-disabled={isPending}
           aria-busy={isPending}
-          className="min-h-11 gap-2 text-base font-semibold">
-          {isPending ? <Spinner className="size-4" /> : null}
+          loading={isPending}
+          typography="prominent">
           {t("signIn")}
         </Button>
       </Form>

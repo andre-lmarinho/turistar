@@ -14,9 +14,8 @@ import { isRecord } from "@/lib/typeGuards";
 import { LanguageSelect } from "@/modules/auth/components/LanguageSelect";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
-import { Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog";
-import { Form, InputField } from "@/ui/components/form";
-import { Spinner } from "@/ui/components/loading/Spinner";
+import { Form, InputError, InputField } from "@/ui/components/inputs";
+import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 const themeChoices = [
@@ -47,7 +46,7 @@ export function AccountSettingsDialog({ open, onOpenChange, displayName, slug }:
       onOpenChange={(nextOpen) => {
         if (!updateProfile.isPending) onOpenChange(nextOpen);
       }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-lg">
         <DialogHeader
           title={t("accountSettings")}
           description={t("accountSettingsDescription")}
@@ -147,7 +146,7 @@ function ProfileForm({
                 onChange={() => setTheme(value)}
                 className="peer sr-only"
               />
-              <span className="flex h-full flex-col items-center gap-2 rounded-lg border p-2 text-center text-xs peer-checked:border-foreground peer-checked:bg-muted peer-checked:font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+              <span className="flex h-full flex-col items-center gap-2 rounded-md border p-2 text-center text-xs peer-checked:border-foreground peer-checked:bg-muted peer-checked:font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -168,18 +167,13 @@ function ProfileForm({
         <LanguageSelect className="flex flex-col items-end" />
       </div>
 
-      {errors.root?.submit ? (
-        <p className="text-destructive-text text-sm" role="alert">
-          {t("settingsSaveFailed")}
-        </p>
-      ) : null}
+      {errors.root?.submit ? <InputError message={t("settingsSaveFailed")} /> : null}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="ghost" disabled={isSaving} onClick={onCancel}>
           {t("cancel")}
         </Button>
-        <Button type="submit" aria-disabled={isSaving} aria-busy={isSaving} className="gap-2">
-          {isSaving ? <Spinner className="size-4" /> : null}
+        <Button type="submit" aria-disabled={isSaving} loading={isSaving}>
           {t("saveChanges")}
         </Button>
       </div>

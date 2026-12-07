@@ -1,4 +1,4 @@
-import type { DragEndEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core";
+import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DayPlan } from "@/features/activity/types";
@@ -38,7 +38,7 @@ describe("useDragHandlers", () => {
   it("returns sensors configuration", () => {
     const { result } = renderHook(() => useDragHandlers(mockDays));
     expect(result.current.sensors).toBeDefined();
-    expect(result.current.sensors.length).toBe(3);
+    expect(result.current.sensors.length).toBe(2);
   });
 
   it("returns all handler functions", () => {
@@ -72,34 +72,51 @@ describe("useDragHandlers", () => {
   });
 });
 
-it("projects the drag on new remote data and commits only an ID-based move", () => {
+function dragEvent(target: string | null, activityId = "a1"): DragEndEvent {
+  return {
+    active: {
+      id: activityId,
+      data: { current: undefined },
+      rect: { current: { initial: null, translated: null } },
+    },
+    over: target
+      ? {
+          id: target,
+          disabled: false,
+          data: { current: undefined },
+          rect: { left: 0, top: 0, right: 10, bottom: 10, width: 10, height: 10 },
+        }
+      : null,
+    activatorEvent: new MouseEvent("mousedown"),
+    collisions: null,
+    delta: { x: 0, y: 0 },
+  };
+}
+
+it("keeps the insertion point valid as remote data changes and commits the latest target", () => {
   const onActivityMove = vi.fn();
   const { result, rerender } = renderHook(({ days }) => useDragHandlers(days, { onActivityMove }), {
     initialProps: { days: mockDays },
   });
   act(() => result.current.handleDragStart({ active: { id: "a1" } } as DragStartEvent));
-  act(() => result.current.handleDragOver({ active: { id: "a1" }, over: { id: "2" } } as DragOverEvent));
-  expect(result.current.previewDays[1].activities.map((activity) => activity.id)).toContain("a1");
-  const remoteDays = mockDays.map((day) => ({
-    ...day,
-    activities: day.activities.map((activity) =>
-      activity.id === "a2" ? { ...activity, title: "Remote title" } : activity
-    ),
-  }));
+  act(() => result.current.handleDragOver(dragEvent("a3")));
+  expect(result.current.destination).toEqual({ toDayId: "2", beforeActivityId: "a3" });
+  expect(onActivityMove).not.toHaveBeenCalled();
+  const remoteDays = [mockDays[0], { ...mockDays[1], activities: [] }, createMockDay("3", ["a3"])];
   rerender({ days: remoteDays });
-  expect(result.current.previewDays[0].activities[0].title).toBe("Remote title");
-  act(() => result.current.handleDragEnd({ active: { id: "a1" }, over: null } as DragEndEvent));
-  expect(onActivityMove).toHaveBeenCalledWith("a1", { toDayId: "2", beforeActivityId: undefined });
-  expect(result.current.previewDays).toBe(remoteDays);
+  expect(result.current.destination).toEqual({ toDayId: "3", beforeActivityId: "a3" });
+  act(() => result.current.handleDragEnd(dragEvent("a3")));
+  expect(onActivityMove).toHaveBeenCalledExactlyOnceWith("a1", { toDayId: "3", beforeActivityId: "a3" });
+  expect(result.current.destination).toBeNull();
 });
 
 it("cancels preview without publishing a mutation", () => {
   const onActivityMove = vi.fn();
   const { result } = renderHook(() => useDragHandlers(mockDays, { onActivityMove }));
   act(() => result.current.handleDragStart({ active: { id: "a1" } } as DragStartEvent));
-  act(() => result.current.handleDragOver({ active: { id: "a1" }, over: { id: "2" } } as DragOverEvent));
+  act(() => result.current.handleDragOver(dragEvent("2")));
   act(() => result.current.handleDragCancel());
-  expect(result.current.previewDays).toBe(mockDays);
+  expect(result.current.destination).toBeNull();
   expect(onActivityMove).not.toHaveBeenCalled();
 });
 
@@ -107,21 +124,17 @@ it.each([null, "a1", "missing"])("does not commit an invalid drop target (%s)", 
   const onActivityMove = vi.fn();
   const { result } = renderHook(() => useDragHandlers(mockDays, { onActivityMove }));
   act(() => result.current.handleDragStart({ active: { id: "a1" } } as DragStartEvent));
-  act(() =>
-    result.current.handleDragEnd({
-      active: { id: "a1" },
-      over: target ? { id: target } : null,
-    } as DragEndEvent)
-  );
+  act(() => result.current.handleDragOver(dragEvent("2")));
+  act(() => result.current.handleDragEnd(dragEvent(target)));
   expect(onActivityMove).not.toHaveBeenCalled();
   expect(result.current.activeId).toBeNull();
-  expect(result.current.previewDays).toBe(mockDays);
+  expect(result.current.destination).toBeNull();
 });
 
 it("commits a drop before an activity without a preceding hover", () => {
   const onActivityMove = vi.fn();
   const { result } = renderHook(() => useDragHandlers(mockDays, { onActivityMove }));
   act(() => result.current.handleDragStart({ active: { id: "a3" } } as DragStartEvent));
-  act(() => result.current.handleDragEnd({ active: { id: "a3" }, over: { id: "a2" } } as DragEndEvent));
+  act(() => result.current.handleDragEnd(dragEvent("a2", "a3")));
   expect(onActivityMove).toHaveBeenCalledExactlyOnceWith("a3", { toDayId: "1", beforeActivityId: "a2" });
 });

@@ -1,20 +1,12 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import type { ComponentProps } from "react";
-import { useForm } from "react-hook-form";
+import { useController, useForm } from "react-hook-form";
 
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
-import {
-  createDialogHandle,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTriggerButton,
-} from "@/ui/components/dialog";
-import { Form, HintsOrErrors, InputError, InputField, Label } from "@/ui/components/form";
-import { Spinner } from "@/ui/components/loading";
+import { FieldErrorMessage, Form, InputError, InputField, Select } from "@/ui/components/inputs";
+import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
@@ -35,14 +27,8 @@ export const EMPTY_DRAFT: ExpenseDraft = {
   amount: "",
 };
 
-export const expenseDialogHandle = createDialogHandle<Entry>();
-
-type TriggerProps = Omit<ComponentProps<typeof DialogTriggerButton>, "handle">;
-
 /** Opens the dialog in edit mode when a payload is provided. */
-export function ExpenseDialogTrigger(props: TriggerProps) {
-  return <DialogTriggerButton {...props} handle={expenseDialogHandle} />;
-}
+export const { handle: expenseDialogHandle, Trigger: ExpenseDialogTrigger } = createDialog<Entry>();
 
 interface ExpenseDialogProps {
   ledger: DialogLedger;
@@ -57,7 +43,7 @@ export function ExpenseDialog({ ledger }: ExpenseDialogProps) {
         const isEditing = payload !== undefined;
 
         return (
-          <DialogContent className="w-[calc(100%-2rem)] max-w-xl rounded-2xl">
+          <DialogContent className="w-[calc(100%-2rem)] max-w-xl">
             <DialogHeader
               title={t(isEditing ? "editEntry" : "addExpense")}
               description={t(isEditing ? "editExpenseDescription" : "addExpenseDescription")}
@@ -98,11 +84,21 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
     register,
     setError,
     clearErrors,
+    control,
     formState: { isSubmitting, errors },
   } = form;
+  const categoryField = useController({
+    control,
+    name: "category",
+    rules: { validate: (value) => CATEGORY_KEYS.includes(value) || "categoryRequired" },
+  });
 
   const idSuffix = initialValues.id ?? "new-expense";
   const isLocked = disabled || isSubmitting;
+  const categoryOptions = CATEGORY_KEYS.map((key) => ({
+    value: key,
+    label: t(CATEGORY_META[key].labelKey),
+  }));
 
   return (
     <Form
@@ -132,24 +128,24 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <Label htmlFor={`category-${idSuffix}`}>{t("categoryLabel")}</Label>
-          <select
-            id={`category-${idSuffix}`}
+          <Select
+            name={categoryField.field.name}
+            value={categoryField.field.value}
+            onValueChange={(value) => {
+              if (value !== null) categoryField.field.onChange(value);
+            }}
             disabled={isLocked}
-            aria-invalid={Boolean(errors.category)}
-            className="border-input bg-background text-foreground focus:ring-ring h-10 w-full rounded-md border px-3 text-base focus:ring-1 disabled:cursor-not-allowed disabled:bg-muted"
-            {...register("category", {
-              validate: (value) => CATEGORY_KEYS.includes(value) || "categoryRequired",
-            })}>
-            {CATEGORY_KEYS.map((key) => (
-              <option key={key} value={key}>
-                {t(CATEGORY_META[key].labelKey)}
-              </option>
-            ))}
-          </select>
-          <HintsOrErrors fieldName="category" />
+            label={t("categoryLabel")}
+            options={categoryOptions}
+            triggerProps={{
+              id: `category-${idSuffix}`,
+              ref: categoryField.field.ref,
+              onBlur: categoryField.field.onBlur,
+              "aria-invalid": categoryField.fieldState.invalid,
+            }}
+          />
+          <FieldErrorMessage fieldName="category" />
         </div>
-
         <div className="relative">
           <span className="text-muted-foreground pointer-events-none absolute inset-y-0 inset-s-3 flex items-center">
             $
@@ -176,8 +172,7 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
         <Button type="button" variant="ghost" disabled={isLocked} onClick={onCancel}>
           {t("cancel")}
         </Button>
-        <Button type="submit" disabled={isLocked} aria-busy={isLocked} aria-disabled={isLocked}>
-          {isLocked ? <Spinner className="size-4" /> : null}
+        <Button type="submit" disabled={isLocked} aria-disabled={isLocked} loading={isLocked}>
           {t("saveEntry")}
         </Button>
       </div>

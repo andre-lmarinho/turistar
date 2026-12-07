@@ -66,7 +66,8 @@ vi.mock("@/features/search/components/PlaceSearchInput", () => ({
   ),
 }));
 
-vi.mock("@/ui/components/calendar/DateRangePicker", () => ({
+vi.mock("@/ui/components/inputs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ui/components/inputs")>()),
   DateRangePicker: ({ onChange }: { onChange: (range: { from: Date; to: Date }) => void }) => (
     <button type="button" onClick={() => onChange({ from: new Date(2026, 5, 1), to: new Date(2026, 5, 4) })}>
       Select dates
@@ -195,6 +196,11 @@ function renderSharing({
     initialSection: "sharing",
     trip: { ...baseTrip, canManageMembers, viewerUserId, isDemo },
   });
+}
+
+async function chooseSelectOption(trigger: HTMLElement, label: string) {
+  fireEvent.click(trigger);
+  fireEvent.keyDown(await screen.findByRole("option", { name: label }), { key: "Enter" });
 }
 
 beforeEach(() => {
@@ -516,9 +522,10 @@ describe("TripSettingsDialog sharing", () => {
   it("shows translated role labels in the invitation selector", () => {
     renderSharing();
 
-    expect(screen.getByRole("combobox", { name: "Select member role" })).toHaveValue("member");
-    expect(screen.getAllByRole("option", { name: "Admin" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("option", { name: "Member" }).length).toBeGreaterThan(0);
+    const role = screen.getByRole("combobox", { name: "Select member role" });
+    expect(role).toHaveTextContent("Member");
+    fireEvent.click(role);
+    expect(screen.getByRole("option", { name: "Admin" })).toBeInTheDocument();
   });
 
   it("adds a member through the shared mutation", async () => {
@@ -556,8 +563,9 @@ describe("TripSettingsDialog sharing", () => {
     expect(screen.queryByText("Invite people and manage planner members.")).not.toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Role for Owner" })).toBeDisabled();
     const memberRole = screen.getByRole("combobox", { name: "Role for Member" });
-    expect(memberRole.querySelector('option[value="admin"]')).toBeNull();
-    expect(memberRole.querySelector('option[value="leave"]')).toHaveTextContent("Leave planner");
+    fireEvent.click(memberRole);
+    expect(screen.queryByRole("option", { name: "Admin" })).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Leave planner" })).toBeInTheDocument();
   });
 
   it("rolls back a failed optimistic role change", async () => {
@@ -569,27 +577,19 @@ describe("TripSettingsDialog sharing", () => {
         })
     );
     renderSharing();
-    fireEvent.change(screen.getByRole("combobox", { name: "Role for Member" }), {
-      target: { value: "admin" },
-    });
-    await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Role for Member" })).toHaveValue("admin")
-    );
+    const role = screen.getByRole("combobox", { name: "Role for Member" });
+    await chooseSelectOption(role, "Admin");
+    await waitFor(() => expect(role).toHaveTextContent("Admin"));
     await act(async () => fail(new Error("offline")));
-    await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Role for Member" })).toHaveValue("member")
-    );
-    const memberRole = screen.getByRole("combobox", { name: "Role for Member" });
-    const memberRow = memberRole.closest(".flex.items-center.justify-between");
+    await waitFor(() => expect(role).toHaveTextContent("Member"));
+    const memberRow = role.closest(".rounded-md.py-2");
     expect(memberRow).toContainElement(screen.getByRole("alert"));
     expect(memberRow).toHaveTextContent("Unable to update members");
   });
 
   it("navigates to the server-provided destination after leaving", async () => {
     renderSharing({ canManageMembers: false, viewerUserId: "member" });
-    fireEvent.change(screen.getByRole("combobox", { name: "Role for Member" }), {
-      target: { value: "leave" },
-    });
+    await chooseSelectOption(screen.getByRole("combobox", { name: "Role for Member" }), "Leave planner");
     expect(shared.leave).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole("button", { name: "Leave planner" }));
     await waitFor(() => expect(shared.leave).toHaveBeenCalledWith({ planId: "plan-1" }));
@@ -634,7 +634,7 @@ describe("TripSettingsDialog sharing", () => {
       const email = screen.getByRole("textbox", { name: "Email address…" });
       const role = screen.getByRole("combobox", { name: "Select member role" });
       const submit = screen.getByRole("button", { name: "Share" });
-      fireEvent.change(role, { target: { value: "admin" } });
+      await chooseSelectOption(role, "Admin");
       fireEvent.change(email, { target: { value: "first@example.com" } });
       fireEvent.click(submit);
       expect(await screen.findByRole("alert")).toHaveTextContent(message);
@@ -649,7 +649,7 @@ describe("TripSettingsDialog sharing", () => {
         tier: "admin",
       });
       expect(email).toHaveValue("");
-      expect(role).toHaveValue("admin");
+      expect(role).toHaveTextContent("Admin");
       fireEvent.change(email, { target: { value: "another@example.com" } });
       await waitFor(() => expect(screen.queryByText("Member added.")).not.toBeInTheDocument());
     }
@@ -658,15 +658,12 @@ describe("TripSettingsDialog sharing", () => {
   it("keeps member removal reversible until confirmed and preserves the member after failure", async () => {
     shared.remove.mockRejectedValueOnce(new Error("offline"));
     renderSharing();
-    fireEvent.change(screen.getByRole("combobox", { name: "Role for Member" }), {
-      target: { value: "remove" },
-    });
+    const role = screen.getByRole("combobox", { name: "Role for Member" });
+    await chooseSelectOption(role, "Remove member");
     expect(shared.remove).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(shared.remove).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByRole("combobox", { name: "Role for Member" }), {
-      target: { value: "remove" },
-    });
+    await chooseSelectOption(role, "Remove member");
     fireEvent.click(await screen.findByRole("button", { name: "Remove member" }));
     await waitFor(() => expect(shared.remove).toHaveBeenCalledOnce());
     expect(await screen.findByRole("alertdialog", { name: "Remove member" })).toBeInTheDocument();

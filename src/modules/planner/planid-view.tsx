@@ -9,12 +9,11 @@ import { startTransition, useEffect, useOptimistic, useRef, useState } from "rea
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 
 import { trpc } from "@/trpc/react";
-import { Button } from "@/ui/components/button";
-import { ConfirmationDialog } from "@/ui/components/dialog";
-import type { LucideIcon } from "@/ui/components/icon";
-import { Calendar, DollarSign, Kanban, Map as MapIcon, Settings, Share2 } from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading";
-import { Tooltip } from "@/ui/components/tooltip";
+import type { ButtonProps } from "@/ui/components/button";
+import { Button, IconButton } from "@/ui/components/button";
+import { Spinner, surfaceStyles } from "@/ui/components/display";
+import { InputError } from "@/ui/components/inputs";
+import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
 
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
 import { type SettingsSection, TripSettingsDialog } from "./components/TripSettingsDialog";
@@ -32,11 +31,11 @@ const MapView = dynamic(() => import("@/modules/planner/views/MapView"), {
 type PlannerMode = "overview" | "kanban" | "map" | "budget";
 
 const MODE_CONFIG = {
-  overview: { labelKey: "itinerary", icon: Calendar },
-  kanban: { labelKey: "modeBoard", icon: Kanban },
-  map: { labelKey: "modeMap", icon: MapIcon },
-  budget: { labelKey: "modeBudget", icon: DollarSign },
-} as const satisfies Record<PlannerMode, { labelKey: string; icon: LucideIcon }>;
+  overview: { labelKey: "itinerary", icon: "Calendar" },
+  kanban: { labelKey: "modeBoard", icon: "Kanban" },
+  map: { labelKey: "modeMap", icon: "Map" },
+  budget: { labelKey: "modeBudget", icon: "DollarSign" },
+} as const satisfies Record<PlannerMode, { labelKey: string; icon: NonNullable<ButtonProps["icon"]> }>;
 
 function PlannerNavigation({
   value,
@@ -53,17 +52,18 @@ function PlannerNavigation({
       aria-label={t("plannerViews")}
       className="mx-auto flex w-full max-w-xs gap-1 rounded-full border bg-popover p-1 shadow-sm md:mx-0 md:w-auto md:max-w-none md:flex-col md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
       {modes.map((mode) => {
-        const { icon: Icon, labelKey } = MODE_CONFIG[mode];
+        const { icon, labelKey } = MODE_CONFIG[mode];
         return (
           <Button
             key={mode}
+            icon={icon}
+            iconClassName="size-5 shrink-0"
             variant="ghost"
             aria-pressed={value === mode}
             data-testid={`planner-mode-${mode}`}
             data-mode-option={mode}
             onClick={() => onChange(mode)}
-            className={`min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover md:flex-none md:rounded-lg md:px-1 md:py-2 md:aria-pressed:bg-interactive-active md:aria-pressed:text-foreground md:aria-pressed:hover:bg-interactive-active ${mode === "kanban" ? "max-md:hidden" : ""} ${mode === "map" ? "md:hidden" : ""}`}>
-            <Icon className="size-5 shrink-0" aria-hidden="true" />
+            className={`min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover md:flex-none md:rounded-md md:px-1 md:py-2 md:aria-pressed:bg-interactive-active md:aria-pressed:text-foreground md:aria-pressed:hover:bg-interactive-active ${mode === "kanban" ? "max-md:hidden" : ""} ${mode === "map" ? "md:hidden" : ""}`}>
             {t(labelKey)}
           </Button>
         );
@@ -198,25 +198,21 @@ function PlannerContent({
         <div className="flex shrink-0 items-center gap-1">
           <Tooltip content={t("sharePlanner")} className="md:hidden">
             <Button
+              icon="Share2"
               variant="ghost"
               aria-label={t("sharePlanner")}
               aria-haspopup="dialog"
-              className="h-8 px-2"
+              className="max-md:size-9 max-md:p-0"
               onClick={() => setSection("sharing")}>
-              <Share2 className="size-4" />
               <span className="hidden md:inline">{t("shareButton")}</span>
             </Button>
           </Tooltip>
-          <Tooltip content={t("tripSettings")}>
-            <Button
-              variant="ghost"
-              aria-label={t("tripSettings")}
-              aria-haspopup="dialog"
-              className="size-8 p-0"
-              onClick={() => setSection("general")}>
-              <Settings className="size-4" />
-            </Button>
-          </Tooltip>
+          <IconButton
+            icon="Settings"
+            label={t("tripSettings")}
+            aria-haspopup="dialog"
+            onClick={() => setSection("general")}
+          />
           {section && (
             <TripSettingsDialog
               trip={trip}
@@ -243,9 +239,7 @@ function PlannerContent({
       {titleSaving ? <output className="sr-only">{t("savingChanges")}</output> : null}
       {titleError ? (
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm md:px-5">
-          <p id="planner-title-error" role="alert" className="text-destructive-text">
-            {t("plannerTitleSaveFailed")}
-          </p>
+          <InputError id="planner-title-error" message={t("plannerTitleSaveFailed")} />
           <Button variant="ghost" onClick={() => void saveTitle()}>
             {t("retry")}
           </Button>
@@ -253,16 +247,15 @@ function PlannerContent({
       ) : null}
 
       {syncError ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm md:px-5">
-          <span>{hasPendingChanges ? t("unsyncedChanges") : t("syncFailed")}</span>
+        <div className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm md:px-5">
+          <InputError message={hasPendingChanges ? t("unsyncedChanges") : t("syncFailed")} />
           <Button
             type="button"
             variant="ghost"
             disabled={isPending || isLoading}
             aria-busy={isPending || isLoading}
-            onClick={() => void retryPending()}
-            className="gap-2">
-            {isPending || isLoading ? <Spinner className="size-4" /> : null}
+            loading={isPending || isLoading}
+            onClick={() => void retryPending()}>
             {t("retry")}
           </Button>
           {hasPendingChanges ? (
@@ -284,7 +277,11 @@ function PlannerContent({
         </div>
       ) : null}
       {!syncError && isPending ? <output className="sr-only">{t("savingChanges")}</output> : null}
-      <div className="mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card md:mx-3 md:mb-3 md:flex-row">
+      <div
+        className={surfaceStyles({
+          className:
+            "mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:mx-3 md:mb-3 md:flex-row",
+        })}>
         <div className="order-last shrink-0 px-3 pt-2 pb-[max(.75rem,env(safe-area-inset-bottom))] md:order-0 md:border-e md:bg-muted md:p-1.5">
           {navigation}
         </div>

@@ -10,17 +10,15 @@ import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput"
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import type { AutocompletePlace } from "@/features/search/types";
 import { Button } from "@/ui/components/button";
+import { Calendar, ChevronDown, Spinner } from "@/ui/components/display";
+import { InputError, InputField, inputStyles, Label, Select } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   createDialog,
   Dialog,
   DialogContent,
   DialogHeader,
-} from "@/ui/components/dialog";
-import { InputError, InputField, inputStyles, Label } from "@/ui/components/form";
-import { Calendar, Check, ChevronDown, Trash2 } from "@/ui/components/icon";
-import { Spinner } from "@/ui/components/loading";
-import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/popover";
+} from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 import type { usePlannerDocument } from "../hooks/usePlannerDocument";
@@ -124,7 +122,6 @@ function ActivityEditor({
   const onClose = () => activityDialogHandle.close();
   const t = useTranslations();
   const format = useFormatter();
-  const [dayOpen, setDayOpen] = useState(false);
   const [draft, setDraft] = useState(() => createDraft(activity, isNew));
   const [placeSearchValue, setPlaceSearchValue] = useState("");
   const [saveError, setSaveError] = useState<"title" | "number" | "save" | null>(null);
@@ -242,6 +239,15 @@ function ActivityEditor({
         timeZone: "UTC",
       })
     : t("changeDay");
+  const dayOptions = days.map((day) => ({
+    value: day.id,
+    label: format.dateTime(new Date(day.id), {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      timeZone: "UTC",
+    }),
+  }));
 
   return (
     <DialogContent
@@ -261,54 +267,26 @@ function ActivityEditor({
         title={t(isNew ? "addActivity" : "editActivity")}
         description={t(isNew ? "newActivityDescription" : "editActivityDescription")}
         titleVisuallyHidden>
-        <Popover open={dayOpen} onOpenChange={setDayOpen}>
-          <PopoverTriggerButton
-            aria-label={`${t("changeDay")}: ${dayLabel}`}
-            title={t("changeDay")}
-            className="group text-muted-foreground hover:text-foreground hover:bg-interactive-hover focus-visible:ring-ring data-popup-open:text-foreground flex shrink-0 cursor-pointer items-center gap-2 rounded-md p-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-inset">
-            <Calendar className="size-4" aria-hidden="true" />
-            <span>{dayLabel}</span>
+        <Select
+          options={dayOptions}
+          value={currentDay?.id ?? ""}
+          onValueChange={(dayId) => {
+            if (dayId === null) return;
+            if (isNew) setDraftDay(dayId);
+            else moveActivity(activity.id, { toDayId: dayId });
+          }}
+          aria-label={`${t("changeDay")}: ${dayLabel}`}
+          triggerVariant="button"
+          className="group text-muted-foreground hover:text-foreground hover:bg-interactive-hover focus-visible:ring-ring data-popup-open:text-foreground flex shrink-0 cursor-pointer items-center gap-2 rounded-md p-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-inset"
+          leadingIcon={<Calendar className="size-4" aria-hidden="true" />}
+          endAdornment={
             <ChevronDown
               className="size-3.5 opacity-60 transition-transform duration-150 group-data-popup-open:rotate-180 motion-reduce:transition-none"
               aria-hidden="true"
             />
-          </PopoverTriggerButton>
-          <PopoverContent align="start" sideOffset={8} className="w-36 p-1.5">
-            <ul aria-label={t("changeDay")} className="flex max-h-72 flex-col gap-0.5">
-              {days.map((day) => {
-                const selected = day.id === currentDay?.id;
-                return (
-                  <li key={day.id}>
-                    <button
-                      type="button"
-                      aria-current={selected ? "date" : undefined}
-                      onClick={() => {
-                        if (isNew) setDraftDay(day.id);
-                        else moveActivity(activity.id, { toDayId: day.id });
-                        setDayOpen(false);
-                      }}
-                      className={cn(
-                        "focus-visible:outline-ring flex w-full cursor-pointer items-center gap-3 rounded-md px-1.5 py-2 text-start text-sm transition-colors focus-visible:outline-2",
-                        selected
-                          ? "bg-selection text-selection-foreground"
-                          : "hover:bg-interactive-hover focus-visible:bg-interactive-hover"
-                      )}>
-                      <span className="min-w-0 flex-1 truncate">
-                        {format.dateTime(new Date(day.id), {
-                          weekday: "short",
-                          day: "2-digit",
-                          month: "short",
-                          timeZone: "UTC",
-                        })}
-                      </span>
-                      {selected ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </PopoverContent>
-        </Popover>
+          }
+          positionerProps={{ align: "start", sideOffset: 8 }}
+        />
       </DialogHeader>
 
       <div className="relative grid gap-5 p-4">
@@ -493,10 +471,10 @@ function ActivityEditor({
             onConfirm={() => deleteActivity(activity.id)}
             trigger={
               <Button
+                icon="Trash2"
                 data-testid="activity-delete-trigger"
                 variant="ghost"
-                className="px-2 text-muted-foreground">
-                <Trash2 className="size-4" aria-hidden="true" />
+                className="text-muted-foreground">
                 {t("deleteActivity")}
               </Button>
             }

@@ -5,7 +5,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/config";
 import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
 import { isPlanInProgress } from "@/modules/user/lib/dashboardModel";
-import { ChevronRight } from "@/ui/components/icon";
+import { ChevronRight, surfaceStyles } from "@/ui/components/display";
 
 interface TripsSectionProps {
   plans: UserPlannerSummary[];
@@ -73,7 +73,10 @@ export async function TripsSection({ plans, today = startOfToday() }: TripsSecti
             <li key={plan.id} className="min-w-0">
               <Link
                 href={`/p/${plan.id}`}
-                className="group flex h-full overflow-hidden rounded-xl border bg-card transition-colors hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:flex-col">
+                className={surfaceStyles({
+                  interactive: true,
+                  className: "group flex h-full overflow-hidden sm:flex-col",
+                })}>
                 <div className="relative w-24 shrink-0 overflow-hidden bg-muted sm:aspect-video sm:w-full">
                   <div
                     aria-hidden="true"

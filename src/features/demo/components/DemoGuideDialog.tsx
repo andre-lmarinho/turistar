@@ -3,9 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/ui/components/button/Button";
-import { Dialog, DialogContent, DialogHeader } from "@/ui/components/dialog/Dialog";
-import { Hourglass, Link2, Map as MapIcon, Upload } from "@/ui/components/icon/lucide-icons";
+import { Button } from "@/ui/components/button";
+import { Hourglass, Link2, Map as MapIcon, Upload } from "@/ui/components/display";
+import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 type DemoGuideDialogProps = {
   isDemo: boolean;
@@ -60,7 +60,7 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
           </span>
         </div>
 
-        <section className="bg-muted border-border mt-6 rounded-lg border p-4">
+        <section className="bg-muted border-border mt-6 rounded-xl border p-4">
           <h2 className="text-sm font-semibold">{t("demoWhatIs")}</h2>
           <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{t("demoWhatIsDescription")}</p>
         </section>
@@ -81,7 +81,7 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
           </ul>
         </section>
 
-        <Button onClick={handleClose} className="mt-7 w-full text-base font-semibold">
+        <Button onClick={handleClose} typography="prominent" className="mt-7 w-full">
           {t("demoGotIt")}
         </Button>
       </DialogContent>

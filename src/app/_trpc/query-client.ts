@@ -1,6 +1,6 @@
 import { MutationCache, QueryClient } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
-import { toast } from "@/ui/components/toast";
+import { toast } from "@/ui/components/overlays";
 
 export function createQueryClient() {
   return new QueryClient({
