@@ -5,13 +5,13 @@ One reducer applies local edits, drag previews, and saved events.
 
 ## Main files
 
-| File                                                                       | Responsibility                                                                                                      |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| [usePlannerDocument.ts](../../modules/planner/hooks/usePlannerDocument.ts) | Provides activity and date actions to the UI.                                                                       |
-| [planOperations.ts](lib/planOperations.ts) | Builds events for moves and date changes. A move names the destination day and, when present, the next activity. |
-| [usePlanCollaboration.ts](hooks/usePlanCollaboration.ts)                   | Keeps confirmed state and pending edits, sends requests and handles server updates.                                 |
-| [eventReducer.ts](lib/eventReducer.ts)                                     | Applies each change to the document.                                                                                |
-| [EventsService.ts](services/EventsService.ts)                              | Builds the next snapshot and appends the event batch through the repository.                                        |
+| File                                                                       | Responsibility                                                                                                   |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| [usePlannerDocument.ts](../../modules/planner/hooks/usePlannerDocument.ts) | Provides activity and date actions to the UI.                                                                    |
+| [planOperations.ts](lib/planOperations.ts)                                 | Builds events for moves and date changes. A move names the destination day and, when present, the next activity. |
+| [usePlanCollaboration.ts](hooks/usePlanCollaboration.ts)                   | Keeps confirmed state and pending edits, sends requests and handles server updates.                              |
+| [eventReducer.ts](lib/eventReducer.ts)                                     | Applies each change to the document.                                                                             |
+| [EventsService.ts](services/EventsService.ts)                              | Builds the next snapshot and appends the event batch through the repository.                                     |
 
 A [PlanOperation](types.ts) has a `type` and `payload`. The hook assigns an ID when it queues the operation. The server assigns its version and timestamp.
 

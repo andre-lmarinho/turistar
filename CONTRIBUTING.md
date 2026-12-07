@@ -37,13 +37,13 @@ The seed adds the shared demo account and trips. If a local database lacks demo 
 
 ### Common setup issues
 
-| Symptom                                | Check                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------ |
-| `supabase` cannot start containers     | Start the Docker-compatible container runtime.                           |
-| Username availability lookup gives an error | Set the local `SUPABASE_SERVICE_ROLE_KEY`. Start Next.js again. |
-| Place search or map tiles fail         | Set `GEOAPIFY_KEY` or `CARTO_KEY`, respectively.                         |
-| Auth emails return to the wrong origin | Match the browser origin with Supabase's site URL and allowed redirects. |
-| Database objects are missing           | Enter `pnpm db:migrate`. Reset the database only if you can delete its data. |
+| Symptom                                     | Check                                                                        |
+| ------------------------------------------- | ---------------------------------------------------------------------------- |
+| `supabase` cannot start containers          | Start the Docker-compatible container runtime.                               |
+| Username availability lookup gives an error | Set the local `SUPABASE_SERVICE_ROLE_KEY`. Start Next.js again.              |
+| Place search or map tiles fail              | Set `GEOAPIFY_KEY` or `CARTO_KEY`, respectively.                             |
+| Auth emails return to the wrong origin      | Match the browser origin with Supabase's site URL and allowed redirects.     |
+| Database objects are missing                | Enter `pnpm db:migrate`. Reset the database only if you can delete its data. |
 
 ## Configuration
 
@@ -58,16 +58,16 @@ The example file already sets the default local API URL and public key.
 If these values differ in your local instance, copy `API_URL` and `ANON_KEY` into the corresponding public variables.
 Do not copy the output of this command into logs, issues, or commits.
 
-| Variable                            | Used for                                                                           |
-| ----------------------------------- | ---------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`          | Browser and server connection to Supabase.                                         |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | Public client key. Row-level security (RLS) uses the viewer's session. |
-| `SUPABASE_SERVICE_ROLE_KEY`         | Server-only username availability lookup with privileged access.                   |
-| `GEOAPIFY_KEY`                      | Server-side destination search, place details, and geocoding.                      |
-| `CARTO_KEY`                         | Server-side map tile requests.                                                     |
-| `NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN` | Browser analytics token. A blank token disables analytics. |
-| `NEXT_PUBLIC_POSTHUG_HOST`          | Optional analytics endpoint read by the current provider.                          |
-| `NEXT_PUBLIC_SITE_URL`              | Explicit server-side URL origin for absolute links where the URL helper is used.   |
+| Variable                            | Used for                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`          | Browser and server connection to Supabase.                                       |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | Public client key. Row-level security (RLS) uses the viewer's session.           |
+| `SUPABASE_SERVICE_ROLE_KEY`         | Server-only username availability lookup with privileged access.                 |
+| `GEOAPIFY_KEY`                      | Server-side destination search, place details, and geocoding.                    |
+| `CARTO_KEY`                         | Server-side map tile requests.                                                   |
+| `NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN` | Browser analytics token. A blank token disables analytics.                       |
+| `NEXT_PUBLIC_POSTHUG_HOST`          | Optional analytics endpoint read by the current provider.                        |
+| `NEXT_PUBLIC_SITE_URL`              | Explicit server-side URL origin for absolute links where the URL helper is used. |
 
 The example file lists `NEXT_PUBLIC_POSTHOG_HOST`, but the [provider](src/lib/analytics/PostHogProvider.tsx) reads `NEXT_PUBLIC_POSTHUG_HOST`.
 If you set an analytics host, use `NEXT_PUBLIC_POSTHUG_HOST`.

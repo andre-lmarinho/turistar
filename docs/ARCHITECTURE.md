@@ -7,23 +7,23 @@ For dependencies and CI, read [Infrastructure](INFRASTRUCTURE.md). For local set
 
 ## Domain model
 
-| Concept          | Meaning and storage                                                                                |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| Plan             | Trip owner, destination, dates, title, and cover image in `plans`.                                 |
-| Day and activity | Ordered itinerary content in snapshot `state.days`. Activities have stable IDs. |
-| Event            | An itinerary operation stored in `plan_events`, with an event ID and a version scoped to the plan. |
-| Snapshot         | Itinerary state and the version it represents in `plan_snapshots`.                                 |
-| Expense | A separate record in `budget_entries`. The budget view also includes activity costs. |
-| Membership | A user's `admin` or `member` tier in `plan_members`. The `plans.user_id` field identifies the owner. |
-| Profile          | Display name, avatar, and unique dashboard slug in `profiles`, associated with an Auth user.       |
+| Concept          | Meaning and storage                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| Plan             | Trip owner, destination, dates, title, and cover image in `plans`.                                   |
+| Day and activity | Ordered itinerary content in snapshot `state.days`. Activities have stable IDs.                      |
+| Event            | An itinerary operation stored in `plan_events`, with an event ID and a version scoped to the plan.   |
+| Snapshot         | Itinerary state and the version it represents in `plan_snapshots`.                                   |
+| Expense          | A separate record in `budget_entries`. The budget view also includes activity costs.                 |
+| Membership       | A user's `admin` or `member` tier in `plan_members`. The `plans.user_id` field identifies the owner. |
+| Profile          | Display name, avatar, and unique dashboard slug in `profiles`, associated with an Auth user.         |
 
 Snapshots contain days and activities. Budget entries, membership, and profiles use separate tables.
 The database also retains `plans.budget`. The [budget guide](../src/features/budget/README.md) explains what contributes to the totals.
 
 ## Code map
 
-| Location                                 | Responsibility                                                         |
-| ---------------------------------------- | ---------------------------------------------------------------------- |
+| Location                                    | Responsibility                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
 | [`src/app`](../src/app)                     | Pages, layouts, server actions, and HTTP route handlers.               |
 | [`src/modules`](../src/modules/README.md)   | Auth, planner, dashboard, layout, and marketing compositions.          |
 | [`src/features`](../src/features/README.md) | Domain types, operations, hooks, services, and repositories.           |
