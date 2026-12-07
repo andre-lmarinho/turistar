@@ -73,7 +73,7 @@ export const backdropStyles =
 
 export const tooltipStyles = [
   // Layout
-  "z-70 origin-(--transform-origin) rounded-sm px-2 py-1",
+  "z-70 origin-(--transform-origin) rounded-sm px-2 py-1 shadow-sm",
 
   // Surface (inverted colors)
   "bg-foreground text-background",

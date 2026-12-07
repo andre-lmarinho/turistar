@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Entry } from "@/features/budget/types";
 import { Button, IconButton } from "@/ui/components/button";
+import { surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { ConfirmationDialog } from "@/ui/components/overlays";
 
@@ -107,7 +108,9 @@ function ExpenseListBody({ loadStatus, entries, disabled, onRetry, onRequestDele
   }
 
   return (
-    <ul aria-labelledby="expenses-heading" className="overflow-hidden divide-y rounded-xl border bg-card">
+    <ul
+      aria-labelledby="expenses-heading"
+      className={surfaceStyles({ className: "overflow-hidden divide-y" })}>
       {entries.map((entry) => (
         <ExpenseRow
           key={entry.id}

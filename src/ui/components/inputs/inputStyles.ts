@@ -12,8 +12,8 @@ export const inputStyles = cva(
     "text-foreground placeholder:text-muted-foreground",
 
     // Interaction states
-    "hover:border-foreground/25",
-    "focus:border-foreground/25 focus:ring-0",
+    "hover:border-foreground/25 focus:border-foreground/25",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     "aria-invalid:border-destructive",
     "disabled:bg-input-disabled-background disabled:cursor-not-allowed",
 

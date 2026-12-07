@@ -10,7 +10,7 @@ import { CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDia
 import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
 import { loadMapCountries } from "@/modules/user/lib/mapCountries";
 import { Button } from "@/ui/components/button";
-import { ChevronRight, X } from "@/ui/components/display";
+import { ChevronRight, surfaceStyles, X } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverClose, PopoverContent } from "@/ui/components/overlays";
 import type { SelectedCountry } from "./TravelMapSvg";
@@ -71,7 +71,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
         {t("yourTravelMap")}
       </h2>
 
-      <div className="rounded-xl border bg-card p-4 sm:p-5">
+      <div className={surfaceStyles({ className: "p-4 sm:p-5" })}>
         <dl className="grid grid-cols-3 gap-3 border-b pb-5">
           {metrics.map(({ label, value }) => (
             <div key={label} className="flex min-w-0 flex-col-reverse gap-1">

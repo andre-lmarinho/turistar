@@ -14,7 +14,7 @@ import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
 import { containerCollisionDetection } from "@/modules/planner/lib/dragUtils";
 import { IconButton } from "@/ui/components/button";
-import { DollarSign, Hourglass, Plus } from "@/ui/components/display";
+import { DollarSign, Hourglass, Plus, surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 
 import { ActivityDialogTrigger } from "../components/ActivityDialog";
@@ -120,7 +120,10 @@ export const BoardView = memo(function Board({ days, onActivityMove }: BoardProp
           <div
             inert
             aria-hidden="true"
-            className="bg-popover pointer-events-none origin-bottom rotate-2 cursor-grabbing rounded-xl border shadow-lg opacity-95 backdrop-blur-md">
+            className={cn(
+              surfaceStyles({ elevation: "floating" }),
+              "bg-popover text-popover-foreground pointer-events-none origin-bottom rotate-2 cursor-grabbing opacity-95 backdrop-blur-md"
+            )}>
             <ActivityCardContent activity={activeActivity} />
           </div>
         )}
@@ -143,7 +146,11 @@ function ActivityCardContent({
   const budgetValue = budget ?? 0;
 
   return (
-    <div className="relative flex w-full cursor-grab items-start gap-3 overflow-hidden rounded-xl border bg-card p-3 text-start hover:shadow-sm">
+    <div
+      className={cn(
+        surfaceStyles,
+        "relative flex w-full cursor-grab items-start gap-3 overflow-hidden p-3 text-start"
+      )}>
       {imageUrl ? (
         <Image
           src={imageUrl}
@@ -202,7 +209,8 @@ const DraggableCard = memo(function DraggableCard({ activity }: { activity: Acti
       ref={setNodeRef}
       style={style}
       className={cn(
-        "relative list-none transition-opacity duration-200 motion-reduce:transition-none",
+        "group relative rounded-md transition-colors",
+        "hover:bg-interactive-hover focus-within:bg-interactive-hover",
         isDragging ? "cursor-grabbing" : "cursor-grab"
       )}
       data-no-drag-scroll
@@ -223,6 +231,10 @@ const DraggableCard = memo(function DraggableCard({ activity }: { activity: Acti
           label={`${t("reorderActivity")} ${activity.title || t("untitledActivity")}`}
           {...attributes}
           {...listeners}
+          onPointerDown={(event) => {
+            listeners?.onPointerDown?.(event);
+            event.stopPropagation();
+          }}
           className="text-muted-foreground absolute top-1 inset-e-1 size-11 cursor-grab touch-none rounded-md focus-visible:ring-2 active:cursor-grabbing"
         />
       </article>
@@ -246,7 +258,7 @@ export const DayColumn = memo(function DayColumn({ day, dayNumber }: DayColumnPr
     <section
       ref={setNodeRef}
       className={cn("bg-muted/60 flex flex-col rounded-xl", isOver && "ring-primary/40 shadow-md ring-2")}>
-      <div className="flex items-center gap-2 border-b px-3 py-3">
+      <div className="flex items-center gap-2 border-b p-3">
         {dayNumber ? (
           <span className="bg-primary text-primary-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-xs font-semibold tabular-nums">
             {dayNumber}

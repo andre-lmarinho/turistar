@@ -9,6 +9,7 @@ import { BoardView } from "./BoardView";
 
 const shared = vi.hoisted(() => ({
   useDragHandlersMock: vi.fn(),
+  sortablePointerDown: vi.fn(),
 }));
 
 vi.mock("@dnd-kit/core", () => ({
@@ -27,7 +28,7 @@ vi.mock("@dnd-kit/sortable", () => ({
   SortableContext: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   useSortable: () => ({
     attributes: {},
-    listeners: {},
+    listeners: { onPointerDown: shared.sortablePointerDown },
     setNodeRef: vi.fn(),
     transform: null,
     transition: undefined,
@@ -86,6 +87,15 @@ describe("BoardView", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Add activity" })[0]);
 
     expect(screen.getByRole("status")).toHaveTextContent(days[0].id);
+  });
+
+  it("starts a drag only once when pressing the drag handle", () => {
+    render(<BoardView days={days} />);
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Reorder activity Museum" }), {
+      pointerType: "mouse",
+    });
+
+    expect(shared.sortablePointerDown).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -7,6 +7,7 @@ import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
 import type { MapCountries } from "@/modules/user/lib/mapCountries";
 import { IconButton } from "@/ui/components/button";
+import { surfaceStyles } from "@/ui/components/display";
 
 export type SelectedCountry = {
   code: string;
@@ -47,7 +48,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
   }
 
   return (
-    <div ref={containerRef} className="relative isolate mt-2 overflow-hidden rounded-xl bg-card">
+    <div ref={containerRef} className="relative isolate mt-5">
       <svg
         role="group"
         aria-label={t("worldTravelMap")}
@@ -142,7 +143,11 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
         </span>
       </div>
 
-      <div className="absolute inset-e-3 top-3 grid overflow-hidden rounded-xl border bg-card shadow-sm">
+      <div
+        className={surfaceStyles({
+          elevation: "raised",
+          className: "absolute inset-e-3 top-3 grid overflow-hidden",
+        })}>
         <IconButton
           icon="Plus"
           position="left"

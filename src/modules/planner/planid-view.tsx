@@ -11,7 +11,7 @@ import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import { trpc } from "@/trpc/react";
 import type { ButtonProps } from "@/ui/components/button";
 import { Button, IconButton } from "@/ui/components/button";
-import { Spinner } from "@/ui/components/display";
+import { Spinner, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
 
@@ -277,7 +277,11 @@ function PlannerContent({
         </div>
       ) : null}
       {!syncError && isPending ? <output className="sr-only">{t("savingChanges")}</output> : null}
-      <div className="mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card md:mx-3 md:mb-3 md:flex-row">
+      <div
+        className={surfaceStyles({
+          className:
+            "mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:mx-3 md:mb-3 md:flex-row",
+        })}>
         <div className="order-last shrink-0 px-3 pt-2 pb-[max(.75rem,env(safe-area-inset-bottom))] md:order-0 md:border-e md:bg-muted md:p-1.5">
           {navigation}
         </div>

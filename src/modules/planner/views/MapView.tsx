@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import type { DayPlan } from "@/features/activity/types";
 import { IconButton } from "@/ui/components/button";
+import { surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 
 import { activityDialogHandle } from "../components/ActivityDialog";
@@ -149,7 +150,11 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
         </p>
       )}
       {map && (
-        <div className="absolute top-3 inset-e-3 z-1000 grid overflow-hidden rounded-xl border bg-card shadow-sm">
+        <div
+          className={surfaceStyles({
+            elevation: "raised",
+            className: "absolute top-3 inset-e-3 z-1000 grid overflow-hidden",
+          })}>
           {(
             [
               ["zoomIn", "Plus"],

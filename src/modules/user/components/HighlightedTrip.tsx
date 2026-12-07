@@ -6,7 +6,7 @@ import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/config";
 import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
 import { getHighlightedPlan, isPlanInProgress } from "@/modules/user/lib/dashboardModel";
 import { Button } from "@/ui/components/button";
-import { Calendar, ChevronRight } from "@/ui/components/display";
+import { Calendar, ChevronRight, surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 
 import { CreateTripDialogTrigger } from "./CreateTripDialog";
@@ -27,7 +27,9 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
     return (
       <section
         aria-labelledby="highlighted-trip-heading"
-        className="flex min-h-72 flex-col items-center justify-center gap-6 rounded-xl border bg-card p-6 text-center sm:p-8">
+        className={surfaceStyles({
+          className: "flex min-h-72 flex-col items-center justify-center gap-6 p-6 text-center sm:p-8",
+        })}>
         <div className="max-w-md space-y-3">
           <h2
             id="highlighted-trip-heading"
@@ -60,7 +62,10 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
     <section aria-labelledby="highlighted-trip-heading">
       <Link
         href={`/p/${plan.id}`}
-        className="group grid overflow-hidden rounded-xl border bg-card transition-colors hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none md:grid-cols-2">
+        className={surfaceStyles({
+          interactive: true,
+          className: "group grid overflow-hidden md:grid-cols-2",
+        })}>
         <div className="relative aspect-16/10 overflow-hidden bg-muted md:aspect-auto md:min-h-72">
           <div
             aria-hidden="true"

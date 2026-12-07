@@ -63,10 +63,7 @@ export function PlaceSearchInput({
       <Autocomplete.Portal>
         <Autocomplete.Positioner sideOffset={4} className="z-60 w-(--anchor-width) max-w-(--available-width)">
           <Autocomplete.Popup
-            className={cn(
-              popupStyles({ placement: "anchored", width: "anchor", padding: "menu" }),
-              className
-            )}>
+            className={popupStyles({ placement: "anchored", width: "anchor", padding: "menu" })}>
             {isError ? (
               <Autocomplete.Status className="block px-3 py-2">
                 {t(source === "search" ? "failedToLoadSuggestions" : "failedToLoadLocations")}

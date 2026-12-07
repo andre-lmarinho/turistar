@@ -13,7 +13,7 @@ import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { useDragHandlers } from "@/modules/planner/hooks/useDragHandlers";
 import { containerCollisionDetection } from "@/modules/planner/lib/dragUtils";
 import { Button, IconButton } from "@/ui/components/button";
-import { List, MapPin } from "@/ui/components/display";
+import { List, MapPin, surfaceStyles } from "@/ui/components/display";
 import { Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
@@ -111,7 +111,7 @@ function SortableActivity({ activity, title, onMoveUp, onMoveDown, labels }: Sor
       <ActivityDialogTrigger
         payload={{ activityId: activity.id }}
         data-no-drag-scroll
-        className="flex min-w-0 flex-1 cursor-pointer rounded-md px-3 py-3 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+        className="flex min-w-0 flex-1 cursor-pointer rounded-md p-3 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
         <ActivityContent activity={activity} title={title} />
       </ActivityDialogTrigger>
 
@@ -200,7 +200,8 @@ function TripDay({
       ref={setNodeRef}
       data-selected={selected}
       className={cn(
-        "rounded-xl bg-card max-md:[&:not([data-selected=true])]:hidden",
+        surfaceStyles({ frame: "borderless" }),
+        "max-md:[&:not([data-selected=true])]:hidden",
         isOver && "ring-2 ring-primary/40"
       )}>
       <div
@@ -418,7 +419,10 @@ export function TripView({ selectedDayId, onSelectDay, days, onActivityMove }: T
 
           <DragOverlay>
             {activeActivity && (
-              <div inert aria-hidden="true" className="rounded-xl border bg-card px-3 py-3 shadow-lg">
+              <div
+                inert
+                aria-hidden="true"
+                className={surfaceStyles({ elevation: "floating", className: "p-3" })}>
                 <ActivityContent
                   activity={activeActivity}
                   title={activeActivity.title.trim() || t("untitledActivity")}

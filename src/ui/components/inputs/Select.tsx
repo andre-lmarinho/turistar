@@ -47,7 +47,7 @@ export function Select({
           triggerVariant === "input"
             ? cn(
                 inputStyles(),
-                "group flex cursor-pointer items-center justify-between gap-2 text-left [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 data-popup-open:border-foreground/25"
+                "group flex cursor-pointer items-center justify-between gap-2 text-left [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground disabled:opacity-60 data-popup-open:border-foreground/25"
               )
             : "group flex items-center justify-between gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
           className
@@ -60,10 +60,7 @@ export function Select({
       <BaseSelect.Portal>
         <BaseSelect.Positioner {...positioner} className={cn("z-60", positionerClassName)}>
           <BaseSelect.Popup
-            className={cn(
-              popupStyles({ placement: "anchored", width: "anchor", padding: "menu" }),
-              className
-            )}>
+            className={popupStyles({ placement: "anchored", width: "anchor", padding: "menu" })}>
             <BaseSelect.List aria-label={typeof label === "string" ? label : ariaLabel}>
               {options.map(({ value, label: optionLabel, lang }) => (
                 <BaseSelect.Item
