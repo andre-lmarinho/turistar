@@ -2,9 +2,7 @@
 
 ## Vision
 
-Turistar is an open-source, collaborative travel planner designed to help people organize and manage their trips.
-
-The goal is to bring itinerary planning, places, maps, expenses, and collaboration into a shared workspace, giving travelers control over how they plan their trips.
+Turistar gives travelers one place to plan a trip. They can organize each day, find places, record costs, and edit the itinerary together.
 
 ## Product scope
 
@@ -18,9 +16,7 @@ Turistar focuses on:
 - Real-time collaboration.
 - Access across different devices.
 
-This scope includes current capabilities and intended product direction. The
-[README](README.md#features) summarizes the main capabilities available now. The feature guides linked
-from that document describe the implementation in more detail.
+The scope includes current and planned features. The [README](../README.md#features) lists the features available now.
 
 ## Non-goals
 
@@ -34,18 +30,16 @@ Turistar is not intended to become:
 
 ## Product principles
 
-- **User control:** travelers should remain in control of their plans.
-- **Collaboration:** planning together should be as straightforward as planning alone.
-- **Accessibility:** the core experience should work across devices and accommodate different accessibility needs.
-- **Simplicity:** new functionality should solve identifiable travel planning problems without adding unnecessary complexity.
-- **Privacy:** travelers should control who can access their plans.
-- **Sustainability:** functionality should consider long-term maintenance and infrastructure costs.
+- **User control:** Travelers control their plans.
+- **Collaboration:** Group trips and solo trips use the same planner.
+- **Accessibility:** Core trip tasks must support different devices and access needs.
+- **Simplicity:** Each feature solves a specific travel problem.
+- **Privacy:** Travelers control who can open their plans.
+- **Cost:** Product decisions account for maintenance and infrastructure costs.
 
 ## Roadmap
 
-The roadmap represents the intended direction of the project, not a commitment to delivery dates or
-implementation order. An unchecked item is not complete, even when part of its technical foundation
-already exists.
+The roadmap gives no release dates or delivery order. An unchecked item is incomplete, even if some of its code exists.
 
 ### Planned features
 
@@ -111,7 +105,7 @@ Enhancements to existing functionality, usability, and reliability.
 
 ### Under consideration
 
-Ideas that require further product or technical evaluation before implementation. Contributors should discuss these proposals before starting development.
+These ideas need product and technical review before development.
 
 - Route optimization
 - Travel documents and attachments
@@ -129,11 +123,6 @@ Ideas that require further product or technical evaluation before implementation
 
 ## Contributing to the roadmap
 
-Contributors are welcome to work on planned roadmap items, bug fixes, accessibility improvements, and
-improvements to existing functionality. Open or join a GitHub issue before starting a planned feature
-to confirm its scope and avoid duplicate work.
-
-Discuss features under consideration or outside the roadmap through GitHub Issues before
-implementation. Moving an item into the planned roadmap requires product and technical review.
-
-For technical requirements and development guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Before you start a planned feature, open or join a [GitHub issue](https://github.com/andre-lmarinho/turistar/issues).
+Agree on the scope in the issue. Use the same process to propose a feature outside the roadmap.
+Read the [contribution guide](../CONTRIBUTING.md) before you open a pull request.

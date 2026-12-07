@@ -1,0 +1,116 @@
+# Architecture
+
+Turistar uses one Next.js App Router application. Pages load initial data. Modules compose the screens.
+Features own domain rules and data access. The browser sends edits through tRPC and receives itinerary events through Supabase Realtime.
+
+For dependencies and CI, read [Infrastructure](INFRASTRUCTURE.md). For local setup, read [Contributing](../CONTRIBUTING.md#local-development).
+
+## Domain model
+
+| Concept          | Meaning and storage                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| Plan             | Trip owner, destination, dates, title, and cover image in `plans`.                                   |
+| Day and activity | Ordered itinerary content in snapshot `state.days`. Activities have stable IDs.                      |
+| Event            | An itinerary operation stored in `plan_events`, with an event ID and a version scoped to the plan.   |
+| Snapshot         | Itinerary state and the version it represents in `plan_snapshots`.                                   |
+| Expense          | A separate record in `budget_entries`. The budget view also includes activity costs.                 |
+| Membership       | A user's `admin` or `member` tier in `plan_members`. The `plans.user_id` field identifies the owner. |
+| Profile          | Display name, avatar, and unique dashboard slug in `profiles`, associated with an Auth user.         |
+
+Snapshots contain days and activities. Budget entries, membership, and profiles use separate tables.
+The database also retains `plans.budget`. The [budget guide](../src/features/budget/README.md) explains what contributes to the totals.
+
+## Code map
+
+| Location                                    | Responsibility                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| [`src/app`](../src/app)                     | Pages, layouts, server actions, and HTTP route handlers.               |
+| [`src/modules`](../src/modules/README.md)   | Auth, planner, dashboard, layout, and marketing compositions.          |
+| [`src/features`](../src/features/README.md) | Domain types, operations, hooks, services, and repositories.           |
+| [`src/trpc`](../src/trpc/README.md)         | API context, validation, procedures, and handlers.                     |
+| [`src/supabase`](../src/supabase)           | Browser, server, and privileged clients plus generated database types. |
+| [`src/ui`](../src/ui)                       | Reusable UI components, styling, and media.                            |
+| [`src/lib`](../src/lib)                     | Shared errors, environment configuration, URLs, and analytics.         |
+| [`src/i18n`](../src/i18n/README.md)         | Locale resolution and translation catalogs.                            |
+| [`supabase`](../supabase)                   | Migrations, local configuration, and demo seed data.                   |
+
+Modules can use multiple features. [Biome rules](../biome.json) prevent features from importing modules or routes.
+Services apply domain rules. Repositories query tables or call database functions.
+Server pages can call services directly. The browser sends domain requests through tRPC and uses Supabase Auth to sign in.
+
+## Loading a plan
+
+1. The [planner page](../src/app/%28webapp%29/p/%5BplanId%5D/page.tsx) resolves the viewer and calls
+   [`PlanService.getPlannerExperience`](../src/features/plan/services/PlanService.ts).
+2. The service finds the plan by UUID or slug. It checks ownership or membership before it loads the snapshot and budget entries.
+   If the snapshot has no days, the service builds days from the plan dates.
+3. [`PlanIdView`](../src/modules/planner/planid-view.tsx) receives the initial data and composes the board,
+   trip, map, budget, and editing dialogs.
+4. [`usePlannerDocument`](../src/modules/planner/hooks/usePlannerDocument.ts) connects itinerary actions to
+   the collaboration hook, which loads current state and subscribes to new events.
+
+The dashboard uses the same service to list the user's trips. The service calls `create_full_plan` for a new trip.
+The database function saves the plan metadata and an empty snapshot. An optional Wikidata lookup can supply a cover image.
+
+## Editing an itinerary
+
+```mermaid
+flowchart TD
+    UI[Planner views and dialogs] --> Document[usePlannerDocument]
+    Document --> Queue[usePlanCollaboration: confirmed state and pending edits]
+    Queue --> API[tRPC viewer.events.append]
+    API --> Service[EventsService]
+    Service --> Repository[EventsRepository]
+    Repository --> RPC[append_plan_events RPC]
+    RPC --> DB[(plan_events and plan_snapshots)]
+    DB --> Realtime[Supabase Realtime]
+    Realtime --> Queue
+    API -->|confirmed events| Queue
+    Queue -->|projected days| UI
+```
+
+An activity edit becomes an operation such as `activity.updated`. The browser assigns an ID and adds the operation to the queue.
+The browser applies pending operations to confirmed state for display. The server builds the next snapshot.
+The append RPC checks access and the base version. It saves the events and snapshot in one transaction.
+
+The browser processes events from HTTP and Realtime in version order. For conflicts or gaps, the browser requests missing events.
+If a write returns an error, the edit remains pending. The user can retry or discard it.
+The browser keeps pending edits in memory. A reload or a different plan can remove them.
+
+These rules apply to itinerary days and activities. Plan metadata, expenses, and members use their own
+tRPC procedures and repositories. See [Events](../src/features/events/README.md) for ordering, retries,
+recovery, and known limits, and [Snapshots](../src/features/snapshots/README.md) for the read model.
+
+## Authentication and permissions
+
+- [`proxy.ts`](../proxy.ts) refreshes session cookies and sets a Content Security Policy nonce.
+- Pages resolve the viewer and enforce route access. The planner page redirects visitors without a session to login.
+  The planner service checks that the viewer owns the plan or belongs to it.
+- Authenticated tRPC procedures check the viewer. Services, database RPCs, and row-level security
+  enforce access to the requested resources.
+- Owners and admins manage membership. Members can edit the itinerary. Only owners can delete a plan.
+- `public_slug` identifies a plan in a URL. It does not grant access.
+  The [visibility migration](../supabase/migrations/20260904213539_remove_is_public_from_plans.sql) removed anonymous plan access.
+
+Most database access uses the viewer's Supabase session. Public username availability is a narrow
+exception: a server-only helper uses the privileged client and returns a boolean. See
+[tRPC](../src/trpc/README.md).
+
+## External services and demo
+
+- **Search:** Browser hooks call `/api/places/*`. Server handlers call Geoapify. Plan cover lookup can also request an image from Wikidata. Read [Search](../src/features/search/README.md) for the request flow.
+- **Maps:** Leaflet shows the activities. `/api/tiles/*` requests CARTO tiles with a server-side key.
+- **Analytics:** the optional [PostHog provider](../src/lib/analytics/PostHogProvider.tsx) records page views,
+  duration, and signed-in account IDs. Configuration is listed in [Contributing](../CONTRIBUTING.md#configuration).
+- **Demo:** [`src/features/demo`](../src/features/demo) signs visitors into a shared account. The seed
+  creates curated trips and stores a baseline. On demo dashboard entry, `maybe_reset_demo` restores it
+  when at least an hour has elapsed since the last reset. The reset is best-effort on entry, with no
+  background scheduler.
+
+## Working with the database
+
+[`supabase/migrations`](../supabase/migrations) contains the database history, including RPCs and access policies.
+[`schema.supabase.sql`](../supabase/schema.supabase.sql) is a reference. Do not use it to install the schema.
+[`seed.sql`](../supabase/seed.sql) supplies local demo data. The Supabase CLI generates [`src/supabase/types.ts`](../src/supabase/types.ts).
+
+The [database workflow](../CONTRIBUTING.md#database-workflow) gives commands for migrations, resets, and type generation.

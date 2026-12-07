@@ -1,14 +1,14 @@
 # Profile
 
-Provisions user profiles and manages their slug, display name and avatar metadata. The slug identifies the user's dashboard at `/u/[slug]`.
+This feature manages the slug, display name, and avatar of each profile. The slug identifies the user's dashboard at `/u/[slug]`.
 
 ## How it works
 
-- The Auth user creation trigger provisions a profile in the signup transaction, using the requested, normalized username (1–28 characters). Invalid or taken usernames reject signup instead of allocating a different slug. Existing profiles are preserved.
-- Auth flows call `ensureProfile` only to resolve the stored slug after a session exists. It performs a read and never creates or updates a profile.
+- The Auth trigger makes a profile in the signup transaction. It normalizes the requested username to a slug of 1 to 28 characters. Signup rejects invalid or taken usernames. Existing profiles keep their slugs.
+- When a session exists, Auth handlers call `ensureProfile` to read the stored slug. The function does not write a profile.
 - Profile creation and deletion are unavailable to authenticated clients. Account editing keeps its existing owner policies. The migration refuses to proceed if an existing Auth user has no profile.
 - Account updates normalize and validate the username, require a display name and report slug conflicts. Authenticated tRPC handlers supply the viewer's user ID.
-- Username availability is exposed by a public tRPC procedure through `ProfileService.isUsernameAvailable`; the handler composes the privileged repository adapter.
+- A public tRPC procedure calls `ProfileService.isUsernameAvailable`. The handler uses the privileged repository adapter and returns only a boolean.
 - The dashboard page checks the viewer and redirects a mismatched URL slug to their own dashboard. Page authorization lives in the route.
 
 ## Main files
@@ -22,6 +22,6 @@ Provisions user profiles and manages their slug, display name and avatar metadat
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Auth](../auth/README.md)
 - [Feature guide](../README.md)

@@ -4,9 +4,12 @@ Provides destination, address and activity suggestions through Geoapify, plus op
 
 ## How it works
 
-Search inputs debounce text and cache results with TanStack Query. Client hooks call `/api/places/*` route handlers, which use server-only provider services. Geoapify requires `GEOAPIFY_KEY`; see [setup](../../../CONTRIBUTING.md).
+Search fields wait for a pause before they request suggestions. TanStack Query keeps the results in its cache.
+Client hooks call `/api/places/*` route handlers. Only the server uses `GEOAPIFY_KEY`, as shown in the [configuration table](../../../CONTRIBUTING.md#configuration).
 
-All three fields accept free text. After three characters and a 300 ms pause, the field requests suggestions. Arrow keys highlight an item; Enter or a click selects it. Tab keeps the typed text and moves focus to the next field. Clicking the field again reopens suggestions for its current text; returning focus with Shift+Tab alone does not. The list uses the autocomplete's portal, so it does not add height to the form.
+All three fields accept free text. The field requests suggestions after a 300 ms pause if the text has at least three characters.
+Arrow keys highlight an item. Enter or a click selects it. Tab keeps the text and moves focus to the next field.
+A click in the field opens suggestions again. Shift+Tab alone does not open them. The suggestion list does not change the form height.
 
 | Endpoint                   | Purpose                                             |
 | -------------------------- | --------------------------------------------------- |
@@ -15,7 +18,9 @@ All three fields accept free text. After three characters and a 300 ms pause, th
 | `/api/places/search`       | Activity/place suggestions.                         |
 | `/api/places/details`      | Place details and an optional Wikidata image.       |
 
-Selecting a place combines suggestion data with optional place details for the activity draft. If that request fails, the selection keeps its available address and coordinates. Selecting another place cancels the previous request.
+When a user selects a place, the draft combines the suggestion and any details the server returns.
+If the details request returns an error, the draft keeps the available address and coordinates.
+If the user selects another place, the hook cancels the previous request.
 
 ## Main files
 
@@ -30,6 +35,6 @@ Selecting a place combines suggestion data with optional place details for the a
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Plan](../plan/README.md)
 - [Feature guide](../README.md)

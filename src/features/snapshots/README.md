@@ -4,12 +4,12 @@ Reads and validates the latest saved itinerary so a plan can load without replay
 
 ## How it works
 
-- `plan_snapshots` holds one current row per plan. Its state contains days and activities; the row also records the version and update timestamp.
+- `plan_snapshots` holds one current row per plan. The row contains itinerary state, a version, and an update timestamp.
 - `SnapshotsService` validates the row and normalizes ordering positions. A missing row becomes an empty document at version zero.
 - `EventsService` computes the next state with the shared event reducer. `append_plan_events` saves the snapshot and event batch atomically.
-- The plan service uses snapshots for initial data; the collaboration hook loads snapshots and subsequent events for recovery. See [events](../events/README.md) for retry and realtime behavior.
+- The plan service uses snapshots for initial data. The collaboration hook loads snapshots and later events for recovery.
 
-Expense entries and members use their own tables and queries; [Architecture](../../../ARCHITECTURE.md) describes those persistence paths.
+Expenses and members use separate tables. The [events guide](../events/README.md) explains retries and Realtime recovery.
 
 ## Main files
 
@@ -22,6 +22,6 @@ Expense entries and members use their own tables and queries; [Architecture](../
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Plan](../plan/README.md)
 - [Feature guide](../README.md)

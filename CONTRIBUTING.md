@@ -1,84 +1,81 @@
 # Contributing
 
-Start with the [README](README.md) for the current product, [Product](PRODUCT.md) for product direction,
-[Architecture](ARCHITECTURE.md) for the system model, and [Infrastructure](INFRASTRUCTURE.md) for
-runtime dependencies and delivery. This guide covers development, checks, and repository maintenance.
+[Local setup](#local-development) · [Configuration](#configuration) · [Checks](#checks) · [Database workflow](#database-workflow) · [Pull requests](#pull-requests)
 
 ## Local development
 
 ### Prerequisites
 
-- Node.js matching [`.nvmrc`](.nvmrc); supported versions are declared in [`package.json`](package.json).
-- pnpm matching `packageManager` in `package.json`.
-- [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), installed
-  as a project dependency by `pnpm install`. The CLI version is pinned in `package.json` so all
-  developers use the same version.
-- A running Docker-compatible container runtime for local Supabase.
+- The Node.js version in [`.nvmrc`](.nvmrc).
+- The pnpm version in the `packageManager` field of [`package.json`](package.json).
+- A Docker-compatible container runtime for local Supabase.
+
+`pnpm install` installs the Supabase CLI as a project dependency.
 
 ### Setup
 
-From the repository root:
+1. Start the container runtime.
+2. Clone the repository:
 
-```sh
-pnpm install
-cp .env.example .env.local
-pnpm exec supabase start
-```
+   ```sh
+   git clone https://github.com/andre-lmarinho/turistar.git
+   ```
 
-Complete [Configuration](#configuration), then run:
+3. Enter `cd turistar`.
+4. Install dependencies with `pnpm install`.
+5. Copy the example configuration with `cp .env.example .env.local`.
+6. Start local Supabase with `pnpm exec supabase start`.
+7. Set the local service-role key in `.env.local` as shown in [Configuration](#configuration).
+8. Start Next.js with `pnpm dev`.
+9. Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
+10. Register an account or select the demo on the login page.
 
-```sh
-pnpm dev
-```
-
-This starts or reuses Supabase, applies pending local migrations, and starts Next.js. Use
-[http://127.0.0.1:3000](http://127.0.0.1:3000) to match the Auth origin in
-[`supabase/config.toml`](supabase/config.toml). Local Studio runs on port 54323; captured emails are
-available on port 54324. Local email confirmation is disabled in the checked-in configuration.
-
-Create an account or use the demo entry on the auth screens. The seed creates the shared demo account
-and trips. If an existing local database lacks seed data, the [reset command](#database-workflow)
-recreates it and removes local changes.
+`pnpm dev` starts or reuses local Supabase and applies pending migrations before Next.js starts.
+The local URL matches the Auth origin in [`supabase/config.toml`](supabase/config.toml).
+The local Auth configuration does not use email confirmation.
+The seed adds the shared demo account and trips. If a local database lacks demo data, use the [database workflow](#database-workflow).
 
 ### Common setup issues
 
-| Symptom                                | Check                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------ |
-| `supabase` cannot start containers     | Start the Docker-compatible container runtime.                           |
-| Username availability fails            | Set the local `SUPABASE_SERVICE_ROLE_KEY` and restart Next.js.           |
-| Place search or map tiles fail         | Set `GEOAPIFY_KEY` or `CARTO_KEY`, respectively.                         |
-| Auth emails return to the wrong origin | Match the browser origin with Supabase's site URL and allowed redirects. |
-| Database objects are missing           | Run `pnpm db:migrate`; use a reset only if local data can be discarded.  |
+| Symptom                                     | Check                                                                        |
+| ------------------------------------------- | ---------------------------------------------------------------------------- |
+| `supabase` cannot start containers          | Start the Docker-compatible container runtime.                               |
+| Username availability lookup gives an error | Set the local `SUPABASE_SERVICE_ROLE_KEY`. Start Next.js again.              |
+| Place search or map tiles fail              | Set `GEOAPIFY_KEY` or `CARTO_KEY`, respectively.                             |
+| Auth emails return to the wrong origin      | Match the browser origin with Supabase's site URL and allowed redirects.     |
+| Database objects are missing                | Enter `pnpm db:migrate`. Reset the database only if you can delete its data. |
 
 ## Configuration
 
-Copy [`.env.example`](.env.example) and edit `.env.local`. Obtain local Supabase values with:
+To get the values for local Supabase, enter:
 
 ```sh
 pnpm exec supabase status -o env
 ```
 
-This command includes credentials. Copy the needed values into `.env.local`; keep the output out of
-logs, issues, and commits. Use the key from your running local stack, not a hosted project's key.
+Copy the `SERVICE_ROLE_KEY` value into `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`.
+The example file already sets the default local API URL and public key.
+If these values differ in your local instance, copy `API_URL` and `ANON_KEY` into the corresponding public variables.
+Do not copy the output of this command into logs, issues, or commits.
 
-| Variable                            | Used for                                                                           |
-| ----------------------------------- | ---------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`          | Browser and server connection to Supabase.                                         |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | Public client key; row access is controlled by the viewer's session and RLS.       |
-| `SUPABASE_SERVICE_ROLE_KEY`         | Server-only username availability lookup with privileged access.                   |
-| `GEOAPIFY_KEY`                      | Server-side destination search, place details, and geocoding.                      |
-| `CARTO_KEY`                         | Server-side map tile requests.                                                     |
-| `NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN` | Optional browser analytics; leave blank to disable. The spelling matches the code. |
-| `NEXT_PUBLIC_POSTHUG_HOST`          | Optional analytics endpoint read by the current provider.                          |
-| `NEXT_PUBLIC_SITE_URL`              | Explicit server-side URL origin for absolute links where the URL helper is used.   |
+| Variable                            | Used for                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`          | Browser and server connection to Supabase.                                       |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | Public client key. Row-level security (RLS) uses the viewer's session.           |
+| `SUPABASE_SERVICE_ROLE_KEY`         | Server-only username availability lookup with privileged access.                 |
+| `GEOAPIFY_KEY`                      | Server-side destination search, place details, and geocoding.                    |
+| `CARTO_KEY`                         | Server-side map tile requests.                                                   |
+| `NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN` | Browser analytics token. A blank token disables analytics.                       |
+| `NEXT_PUBLIC_POSTHUG_HOST`          | Optional analytics endpoint read by the current provider.                        |
+| `NEXT_PUBLIC_SITE_URL`              | Explicit server-side URL origin for absolute links where the URL helper is used. |
 
-The example file lists `NEXT_PUBLIC_POSTHOG_HOST`, but the current
-[provider](src/lib/analytics/PostHogProvider.tsx) reads `NEXT_PUBLIC_POSTHUG_HOST`; use the latter when
-configuring a host. Production SEO metadata uses a separate fixed origin in
-[`siteUrl.ts`](src/lib/urls/siteUrl.ts). Changing `NEXT_PUBLIC_SITE_URL` alone does not replace it.
+The example file lists `NEXT_PUBLIC_POSTHOG_HOST`, but the [provider](src/lib/analytics/PostHogProvider.tsx) reads `NEXT_PUBLIC_POSTHUG_HOST`.
+If you set an analytics host, use `NEXT_PUBLIC_POSTHUG_HOST`.
+Production SEO metadata uses the fixed origin in [`siteUrl.ts`](src/lib/urls/siteUrl.ts).
+`NEXT_PUBLIC_SITE_URL` does not replace that origin.
 
-Restart Next.js after changing environment variables. Never expose the service-role key through a
-`NEXT_PUBLIC_` variable. Keep analytics disabled for local work unless you need to verify it.
+After you edit environment variables, start Next.js again. Keep the service-role key in server-only configuration.
+For local work, leave the analytics token blank unless you need to examine analytics.
 
 ## Checks
 
@@ -90,8 +87,7 @@ pnpm typecheck:ci
 pnpm test
 ```
 
-`typecheck:ci` generates Next.js route types and checks the whole TypeScript project. Biome handles
-supported source formats; Markdown still needs a review of links, examples, and factual accuracy.
+`typecheck:ci` generates Next.js route types and checks the whole TypeScript project. Review Markdown links and examples separately from Biome.
 
 For a focused unit suite or source-file check:
 
@@ -113,23 +109,15 @@ pnpm db:migrate
 pnpm test:integration
 ```
 
-Like cal.diy's `VITEST_MODE=integration`, this mode selects `.integration-test.ts` files separately
-from unit tests. It uses Node and real Supabase clients without the unit-test setup or SSR mock.
-Local credentials are read from `pnpm exec supabase status` in memory; hosted URLs and credentials are
-not used.
-Email confirmation must be disabled, as in the checked-in local configuration.
+Integration mode selects `.integration-test.ts` files. It uses real local Supabase clients and skips the unit-test setup and Supabase mock.
+The test helper reads local credentials from `pnpm exec supabase status`. It keeps the credentials in memory.
+Use the local Auth configuration with email confirmation disabled.
 
-Fixtures use unique usernames/emails and delete only their own plans, profiles, and Auth users in FK
-order. Tests run sequentially across files to avoid Auth rate-limit interference. Ordinary `pnpm test`
-does not require Docker; integration tests fail if Supabase is unavailable or no tests are selected.
+Fixtures use unique usernames and email addresses. They delete only the records they make, in foreign-key order.
+Vitest processes files in sequence to avoid interference from Auth rate limits.
+`pnpm test` does not use Docker. Integration tests stop with an error if Supabase is unavailable or the suite has no tests.
 
-The [Database Integration workflow](.github/workflows/database-integration.yml) runs integration tests
-after its migration/seed rebuild and `pnpm exec supabase db lint`. Its disposable database is reset
-once per job, not before each test. Database Integration runs on every pull request, so new features
-and shared dependencies need no path-filter maintenance.
-Replaced PR runs are cancelled.
-Studio, Storage, Realtime, Edge Functions, and analytics are excluded from this job; these tests do
-not cover those services. Database dumps are not cached, so each CI run validates current migrations.
+The [Database Integration job](docs/INFRASTRUCTURE.md#ci-and-releases) describes what CI rebuilds and which services it excludes.
 
 ### Browser tests
 
@@ -141,9 +129,9 @@ pnpm exec playwright test tests/e2e/planner-core.spec.ts
 ```
 
 [`playwright.config.ts`](playwright.config.ts) starts `pnpm dev:e2e` on port 3100 by default. This mode
-uses mocked Supabase data and does not start the local database. It verifies UI flows; it does not
-validate real RLS policies, RPC behavior, or Realtime delivery. Those changes also need verification
-against a local database or preview. `pnpm e2e` runs the full browser suite.
+uses mocked Supabase data and does not start the local database. It covers UI flows.
+It does not cover real RLS policies, RPC behavior, or Realtime delivery. For those changes, use a local database or a preview.
+`pnpm e2e` starts the full browser suite.
 
 Coding agents must follow the [execution boundaries](AGENTS.md#boundaries) before running a full build
 or E2E suite.
@@ -174,50 +162,44 @@ The executable schema lives in [`supabase/migrations`](supabase/migrations).
 | `pnpm db:reset`   | Recreate the local database, apply migrations, and run `supabase/seed.sql`. Deletes local data.                |
 | `pnpm db:stop`    | Stop local Supabase while preserving its data.                                                                 |
 
-For database changes, follow the repository's [approval boundaries](AGENTS.md#boundaries), create a
-versioned migration with the Supabase CLI, and verify it locally. The
-[database integration workflow](.github/workflows/database-integration.yml) checks that migrations and seed data
-can rebuild the database, pass `supabase db lint`, and run the integration suite.
+Before you change the schema, read the [approval rules](AGENTS.md#boundaries).
+Make a versioned migration with the Supabase CLI. Apply the migration to local Supabase.
+Use the [integration tests](#integration-tests) to examine the database behavior.
 
 After an approved schema change, regenerate the public types from the intended database. For local
 Supabase:
 
 ```sh
-pnpm exec supabase gen types --lang typescript --schema public > src/supabase/types.ts
+pnpm gen:types
 pnpm typecheck:ci
 ```
 
-Do not edit generated types by hand. The existing `pnpm gen:types` script does not specify a database
-target; the CLI uses the local database by default.
+Use the generator to change these types. The script uses the CLI's default target: the local database.
 
 ## Pull requests
 
-- For product changes, confirm that the proposal fits the [product scope and roadmap](PRODUCT.md).
+- For product changes, compare the proposal with the [product scope and roadmap](docs/PRODUCT.md).
   Discuss features outside the planned roadmap in a GitHub issue before implementation.
 - Use a conventional title, such as `docs: clarify planner synchronization`.
-- Open PRs as drafts and keep each within 500 changed lines and 10 files; split larger work into
-  reviewable parts.
+- Open pull requests as drafts. Limit each pull request to 500 changed lines and 10 files.
 - Keep secrets, `.env` files, generated build artifacts, and unrelated changes out of the diff.
 - Update documentation when changing a workflow, command, or public behavior.
 
 ### Documentation style
 
-Write repository documentation in English. Keep the root README focused on orientation, and place
-shared explanations in this guide or the architecture guide. Local READMEs should describe their
-responsibility, important behavior, and a few linked entry points. Use relative links, preserve useful
-limitations and design decisions, and avoid copying function catalogs or version lists from source.
+Write repository documentation in English. Use the root README to introduce the product.
+Put shared procedures in this guide and system behavior in the architecture guide.
+Use a local README to explain the folder's purpose and link to code entry points.
+Use relative links. Keep limits and design decisions that the code does not explain.
 
 ## Deployment
 
 `pnpm build` creates the production application and `pnpm start` serves it locally. The existing
-`pnpm vercel:pull` and `pnpm vercel:build` scripts fetch preview project settings and build through the
-Vercel CLI; they require access to the linked Vercel project. `VERCEL_TOKEN` is only needed when using
-non-interactive Vercel authentication.
+`pnpm vercel:pull` and `pnpm vercel:build` scripts use the Vercel CLI for preview settings and builds.
+These commands require access to the linked Vercel project. Use `VERCEL_TOKEN` for non-interactive authentication.
 
-Configure hosted Supabase, provider keys, and Auth redirect URLs for the target environment. Apply
-required migrations through the chosen deployment process; the migration CI job validates a local
-rebuild and does not deploy the hosted database. For another public domain, review both the URL helper
-and the fixed production SEO origin described under [Configuration](#configuration).
+Configure hosted Supabase, provider keys, and Auth redirect URLs for the target environment.
+Apply migrations through the hosted deployment procedure.
+For another domain, review the URL helper and the fixed SEO origin in [Configuration](#configuration).
 
-`GET /health` returns an application status and version. It is a process health check and does not
-probe the database or external services.
+For health checks and hosted database limits, read [Infrastructure](docs/INFRASTRUCTURE.md#deployment-and-health).

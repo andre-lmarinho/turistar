@@ -1,14 +1,14 @@
 # Internationalization
 
-UI translations use `next-intl`. Supported locales are `en` and `pt-BR`; changing language keeps the current URL.
+The UI uses `next-intl` and supports `en` and `pt-BR`. A change of language does not change the URL.
 
 ## How it works
 
-1. [request.ts](request.ts) chooses a valid `turistar_locale` cookie, then an `Accept-Language` match, then `en`. [config.ts](config.ts) defines supported locales and resolves browser preferences.
-2. The [root layout](../app/layout.tsx) sets `html lang` and provides the active catalog through `NextIntlClientProvider`.
+1. [request.ts](request.ts) selects a valid `turistar_locale` cookie first. If there is no valid cookie, it uses an `Accept-Language` match or defaults to `en`.
+2. The [root layout](../app/layout.tsx) sets `html lang`. It passes the active catalog to `NextIntlClientProvider`.
 3. [LanguageSelect](../modules/auth/components/LanguageSelect.tsx) calls [setLocale](actions.ts), which validates the locale and writes a cookie lasting one year.
 
-The preference belongs to the browser, including shared demo accounts. Tabs in one browser profile share the stored preference; devices do not.
+The cookie belongs to the browser, even in the shared demo. Tabs in the same browser profile share the preference.
 
 ## Adding translations
 
@@ -17,10 +17,11 @@ The preference belongs to the browser, including shared demo accounts. Tabs in o
 - Keep complete sentences in messages. Use parameters and plurals instead of concatenating translated fragments.
 - For a new locale, update `config.ts`, the catalog loaders in `request.ts`, the selector, and the catalog tests.
 
-Language does not determine a trip's currency or time zone. Translation coverage is still incomplete: [BudgetView](../modules/planner/views/BudgetView.tsx) contains fixed dollar and `en-US` formatting, and the legal pages are English-only.
+Language does not set a trip's currency or time zone. The [budget amounts](../modules/planner/views/BudgetView/components/AmountDisplay.tsx) use locale-specific number formats and a fixed `$` symbol. The legal pages use English only.
 
 ## Verification
 
-[config.test.ts](config.test.ts) checks locale resolution, matching catalog keys, and nonempty translations. [actions.test.ts](actions.test.ts) covers preference writes, and [auth translation tests](../modules/auth/auth-translations.test.tsx) check translated forms and language changes.
+[config.test.ts](config.test.ts) covers locale selection, matching catalog keys, and nonempty translations.
+[actions.test.ts](actions.test.ts) covers cookie updates. The [browser suite](../../tests/e2e/i18n.spec.ts) covers language changes.
 
-See [contribution checks](../../CONTRIBUTING.md#checks) for test commands and the [architecture overview](../../ARCHITECTURE.md) for application context.
+See [contribution checks](../../CONTRIBUTING.md#checks) for test commands and the [architecture overview](../../docs/ARCHITECTURE.md) for application context.

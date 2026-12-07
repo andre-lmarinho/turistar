@@ -1,10 +1,8 @@
 # Budget
 
-Owns the plan's budget value and manually recorded expense entries.
-
-## How it works
-
-- Each plan has a budget value and can contain categorized expense entries.
+A plan can have a stored budget value and separate expense entries. Each expense entry has a category.
+The [budget view](../../modules/planner/views/BudgetView/index.tsx) adds activity costs to those entries for its totals.
+The stored plan budget does not contribute to these totals.
 
 ## Main files
 
@@ -16,6 +14,6 @@ Owns the plan's budget value and manually recorded expense entries.
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Activity](../activity/README.md)
 - [Feature guide](../README.md)

@@ -1,15 +1,17 @@
 # tRPC
 
-The browser calls domain operations through `/api/trpc`. Routers validate inputs, handlers connect feature services and repositories, and a request context carries the viewer and Supabase client for that request.
+The browser calls domain operations through `/api/trpc`. Procedures validate input. Their handlers call feature services.
+The request context carries the viewer and Supabase client.
 
-See the [architecture overview](../../ARCHITECTURE.md) for how tRPC fits with pages, Supabase Auth, realtime events, and external API proxies.
+See the [architecture overview](../../docs/ARCHITECTURE.md) for how tRPC fits with pages, Supabase Auth, realtime events, and external API proxies.
 
 ## Request flow
 
 1. [TRPCProvider](../app/_trpc/trpc-provider.tsx) supplies the React Query client and [batched HTTP client](../app/_trpc/trpc-client.ts). Components use the typed hooks exported by [react/index.ts](react/index.ts).
 2. The [route handler](../app/api/trpc/[trpc]/route.ts) passes requests to [appRouter](server/routers/_app.ts) with [createTRPCContext](server/createContext.ts).
 3. A procedure validates input against its schema and invokes its handler. Authenticated handlers pass `ctx.supabase` into repositories, preserving the caller's identity for database row-level security (RLS).
-4. Feature services apply domain behavior; repositories access tables and database functions. Shared middleware [maps application errors](server/lib/mapApplicationError.ts), and the [error formatter](server/errorFormatter.ts) exposes validation details.
+4. Feature services apply domain rules. Repositories query tables or call database functions.
+   Shared middleware [maps application errors](server/lib/mapApplicationError.ts). The [error formatter](server/errorFormatter.ts) includes validation details.
 
 ## Router boundaries
 
@@ -24,11 +26,11 @@ Authentication at the procedure boundary does not replace resource authorization
 
 ## Adding an operation
 
-Follow an existing operation such as [plan creation](server/routers/viewer/plan/_router.ts):
+Use [plan creation](server/routers/viewer/plan/_router.ts) as an example:
 
 - Define input validation in a `*.schema.ts` file.
-- Implement a `*.handler.ts` that delegates domain behavior to a feature service and reuses `ctx.supabase` for authenticated database access.
+- Put the handler in a `*.handler.ts` file. Use a feature service for domain rules. Use `ctx.supabase` for authenticated database access.
 - Register the query or mutation in its feature router, using the appropriate public or authenticated procedure.
-- Import `AppRouter` as a type when wiring clients; keep server implementations out of browser imports.
+- In client code, import `AppRouter` as a type. Keep server implementations out of browser imports.
 
 [Router tests](server/routers/viewer/_router.test.ts) and [context tests](server/createContext.test.ts) provide examples of testing this boundary. Use the [contribution checks](../../CONTRIBUTING.md#checks) for validation commands and the [database workflow](../../CONTRIBUTING.md#database-workflow) when an operation needs database changes.

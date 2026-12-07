@@ -1,13 +1,13 @@
 # Activity
 
-Defines the itinerary's days and activities, and creates local drafts.
+This feature defines itinerary days and activities. It also supplies default values for drafts.
 
 ## How it works
 
 - A `DayPlan` uses an ISO date as its ID and contains a label and activities. Activity IDs stay stable when activities move between days.
-- Day helpers build the initial empty itinerary from trip dates. Draft helpers create activities with default values before the editor saves them.
-- Cards and editors are rendered in the [planner module](../../modules/README.md).
-- Saved activity and day changes go through [events](../events/README.md), whose reducer applies the operations.
+- Day helpers build the initial empty itinerary from trip dates.
+- The [planner module](../../modules/README.md) renders cards and editors.
+- The [event reducer](../events/README.md) applies changes to days and activities.
 
 ## Main files
 
@@ -20,5 +20,5 @@ Defines the itinerary's days and activities, and creates local drafts.
 
 ## Related docs
 
-- [Architecture](../../../ARCHITECTURE.md)
+- [Architecture](../../../docs/ARCHITECTURE.md)
 - [Feature guide](../README.md)
