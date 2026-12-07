@@ -1,15 +1,15 @@
 # Auth
 
-Handles Supabase sign-in, registration, password recovery and server-side viewer lookup. Forms live in the [auth module](../../modules/README.md).
+This feature handles sign-in, registration, password recovery, and viewer lookup. The [auth module](../../modules/README.md) contains the forms.
 
 ## How it works
 
-- Browser handlers call Supabase Auth. Sign-in resolves the user's profile; registration resolves it when a session is available, or returns a confirmation-required result.
-- Profile creation belongs to the database Auth trigger, so resolving a profile after login does not overwrite account settings.
+- Browser handlers call Supabase Auth. Sign-in reads the user's profile. Registration reads it if a session exists. Otherwise, it reports that email confirmation is necessary.
+- The database Auth trigger makes the profile. Sign-in only reads the profile and does not overwrite account settings.
 - Password recovery sends an email, exchanges the returned code for a session and updates the password.
-- `getViewer` validates the server request with `auth.getUser()`. Pages use the viewer to enforce route access; tRPC uses it for authenticated procedures.
+- `getViewer` validates the server request with `auth.getUser()`. Pages and authenticated tRPC procedures use the viewer to control access.
 - [proxy.ts](../../../proxy.ts) refreshes session cookies and supplies CSP headers. The `/u/[slug]` and `/p/[planId]` pages own their access checks.
-- Sign-out is handled by [AvatarMenu](../../modules/layout/AvatarMenu.tsx).
+- [AvatarMenu](../../modules/layout/AvatarMenu.tsx) handles sign-out.
 
 ## Main files
 

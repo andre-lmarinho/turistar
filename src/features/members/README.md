@@ -12,7 +12,8 @@ Lists plan collaborators and manages membership, roles and leaving a plan.
 | Admin  | Yes                         | Yes            | No          |
 | Member | Yes                         | No             | No          |
 
-Ownership is stored on `plans.user_id`; member tiers are `admin` and `member`. Adding someone by email immediately adds an existing registered user. Adding an existing member preserves their tier.
+`plans.user_id` identifies the owner. `plan_members` records the `admin` and `member` tiers.
+An email address adds an existing registered user. If the user already belongs to the plan, the database keeps their tier.
 
 The database prevents removing or demoting the owner and preserves at least one admin. When an owner leaves, ownership transfers to the oldest remaining admin. Leaving fails if no admin can remain.
 

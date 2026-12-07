@@ -16,10 +16,10 @@ Work in this pnpm-managed Next.js application with type safety, security, and sm
 
 ## Project documentation
 
-- [README](README.md): product overview and entry points.
-- [Product](docs/PRODUCT.md): product scope, principles, and roadmap.
-- [Architecture](docs/ARCHITECTURE.md): code ownership, request flow, and data model.
-- [Contributing](CONTRIBUTING.md): setup, commands, database workflow, and PRs.
+- Product changes: read the [scope and roadmap](docs/PRODUCT.md).
+- Data flow or access changes: read [Architecture](docs/ARCHITECTURE.md).
+- Setup, tests, migrations, or PRs: read [Contributing](CONTRIBUTING.md).
+- CI or deployment changes: read [Infrastructure](docs/INFRASTRUCTURE.md).
 
 Routes live in `src/app/`, domain code in `src/features/`, composed screens in `src/modules/`, tRPC in `src/trpc/`, shared UI in `src/ui/`, and utilities in `src/lib/`. Database migrations live in `supabase/migrations/`; `supabase/schema.supabase.sql` is a context snapshot, not an executable setup script.
 

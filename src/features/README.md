@@ -1,9 +1,6 @@
 # Features
 
-Features group domain types, operations and data access. This index describes implemented
-capabilities; see [Product](../../docs/PRODUCT.md) for intended direction. Start with
-[Architecture](../../docs/ARCHITECTURE.md) for the system flow and [Modules](../modules/README.md) for the
-screens that use them.
+Features own domain types, operations, and data access. [Architecture](../../docs/ARCHITECTURE.md) explains how the features work together. [Modules](../modules/README.md) lists the screens that use them.
 
 ## Feature guide
 
@@ -22,11 +19,9 @@ screens that use them.
 
 ## Working in a feature
 
-Keep business rules in services and database access in repositories. Compose screens in `src/modules`; place route authorization in `page.tsx`. Follow existing patterns in the feature you are changing.
-
-Activity and day edits use the event log and snapshots. Expense entries, members and profiles have their own persistence paths. See [Architecture](../../docs/ARCHITECTURE.md) before adding a new write path.
-
-See the [demo guide](demo/README.md) for shared-account and reset behavior.
+Put business rules in services and database access in repositories.
+Before you add a write operation, read the [architecture guide](../../docs/ARCHITECTURE.md).
+Activity and day edits use the event log and snapshots. Expenses, membership, and profiles use separate tables.
 
 ## Related docs
 

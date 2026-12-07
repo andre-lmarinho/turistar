@@ -1,15 +1,15 @@
 # Plan
 
-Coordinates plan creation, access, initial planner data, dashboard queries and metadata changes on the server.
+This feature controls plan access, supplies data to the planner and dashboard, and saves changes to plan details.
 
 ## How it works
 
-- A page supplies the current viewer to `createPlanService`. `getPlannerExperience` resolves the plan by ID or slug and requires the viewer to be its owner or a member.
-- Loading reads the latest itinerary snapshot and expense entries. If the snapshot has no days, the service builds initial days from the plan's date range.
+- A page supplies the viewer to `createPlanService`. `getPlannerExperience` finds the plan by ID or slug. The viewer must own the plan or belong to it.
+- The service reads the latest itinerary snapshot and expense entries. If the snapshot has no days, the service builds days from the plan dates.
 - The [planner module](../../modules/README.md) receives that initial data. Later activity and day edits use [events](../events/README.md).
 - Creation saves the owner, dates and destination metadata. A best-effort Geoapify/Wikidata lookup supplies the cover image.
-- Dashboard queries use plan summaries; the cards show the latest 50 plans and the destination map uses the full result.
-- Members can update plan metadata. Deleting a plan requires ownership.
+- The dashboard cards show the latest 50 plans. The destination map uses all plan summaries.
+- Members can update plan metadata. Only the owner can delete a plan.
 
 ## Main files
 

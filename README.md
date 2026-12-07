@@ -1,76 +1,37 @@
 # Turistar
 
-Plan trips together with a visual itinerary, an interactive map, and shared expenses.
+**Plan a trip together, from the first stop to the last expense.**
 
-Turistar is an open-source travel planner. Organize activities by day, move them with drag and drop,
-find places, and plan with other registered users. Plans are accessible to their owner and members.
+Turistar is an open-source travel planner. A trip brings together a day-by-day itinerary, a map, and a shared budget.
 
-**Try Turistar:** [Open the app](https://turistar.me) · [Explore the demo](https://turistar.me/login)
-
-**Explore the project:** [Product](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) ·
-[Contributing](CONTRIBUTING.md)
+[Open Turistar](https://turistar.me) · [Try the demo](https://turistar.me) · [Report a bug](https://github.com/andre-lmarinho/turistar/issues)
 
 ![Turistar itinerary, map, and expenses](.github/assets/preview_01.png)
 
 ## Features
 
-- **Itineraries:** arrange activities in board and trip views, with changes synchronized between editors.
-- **Places and maps:** search destinations and activities, then see stops on an interactive map.
-- **Expenses:** track activity costs and additional expenses by category.
-- **Collaboration:** add existing users by email and manage admin or member access.
-- **Demo:** explore and edit trips through a shared account. Visitors see one another's changes. After at
-  least an hour, a best-effort reset restores the curated trips when someone opens the dashboard.
-- **Languages:** English and Brazilian Portuguese.
+- **Itinerary:** Move activities between days in the board or trip view. Other editors receive the changes in real time.
+- **Places and map:** Find a destination, add stops, and locate them on the map.
+- **Expenses:** Record expenses by category. The budget view also includes costs from activities.
+- **Shared trips:** Add someone who has a Turistar account by email. The owner and members can open the trip.
+- **Languages:** Use Turistar in English or Brazilian Portuguese.
+
+The demo uses one shared account. Other visitors can see your edits, and periodic resets remove them.
 
 ## Run locally
 
-Install Node.js from [`.nvmrc`](.nvmrc), pnpm from [`package.json`](package.json), and a
-Docker-compatible container runtime. The Supabase CLI is installed with the project dependencies.
-Start the container runtime before continuing.
+The [local setup guide](CONTRIBUTING.md#local-development) lists the prerequisites, commands, and configuration for Next.js and local Supabase.
 
-```sh
-git clone https://github.com/andre-lmarinho/turistar.git
-cd turistar
-pnpm install
-cp .env.example .env.local
-pnpm exec supabase start
-```
+## Documentation
 
-Fill in `.env.local` using the [configuration guide](CONTRIBUTING.md#configuration). The local
-service-role key supports username availability checks; Geoapify enables search and CARTO enables map
-tiles. Keep secrets in `.env.local`.
-
-```sh
-pnpm dev
-```
-
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000), matching the local Auth configuration. `pnpm dev`
-starts or reuses Supabase, applies pending migrations, and starts Next.js. For setup details and common
-issues, see [Local development](CONTRIBUTING.md#local-development).
-
-## Understand the project
-
-Turistar is a single Next.js App Router application using React, TypeScript, Tailwind CSS, tRPC,
-TanStack Query, and Supabase Auth/PostgreSQL/Realtime. See [`package.json`](package.json) for versions.
-
-| Start here                                 | What it explains                                              |
-| ------------------------------------------ | ------------------------------------------------------------- |
-| [Product](docs/PRODUCT.md)                      | Vision, product boundaries, principles, and roadmap.          |
-| [Architecture](docs/ARCHITECTURE.md)            | Domain concepts, data flows, persistence, and access control. |
-| [Infrastructure](docs/INFRASTRUCTURE.md)        | Runtime dependencies, CI, releases, and deployment limits.    |
-| [Feature index](src/features/README.md)    | Product capabilities and their code entry points.             |
-| [Modules](src/modules/README.md)           | Page composition and interactive views.                       |
-| [tRPC](src/trpc/README.md)                 | API context, routers, and procedures.                         |
-| [Internationalization](src/i18n/README.md) | Locale selection and translations.                            |
-| [Contributing](CONTRIBUTING.md)            | Setup, checks, database workflow, and deployment.             |
-| [Agent instructions](AGENTS.md)            | Constraints and workflow for coding agents.                   |
-
-## Contribute
-
-Run `pnpm lint`, `pnpm typecheck:ci`, and the relevant tests before submitting a change. See
-[Checks](CONTRIBUTING.md#checks) for focused test commands and [Pull requests](CONTRIBUTING.md#pull-requests)
-for review expectations. Report bugs and propose changes through
-[GitHub issues](https://github.com/andre-lmarinho/turistar/issues).
+| Guide                                    | Purpose                                                    |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| [Product](docs/PRODUCT.md)               | Find the product scope and roadmap.                        |
+| [Architecture](docs/ARCHITECTURE.md)     | Trace a request from the browser to the database.          |
+| [Infrastructure](docs/INFRASTRUCTURE.md) | Find service dependencies, CI jobs, and deployment limits. |
+| [Feature index](src/features/README.md)  | Find the code and guides for each feature.                 |
+| [Contributing](CONTRIBUTING.md)          | Configure the app, select tests, and submit a change.      |
+| [Agent instructions](AGENTS.md)          | Find the rules for coding agents.                          |
 
 ## License
 

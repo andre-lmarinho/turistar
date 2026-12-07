@@ -1,8 +1,7 @@
 # Access World Map
 
-Decorative world map rendered by [AccessShell](../AccessShell.tsx) on
-authentication screens. It combines a dotted world outline, geographic
-coordinates, and sequential travel animations without client-side JavaScript.
+[AccessShell](../AccessShell.tsx) shows this decorative map on authentication screens.
+The map uses a dotted world outline, coordinate labels, and animated routes. The animation uses CSS.
 
 ## Implementation
 
@@ -17,17 +16,14 @@ Routes use the same Equal Earth projection as
 [`world-outline.svg`](../../../../../public/data/world-outline.svg):
 scale 175, origin (500, 230).
 
-The generator derives quadratic Bézier curves from the route endpoints,
-approximates their lengths, and calculates travel durations using a constant
-visual speed. Routes run sequentially, with a fixed interval between them.
-The total cycle duration is derived from their combined timings.
+The generator builds quadratic Bézier curves from route endpoints and estimates their lengths.
+It uses one visual speed to calculate travel durations. Routes play one at a time, with a fixed interval between them.
+The generator adds the route durations and intervals to calculate the cycle duration.
 
 CSS animations use `linear()` timing functions to synchronize path drawing,
 traveler movement, marker visibility, and arrival pulses.
 
-Geometry and timing calculations happen during generation, not during
-application rendering. The component consumes the generated data, while
-the browser runs the animations natively.
+The generator calculates geometry and timing before the app starts. The component reads the output, and the browser plays the animations.
 
 ## Making changes
 
@@ -44,7 +40,7 @@ Define routes and adjust animation settings in [generate.mjs](generate.mjs).
 Travel duration depends on the calculated path length, not a fixed duration
 or real-world flight distance.
 
-After changing routes or settings, run from the repository root:
+After you change routes or settings, enter this command from the repository root:
 
 ```sh
 node src/modules/auth/components/AccessWorldMap/generate.mjs
@@ -60,17 +56,16 @@ Change visual properties in the CSS module without regenerating routes.
 
 ## Accessibility and responsive behavior
 
-The map is decorative, hidden from assistive technology, and does not
-receive pointer events or focus.
+Assistive technology ignores the decorative map. The map does not receive pointer events or focus.
 
-- Reduced motion: display static routes and markers.
-- Browsers without `linear()` support: display the static map.
-- Browsers without `offset-path` support: omit the moving traveler.
-- Viewports up to 640px: hide routes and coordinates and reduce map opacity.
+- With reduced motion, the map shows static routes and markers.
+- Without `linear()` support, the browser shows the static map.
+- Without `offset-path` support, the browser hides the traveler.
+- At viewport widths of 640 px or less, the map hides routes and coordinates. It also uses lower opacity.
 
 ## Verification
 
-After changing geometry, timing, or appearance, verify that:
+After you change geometry, timing, or appearance, make sure that:
 
 - The traveler remains synchronized with the drawn path.
 - Routes run sequentially without unintended overlap.
@@ -78,5 +73,4 @@ After changing geometry, timing, or appearance, verify that:
 - Light and dark themes preserve the intended appearance.
 - Mobile and reduced-motion behavior remain intact.
 
-Follow the [contribution checks](../../../../../CONTRIBUTING.md#checks)
-before submitting changes.
+Before you submit a change, use the [contribution checks](../../../../../CONTRIBUTING.md#checks).

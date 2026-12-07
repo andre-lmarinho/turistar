@@ -1,13 +1,14 @@
 # Events and synchronization
 
-Saves activity and day changes as events and keeps local edits in sync with the server. The UI applies edits immediately. The same reducer handles local edits, drag previews and saved events, including snapshot updates and history replay.
+This feature saves activity and day changes as events. The UI shows local edits before the server confirms them.
+One reducer applies local edits, drag previews, and saved events.
 
 ## Main files
 
 | File                                                                       | Responsibility                                                                                                      |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | [usePlannerDocument.ts](../../modules/planner/hooks/usePlannerDocument.ts) | Provides activity and date actions to the UI.                                                                       |
-| [planOperations.ts](lib/planOperations.ts)                                 | Builds events for moves and date changes. A move identifies the destination day and the activity it should precede. |
+| [planOperations.ts](lib/planOperations.ts) | Builds events for moves and date changes. A move names the destination day and, when present, the next activity. |
 | [usePlanCollaboration.ts](hooks/usePlanCollaboration.ts)                   | Keeps confirmed state and pending edits, sends requests and handles server updates.                                 |
 | [eventReducer.ts](lib/eventReducer.ts)                                     | Applies each change to the document.                                                                                |
 | [EventsService.ts](services/EventsService.ts)                              | Builds the next snapshot and appends the event batch through the repository.                                        |
@@ -24,42 +25,59 @@ UI action -> dispatch -> pending queue -> immediate render
 HTTP response / realtime -> confirmed state -> reapply pending edits
 ```
 
-The UI displays `pending.reduce(applyEvent, confirmed.days)`. `dispatch` reads this state, so consecutive edits see each other even before React renders again. Local edits leave the confirmed version unchanged. `dispatch` returns whether it queued any operations; this confirms local acceptance, not a server save.
+The UI shows `pending.reduce(applyEvent, confirmed.days)`. `dispatch` reads this state, so each edit includes previous local edits before React renders again.
+Local edits do not change the confirmed version. The return value from `dispatch` tells the caller whether the hook queued an operation. It does not confirm a server save.
 
-One append runs at a time per hook session. Users can keep editing while it waits. When the server confirms events, the hook removes their IDs from the queue and reapplies the remaining edits. HTTP responses and realtime events follow the same version order. Older fetch responses cannot replace newer confirmed state.
+Each hook session sends one append request at a time. Users can make more edits while the request is pending.
+When the server confirms events, the hook removes their IDs from the queue and reapplies the remaining edits.
+The hook processes HTTP and Realtime events in version order. Older fetch responses do not replace newer confirmed state.
 
-Edits made during the initial load use the days supplied by the page. After loading, the hook applies those edits to the server state. If the server document is empty at version zero, the first edit also sends `day.created` events for all initial days, preserving their labels and any empty days. Opening the planner alone does not save them.
+During the initial load, the hook uses the days from the page. After the load, the hook applies local edits to the server state.
+If the server document is empty at version zero, the first edit also sends `day.created` events for all initial days.
+These events keep day labels and empty days. Opening the planner alone does not save the days.
 
-Each plan has its own session. Switching plans resets selection and form state; outstanding responses from the previous session are ignored.
+Each plan has its own session. When the user opens a different plan, the UI resets selection and form state.
+The hook ignores responses from the previous session.
 
 ## Conflicts and retry
 
 `append_plan_events` locks the snapshot and checks `base_version`. A version mismatch returns the current version and **an empty event list**. The client fetches the missing events and retries against the updated version, with a limit on consecutive conflict retries.
 
-Client event IDs are stored in `plan_events.event_id`, which has no uniqueness constraint. A write can succeed even if its response is lost. Before retrying a failed request, the client fetches history from its previous confirmed version and removes pending IDs already saved. Starting from a fresh snapshot's version could skip those IDs and duplicate a write.
+The database stores client event IDs in `plan_events.event_id`. That column has no uniqueness constraint.
+The server can save a write even if the client does not receive the response.
+Before a retry, the client requests history from its previous confirmed version. It removes pending IDs that the server already saved.
+A request from a newer snapshot version can skip those IDs and duplicate the write.
 
-Failed edits stay visible. The error banner offers Retry and asks for confirmation before discarding unsynced changes. Discard clears pending edits, closes the editor and refreshes the document; changes already saved remain. Validation and permission errors require the user to resolve the cause or discard the edits.
+Edits with errors stay visible. The banner offers Retry and asks for confirmation before it discards unsynced changes.
+Discard clears pending edits, closes the editor, and refreshes the document. It keeps edits that the server already saved.
+For validation and permission errors, the user must correct the cause or discard the edits.
 
 ## Realtime recovery
 
-On `SUBSCRIBED`, including reconnects, the hook fetches missed events. If a fetch is already running, it fetches again afterward to cover changes made before the subscription was ready.
+On `SUBSCRIBED`, the hook requests missed events. This includes reconnects.
+If a request is already pending, the hook sends another request after it completes. The second request covers events from before the subscription became ready.
 
 Events that arrive out of order wait in a buffer. Missing versions trigger a fetch. If that fetch leaves a buffered gap, the error clears when the missing versions arrive and the queue resumes automatically. Other errors, including failed appends whose outcome is unknown, still require Retry.
 
 ## Editing behavior
 
 - **Activity dialog:** saves only changed fields, so changing a title preserves another collaborator's notes. A new activity stays in a local draft until creation is accepted. If its day was removed, the editor keeps the draft so the user can choose another day and try again.
-- **Coordinates:** `null` in a patch removes a coordinate; omission preserves it, and zero is a valid value. An `undefined` value would be lost during JSON serialization. The shared event input schema validates payloads in tRPC and in `EventsService` before building a snapshot or writing events; non-finite coordinates are rejected instead of becoming `null` during serialization.
-- **Drag and drop:** stores the active ID and destination. The reducer builds the preview from current data. Drop sends one move; cancel clears the preview.
+- **Coordinates:** `null` removes a coordinate. An omitted field keeps its value. Zero is valid. JSON serialization omits `undefined`.
+  The event schema in tRPC and `EventsService` rejects non-finite coordinates before the service builds a snapshot or saves events.
+- **Drag and drop:** The UI stores the active ID and destination. The reducer builds the preview from current data.
+  A drop sends one move. A cancel clears the preview.
 - **Dates:** shifting a range without changing its length keeps activities on the same trip-day. Resizing keeps overlapping dates and moves activities from removed days to the first or last remaining day.
 
-Events apply in server version order. Changes to different fields combine; for the same field, the later event wins. Moves find the activity by ID even if its original day has changed. Updating or deleting an absent activity, or moving to an absent day, has no effect. Creating an activity in a missing day still creates that day to support older event history.
+The reducer applies events in server version order. Edits to different fields combine. For the same field, the later event wins.
+A move uses the activity ID even if the source day changes. The reducer ignores edits and deletes for missing activities and moves to missing days.
+An activity creation event for a missing day also makes that day. This behavior supports older events.
 
 Numeric midpoint positions determine order. Positions can be equal, and replay must follow server versions. The ordering scheme is not a CRDT.
 
 ## Limits
 
-Pending edits live in memory. Reloading, closing the page or leaving the plan can lose unsynced changes. Offline support would need persistent local storage and rules for resolving offline conflicts.
+The hook keeps pending edits in memory. A reload, a closed page, or a different plan can remove unsynced changes.
+Offline support needs persistent local storage and rules for offline conflicts.
 
 ## Tests
 
@@ -70,9 +88,11 @@ pnpm exec vitest run src/features/events src/features/activity/lib/dayOperations
 pnpm typecheck:ci
 ```
 
-Use `pnpm exec vitest run <paths>` to select suites; `pnpm test -- <paths>` can run the entire suite with the current script setup.
+Use `pnpm exec vitest run <paths>` to select suites. `pnpm test -- <paths>` can select the entire suite.
 
-Tests cover edits during pending requests, retry after a lost response, version gaps and reconnects. They also check date changes, drag previews and form drafts. Network timing is controlled in tests; production latency still needs a browser check against a deployed preview.
+Tests cover edits during pending requests, retry after a lost response, version gaps, and reconnects.
+They also cover date changes, drag previews, and form drafts. The tests control network timing.
+For latency on a hosted deployment, use a browser against a preview.
 
 ## Related docs
 
