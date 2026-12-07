@@ -4,6 +4,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
+  --font-sans: var(--font-inter);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-background: var(--background);
@@ -58,7 +59,6 @@
 
 :root {
   --radius: 0.625rem;
-  --font-geist-sans: ui-sans-serif, system-ui;
   --font-geist-mono: ui-monospace, SFMono-Regular, monospace;
   --background: #f3f3f3;
   --foreground: #171717;
