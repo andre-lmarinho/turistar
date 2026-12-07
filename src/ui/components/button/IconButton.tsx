@@ -19,7 +19,7 @@ export function IconButton({
         {...props}
         variant={variant}
         aria-label={label}
-        className={cn("size-9 shrink-0 p-0 focus-visible:-outline-offset-2", className)}
+        className={cn("shrink-0 p-0 focus-visible:-outline-offset-2", className)}
       />
     </Tooltip>
   );

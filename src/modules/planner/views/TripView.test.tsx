@@ -13,7 +13,7 @@ const shared = vi.hoisted(() => ({ useDragHandlers: vi.fn() }));
 vi.mock("@dnd-kit/core", () => ({
   DndContext: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DragOverlay: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  useDroppable: () => ({ setNodeRef: vi.fn(), isOver: false }),
+  useDroppable: () => ({ setNodeRef: vi.fn() }),
 }));
 vi.mock("@dnd-kit/sortable", () => ({
   SortableContext: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -21,15 +21,10 @@ vi.mock("@dnd-kit/sortable", () => ({
     attributes: {},
     listeners: {},
     setNodeRef: vi.fn(),
-    transform: null,
-    transition: undefined,
     isDragging: false,
   }),
-  verticalListSortingStrategy: vi.fn(),
 }));
-vi.mock("@dnd-kit/utilities", () => ({ CSS: { Transform: { toString: () => undefined } } }));
 vi.mock("@dnd-kit/modifiers", () => ({
-  restrictToVerticalAxis: vi.fn(),
   restrictToWindowEdges: vi.fn(),
 }));
 
@@ -46,17 +41,17 @@ const days: DayPlan[] = [
   { id: "2021-07-06", label: "Tue, Jul 06", activities: [] },
 ];
 
-function mockDragPreview(previewDays: DayPlan[]) {
+beforeEach(() => {
   shared.useDragHandlers.mockReturnValue({
-    previewDays,
     activeId: null,
+    destination: null,
     sensors: [],
     handleDragStart: vi.fn(),
     handleDragOver: vi.fn(),
     handleDragEnd: vi.fn(),
     handleDragCancel: vi.fn(),
   });
-}
+});
 
 function renderDialogPayload() {
   render(
@@ -68,21 +63,36 @@ function renderDialogPayload() {
   );
 }
 
-beforeEach(() => {
-  mockDragPreview(days);
-});
 describe("TripView", () => {
   it("renders the itinerary and selects an activity", () => {
     renderDialogPayload();
     render(<TripView days={days} onActivityMove={vi.fn()} />);
     expect(within(screen.getByRole("list")).getAllByRole("listitem")[0]).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Museum" }).closest("article")).toHaveClass(
+      "bg-card",
+      "hover:bg-interactive-hover"
+    );
     fireEvent.click(screen.getByRole("button", { name: "Museum" }));
     expect(screen.getByRole("status")).toHaveTextContent(activity.id);
+  });
+  it("shows the activity time range in a badge beside its address", () => {
+    const scheduledActivity = {
+      ...activity,
+      startTime: "09:00",
+      duration: 1.5,
+      address: "12 Example Street",
+    };
+    render(<TripView days={[{ ...days[0], activities: [scheduledActivity] }]} onActivityMove={vi.fn()} />);
+
+    expect(screen.getByText("09:00–10:30")).toHaveClass("rounded");
+    expect(screen.getByText("12 Example Street")).toHaveClass("truncate");
+    expect(screen.getByText("09:00–10:30").parentElement).toContainElement(
+      screen.getByText("12 Example Street")
+    );
   });
   it("hides a failed activity image and retries when its URL changes", () => {
     const imageActivity = { ...activity, imageUrl: "/broken.jpg" };
     const imageDays = [{ ...days[0], activities: [imageActivity] }, days[1]];
-    mockDragPreview(imageDays);
     const props = {
       days: imageDays,
       onActivityMove: vi.fn(),
@@ -96,7 +106,6 @@ describe("TripView", () => {
 
     const updatedActivity = { ...imageActivity, imageUrl: "/new.jpg" };
     const updatedDays = [{ ...days[0], activities: [updatedActivity] }, days[1]];
-    mockDragPreview(updatedDays);
     rerender(<TripView {...props} days={updatedDays} />);
     expect(container.querySelector("img")).toHaveAttribute("src", "/new.jpg");
   });
@@ -119,16 +128,15 @@ describe("TripView", () => {
 });
 
 it.each(["preview", "removed"])(
-  "renders the current preview and resolves its overlay by ID (%s)",
+  "renders the current days and resolves the drag overlay by ID (%s)",
   (activeId) => {
     const preview = { id: "preview", title: "New remote title" };
     const state = shared.useDragHandlers();
     shared.useDragHandlers.mockReturnValue({
       ...state,
       activeId,
-      previewDays: [{ ...days[0], activities: [activity, preview] }],
     });
-    render(<TripView days={days} onActivityMove={vi.fn()} />);
+    render(<TripView days={[{ ...days[0], activities: [activity, preview] }]} onActivityMove={vi.fn()} />);
     expect(screen.getAllByText("New remote title")).toHaveLength(activeId === "preview" ? 2 : 1);
     expect(screen.getAllByText("Museum")).toHaveLength(1);
   }
