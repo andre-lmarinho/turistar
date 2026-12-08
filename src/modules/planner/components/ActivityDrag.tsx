@@ -98,7 +98,7 @@ export function ActivityList({
           />
         ))}
       </SortableContext>
-      <div ref={setNodeRef} className="relative min-h-4">
+      <div ref={setNodeRef} className={cn("relative", (!collapsed || destination) && "min-h-4")}>
         {showIndicator && !destination.beforeActivityId && <DropIndicator />}
         {!collapsed && activities.length === 0 && (
           <p className="px-3 py-6 text-center text-xs text-muted-foreground">{t("nothingPlannedYet")}</p>
@@ -133,14 +133,14 @@ function ActivityCard({
       className={cn(
         "relative flex min-w-0 cursor-grab items-center gap-1 pe-2 touch-pan-y active:cursor-grabbing",
         layout === "board"
-          ? "rounded-lg border border-border bg-muted/30 hover:border-foreground/25 focus:border-foreground/25 my-2 **:data-drop-indicator:-top-1"
+          ? "rounded-lg border bg-card hover:border-foreground/25 **:data-drop-indicator:-top-1 my-2"
           : "bg-card hover:bg-interactive-hover focus-within:bg-interactive-hover",
         isDragging && "opacity-50"
       )}>
       {insertBefore && <DropIndicator />}
       <ActivityDialogTrigger
         payload={{ activityId: activity.id }}
-        className="flex min-w-0 flex-1 cursor-pointer rounded-md py-2 ps-3 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+        className="flex min-w-0 flex-1 cursor-pointer rounded-md py-2 ps-3 text-start focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-ring">
         <ActivityContent activity={activity} title={title} />
       </ActivityDialogTrigger>
       <IconButton
@@ -215,7 +215,7 @@ function DropIndicator() {
     <span
       aria-hidden="true"
       data-drop-indicator
-      className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 -translate-y-1/2 bg-current text-teal-700 before:absolute before:inset-s-0 before:top-1/2 before:size-1.5 before:-translate-y-1/2 before:rounded-sm before:bg-current after:absolute after:inset-e-0 after:top-1/2 after:size-1.5 after:-translate-y-1/2 after:rounded-sm after:bg-current dark:text-teal-300"
+      className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 -translate-y-1/2 bg-current text-ring before:absolute before:inset-s-0 before:top-1/2 before:size-1.5 before:-translate-y-1/2 before:rounded-sm before:bg-current after:absolute after:inset-e-0 after:top-1/2 after:size-1.5 after:-translate-y-1/2 after:rounded-sm after:bg-current"
     />
   );
 }

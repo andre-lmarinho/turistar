@@ -15,7 +15,7 @@ describe("AvatarMenu sign out", () => {
     mocks.signOut
       .mockResolvedValueOnce({ error: new Error("Network failure") })
       .mockResolvedValueOnce({ error: null });
-    render(<AvatarMenu displayName="Traveler" email="traveler@example.test" slug="traveler" />);
+    render(<AvatarMenu displayName="Traveler" slug="traveler" />);
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
@@ -33,7 +33,7 @@ describe("AvatarMenu sign out", () => {
         resolve = resolvePromise;
       })
     );
-    render(<AvatarMenu displayName="Traveler" email="traveler@example.test" slug="traveler" />);
+    render(<AvatarMenu displayName="Traveler" slug="traveler" />);
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     const button = await screen.findByRole("button", { name: "Log out" });
     fireEvent.click(button);

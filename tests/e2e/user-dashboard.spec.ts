@@ -43,6 +43,23 @@ test.describe("User dashboard", () => {
     await expect(zoomOut).toBeDisabled();
   });
 
+  test("opens country details on activation and restores focus on Escape", async ({ page }) => {
+    await goToUserPlanners(page);
+    const country = page
+      .getByRole("group", { name: "World travel map" })
+      .getByRole("button", { name: "Brazil", exact: true })
+      .first();
+    const details = page.getByRole("dialog", { name: "Brazil" });
+
+    await country.focus();
+    await expect(details).toBeHidden();
+    await page.keyboard.press("Enter");
+    await expect(details.getByRole("button", { name: "Close" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
+    await expect(country).toBeFocused();
+  });
+
   test("keeps the date picker within the mobile viewport", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await goToUserPlanners(page);

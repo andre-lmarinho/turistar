@@ -40,7 +40,10 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
           <p className="text-pretty text-base/7 text-muted-foreground">{t("nextAdventureDescription")}</p>
         </div>
 
-        <CreateTripDialogTrigger render={<Button icon="Plus" />} id="create-trip-highlight-trigger">
+        <CreateTripDialogTrigger
+          render={<Button icon="Plus" />}
+          id="create-trip-highlight-trigger"
+          data-testid="create-trip-trigger">
           {t("createTrip")}
         </CreateTripDialogTrigger>
       </section>
@@ -73,7 +76,7 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
             style={{ backgroundImage }}
           />
 
-          <p className="absolute inset-s-4 top-4 flex items-center gap-2 rounded-full bg-black/65 px-3 py-1.5 text-sm font-medium text-white backdrop-blur-sm">
+          <p className="absolute inset-s-4 top-4 flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-full bg-backdrop px-3 py-1.5 text-sm font-medium text-white">
             {inProgress ? (
               <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-emerald-500" />
             ) : (

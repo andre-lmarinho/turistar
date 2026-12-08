@@ -109,12 +109,11 @@ describe("TripView", () => {
     rerender(<TripView {...props} days={updatedDays} />);
     expect(container.querySelector("img")).toHaveAttribute("src", "/new.jpg");
   });
-  it("hides and restores the itinerary", () => {
-    render(<TripView days={days} onActivityMove={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Hide itinerary" }));
-    expect(screen.getByRole("button", { name: "Show itinerary" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Show itinerary" }));
-    expect(screen.getByText("Itinerary")).toBeInTheDocument();
+  it("opens the add activity dialog for the selected day from the header", () => {
+    renderDialogPayload();
+    render(<TripView days={days} selectedDayId={days[1].id} onActivityMove={vi.fn()} />);
+    fireEvent.click(screen.getByText("Add activity", { exact: true }));
+    expect(screen.getByRole("status")).toHaveTextContent(days[1].id);
   });
   it("collapses all days and delegates adding", () => {
     renderDialogPayload();
@@ -122,7 +121,7 @@ describe("TripView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Collapse all days" }));
     expect(screen.queryByText("Museum")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Expand all days" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Add activity" })[0]);
+    fireEvent.click(screen.getAllByTestId("add-activity")[0]);
     expect(screen.getByRole("status")).toHaveTextContent(days[0].id);
   });
 });
@@ -160,7 +159,7 @@ it("expands a collapsed day when adding an activity", () => {
   render(<TripView days={days} onActivityMove={vi.fn()} />);
   fireEvent.click(screen.getAllByRole("button", { name: "Collapse day" })[0]);
   expect(screen.queryByText("Museum")).not.toBeInTheDocument();
-  fireEvent.click(screen.getAllByRole("button", { name: "Add activity" })[0]);
+  fireEvent.click(screen.getAllByTestId("add-activity")[0]);
   expect(screen.getByText("Museum")).toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent(days[0].id);
 });

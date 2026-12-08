@@ -48,7 +48,7 @@ export async function TripsSection({ plans, today = startOfToday() }: TripsSecti
 
   return (
     <section aria-labelledby="trips-heading" className="min-w-0 space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id="trips-heading" className="heading-section">
           {t("yourTrips")}
         </h2>
@@ -97,7 +97,7 @@ export async function TripsSection({ plans, today = startOfToday() }: TripsSecti
                       <p
                         className={
                           status === "currentTrip"
-                            ? "text-xs font-medium text-emerald-700 dark:text-emerald-400"
+                            ? "text-xs font-medium text-success-text"
                             : "text-xs text-muted-foreground"
                         }>
                         {t(status)}

@@ -3,14 +3,14 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
 import { CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDialog";
 import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
 import { loadMapCountries } from "@/modules/user/lib/mapCountries";
 import { Button } from "@/ui/components/button";
-import { ChevronRight, surfaceStyles, X } from "@/ui/components/display";
+import { ChevronRight, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverClose, PopoverContent } from "@/ui/components/overlays";
 import type { SelectedCountry } from "./TravelMapSvg";
@@ -26,10 +26,12 @@ export function TravelMap({ destinations }: TravelMapProps) {
 
   const [selected, setSelected] = useState<SelectedCountry | null>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const focusAfterClose = useRef<SVGPathElement | undefined>(undefined);
 
   const {
     data: boundaries,
     isError,
+    isFetching,
     refetch,
   } = useQuery({
     queryKey: ["world-map-countries"],
@@ -84,10 +86,10 @@ export function TravelMap({ destinations }: TravelMapProps) {
         </dl>
 
         {isError ? (
-          <div className="mt-5 flex aspect-1000/470 flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="mt-5 flex min-h-40 flex-col items-center justify-center gap-3 p-4 text-center sm:aspect-1000/470">
             <InputError message={t("mapLoadFailed")} />
 
-            <Button variant="ghost" onClick={() => refetch()}>
+            <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={() => refetch()}>
               {t("tryAgain")}
             </Button>
           </div>
@@ -103,7 +105,19 @@ export function TravelMap({ destinations }: TravelMapProps) {
               onCountrySelect={handleCountrySelect}
             />
 
-            <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+            <Popover
+              open={popoverOpen}
+              onOpenChange={(open, details) => {
+                if (!open && details.reason === "escape-key") {
+                  focusAfterClose.current = selected?.trigger;
+                }
+                setPopoverOpen(open);
+              }}
+              onOpenChangeComplete={(open) => {
+                if (open) return;
+                focusAfterClose.current?.focus({ preventScroll: true });
+                focusAfterClose.current = undefined;
+              }}>
               {selected && (
                 <PopoverContent
                   keepMounted
@@ -124,11 +138,13 @@ export function TravelMap({ destinations }: TravelMapProps) {
                     </div>
 
                     <PopoverClose
-                      type="button"
+                      render={<Button icon="X" variant="ghost" />}
                       aria-label={t("close")}
-                      className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-interactive-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                      <X className="size-4" aria-hidden="true" />
-                    </PopoverClose>
+                      onClick={() => {
+                        focusAfterClose.current = selected.trigger;
+                      }}
+                      className="size-8 min-h-8 min-w-8 shrink-0 p-0 text-muted-foreground focus-visible:-outline-offset-2"
+                    />
                   </div>
 
                   {selectedSummary && (
@@ -156,8 +172,8 @@ export function TravelMap({ destinations }: TravelMapProps) {
                           <li key={trip.id}>
                             <Link
                               href={`/p/${trip.id}`}
-                              className="flex items-center justify-between gap-2 py-2 text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring">
-                              <span className="wrap-break-word">{trip.title}</span>
+                              className="flex items-center justify-between gap-2 py-2 text-sm hover:underline focus-visible:outline-1 focus-visible:outline-ring">
+                              <span className="min-w-0 wrap-anywhere">{trip.title}</span>
 
                               <ChevronRight
                                 aria-hidden="true"

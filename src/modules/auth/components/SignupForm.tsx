@@ -322,7 +322,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               aria-busy={pendingAction === "demo"}
               loading={pendingAction === "demo"}
               typography="prominent"
-              className="bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
+              className="bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 disabled:hover:bg-teal-700 aria-disabled:hover:bg-teal-700 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200 dark:disabled:hover:bg-teal-300 dark:aria-disabled:hover:bg-teal-300">
               {t("exploreDemo")}
             </Button>
 
@@ -364,7 +364,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
         </p>
       </div>
 
-      <LanguageSelect className="flex flex-col items-start px-5 pb-4 sm:px-8" />
+      <LanguageSelect className="items-start px-5 pb-4 sm:px-8" />
     </section>
   );
 }

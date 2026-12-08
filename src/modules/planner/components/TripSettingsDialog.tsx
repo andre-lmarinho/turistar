@@ -215,7 +215,7 @@ export function TripSettingsDialog({
                     setSection(key);
                     setFeedback(null);
                   }}
-                  className="flex-1 aria-pressed:bg-interactive-active md:flex-none md:justify-start">
+                  className="flex-1 aria-pressed:bg-selection aria-pressed:text-selection-foreground aria-pressed:hover:bg-selection-hover md:flex-none md:justify-start">
                   {t(key)}
                 </Button>
               );
@@ -321,7 +321,7 @@ export function TripSettingsDialog({
               </div>
             )}
             {section === "general" && trip.isOwner && (
-              <div className="mt-5 flex items-center justify-between gap-4 border-t pt-4">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t pt-4 sm:flex-nowrap">
                 <p className="text-sm text-muted-foreground">{t("deletePlannerDescription")}</p>
                 <ConfirmationDialog
                   trigger={

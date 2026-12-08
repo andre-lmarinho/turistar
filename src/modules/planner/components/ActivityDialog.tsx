@@ -342,7 +342,7 @@ function ActivityEditor({
               required
               aria-invalid={saveError === "title" || undefined}
               aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
-              className="heading-compact block min-w-0 w-full cursor-pointer truncate rounded-md bg-transparent p-1.5 -ml-1.5 transition-colors hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring read-only:cursor-wait"
+              className="heading-compact block min-w-0 w-full cursor-pointer truncate rounded-md bg-transparent p-1.5 -ml-1.5 transition-colors hover:bg-interactive-hover focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring read-only:cursor-wait"
             />
             <div className="mt-3 grid grid-cols-1 gap-5 @md:grid-cols-[minmax(0,1.65fr)_minmax(8rem,1fr)]">
               <div className="grid min-w-0 grid-cols-2 items-start gap-2">

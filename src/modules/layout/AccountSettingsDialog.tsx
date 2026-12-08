@@ -90,7 +90,7 @@ function ProfileForm({
     <Form
       form={form}
       noValidate
-      className="grid gap-5 p-5"
+      className="grid gap-5 p-4 sm:p-5"
       onSubmit={async (profile) => {
         form.clearErrors("root.submit");
         try {
@@ -125,7 +125,6 @@ function ProfileForm({
         autoCapitalize="none"
         maxLength={MAX_USERNAME_LENGTH}
         readOnly={isSaving}
-        aria-describedby="account-profile-hint"
         required
         {...register("slug", {
           setValueAs: normalizeUsername,
@@ -134,7 +133,7 @@ function ProfileForm({
       />
 
       <fieldset className="min-w-0">
-        <legend className="mb-3 w-full border-b pb-2 text-sm font-semibold">{t("appearance")}</legend>
+        <legend className="text-foreground mb-2 block text-sm/5 font-medium">{t("appearance")}</legend>
         <div className="grid grid-cols-3 gap-2">
           {themeChoices.map(({ value, label, preview }) => (
             <label key={value} className="relative cursor-pointer">
@@ -146,7 +145,7 @@ function ProfileForm({
                 onChange={() => setTheme(value)}
                 className="peer sr-only"
               />
-              <span className="flex h-full flex-col items-center gap-2 rounded-md border p-2 text-center text-xs peer-checked:border-foreground peer-checked:bg-muted peer-checked:font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+              <span className="flex h-full flex-col items-center gap-2 rounded-md border p-2 text-center text-xs peer-checked:border-foreground peer-checked:bg-muted peer-checked:font-semibold peer-focus-visible:outline-1 peer-focus-visible:outline-offset-0 hover:border-foreground/25 focus:border-foreground/25">
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -162,14 +161,14 @@ function ProfileForm({
           ))}
         </div>
       </fieldset>
-      <div className="flex items-center justify-between gap-3 border-y py-3">
-        <span className="text-sm font-medium">{t("language")}</span>
-        <LanguageSelect className="flex flex-col items-end" />
+      <div>
+        <span className="text-foreground mb-2 block text-sm/5 font-medium">{t("language")}</span>
+        <LanguageSelect className="w-fit" />
       </div>
 
       {errors.root?.submit ? <InputError message={t("settingsSaveFailed")} /> : null}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 pt-4 sm:flex-row sm:justify-end">
         <Button type="button" variant="ghost" disabled={isSaving} onClick={onCancel}>
           {t("cancel")}
         </Button>

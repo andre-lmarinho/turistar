@@ -14,10 +14,14 @@ export function AccessShell({ title, footer, children }: AccessShellProps) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="relative isolate grid min-h-dvh place-items-center overflow-clip px-4 py-20 outline-none">
+      className="relative isolate grid min-h-dvh grid-rows-[auto_1fr] gap-4 overflow-clip p-4 pb-8 outline-none sm:pb-16">
       <AccessWorldMap />
-      <LanguageSelect />
-      <div className={surfaceStyles({ elevation: "raised", className: "w-full max-w-md overflow-hidden" })}>
+      <LanguageSelect className="items-end justify-self-end" />
+      <div
+        className={surfaceStyles({
+          elevation: "raised",
+          className: "w-full max-w-md place-self-center overflow-hidden",
+        })}>
         <div className="px-6 py-9 sm:px-10">
           <header className="mb-7 text-center">
             <Logo href="/" />
@@ -27,7 +31,7 @@ export function AccessShell({ title, footer, children }: AccessShellProps) {
           </header>
           {children}
         </div>
-        <p className="border-t bg-muted px-6 py-5 text-center text-sm">{footer}</p>
+        <footer className="border-t bg-muted px-6 py-5 text-center text-sm">{footer}</footer>
       </div>
     </main>
   );

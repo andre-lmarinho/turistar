@@ -1,0 +1,15 @@
+.map:global(.leaflet-container) {
+  width: 100%;
+  height: 100%;
+  background: var(--muted);
+}
+
+.map :global(.leaflet-control-attribution) {
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+
+.map :global(.leaflet-control-attribution) a {
+  color: var(--primary-text);
+  text-decoration: underline;
+}

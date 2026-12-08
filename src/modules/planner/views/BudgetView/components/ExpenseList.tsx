@@ -19,11 +19,20 @@ interface Props {
   entries: Entry[];
   disabled: boolean;
   loadStatus: LoadStatus;
+  isFetching?: boolean;
   onRetry: () => void;
   onDelete: (entryId: string) => Promise<boolean>;
 }
 
-export function ExpenseList({ className, entries, disabled, loadStatus, onRetry, onDelete }: Props) {
+export function ExpenseList({
+  className,
+  entries,
+  disabled,
+  loadStatus,
+  isFetching = false,
+  onRetry,
+  onDelete,
+}: Props) {
   const t = useTranslations();
   const [pendingDelete, setPendingDelete] = useState<Entry | null>(null);
 
@@ -36,9 +45,9 @@ export function ExpenseList({ className, entries, disabled, loadStatus, onRetry,
       {loadStatus === "error-stale" ? (
         <div
           role="status"
-          className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">
           <span>{t("budgetStaleWarning")}</span>
-          <Button variant="ghost" onClick={onRetry}>
+          <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={onRetry}>
             {t("retry")}
           </Button>
         </div>
@@ -48,6 +57,7 @@ export function ExpenseList({ className, entries, disabled, loadStatus, onRetry,
         loadStatus={loadStatus}
         entries={entries}
         disabled={disabled}
+        isFetching={isFetching}
         onRetry={onRetry}
         onRequestDelete={setPendingDelete}
       />
@@ -77,22 +87,34 @@ interface ExpenseListBodyProps {
   loadStatus: LoadStatus;
   entries: Entry[];
   disabled: boolean;
+  isFetching: boolean;
   onRetry: () => void;
   onRequestDelete: (entry: Entry) => void;
 }
 
-function ExpenseListBody({ loadStatus, entries, disabled, onRetry, onRequestDelete }: ExpenseListBodyProps) {
+function ExpenseListBody({
+  loadStatus,
+  entries,
+  disabled,
+  isFetching,
+  onRetry,
+  onRequestDelete,
+}: ExpenseListBodyProps) {
   const t = useTranslations();
 
   if (loadStatus === "loading") {
-    return <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-muted" />;
+    return (
+      <div role="status" className="h-40 rounded-xl border bg-secondary motion-safe:animate-pulse">
+        <span className="sr-only">{t("loadingDefault")}</span>
+      </div>
+    );
   }
 
   if (loadStatus === "error-empty") {
     return (
       <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed px-4 py-8">
         <InputError message={t("budgetLoadFailed")} />
-        <Button variant="ghost" onClick={onRetry}>
+        <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={onRetry}>
           {t("retry")}
         </Button>
       </div>
@@ -135,7 +157,7 @@ function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
   const Icon = meta.icon;
 
   return (
-    <li className="relative flex min-h-16 min-w-0 items-center gap-3 p-3 transition-colors hover:bg-interactive-hover sm:gap-4 sm:p-4">
+    <li className="relative flex min-h-16 min-w-0 items-center gap-3 p-3 motion-safe:transition-colors has-[button:enabled:hover]:bg-interactive-hover sm:gap-4 sm:p-4">
       <ExpenseDialogTrigger
         type="button"
         payload={entry}

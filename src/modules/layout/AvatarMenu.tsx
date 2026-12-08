@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
@@ -14,11 +13,10 @@ import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/com
 
 type AvatarMenuProps = {
   displayName: string | null;
-  email: string | null;
   slug: string | null;
 };
 
-export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
+export function AvatarMenu({ displayName, slug }: AvatarMenuProps) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -58,27 +56,24 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
         </Tooltip>
 
         <PopoverContent
-          className="w-48 max-w-[calc(100vw-2rem)] p-2"
+          aria-label={t("accountMenu")}
+          className="w-48 max-w-[calc(100vw-2rem)] p-1"
           side="bottom"
           align="end"
           sideOffset={8}>
-          <div className="px-3 pt-2 pb-1.5">
-            <p className="text-muted-foreground truncate text-sm font-medium">
-              {displayName ?? t("travelerFallback")}
-            </p>
-            {email ? <p className="text-muted-foreground truncate text-xs">{email}</p> : null}
-          </div>
+          <p className="px-2 py-1.5 text-muted-foreground truncate text-xs">
+            {displayName ?? t("travelerFallback")}
+          </p>
 
           <Button
             icon="Settings"
-            iconClassName="text-muted-foreground"
             variant="ghost"
             disabled={signingOut}
             onClick={() => {
               setOpen(false);
               setSettingsOpen(true);
             }}
-            className="w-full justify-start">
+            className="w-full px-2 py-1.5 justify-start">
             {t("settings")}
           </Button>
 
@@ -89,24 +84,10 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
             aria-disabled={signingOut}
             aria-describedby={signOutFailed ? "sign-out-error" : undefined}
             onClick={handleSignOut}
-            className="w-full justify-start text-destructive-text hover:bg-destructive/10 hover:text-destructive-text">
+            className="w-full px-2 py-1.5 justify-start text-destructive-text hover:bg-destructive/10 hover:text-destructive-text">
             {t("signOut")}
           </Button>
           {signOutFailed ? <InputError id="sign-out-error" message={t("signOutFailed")} /> : null}
-
-          <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 text-xs">
-            <Link
-              href="/privacy"
-              className="hover:text-foreground p-2 focus-visible:text-foreground inline-flex min-h-8 items-center underline-offset-2 hover:underline">
-              {t("privacyPolicy")}
-            </Link>
-            <span aria-hidden="true">·</span>
-            <Link
-              href="/terms"
-              className="hover:text-foreground focus-visible:text-foreground inline-flex min-h-8 items-center underline-offset-2 hover:underline">
-              {t("termsOfUse")}
-            </Link>
-          </div>
         </PopoverContent>
       </Popover>
 

@@ -32,7 +32,7 @@ export function BudgetView({ planId, days, initialEntries, active = true }: Prop
 
   return (
     <>
-      <div className="bg-muted h-full w-full overflow-y-auto overscroll-contain p-4 scrollbar-thin md:p-6">
+      <div className="bg-muted h-full w-full overflow-y-auto overscroll-contain p-3 scrollbar-thin">
         <div className="mx-auto max-w-6xl">
           <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
             <h2 className="heading-section min-w-0 wrap-anywhere">{t("modeBudget")}</h2>
@@ -57,12 +57,13 @@ export function BudgetView({ planId, days, initialEntries, active = true }: Prop
             </div>
           ) : null}
 
-          <div className="mt-8 grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
+          <div className="mt-8 grid min-w-0 grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
             <ExpenseList
               className="order-1"
               entries={ledger.entries}
               disabled={ledger.isBusy || ledger.loadStatus === "error-empty"}
               loadStatus={ledger.loadStatus}
+              isFetching={ledger.isFetching}
               onRetry={() => void ledger.refetch()}
               onDelete={ledger.removeEntry}
             />

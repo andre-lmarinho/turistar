@@ -78,7 +78,7 @@ function ConfirmationDialog({
         if (!pendingRef.current && !isPending) setOpen(value);
       }}>
       {trigger ? <AlertDialog.Trigger render={trigger} /> : null}
-      <AlertDialog.Portal>
+      <AlertDialog.Portal className="relative z-50">
         <AlertDialog.Backdrop className={backdropStyles} />
         <AlertDialog.Popup
           initialFocus={cancelRef}
@@ -99,7 +99,7 @@ function ConfirmationDialog({
             {description}
           </AlertDialog.Description>
           {failed ? <InputError message={errorMessage ?? t("unexpectedError")} /> : null}
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
             <AlertDialog.Close render={<Button variant="ghost" />} ref={cancelRef} disabled={busy}>
               {cancelLabel ?? t("cancel")}
             </AlertDialog.Close>

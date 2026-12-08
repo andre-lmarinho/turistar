@@ -18,7 +18,7 @@ export function Calendar({
 }: React.ComponentProps<typeof DayPicker>) {
   const defaultClassNames = getDefaultClassNames();
   const navButtonClasses =
-    "inline-flex items-center justify-center rounded-full border border-border bg-popover text-foreground transition-colors hover:bg-interactive-hover size-(--cell-size) p-0 select-none aria-disabled:opacity-50";
+    "inline-flex items-center justify-center rounded-full border border-border bg-popover text-foreground motion-safe:transition-colors enabled:hover:bg-interactive-hover focus-visible:outline-1 focus-visible:outline-offset-0 size-(--cell-size) p-0 select-none disabled:opacity-50 aria-disabled:opacity-50";
 
   return (
     <DayPicker
@@ -30,10 +30,7 @@ export function Calendar({
         className
       )}
       captionLayout={captionLayout}
-      formatters={{
-        formatMonthDropdown: (date) => date.toLocaleString("default", { month: "short" }),
-        ...formatters,
-      }}
+      formatters={formatters}
       classNames={{
         root: cn("w-fit", defaultClassNames.root),
         months: cn("flex gap-4 flex-col md:flex-row relative", defaultClassNames.months),
@@ -155,7 +152,7 @@ function CalendarDayButton({ className, day, modifiers, ...props }: React.Compon
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary-hover data-[range-middle=true]:bg-selection data-[range-middle=true]:text-selection-foreground data-[range-middle=true]:hover:bg-selection-hover data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-start=true]:hover:bg-primary-hover data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-end=true]:hover:bg-primary-hover group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring hover:bg-interactive-hover flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 leading-none font-normal transition-colors group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px] data-[range-end=true]:rounded-md data-[range-end=true]:rounded-r-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-md data-[range-start=true]:rounded-l-md [&>span]:text-xs [&>span]:opacity-70",
+        "data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary-hover data-[range-middle=true]:bg-selection data-[range-middle=true]:text-selection-foreground data-[range-middle=true]:hover:bg-selection-hover data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-start=true]:hover:bg-primary-hover data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-end=true]:hover:bg-primary-hover group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring enabled:hover:bg-interactive-hover flex aspect-square size-auto w-full min-w-(--cell-size) flex-col items-center justify-center gap-1 leading-none font-normal motion-safe:transition-colors group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px] data-[range-end=true]:rounded-md data-[range-end=true]:rounded-r-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-md data-[range-start=true]:rounded-l-md [&>span]:text-xs [&>span]:opacity-70",
         defaultClassNames.day,
         className
       )}

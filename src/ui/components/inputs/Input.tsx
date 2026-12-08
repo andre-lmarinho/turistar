@@ -58,10 +58,10 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
           {...sharedInputProps}
           ref={ref}
           size={size}
-          className={cn(addOnSuffix && "pr-12", className)}
+          className={cn(addOnSuffix && "pe-12", className)}
         />
         {addOnSuffix ? (
-          <div className="absolute inset-y-0 right-2 flex items-center">{addOnSuffix}</div>
+          <div className="absolute inset-y-0 inset-e-2 flex items-center">{addOnSuffix}</div>
         ) : null}
       </div>
       {fieldName ? <FieldErrorMessage fieldName={fieldName} id={errorId} /> : null}

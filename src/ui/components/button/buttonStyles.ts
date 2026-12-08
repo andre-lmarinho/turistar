@@ -7,14 +7,13 @@ export const buttonStyles = cva(
   [
     // Interaction states
     "cursor-pointer",
-    "active:scale-99 active:translate-y-px",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    "motion-safe:not-disabled:not-aria-disabled:active:scale-99",
+    "focus-visible:outline-1     focus-visible:outline-offset-0 focus-visible:outline-ring",
     "disabled:cursor-not-allowed disabled:opacity-50",
     "aria-disabled:opacity-60",
 
     // Transition
-    "transition-colors transition-transform",
-    "motion-reduce:transition-none motion-reduce:active:scale-100",
+    "motion-safe:transition-[background-color,border-color,color,scale] motion-safe:duration-150",
   ],
   {
     variants: {
@@ -25,10 +24,18 @@ export const buttonStyles = cva(
         none: "",
       },
       variant: {
-        primary: ["bg-primary text-primary-foreground hover:bg-primary-hover"],
-        accent: ["bg-secondary text-secondary-foreground hover:bg-interactive-hover"],
-        destructive: ["bg-destructive text-destructive-foreground hover:bg-destructive-hover"],
-        ghost: ["hover:bg-interactive-hover hover:text-foreground"],
+        primary: [
+          "bg-primary text-primary-foreground hover:bg-primary-hover disabled:hover:bg-primary aria-disabled:hover:bg-primary",
+        ],
+        accent: [
+          "bg-secondary text-secondary-foreground hover:bg-interactive-hover disabled:hover:bg-secondary aria-disabled:hover:bg-secondary",
+        ],
+        destructive: [
+          "bg-destructive text-destructive-foreground hover:bg-destructive-hover disabled:hover:bg-destructive aria-disabled:hover:bg-destructive",
+        ],
+        ghost: [
+          "hover:bg-interactive-hover disabled:hover:bg-transparent aria-disabled:hover:bg-transparent",
+        ],
       },
     },
     defaultVariants: {

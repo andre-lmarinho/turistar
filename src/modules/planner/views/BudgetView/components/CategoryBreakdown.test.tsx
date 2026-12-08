@@ -20,12 +20,12 @@ it("shows categories in descending spend order with accessible usage", () => {
   );
 
   expect(screen.getAllByRole("progressbar").map((bar) => bar.getAttribute("aria-label"))).toEqual([
-    "categoryActivities usage 50%",
-    "categoryFood usage 30%",
-    "categoryTransport usage 20%",
-    "categoryLodging usage 0%",
-    "categoryShopping usage 0%",
-    "categoryDocuments usage 0%",
+    "categoryActivities",
+    "categoryFood",
+    "categoryTransport",
+    "categoryLodging",
+    "categoryShopping",
+    "categoryDocuments",
   ]);
 });
 

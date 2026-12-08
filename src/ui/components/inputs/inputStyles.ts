@@ -12,13 +12,13 @@ export const inputStyles = cva(
     "text-foreground placeholder:text-muted-foreground",
 
     // Interaction states
-    "hover:border-foreground/25 focus:border-foreground/25",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-    "aria-invalid:border-destructive",
-    "disabled:bg-input-disabled-background disabled:cursor-not-allowed",
+    "enabled:hover:border-foreground/25 focus:border-foreground/25",
+    "focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring",
+    "aria-invalid:border-destructive-text enabled:aria-invalid:hover:border-destructive-text aria-invalid:focus:border-destructive-text",
+    "disabled:border-border disabled:bg-input-disabled-background disabled:cursor-not-allowed",
 
     // Transition
-    "transition-colors",
+    "motion-safe:transition-colors",
   ],
   {
     variants: {

@@ -59,18 +59,16 @@ export const DateRangePicker = React.forwardRef<HTMLButtonElement, Props>(functi
           aria-label={props["aria-label"] ?? label}
           className={cn(
             inputStyles(),
-            "inline-flex cursor-pointer items-center justify-between gap-4 text-sm font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            "inline-flex cursor-pointer items-center justify-between gap-4 text-sm font-normal",
             !value?.from && "text-muted-foreground",
             className
           )}
           disabled={disabled}>
-          <span className={cn("flex-1 truncate text-left", !value?.from && "text-muted-foreground italic")}>
-            {label}
-          </span>
-          <CalendarIcon className="text-muted-foreground size-4" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-start">{label}</span>
+          <CalendarIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
         </PopoverTriggerButton>
       )}
-      <PopoverContent className="p-0 shadow-lg" align="start" side="bottom" sideOffset={8}>
+      <PopoverContent aria-label={t("pickDateRange")} align="start" side="bottom" sideOffset={8}>
         <Calendar
           locale={locale}
           mode="range"

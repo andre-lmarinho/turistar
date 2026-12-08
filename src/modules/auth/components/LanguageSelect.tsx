@@ -6,6 +6,7 @@ import { setLocale } from "@/i18n/actions";
 import { isLocale } from "@/i18n/config";
 import { Globe2, Spinner } from "@/ui/components/display";
 import { InputError, Select } from "@/ui/components/inputs";
+import { cn } from "@/ui/utils/cn";
 
 const languages = [
   { value: "en", label: "English", lang: "en" },
@@ -18,7 +19,7 @@ export function LanguageSelect({ className }: { className?: string }) {
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
   return (
-    <div className={className ?? "fixed top-4 right-4 z-50 flex flex-col items-end gap-2"}>
+    <div className={cn("flex min-w-0 flex-col gap-2", className)}>
       <Select
         options={languages}
         value={locale}
@@ -37,7 +38,7 @@ export function LanguageSelect({ className }: { className?: string }) {
           });
         }}
         aria-label={t("language")}
-        className="w-auto gap-2.5 rounded-md text-sm font-medium"
+        className="w-auto max-w-full gap-2.5 rounded-md text-sm font-medium"
         leadingIcon={<Globe2 className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />}
         endAdornment={pending ? <Spinner className="size-3.5 shrink-0" /> : undefined}
         triggerProps={{

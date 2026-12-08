@@ -39,7 +39,7 @@ function DialogHeader({
       ) : (
         <div
           className={cn(
-            "relative flex items-center gap-3 px-4 py-3",
+            "relative flex items-center gap-3 px-4 py-3 sm:px-5",
             titleVisuallyHidden && !children ? "justify-end" : "justify-between"
           )}>
           <DialogPrimitive.Title
@@ -63,11 +63,11 @@ function DialogHeader({
   );
 }
 
-type DialogContentProps = React.HTMLAttributes<HTMLDivElement>;
+type DialogContentProps = DialogPrimitive.Popup.Props & { className?: string };
 
 function DialogContent({ className, children, ...props }: DialogContentProps) {
   return (
-    <DialogPrimitive.Portal>
+    <DialogPrimitive.Portal className="relative z-50">
       <DialogPrimitive.Backdrop className={backdropStyles} />
       <DialogPrimitive.Popup className={cn(popupStyles({ placement: "modal" }), className)} {...props}>
         {children}

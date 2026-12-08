@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         className={`${inter.variable} ${manrope.variable} bg-background text-foreground flex h-dvh flex-col font-sans antialiased`}>
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute bg-primary text-primary-foreground hover:bg-primary-hover focus:px-3 focus:py-2 left-3 top-3 focus:z-100">
+          className="sr-only focus:not-sr-only focus:fixed bg-primary text-primary-foreground rounded-md hover:bg-primary-hover focus:px-3 focus:py-2 inset-s-3 top-3 focus:z-110">
           {t("skipContent")}
         </a>
         <NextIntlClientProvider>

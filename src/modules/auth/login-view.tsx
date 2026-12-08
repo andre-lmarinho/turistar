@@ -79,7 +79,7 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
     <AccessShell
       title={t("welcomeBack")}
       footer={
-        <Link href={signupHref} className="text-foreground hover:underline">
+        <Link href={signupHref} className="text-foreground font-medium hover:underline underline-offset-4">
           {t("noAccount")}
         </Link>
       }>
@@ -104,7 +104,7 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
             </Label>
             <Link
               href={forgotPasswordHref}
-              className="text-muted-foreground inline-flex min-h-6 items-center text-sm hover:underline">
+              className="text-muted-foreground inline-flex min-h-6 items-center text-sm hover:text-foreground hover:underline underline-offset-4">
               {t("forgotPassword")}
             </Link>
           </div>

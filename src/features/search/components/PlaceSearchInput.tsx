@@ -69,9 +69,9 @@ export function PlaceSearchInput({
                 {t(source === "search" ? "failedToLoadSuggestions" : "failedToLoadLocations")}
               </Autocomplete.Status>
             ) : busy ? (
-              <Autocomplete.Status className="flex items-center gap-2 px-3 py-2">
+              <Autocomplete.Status className="flex items-center gap-2 px-3 py-2 text-muted-foreground">
                 <Spinner className="size-4" />
-                <span className="sr-only">{t("loadingDefault")}</span>
+                {t("loadingDefault")}
               </Autocomplete.Status>
             ) : !data?.length ? (
               <Autocomplete.Status className="block px-3 py-2">{t("noSuggestionsFound")}</Autocomplete.Status>
@@ -82,7 +82,7 @@ export function PlaceSearchInput({
                   key={place.placeId ?? `${place.name}:${place.latitude}:${place.longitude}`}
                   value={place}
                   onClick={() => onChange(place)}
-                  className="flex cursor-pointer flex-col justify-center px-3 py-2 data-highlighted:bg-interactive-hover hover:bg-interactive-hover">
+                  className="flex min-h-9 cursor-pointer flex-col justify-center gap-0.5 rounded-sm px-3 py-2 wrap-anywhere data-highlighted:bg-interactive-hover data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring">
                   <span>{place.name}</span>
                   {source === "search" ? (
                     <span className="text-muted-foreground text-xs">

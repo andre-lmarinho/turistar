@@ -10,33 +10,30 @@ export const popupStyles = cva(
 
     // Interaction states
     "outline-hidden",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    "focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring",
   ],
   {
     variants: {
       placement: {
         anchored: [
           // Position
-          "z-50 origin-(--transform-origin) max-h-(--available-height) max-w-(--available-width)",
+          "origin-(--transform-origin) max-h-(--available-height) max-w-(--available-width)",
           "overflow-y-auto overscroll-contain shadow-md",
 
           // Transition
-          "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
-          "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-          "motion-reduce:animate-none",
+          "motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:zoom-in-[.98] motion-safe:data-open:duration-150 motion-safe:data-open:ease-out",
+          "motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:duration-100",
         ],
         modal: [
           // Position
-          "fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2",
+          "fixed top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2",
           "rounded-2xl",
           "max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)]",
           "overflow-y-auto overscroll-contain shadow-xl",
 
           // Transition
-          "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
-          "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          "motion-reduce:animate-none",
+          "motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:duration-150 motion-safe:data-open:ease-out",
+          "motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:duration-100",
         ],
         toast: [
           // Layout
@@ -48,7 +45,7 @@ export const popupStyles = cva(
         ],
       },
       width: {
-        anchor: "min-w-(--anchor-width)",
+        anchor: "min-w-[min(var(--anchor-width),var(--available-width))]",
         sm: "w-72",
         auto: "",
       },
@@ -69,11 +66,11 @@ export const popupStyles = cva(
 export type PopupStyleProps = VariantProps<typeof popupStyles>;
 
 export const backdropStyles =
-  "bg-backdrop data-open:animate-in data-closed:animate-out data-open:fade-in data-closed:fade-out fixed inset-0 z-40 backdrop-blur-sm motion-reduce:animate-none";
+  "fixed inset-0 bg-backdrop motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:duration-150 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:duration-100";
 
 export const tooltipStyles = [
   // Layout
-  "z-70 origin-(--transform-origin) rounded-sm px-2 py-1 shadow-sm",
+  "z-70 max-w-[min(18rem,calc(100vw-2rem))] origin-(--transform-origin) rounded-sm px-2 py-1 shadow-sm wrap-anywhere",
 
   // Surface (inverted colors)
   "bg-foreground text-background",
@@ -82,7 +79,6 @@ export const tooltipStyles = [
   "text-xs",
 
   // Transition
-  "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
-  "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-  "motion-reduce:animate-none",
+  "motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:duration-150",
+  "motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:duration-100",
 ];

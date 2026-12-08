@@ -47,14 +47,14 @@ export function Select({
           triggerVariant === "input"
             ? cn(
                 inputStyles(),
-                "group flex cursor-pointer items-center justify-between gap-2 text-left [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground disabled:opacity-60 data-popup-open:border-foreground/25"
+                "group flex min-w-0 cursor-pointer items-center justify-between gap-2 text-start [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground disabled:opacity-60 data-popup-open:border-ring"
               )
             : "group flex items-center justify-between gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
           className
         )}
         aria-label={triggerProps?.["aria-label"] ?? ariaLabel}>
         {leadingIcon}
-        <BaseSelect.Value lang={valueLang} />
+        <BaseSelect.Value className="min-w-0 truncate" lang={valueLang} />
         <BaseSelect.Icon>{endAdornment ?? <ChevronDown aria-hidden="true" />}</BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
@@ -68,7 +68,9 @@ export function Select({
                   value={value}
                   label={optionLabel}
                   className="data-highlighted:bg-interactive-hover data-highlighted:text-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-selected:bg-selection data-selected:text-selection-foreground data-selected:data-highlighted:bg-selection-hover data-disabled:pointer-events-none data-disabled:opacity-50 flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-sm px-2 text-sm outline-none">
-                  <BaseSelect.ItemText lang={lang}>{optionLabel}</BaseSelect.ItemText>
+                  <BaseSelect.ItemText className="min-w-0 wrap-anywhere" lang={lang}>
+                    {optionLabel}
+                  </BaseSelect.ItemText>
                 </BaseSelect.Item>
               ))}
             </BaseSelect.List>

@@ -1,6 +1,5 @@
 "use client";
 
-import { skipToken, useQuery } from "@tanstack/react-query";
 import { addDays, differenceInCalendarDays } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -13,7 +12,6 @@ import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
 import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.schema";
 import { Button } from "@/ui/components/button";
-import { ImageIcon } from "@/ui/components/display";
 import { DateRangePicker, FieldErrorMessage, Form, InputError, InputField } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
@@ -118,22 +116,6 @@ function TripCreationForm({
   const { from, to } = dates.field.value ?? {};
   const place = destination.field.value;
 
-  const { placeId } = place;
-  const { data: coverImage } = useQuery({
-    queryKey: ["place-cover", placeId],
-    queryFn: placeId
-      ? async ({ signal }) => {
-          const params = new URLSearchParams({ placeId });
-          const response = await fetch(`/api/places/details?${params}`, { signal });
-          if (!response.ok) throw new Error("Failed to load place details");
-          const data: { wikidataImageUrl?: string } = await response.json();
-          return data.wikidataImageUrl ?? null;
-        }
-      : skipToken,
-    staleTime: 60 * 60 * 1000,
-    retry: false,
-  });
-
   const name = shortName(place.name);
   const suggestion = from && to ? tripNameSuggestion(from, to) : null;
   const suggestedTitle =
@@ -169,17 +151,7 @@ function TripCreationForm({
   }
 
   return (
-    <Form form={form} onSubmit={submit} noValidate className="grid gap-5 p-4">
-      <div
-        aria-hidden="true"
-        className="grid h-36 place-items-center rounded-xl bg-muted bg-cover bg-center"
-        style={{
-          backgroundImage: coverImage
-            ? `url("${coverImage.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}")`
-            : undefined,
-        }}>
-        {!coverImage && <ImageIcon className="size-8 text-muted-foreground" />}
-      </div>
+    <Form form={form} onSubmit={submit} noValidate className="grid gap-5 p-4 sm:p-5">
       {errors.root?.submit && <InputError message={t("createPlanFailed")} />}
       <div className="grid gap-2">
         <label htmlFor="dest-input" className="text-sm font-medium">
@@ -206,7 +178,6 @@ function TripCreationForm({
         label={t("tripNameLabel")}
         value={tripTitle}
         disabled={loading}
-        aria-describedby="trip-name-hint"
       />
       <div className="grid gap-2">
         <label id="daterange-label" htmlFor="travel-dates" className="text-sm font-medium">
@@ -230,7 +201,7 @@ function TripCreationForm({
         )}
         <FieldErrorMessage fieldName="range" id="dates-error" />
       </div>
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <Button variant="ghost" disabled={loading} onClick={() => createTripDialogHandle.close()}>
           {t("cancel")}
         </Button>

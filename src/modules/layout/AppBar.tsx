@@ -15,10 +15,10 @@ export async function AppBar() {
   ).getViewerProfile(viewer.id);
 
   return (
-    <header className="sticky top-0 z-40 shrink-0 bg-background text-foreground">
+    <header className="sticky top-0 z-30 shrink-0 border-b bg-background text-foreground">
       <nav className="flex min-h-16 w-full items-center justify-between gap-4 px-4 md:px-6">
         <Logo href={slug ? `/u/${slug}` : "/"} />
-        <AvatarMenu displayName={displayName} email={viewer.email ?? null} slug={slug} />
+        <AvatarMenu displayName={displayName} slug={slug} />
       </nav>
     </header>
   );

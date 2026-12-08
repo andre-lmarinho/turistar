@@ -79,9 +79,9 @@ export function DesktopActions() {
   const destination = profile?.slug ? `/u/${profile.slug}` : null;
 
   return (
-    <div className="ml-auto flex items-center gap-2 sm:gap-4 lg:ml-0 lg:justify-self-end">
+    <div className="ms-auto flex flex-wrap items-center justify-end gap-1 sm:gap-3">
       {loading ? (
-        <div role="status" className="bg-muted w-40 rounded-md motion-safe:animate-pulse">
+        <div role="status" className="h-9 w-40 rounded-md bg-muted motion-safe:animate-pulse">
           <span className="sr-only">{t("loadingDefault")}</span>
         </div>
       ) : destination ? (
