@@ -1,14 +1,14 @@
 import { cva } from "class-variance-authority";
 
 const buttonLayout =
-  "inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-md border border-transparent px-3 py-2";
+  "inline-flex min-h-8.5 min-w-8.5 items-center justify-center gap-2 rounded-md border border-transparent px-2 py-1.5";
 
 export const buttonStyles = cva(
   [
     // Interaction states
     "cursor-pointer",
     "motion-safe:not-disabled:not-aria-disabled:active:scale-99",
-    "focus-visible:outline-1     focus-visible:outline-offset-0 focus-visible:outline-ring",
+    "focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring",
     "disabled:cursor-not-allowed disabled:opacity-50",
     "aria-disabled:opacity-60",
 

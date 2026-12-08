@@ -254,6 +254,6 @@ describe("map render integration", () => {
     const { rerender } = renderMapView([]);
     expect(shared.map.fitBounds).not.toHaveBeenCalled();
     rerender(<MapView days={[]} destCoords={{ lat: 3, lng: 4 }} />);
-    expect(shared.map.fitBounds).toHaveBeenCalledWith({}, { padding: [50, 50], maxZoom: 13 });
+    expect(shared.map.fitBounds).toHaveBeenCalledWith({}, { padding: [50, 50], maxZoom: 13, animate: false });
   });
 });

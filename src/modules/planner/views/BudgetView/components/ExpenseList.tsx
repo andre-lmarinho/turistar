@@ -167,7 +167,7 @@ function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
       />
 
       <div className="pointer-events-none relative z-10 grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 @sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] sm:gap-x-4">
-        <span className="bg-muted/70 text-muted-foreground row-span-2 grid size-9 place-items-center rounded-sm @sm:row-span-1">
+        <span className="bg-muted/70 text-muted-foreground row-span-2 grid size-8.5 place-items-center rounded-sm @sm:row-span-1">
           <Icon size={18} aria-hidden="true" />
         </span>
         <span className="min-w-0">
@@ -185,7 +185,7 @@ function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
         onClick={onRequestDelete}
         label={t("deleteEntry")}
         disabled={disabled}
-        className="relative z-20 hover:text-destructive-text hover:bg-destructive/10 size-10"
+        className="relative z-20 hover:text-destructive-text hover:bg-destructive/10"
       />
     </li>
   );

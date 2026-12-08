@@ -73,7 +73,7 @@ export function AvatarMenu({ displayName, slug }: AvatarMenuProps) {
               setOpen(false);
               setSettingsOpen(true);
             }}
-            className="w-full px-2 py-1.5 justify-start">
+            className="w-full justify-start">
             {t("settings")}
           </Button>
 
@@ -84,7 +84,7 @@ export function AvatarMenu({ displayName, slug }: AvatarMenuProps) {
             aria-disabled={signingOut}
             aria-describedby={signOutFailed ? "sign-out-error" : undefined}
             onClick={handleSignOut}
-            className="w-full px-2 py-1.5 justify-start text-destructive-text hover:bg-destructive/10 hover:text-destructive-text">
+            className="w-full justify-start text-destructive-text hover:bg-destructive/10 hover:text-destructive-text">
             {t("signOut")}
           </Button>
           {signOutFailed ? <InputError id="sign-out-error" message={t("signOutFailed")} /> : null}

@@ -149,7 +149,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
           label={t("zoomIn")}
           disabled={zoom >= 4}
           onClick={() => setZoom((value) => Math.min(4, value * 1.4))}
-          className="size-11 rounded-none"
+          className="rounded-none"
         />
         <IconButton
           icon="Minus"
@@ -162,7 +162,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
             setZoom(nextZoom);
             if (nextZoom === 1) setPan({ x: 0, y: 0 });
           }}
-          className="size-11 rounded-none border-t-border"
+          className="rounded-none"
         />
         <IconButton
           icon="RotateCcw"
@@ -174,7 +174,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
             setPan({ x: 0, y: 0 });
             onCountrySelect(null);
           }}
-          className="size-11 rounded-none border-t-border"
+          className="rounded-none"
         />
       </div>
     </div>

@@ -9,10 +9,11 @@ import type { UserDestination } from "@/features/plan/repositories/PlanRepositor
 import { CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDialog";
 import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
 import { loadMapCountries } from "@/modules/user/lib/mapCountries";
-import { Button } from "@/ui/components/button";
+import { Button, buttonStyles } from "@/ui/components/button";
 import { ChevronRight, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverClose, PopoverContent } from "@/ui/components/overlays";
+import { cn } from "@/ui/utils/cn";
 import type { SelectedCountry } from "./TravelMapSvg";
 import { TravelMapSvg } from "./TravelMapSvg";
 
@@ -108,7 +109,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
             <Popover
               open={popoverOpen}
               onOpenChange={(open, details) => {
-                if (!open && details.reason === "escape-key") {
+                if (!open && (details.reason === "escape-key" || details.reason === "close-press")) {
                   focusAfterClose.current = selected?.trigger;
                 }
                 setPopoverOpen(open);
@@ -121,32 +122,11 @@ export function TravelMap({ destinations }: TravelMapProps) {
               {selected && (
                 <PopoverContent
                   keepMounted
+                  title={selected.name}
                   anchor={selected.anchor}
                   side="top"
                   sideOffset={8}
-                  aria-labelledby="selected-country-heading"
                   className="w-64 space-y-3 rounded-lg p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 id="selected-country-heading" className="wrap-anywhere text-base/6 font-semibold">
-                        {selected.name}
-                      </h3>
-
-                      <p className="text-xs text-muted-foreground">
-                        {t(selectedSummary ? "mapOnYourMap" : "mapYetToExplore")}
-                      </p>
-                    </div>
-
-                    <PopoverClose
-                      render={<Button icon="X" variant="ghost" />}
-                      aria-label={t("close")}
-                      onClick={() => {
-                        focusAfterClose.current = selected.trigger;
-                      }}
-                      className="size-8 min-h-8 min-w-8 shrink-0 p-0 text-muted-foreground focus-visible:-outline-offset-2"
-                    />
-                  </div>
-
                   {selectedSummary && (
                     <>
                       <dl className="grid grid-cols-2 gap-3">
@@ -172,8 +152,8 @@ export function TravelMap({ destinations }: TravelMapProps) {
                           <li key={trip.id}>
                             <Link
                               href={`/p/${trip.id}`}
-                              className="flex items-center justify-between gap-2 py-2 text-sm hover:underline focus-visible:outline-1 focus-visible:outline-ring">
-                              <span className="min-w-0 wrap-anywhere">{trip.title}</span>
+                              className={cn(buttonStyles({ variant: "ghost" }), "w-full justify-between")}>
+                              {trip.title}
 
                               <ChevronRight
                                 aria-hidden="true"

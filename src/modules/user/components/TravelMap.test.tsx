@@ -143,8 +143,6 @@ describe("TravelMap", () => {
       name: "Brazil",
     });
 
-    expect(within(popover).getByText("On your map")).toBeVisible();
-
     expect(
       within(popover)
         .getAllByRole("definition")
@@ -165,8 +163,6 @@ describe("TravelMap", () => {
     const popover = await screen.findByRole("dialog", {
       name: "France",
     });
-
-    expect(within(popover).getByText("Yet to explore")).toBeVisible();
 
     expect(within(popover).getByRole("button", { name: "Create a trip" })).toBeVisible();
 

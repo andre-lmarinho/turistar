@@ -80,7 +80,7 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
       title={t("welcomeBack")}
       footer={
         <Link href={signupHref} className="text-foreground font-medium hover:underline underline-offset-4">
-          {t("noAccount")}
+          {t("createAccount")}
         </Link>
       }>
       <Form

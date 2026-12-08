@@ -61,7 +61,7 @@ export function ActivityDrag({
               activity={activeActivity}
               title={activeActivity.title.trim() || t("untitledActivity")}
             />
-            <span className="grid size-11 shrink-0 place-items-center text-muted-foreground">
+            <span className="grid size-8.5 shrink-0 place-items-center text-muted-foreground">
               <GripVertical className="size-4" />
             </span>
           </div>
@@ -87,7 +87,7 @@ export function ActivityList({
   const showIndicator = destination?.toDayId === day.id;
 
   return (
-    <div data-testid="day-scroll" className="divide-y">
+    <div data-testid="day-scroll" className={cn(layout === "list" && "divide-y")}>
       <SortableContext id={day.id} items={activities.map((activity) => activity.id)}>
         {activities.map((activity) => (
           <ActivityCard
@@ -133,7 +133,7 @@ function ActivityCard({
       className={cn(
         "relative flex min-w-0 cursor-grab items-center gap-1 pe-2 touch-pan-y active:cursor-grabbing",
         layout === "board"
-          ? "rounded-lg border bg-card hover:border-foreground/25 **:data-drop-indicator:-top-1 my-2"
+          ? "mx-2 my-2 rounded-lg border bg-card hover:border-foreground/25 **:data-drop-indicator:-top-1"
           : "bg-card hover:bg-interactive-hover focus-within:bg-interactive-hover",
         isDragging && "opacity-50"
       )}>

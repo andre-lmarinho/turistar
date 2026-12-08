@@ -3,7 +3,6 @@
 import type { LatLngExpression, LeafletMouseEvent } from "leaflet";
 import L from "leaflet";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import type { DayPlan } from "@/features/activity/types";
@@ -36,7 +35,7 @@ function FitAllMarkers({ coords }: { coords: LatLngExpression[] }) {
       previousCoords.current?.length === coords.length &&
       previousCoords.current.every((coord, index) => L.latLng(coord).equals(L.latLng(coords[index])));
     if (!unchanged) {
-      map.fitBounds(L.latLngBounds(coords), { padding: [50, 50], maxZoom: 13 });
+      map.fitBounds(L.latLngBounds(coords), { padding: [50, 50], maxZoom: 13, animate: false });
       previousCoords.current = coords;
     }
   }, [coords, map]);
@@ -48,10 +47,9 @@ interface MapViewProps {
   days: DayPlan[];
   destCoords: { lat: number; lng: number } | null;
   className?: string;
-  children?: ReactNode;
 }
 
-export const MapView = React.memo(function MapView({ days, destCoords, className, children }: MapViewProps) {
+export const MapView = React.memo(function MapView({ days, destCoords, className }: MapViewProps) {
   const t = useTranslations();
   const [map, setMap] = useState<L.Map | null>(null);
   const [zoom, setZoom] = useState(0);
@@ -150,14 +148,9 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
           </React.Fragment>
         ))}
       </MapContainer>
-      {(children || !allCoords.length) && (
-        <div className="pointer-events-none absolute inset-s-[calc(var(--itinerary-offset,0px)+0.75rem)] inset-e-17 top-3 z-1000 flex flex-wrap items-start gap-2">
-          {children && <div className="pointer-events-auto">{children}</div>}
-          {!allCoords.length && (
-            <p className="min-w-0 rounded-sm bg-card px-3 py-2 text-sm shadow-sm">
-              {t("noMappedActivities")}
-            </p>
-          )}
+      {!allCoords.length && (
+        <div className="pointer-events-none absolute inset-e-17 top-3 z-1000">
+          <p className="min-w-0 rounded-sm bg-card px-3 py-2 text-sm shadow-sm">{t("noMappedActivities")}</p>
         </div>
       )}
       {map && (
@@ -180,7 +173,7 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
               label={t(action)}
               disabled={action === "zoomIn" ? zoom >= map.getMaxZoom() : zoom <= map.getMinZoom()}
               onClick={(event) => map[action]((map.options.zoomDelta ?? 1) * (event.shiftKey ? 3 : 1))}
-              className="size-11 rounded-none"
+              className="rounded-none"
             />
           ))}
         </div>

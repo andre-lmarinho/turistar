@@ -14,6 +14,7 @@ import { Button, IconButton } from "@/ui/components/button";
 import { Spinner, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
+import { cn } from "@/ui/utils/cn";
 
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
 import { type SettingsSection, TripSettingsDialog } from "./components/TripSettingsDialog";
@@ -63,7 +64,12 @@ function PlannerNavigation({
             data-testid={`planner-mode-${mode}`}
             data-mode-option={mode}
             onClick={() => onChange(mode)}
-            className={`min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover md:flex-none md:rounded-md md:px-1 md:py-2 md:aria-pressed:bg-interactive-active md:aria-pressed:text-foreground md:aria-pressed:hover:bg-interactive-active ${mode === "kanban" ? "max-md:hidden" : ""} ${mode === "map" ? "md:hidden" : ""}`}>
+            className={cn(
+              "min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-selection aria-pressed:text-selection-foreground aria-pressed:hover:bg-selection-hover md:flex-none md:rounded-md md:py-2",
+              "md:px-1",
+              mode === "kanban" && "max-md:hidden",
+              mode === "map" && "md:hidden"
+            )}>
             {t(labelKey)}
           </Button>
         );
@@ -158,9 +164,6 @@ function PlannerContent({
     }
   };
 
-  const navigation = (
-    <PlannerNavigation value={mode} modes={["overview", "kanban", "map", "budget"]} onChange={setMode} />
-  );
   return (
     <main
       id="main-content"
@@ -193,7 +196,7 @@ function PlannerContent({
             aria-invalid={titleError || undefined}
             aria-describedby={titleError ? "planner-title-error" : undefined}
             onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
-            className="heading-compact field-sizing-content cursor-pointer max-w-full truncate rounded-md bg-transparent px-2 py-1 md:text-xl/7 transition-colors hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring read-only:cursor-wait"
+            className="heading-compact field-sizing-content cursor-text max-w-full truncate rounded-md bg-transparent px-2 py-1 md:text-xl/7 motion-safe:transition-colors hover:bg-interactive-hover focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring read-only:cursor-wait"
           />
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -203,7 +206,6 @@ function PlannerContent({
               variant="ghost"
               aria-label={t("sharePlanner")}
               aria-haspopup="dialog"
-              className="max-md:size-9 max-md:p-0"
               onClick={() => setSection("sharing")}>
               <span className="hidden md:inline">{t("shareButton")}</span>
             </Button>
@@ -281,10 +283,14 @@ function PlannerContent({
       <div
         className={surfaceStyles({
           className:
-            "mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:mx-3 md:mb-3 md:flex-row",
+            "relative isolate mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:mx-3 md:mb-3 md:flex-row md:[--itinerary-width:clamp(18rem,28vw,27rem)]",
         })}>
         <div className="order-last shrink-0 px-3 pt-2 pb-[max(.75rem,env(safe-area-inset-bottom))] md:order-0 md:border-e md:bg-muted md:p-1.5">
-          {navigation}
+          <PlannerNavigation
+            value={mode}
+            modes={["overview", "kanban", "map", "budget"]}
+            onChange={setMode}
+          />
         </div>
         <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           {mode === "overview" ? (
@@ -300,8 +306,7 @@ function PlannerContent({
               </div>
             </>
           ) : null}
-          {mode === "map" ? <MapView days={days} destCoords={destCoords} className="h-full w-full" /> : null}
-          {mode === "kanban" ? (
+          {mode === "kanban" || mode === "map" ? (
             <>
               <div className="hidden min-h-0 min-w-0 flex-1 md:flex">
                 <BoardView days={days} onActivityMove={moveActivity} />
