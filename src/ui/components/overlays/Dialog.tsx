@@ -33,14 +33,19 @@ function DialogHeader({
   return (
     <>
       {visuallyHidden ? (
-        <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+        <DialogPrimitive.Title render={<span />} className="sr-only">
+          {title}
+        </DialogPrimitive.Title>
       ) : (
         <div
           className={cn(
-            "relative flex items-center px-4 py-3",
+            "relative flex items-center gap-3 px-4 py-3",
             titleVisuallyHidden && !children ? "justify-end" : "justify-between"
           )}>
-          <DialogPrimitive.Title className={titleVisuallyHidden ? "sr-only" : "text-lg font-semibold"}>
+          <DialogPrimitive.Title
+            className={
+              titleVisuallyHidden ? "sr-only" : "heading-compact min-w-0 wrap-anywhere text-balance"
+            }>
             {title}
           </DialogPrimitive.Title>
           {children}
@@ -48,7 +53,7 @@ function DialogHeader({
             icon="X"
             render={<DialogPrimitive.Close />}
             disabled={closeDisabled}
-            className="text-muted-foreground"
+            className="shrink-0 text-muted-foreground"
             label={closeLabel ?? t("close")}
           />
         </div>

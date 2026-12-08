@@ -183,9 +183,7 @@ function ActivityContent({ activity, title }: { activity: Activity; title: strin
               </span>
             )}
             {activity.address && (
-              <span
-                className="min-w-0 truncate text-[11px] text-muted-foreground/80"
-                title={activity.address}>
+              <span className="min-w-0 truncate" title={activity.address}>
                 {activity.address}
               </span>
             )}

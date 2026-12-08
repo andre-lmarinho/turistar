@@ -66,7 +66,7 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
             <p className="text-muted-foreground truncate text-sm font-medium">
               {displayName ?? t("travelerFallback")}
             </p>
-            {email ? <p className="text-muted-foreground/70 truncate text-xs">{email}</p> : null}
+            {email ? <p className="text-muted-foreground truncate text-xs">{email}</p> : null}
           </div>
 
           <Button
@@ -94,7 +94,7 @@ export function AvatarMenu({ displayName, email, slug }: AvatarMenuProps) {
           </Button>
           {signOutFailed ? <InputError id="sign-out-error" message={t("signOutFailed")} /> : null}
 
-          <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 text-[11px]">
+          <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 text-xs">
             <Link
               href="/privacy"
               className="hover:text-foreground p-2 focus-visible:text-foreground inline-flex min-h-8 items-center underline-offset-2 hover:underline">

@@ -111,21 +111,23 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
             {coords.map((position, index) => {
               const activity = activities[index];
               const label = activity.title.trim() || t("untitledActivity");
+              const dayNumber = dayIndex + 1;
+              const markerLabel = `${label} · ${t("day")} ${dayNumber}`;
               const background = "var(--primary)";
               const image = activity.imageUrl?.trim()
                 ? `<img src="${escapeAttribute(activity.imageUrl.trim())}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-full);" />`
                 : "";
               const icon = L.divIcon({
-                html: `<div style="position: relative; width: 40px; height: 40px; border: 2px solid ${background}; border-radius: var(--radius-full); overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="width: 100%; height: 100%; border-radius: var(--radius-full); background: ${background};">${image}</div><span style="position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border: 2px solid var(--card); border-radius: var(--radius-full); background: var(--primary); color: var(--primary-foreground); font-size: 9px; line-height: 12px; text-align: center; font-weight: 700;">${dayIndex + 1}</span></div>`,
+                html: `<div style="position: relative; width: 40px; height: 40px; border: 2px solid ${background}; border-radius: var(--radius-full); overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="width: 100%; height: 100%; border-radius: var(--radius-full); background: ${background};">${image}</div><span aria-hidden="true" class="absolute -end-1 -bottom-1 grid min-w-5 place-items-center rounded-full border-2 border-card bg-primary px-0.5 font-sans text-xs/4 font-semibold text-primary-foreground tabular-nums">${dayNumber}</span></div>`,
                 className: "",
                 iconSize: [40, 40],
                 iconAnchor: [20, 20],
               });
               return (
                 <Marker
-                  key={`${activity.id}:${label}`}
-                  title={label}
-                  alt={label}
+                  key={`${activity.id}:${markerLabel}`}
+                  title={markerLabel}
+                  alt={markerLabel}
                   position={position}
                   icon={icon}
                   eventHandlers={{
@@ -135,8 +137,8 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
                       activityDialogHandle.openWithPayload({ activityId: activity.id });
                     },
                   }}>
-                  <LeafletTooltip direction="top" offset={[0, -16]}>
-                    {label}
+                  <LeafletTooltip className="font-sans text-xs/4" direction="top" offset={[0, -16]}>
+                    {markerLabel}
                   </LeafletTooltip>
                 </Marker>
               );

@@ -167,7 +167,8 @@ function PlannerContent({
       tabIndex={-1}
       className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background outline-none">
       <div className="mx-2 mb-2 flex min-w-0 shrink-0 items-center gap-2 px-1 pt-1 md:mx-3 md:px-2">
-        <h1 aria-label={title} className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1">
+          <h1 className="sr-only">{title.trim() || initialTitle || t("plannerTitleLabel")}</h1>
           <input
             id="planner-title"
             name="title"
@@ -192,9 +193,9 @@ function PlannerContent({
             aria-invalid={titleError || undefined}
             aria-describedby={titleError ? "planner-title-error" : undefined}
             onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
-            className="field-sizing-content cursor-pointer max-w-full truncate rounded-md bg-transparent px-2 py-1 text-lg font-semibold tracking-tight md:text-xl transition-colors hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring read-only:cursor-wait"
+            className="heading-compact field-sizing-content cursor-pointer max-w-full truncate rounded-md bg-transparent px-2 py-1 md:text-xl/7 transition-colors hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring read-only:cursor-wait"
           />
-        </h1>
+        </div>
         <div className="flex shrink-0 items-center gap-1">
           <Tooltip content={t("sharePlanner")} className="md:hidden">
             <Button

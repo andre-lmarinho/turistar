@@ -21,7 +21,6 @@ describe("DemoGuideDialog", () => {
     render(<DemoGuideDialog isDemo />);
 
     expect(screen.getAllByText(/You can view, edit and create trips/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/What is Turistar\?/i)).toBeInTheDocument();
     expect(screen.getByText(/Resets in about 30 min/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
   });

@@ -47,12 +47,14 @@ function PopoverContent({
           className={cn(popupStyles({ placement: "anchored" }), className)}
           {...props}>
           {title ? (
-            <div className="relative flex items-center justify-end p-2">
-              <h2 className="absolute inset-0 p-3 text-center text-sm font-medium">{title}</h2>
+            <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 p-2">
+              <PopoverPrimitive.Title className="col-start-2 wrap-anywhere text-center text-sm/5 font-semibold">
+                {title}
+              </PopoverPrimitive.Title>
               <IconButton
                 icon="X"
                 render={<PopoverClose />}
-                className="z-10 size-11 text-muted-foreground"
+                className="size-11 text-muted-foreground"
                 label={t("close")}
               />
             </div>

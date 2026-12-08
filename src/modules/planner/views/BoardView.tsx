@@ -72,8 +72,8 @@ export const BoardView = memo(function Board({ days, onActivityMove }: BoardProp
         className="bg-muted m-0 flex h-full min-w-0 flex-1 list-none items-start gap-4 overflow-auto p-4 select-none md:p-5">
         {!days.length && (
           <li className="m-auto text-center">
-            <p className="font-semibold">{t("itineraryStartsWithDates")}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t("chooseTripDatesHint")}</p>
+            <p className="text-base/6 font-semibold">{t("itineraryStartsWithDates")}</p>
+            <p className="mt-1 text-pretty text-sm/5 text-muted-foreground">{t("chooseTripDatesHint")}</p>
           </li>
         )}
         {days.map((day, dayIndex) => (
@@ -96,7 +96,7 @@ export const DayColumn = memo(function DayColumn({ day, dayNumber }: DayColumnPr
             {dayNumber}
           </span>
         ) : null}
-        <h2 className="truncate text-sm font-semibold">
+        <h2 className="min-w-0 wrap-anywhere text-sm/5 font-semibold">
           {format.dateTime(new Date(day.id), {
             weekday: "short",
             day: "2-digit",

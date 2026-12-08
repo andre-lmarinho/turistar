@@ -20,9 +20,9 @@ export function CategoryBreakdown({ className, totals, total }: Props) {
 
   return (
     <section className={`min-w-0 ${className ?? ""}`} aria-labelledby="budget-categories-heading">
-      <h2 id="budget-categories-heading" className="mb-4 text-sm font-semibold tracking-[-0.01em]">
+      <h3 id="budget-categories-heading" className="mb-4 text-base/6 font-semibold">
         {t("categories")}
-      </h2>
+      </h3>
 
       <div className="divide-y">
         {sorted.map((key) => {
@@ -34,12 +34,12 @@ export function CategoryBreakdown({ className, totals, total }: Props) {
 
           return (
             <div key={key} className="py-3 first:pt-0 last:pb-0">
-              <div className="flex min-w-0 items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="flex min-w-0 items-center gap-2">
                   <Icon size={16} aria-hidden="true" className="text-muted-foreground shrink-0" />
-                  <span className="truncate text-sm">{label}</span>
+                  <span className="wrap-anywhere text-sm">{label}</span>
                 </span>
-                <span className="shrink-0 text-sm font-medium tabular-nums">
+                <span className="wrap-anywhere text-sm font-medium tabular-nums">
                   ${format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>

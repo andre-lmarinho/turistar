@@ -21,7 +21,9 @@ export function AccessShell({ title, footer, children }: AccessShellProps) {
         <div className="px-6 py-9 sm:px-10">
           <header className="mb-7 text-center">
             <Logo href="/" />
-            <h1 className="mt-2 text-base font-medium text-muted-foreground">{title}</h1>
+            <h1 className="font-heading mt-3 text-balance text-2xl/8 font-semibold tracking-tight">
+              {title}
+            </h1>
           </header>
           {children}
         </div>

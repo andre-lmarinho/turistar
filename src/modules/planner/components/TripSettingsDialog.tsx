@@ -224,7 +224,7 @@ export function TripSettingsDialog({
           <section
             aria-label={t(section)}
             className="min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-5">
-            <h2 className="mb-4 text-lg font-semibold">{t(section)}</h2>
+            <h3 className="mb-4 text-base/6 font-semibold">{t(section)}</h3>
             <div hidden={section !== "sharing"}>
               <SharingSection
                 planId={trip.planId}

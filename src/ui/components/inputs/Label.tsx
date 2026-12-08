@@ -7,7 +7,7 @@ export function Label(props: JSX.IntrinsicElements["label"]) {
     <label
       {...restProps}
       htmlFor={htmlFor}
-      className={cn("text-foreground mb-2 block text-sm font-medium leading-none", className)}>
+      className={cn("text-foreground mb-2 block text-sm/5 font-medium", className)}>
       {children}
     </label>
   );

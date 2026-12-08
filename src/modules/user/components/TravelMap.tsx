@@ -67,7 +67,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
 
   return (
     <section aria-labelledby="map-heading" className="min-w-0 space-y-4">
-      <h2 id="map-heading" className="text-xl font-semibold tracking-tight">
+      <h2 id="map-heading" className="heading-section">
         {t("yourTravelMap")}
       </h2>
 
@@ -75,8 +75,8 @@ export function TravelMap({ destinations }: TravelMapProps) {
         <dl className="grid grid-cols-3 gap-3 border-b pb-5">
           {metrics.map(({ label, value }) => (
             <div key={label} className="flex min-w-0 flex-col-reverse gap-1">
-              <dt className="text-sm text-muted-foreground">{label}</dt>
-              <dd className="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+              <dt className="wrap-anywhere text-sm/5 text-muted-foreground">{label}</dt>
+              <dd className="wrap-anywhere text-2xl/tight font-semibold tracking-tight tabular-nums sm:text-4xl/tight">
                 {format.number(value)}
               </dd>
             </div>
@@ -114,7 +114,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                   className="w-64 space-y-3 rounded-lg p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 id="selected-country-heading" className="wrap-break-word text-base font-semibold">
+                      <h3 id="selected-country-heading" className="wrap-anywhere text-base/6 font-semibold">
                         {selected.name}
                       </h3>
 

@@ -47,10 +47,10 @@ function TripDay({ day, dayNumber, dateLabel, selected, collapsed, onCollapsedCh
           {dayNumber}
         </span>
 
-        <h2 className="flex-1 truncate text-sm font-semibold">
+        <h3 className="min-w-0 flex-1 wrap-anywhere text-sm/5 font-semibold">
           <span className="md:hidden">{`${t("day")} ${dayNumber}`}</span>
           <span className="hidden md:inline">{dateLabel}</span>
-        </h2>
+        </h3>
 
         <Tooltip content={t("addActivity")} className="hidden md:block">
           <ActivityDialogTrigger
@@ -150,10 +150,10 @@ export function TripView({ selectedDayId, onSelectDay, days, onActivityMove }: T
         </fieldset>
       </div>
       <div className={cn("flex min-h-0 flex-1 flex-col", !isItineraryOpen && "md:hidden")}>
-        <div className="hidden shrink-0 items-center justify-between px-3 py-2 md:flex">
-          <p className="text-sm font-semibold">{t("itinerary")}</p>
+        <div className="flex shrink-0 items-center justify-between gap-2 md:px-3 md:py-2">
+          <h2 className="max-md:sr-only wrap-anywhere text-base/6 font-semibold">{t("itinerary")}</h2>
 
-          <div className="flex items-center gap-1">
+          <div className="hidden shrink-0 items-center gap-1 md:flex">
             <IconButton
               icon="ChevronDown"
               iconClassName={cn(
@@ -200,8 +200,8 @@ export function TripView({ selectedDayId, onSelectDay, days, onActivityMove }: T
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 p-5 text-center">
               <List className="size-6 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm font-semibold">{t("itineraryStartsWithDates")}</p>
-              <p className="text-xs text-muted-foreground">{t("chooseTripDatesHint")}</p>
+              <p className="text-base/6 font-semibold">{t("itineraryStartsWithDates")}</p>
+              <p className="text-pretty text-sm/5 text-muted-foreground">{t("chooseTripDatesHint")}</p>
             </div>
           )}
         </ActivityDrag>

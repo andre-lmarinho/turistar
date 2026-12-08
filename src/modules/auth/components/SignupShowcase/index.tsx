@@ -279,14 +279,12 @@ export function SignupShowcase() {
 
                 <figcaption className="flex items-center justify-between gap-[1cqw] px-[.7cqw] pt-[1.7cqw] pb-[.5cqw]">
                   <div className="flex min-w-0 items-center gap-[1.3cqw]">
-                    <span className="font-mono text-[1.6cqw] text-neutral-400">0{index + 1}</span>
-
-                    <span className="text-[2.2cqw] leading-tight font-medium text-neutral-700">
+                    <span className="wrap-anywhere text-xs/4 font-medium text-neutral-800">
                       {destination.label}
                     </span>
                   </div>
 
-                  <span className="font-mono text-[1.6cqw] tracking-widest text-neutral-400">
+                  <span className="hidden font-mono text-xs/4 text-neutral-600 @lg:inline">
                     {destination.code}
                   </span>
                 </figcaption>
@@ -318,10 +316,10 @@ export function SignupShowcase() {
                     className="size-[2.8cqw] shrink-0 text-teal-700 dark:text-teal-300"
                   />
 
-                  <span className="text-[2.2cqw] font-medium">{t("itinerary")}</span>
+                  <span className="wrap-anywhere text-xs/4 font-semibold">{t("itinerary")}</span>
                 </div>
 
-                <span className="font-mono text-[1.6cqw] text-muted-foreground">03</span>
+                <span className="hidden font-mono text-xs/4 text-muted-foreground @lg:inline">03</span>
               </div>
 
               <ol className="relative">
@@ -334,11 +332,11 @@ export function SignupShowcase() {
                       className={`${styles.stopMarker} relative z-10 size-[1.2cqw] shrink-0 rounded-full border border-teal-700 bg-card dark:border-teal-300`}
                     />
 
-                    <span className="font-mono text-[1.7cqw] text-muted-foreground">0{index + 1}</span>
+                    <span className="font-mono text-xs/4 text-muted-foreground">0{index + 1}</span>
 
-                    <span className="text-[2cqw] font-medium">{destination.label}</span>
+                    <span className="wrap-anywhere text-xs/4 font-medium">{destination.label}</span>
 
-                    <span className="ms-auto font-mono text-[1.5cqw] text-muted-foreground">
+                    <span className="ms-auto hidden font-mono text-xs/4 text-muted-foreground @lg:inline">
                       {destination.code}
                     </span>
                   </li>
@@ -361,14 +359,14 @@ export function SignupShowcase() {
             <div
               aria-hidden="true"
               className="absolute right-[7%] bottom-[6%] z-20 w-[33%] rounded-xl border bg-card/95 p-[2cqw] shadow-sm backdrop-blur-sm">
-              <div className="flex items-center justify-between gap-[1cqw]">
+              <div className="flex flex-wrap items-center justify-between gap-[1cqw]">
                 <div className="flex items-center gap-[1cqw]">
                   <DollarSign className="size-[2.6cqw] shrink-0 text-muted-foreground" />
 
-                  <span className="text-[2cqw] font-medium">{t("budgetLabel")}</span>
+                  <span className="wrap-anywhere text-xs/4 font-semibold">{t("budgetLabel")}</span>
                 </div>
 
-                <span className="font-mono text-[2cqw] font-medium tabular-nums">€1,480</span>
+                <span className="font-mono text-xs/4 font-medium tabular-nums">€1,480</span>
               </div>
 
               <div className="mt-[1.8cqw] flex h-[.85cqw] gap-[.5cqw]">

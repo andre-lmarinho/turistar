@@ -28,10 +28,10 @@ export function ExpenseList({ className, entries, disabled, loadStatus, onRetry,
   const [pendingDelete, setPendingDelete] = useState<Entry | null>(null);
 
   return (
-    <section className={`min-w-0 ${className ?? ""}`} aria-labelledby="expenses-heading">
-      <h2 id="expenses-heading" className="mb-4 font-semibold tracking-[-0.02em]">
+    <section className={`@container min-w-0 ${className ?? ""}`} aria-labelledby="expenses-heading">
+      <h3 id="expenses-heading" className="mb-4 text-base/6 font-semibold">
         {t("expenses")}
-      </h2>
+      </h3>
 
       {loadStatus === "error-stale" ? (
         <div
@@ -144,15 +144,17 @@ function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
         className="absolute inset-0 z-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed"
       />
 
-      <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-        <span className="bg-muted/70 text-muted-foreground grid size-9 shrink-0 place-items-center rounded-sm">
+      <div className="pointer-events-none relative z-10 grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 @sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] sm:gap-x-4">
+        <span className="bg-muted/70 text-muted-foreground row-span-2 grid size-9 place-items-center rounded-sm @sm:row-span-1">
           <Icon size={18} aria-hidden="true" />
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block wrap-break-word text-sm font-medium">{entry.description}</span>
+        <span className="min-w-0">
+          <span className="block wrap-anywhere text-sm font-medium">{entry.description}</span>
           <span className="text-muted-foreground mt-1 block text-xs">{t(meta.labelKey)}</span>
         </span>
-        <AmountDisplay value={entry.amount} label={t("amountLabel")} />
+        <span className="col-start-2 min-w-0 @sm:col-start-3">
+          <AmountDisplay value={entry.amount} label={t("amountLabel")} />
+        </span>
       </div>
 
       <IconButton

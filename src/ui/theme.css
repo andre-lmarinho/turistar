@@ -4,8 +4,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-heading: var(--font-manrope);
+  --font-sans: var(--font-inter, ui-sans-serif), system-ui, sans-serif;
+  --font-heading: var(--font-manrope, var(--font-inter, ui-sans-serif)), system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -57,6 +57,14 @@
   --radius-2xl: calc(var(--radius) * 1.6);
   --radius-3xl: calc(var(--radius) * 2);
   --radius-full: calc(var(--radius) * 999);
+}
+
+@utility heading-section {
+  @apply font-heading text-xl/7 font-semibold tracking-tight;
+}
+
+@utility heading-compact {
+  @apply font-heading text-lg/6 font-semibold tracking-tight;
 }
 
 :root {
@@ -141,13 +149,5 @@
   }
   body {
     @apply bg-background text-foreground;
-  }
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    @apply font-heading;
   }
 }
