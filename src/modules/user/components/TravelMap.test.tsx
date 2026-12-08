@@ -170,6 +170,28 @@ describe("TravelMap", () => {
     expect(within(popover).queryByRole("definition")).not.toBeInTheDocument();
   });
 
+  it("closes country details on Escape and restores focus", async () => {
+    render(<TravelMap destinations={[destination]} />);
+
+    const country = await screen.findByRole("button", { name: "Brazil" });
+    country.focus();
+    fireEvent.click(country);
+
+    const popover = await screen.findByRole("dialog", { name: "Brazil" });
+    const closeButton = within(popover).getByRole("button", { name: "Close" });
+    closeButton.focus();
+    const tooltip = await screen.findByRole("tooltip", { name: "Close" });
+    fireEvent.keyDown(closeButton, { key: "Escape" });
+
+    await waitFor(() => expect(tooltip).not.toBeVisible());
+    expect(popover).toBeVisible();
+
+    popover.focus();
+    fireEvent.keyDown(popover, { key: "Escape" });
+    await waitFor(() => expect(popover).not.toBeVisible());
+    expect(country).toHaveFocus();
+  });
+
   it("dismisses country details when the map moves", async () => {
     render(<TravelMap destinations={[destination]} />);
 

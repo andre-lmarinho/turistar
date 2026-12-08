@@ -2,7 +2,7 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useTranslations } from "next-intl";
-import type * as React from "react";
+import * as React from "react";
 import { IconButton } from "@/ui/components/button";
 import { backdropStyles, popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
@@ -66,10 +66,14 @@ function DialogHeader({
 type DialogContentProps = DialogPrimitive.Popup.Props & { className?: string };
 
 function DialogContent({ className, children, ...props }: DialogContentProps) {
+  const popupRef = React.useRef<HTMLDivElement>(null);
   return (
     <DialogPrimitive.Portal className="relative z-50">
       <DialogPrimitive.Backdrop className={backdropStyles} />
-      <DialogPrimitive.Popup className={cn(popupStyles({ placement: "modal" }), className)} {...props}>
+      <DialogPrimitive.Popup
+        initialFocus={popupRef}
+        className={cn(popupStyles({ placement: "modal" }), className)}
+        {...props}>
         {children}
       </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>

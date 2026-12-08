@@ -147,7 +147,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                         </div>
                       </dl>
 
-                      <ul className="max-h-40 divide-y overflow-y-auto overscroll-contain border-y">
+                      <ul className="max-h-40 py-2 divide-y     overscroll-contain border-y">
                         {selectedSummary.trips.map((trip) => (
                           <li key={trip.id}>
                             <Link

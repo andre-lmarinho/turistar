@@ -47,17 +47,36 @@ test.describe("User dashboard", () => {
     await goToUserPlanners(page);
     const country = page
       .getByRole("group", { name: "World travel map" })
-      .getByRole("button", { name: "Brazil", exact: true })
-      .first();
+      .getByRole("button", { name: "Brazil", exact: true });
     const details = page.getByRole("dialog", { name: "Brazil" });
 
     await country.focus();
-    await expect(details).toBeHidden();
     await page.keyboard.press("Enter");
-    await expect(details.getByRole("button", { name: "Close" })).toBeFocused();
+
+    await expect(details).toBeVisible();
+    await expect(details).toBeFocused();
+    await expect(page.getByRole("tooltip")).toBeHidden();
+
     await page.keyboard.press("Escape");
     await expect(details).toBeHidden();
     await expect(country).toBeFocused();
+  });
+
+  test("shows the close tooltip when keyboard reaches the X", async ({ page }) => {
+    await goToUserPlanners(page);
+
+    const country = page
+      .getByRole("group", { name: "World travel map" })
+      .getByRole("button", { name: "Brazil", exact: true });
+    const details = page.getByRole("dialog", { name: "Brazil" });
+
+    await country.focus();
+    await page.keyboard.press("Enter");
+    await expect(details).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(details.getByRole("button", { name: "Close" })).toBeFocused();
+    await expect(page.getByRole("tooltip")).toBeVisible();
   });
 
   test("keeps the date picker within the mobile viewport", async ({ page }) => {

@@ -31,6 +31,7 @@ function PopoverContent({
   ...props
 }: PopoverContentProps) {
   const t = useTranslations();
+  const popupRef = React.useRef<HTMLDivElement>(null);
 
   return (
     <PopoverPrimitive.Portal keepMounted={keepMounted}>
@@ -43,6 +44,8 @@ function PopoverContent({
         collisionPadding={16}
         className="z-60">
         <PopoverPrimitive.Popup
+          ref={popupRef}
+          initialFocus={popupRef}
           data-slot="popover-content"
           className={cn(popupStyles({ placement: "anchored" }), className)}
           {...props}>

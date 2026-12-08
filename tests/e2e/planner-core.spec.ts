@@ -27,8 +27,13 @@ test.describe("Planner Core", () => {
     const toggle = page.getByRole("button", { name: "Hide itinerary" });
     const navigation = page.getByRole("navigation", { name: "Planner views" });
     await expect(map).toBeVisible();
-    const viewportWidth = await page.evaluate(() => innerWidth);
-    await expect.poll(async () => (await map.boundingBox())?.width).toBe(viewportWidth);
+    const mapFrame = map.locator("xpath=../..");
+    await expect
+      .poll(async () => {
+        const [bounds, frame] = await Promise.all([map.boundingBox(), mapFrame.boundingBox()]);
+        return bounds && frame ? bounds.x + bounds.width - (frame.x + frame.width) : undefined;
+      })
+      .toBe(0);
     expect((await itinerary.boundingBox())?.x).toBeGreaterThan((await map.boundingBox())?.x ?? 0);
 
     await toggle.focus();
@@ -39,12 +44,22 @@ test.describe("Planner Core", () => {
     await expect(reopen).toHaveAttribute("aria-expanded", "false");
     await expect(itinerary).toBeHidden();
     await expect(navigation.getByRole("button", { name: "Board" })).toBeVisible();
-    await expect.poll(async () => (await map.boundingBox())?.width).toBe(viewportWidth);
+    await expect
+      .poll(async () => {
+        const [bounds, frame] = await Promise.all([map.boundingBox(), mapFrame.boundingBox()]);
+        return bounds && frame ? bounds.x + bounds.width - (frame.x + frame.width) : undefined;
+      })
+      .toBe(0);
 
     await page.keyboard.press("Enter");
     await expect(toggle).toBeFocused();
     await expect(itinerary).toBeVisible();
-    await expect.poll(async () => (await map.boundingBox())?.width).toBe(viewportWidth);
+    await expect
+      .poll(async () => {
+        const [bounds, frame] = await Promise.all([map.boundingBox(), mapFrame.boundingBox()]);
+        return bounds && frame ? bounds.x + bounds.width - (frame.x + frame.width) : undefined;
+      })
+      .toBe(0);
   });
 
   test("displays budget tab", async ({ page }) => {
