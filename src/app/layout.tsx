@@ -1,4 +1,4 @@
-import { Inter } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -10,8 +10,13 @@ import "@/ui/theme.css";
 import "leaflet/dist/leaflet.css";
 
 const inter = Inter({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   variable: "--font-inter",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  variable: "--font-manrope",
 });
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -22,10 +27,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={locale} suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${inter.variable} bg-background text-foreground flex h-dvh flex-col font-sans antialiased`}>
+        className={`${inter.variable} ${manrope.variable} bg-background text-foreground flex h-dvh flex-col font-sans antialiased`}>
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute bg-primary text-primary-foreground hover:bg-primary-hover focus:px-3 focus:py-2 left-3 top-3 focus:z-100">
+          className="sr-only focus:not-sr-only focus:fixed bg-primary text-primary-foreground rounded-md hover:bg-primary-hover focus:px-3 focus:py-2 inset-s-3 top-3 focus:z-110">
           {t("skipContent")}
         </a>
         <NextIntlClientProvider>

@@ -215,7 +215,7 @@ export function TripSettingsDialog({
                     setSection(key);
                     setFeedback(null);
                   }}
-                  className="flex-1 aria-pressed:bg-interactive-active md:flex-none md:justify-start">
+                  className="flex-1 aria-pressed:bg-selection aria-pressed:text-selection-foreground aria-pressed:hover:bg-selection-hover md:flex-none md:justify-start">
                   {t(key)}
                 </Button>
               );
@@ -224,7 +224,7 @@ export function TripSettingsDialog({
           <section
             aria-label={t(section)}
             className="min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-5">
-            <h2 className="mb-4 text-lg font-semibold">{t(section)}</h2>
+            <h3 className="mb-4 text-base/6 font-semibold">{t(section)}</h3>
             <div hidden={section !== "sharing"}>
               <SharingSection
                 planId={trip.planId}
@@ -321,7 +321,7 @@ export function TripSettingsDialog({
               </div>
             )}
             {section === "general" && trip.isOwner && (
-              <div className="mt-5 flex items-center justify-between gap-4 border-t pt-4">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t pt-4 sm:flex-nowrap">
                 <p className="text-sm text-muted-foreground">{t("deletePlannerDescription")}</p>
                 <ConfirmationDialog
                   trigger={

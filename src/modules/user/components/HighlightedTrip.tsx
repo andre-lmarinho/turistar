@@ -33,14 +33,17 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
         <div className="max-w-md space-y-3">
           <h2
             id="highlighted-trip-heading"
-            className="text-balance text-3xl font-semibold tracking-tight lg:text-4xl">
+            className="font-heading text-balance text-3xl/tight font-semibold tracking-tight lg:text-4xl/tight">
             {t("nextAdventureHeading")}
           </h2>
 
-          <p className="text-pretty text-muted-foreground">{t("nextAdventureDescription")}</p>
+          <p className="text-pretty text-base/7 text-muted-foreground">{t("nextAdventureDescription")}</p>
         </div>
 
-        <CreateTripDialogTrigger render={<Button icon="Plus" />} id="create-trip-highlight-trigger">
+        <CreateTripDialogTrigger
+          render={<Button icon="Plus" />}
+          id="create-trip-highlight-trigger"
+          data-testid="create-trip-trigger">
           {t("createTrip")}
         </CreateTripDialogTrigger>
       </section>
@@ -73,7 +76,7 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
             style={{ backgroundImage }}
           />
 
-          <p className="absolute inset-s-4 top-4 flex items-center gap-2 rounded-full bg-black/65 px-3 py-1.5 text-sm font-medium text-white backdrop-blur-sm">
+          <p className="absolute inset-s-4 top-4 flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-full bg-backdrop px-3 py-1.5 text-sm font-medium text-white">
             {inProgress ? (
               <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-emerald-500" />
             ) : (
@@ -89,7 +92,7 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
             <div className="min-w-0 space-y-1">
               <h2
                 id="highlighted-trip-heading"
-                className="wrap-break-word text-3xl font-semibold tracking-tight lg:text-4xl">
+                className="font-heading wrap-anywhere text-balance text-3xl/tight font-semibold tracking-tight lg:text-4xl/tight">
                 {plan.destination ?? plan.title}
               </h2>
 
@@ -100,7 +103,7 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
 
             <span
               aria-hidden="true"
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground motion-reduce:transition-none">
+              className="grid size-8.5 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground motion-reduce:transition-none">
               <ChevronRight className="size-5 rtl:rotate-180" />
             </span>
           </div>
@@ -142,13 +145,13 @@ function CurrentTripDetails({ currentDay, totalDays, t, format }: CurrentTripDet
     });
 
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4">
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">{t("tripDayLabel")}</p>
 
         <p className="sr-only">{t("tripDayPosition", { day: currentDay, total: totalDays })}</p>
 
-        <div aria-hidden="true" className="flex items-baseline gap-2 tabular-nums">
+        <div aria-hidden="true" className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
           <span className="text-5xl font-semibold tracking-tight lg:text-6xl">{formatDay(currentDay)}</span>
 
           <span className="text-2xl font-medium text-muted-foreground">/ {formatDay(totalDays)}</span>
@@ -158,7 +161,7 @@ function CurrentTripDetails({ currentDay, totalDays, t, format }: CurrentTripDet
       {totalDays <= 12 ? (
         <div
           aria-hidden="true"
-          className="flex gap-1.5 text-center text-xs text-muted-foreground tabular-nums">
+          className="flex gap-1 text-center text-xs text-muted-foreground tabular-nums @xs:gap-1.5">
           {Array.from({ length: totalDays }, (_, index) => {
             const day = index + 1;
             const isCurrent = day === currentDay;
@@ -174,7 +177,13 @@ function CurrentTripDetails({ currentDay, totalDays, t, format }: CurrentTripDet
                   )}
                 />
 
-                <p className={isCurrent ? "font-semibold text-foreground" : undefined}>{formatDay(day)}</p>
+                <p
+                  className={cn(
+                    totalDays > 8 && "hidden @xs:block",
+                    isCurrent && "font-semibold text-foreground"
+                  )}>
+                  {formatDay(day)}
+                </p>
               </div>
             );
           })}

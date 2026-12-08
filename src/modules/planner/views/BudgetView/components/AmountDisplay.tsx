@@ -21,18 +21,24 @@ export function AmountDisplay({ value, label, variant = "compact" }: AmountDispl
 
   return (
     <span
-      role="img"
-      aria-label={`${label}: ${CURRENCY_SYMBOL}${formatted}`}
       className={
         isHero
-          ? "inline-flex items-baseline gap-1 text-4xl font-semibold tracking-[-0.04em] tabular-nums sm:text-5xl"
-          : "inline-flex items-baseline gap-1 text-base font-semibold tracking-[-0.02em] tabular-nums"
+          ? "inline-flex min-w-0 items-baseline gap-1 text-3xl/tight font-semibold tracking-tight tabular-nums sm:text-5xl/tight"
+          : "inline-flex min-w-0 items-baseline gap-1 text-base/6 font-semibold tabular-nums"
       }>
+      <span className="sr-only">{`${label}: ${CURRENCY_SYMBOL}${formatted}`}</span>
       <span
-        className={isHero ? "text-xl font-medium opacity-60 sm:text-2xl" : "text-xs font-medium opacity-65"}>
+        aria-hidden="true"
+        className={
+          isHero
+            ? "text-xl font-medium text-muted-foreground sm:text-2xl"
+            : "text-sm font-medium text-muted-foreground"
+        }>
         {CURRENCY_SYMBOL}
       </span>
-      <span>{formatted}</span>
+      <span aria-hidden="true" className="min-w-0 wrap-anywhere">
+        {formatted}
+      </span>
     </span>
   );
 }

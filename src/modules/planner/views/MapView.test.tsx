@@ -95,7 +95,7 @@ describe("FitAllMarkers effect", () => {
 });
 
 describe("Marker accessibility", () => {
-  it("sets each marker title", () => {
+  it("includes the activity title and day in each marker label", () => {
     const days: DayPlan[] = [
       {
         id: "d1",
@@ -105,7 +105,7 @@ describe("Marker accessibility", () => {
     ];
 
     renderMapView(days);
-    expect(shared.markers[0].title).toBe("Walk");
+    expect(shared.markers[0].title).toBe("Walk · Day 1");
   });
 
   it("uses provided center coordinates when no activities", () => {
@@ -161,7 +161,7 @@ describe("map render integration", () => {
     ];
 
     const { rerender } = renderMapView(days);
-    expect(shared.markers[0].title).toBe("Museum");
+    expect(shared.markers[0].title).toBe("Museum · Day 1");
 
     rerender(
       <MapView
@@ -171,7 +171,7 @@ describe("map render integration", () => {
     );
 
     const marker = shared.markers.at(-1);
-    expect(marker?.title).toBe("City Museum");
+    expect(marker?.title).toBe("City Museum · Day 1");
     marker?.eventHandlers?.click?.();
     expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "a1" });
   });
@@ -254,6 +254,6 @@ describe("map render integration", () => {
     const { rerender } = renderMapView([]);
     expect(shared.map.fitBounds).not.toHaveBeenCalled();
     rerender(<MapView days={[]} destCoords={{ lat: 3, lng: 4 }} />);
-    expect(shared.map.fitBounds).toHaveBeenCalledWith({}, { padding: [50, 50], maxZoom: 13 });
+    expect(shared.map.fitBounds).toHaveBeenCalledWith({}, { padding: [50, 50], maxZoom: 13, animate: false });
   });
 });

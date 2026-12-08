@@ -78,24 +78,28 @@ function ConfirmationDialog({
         if (!pendingRef.current && !isPending) setOpen(value);
       }}>
       {trigger ? <AlertDialog.Trigger render={trigger} /> : null}
-      <AlertDialog.Portal>
+      <AlertDialog.Portal className="relative z-50">
         <AlertDialog.Backdrop className={backdropStyles} />
         <AlertDialog.Popup
           initialFocus={cancelRef}
           className={popupStyles({ placement: "modal", width: "sm", padding: "content" })}>
           <div className="flex items-start justify-between gap-3">
-            <AlertDialog.Title className="text-sm font-medium">{title}</AlertDialog.Title>
+            <AlertDialog.Title className="heading-compact min-w-0 wrap-anywhere text-balance">
+              {title}
+            </AlertDialog.Title>
             <IconButton
               icon="X"
               render={<AlertDialog.Close />}
               disabled={busy}
-              className="text-muted-foreground"
+              className="shrink-0 text-muted-foreground"
               label={closeLabel ?? t("close")}
             />
           </div>
-          <AlertDialog.Description className="mt-3 text-sm">{description}</AlertDialog.Description>
+          <AlertDialog.Description className="mt-3 text-pretty text-sm/6 text-muted-foreground">
+            {description}
+          </AlertDialog.Description>
           {failed ? <InputError message={errorMessage ?? t("unexpectedError")} /> : null}
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
             <AlertDialog.Close render={<Button variant="ghost" />} ref={cancelRef} disabled={busy}>
               {cancelLabel ?? t("cancel")}
             </AlertDialog.Close>

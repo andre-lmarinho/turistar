@@ -8,10 +8,12 @@ import { useRef, useState } from "react";
 import type { MapCountries } from "@/modules/user/lib/mapCountries";
 import { IconButton } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
+import { cn } from "@/ui/utils/cn";
 
 export type SelectedCountry = {
   code: string;
   name: string;
+  trigger?: SVGPathElement;
   anchor: {
     contextElement: HTMLElement;
     getBoundingClientRect: () => DOMRect;
@@ -40,6 +42,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
     onCountrySelect({
       code: country.code,
       name: country.name,
+      trigger: element,
       anchor: {
         contextElement: container,
         getBoundingClientRect: () => element.getBoundingClientRect(),
@@ -54,7 +57,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
         aria-label={t("worldTravelMap")}
         viewBox="0 -5 1000 470"
         preserveAspectRatio="xMidYMid meet"
-        className="mx-auto block h-auto w-full max-w-240 touch-none"
+        className={cn("mx-auto block h-auto w-full max-w-240", zoom > 1 && "touch-none")}
         onPointerDown={(event) => {
           if (event.button !== 0 || zoom <= 1) return;
           drag.current = { x: event.clientX, y: event.clientY, moved: false };
@@ -86,6 +89,10 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
         }}
         onPointerCancel={() => {
           drag.current = null;
+          suppressClick.current = false;
+        }}
+        onLostPointerCapture={() => {
+          drag.current = null;
         }}>
         <g transform={transform}>
           {boundaries.map((country) => (
@@ -99,19 +106,6 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
               tabIndex={0}
               role="button"
               aria-label={country.name}
-              onFocus={(event) => {
-                const element = event.currentTarget;
-                const container = containerRef.current;
-                if (!container) return;
-                onCountrySelect({
-                  code: country.code,
-                  name: country.name,
-                  anchor: {
-                    contextElement: container,
-                    getBoundingClientRect: () => element.getBoundingClientRect(),
-                  },
-                });
-              }}
               onClick={(event) => {
                 if (suppressClick.current) {
                   suppressClick.current = false;
@@ -125,14 +119,14 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
                   selectCountry(country, event);
                 }
               }}
-              className="cursor-pointer outline-none transition-colors motion-reduce:transition-none hover:brightness-90 focus-visible:stroke-foreground focus-visible:stroke-[1.5]">
+              className="cursor-pointer outline-none motion-safe:transition-colors hover:stroke-foreground focus-visible:stroke-foreground focus-visible:stroke-2">
               <title>{country.name}</title>
             </path>
           ))}
         </g>
       </svg>
 
-      <div className="pointer-events-none absolute inset-s-3 top-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className="size-2.5 rounded-sm bg-primary" />
           {t("mapOnYourMap")}
@@ -146,7 +140,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
       <div
         className={surfaceStyles({
           elevation: "raised",
-          className: "absolute inset-e-3 top-3 grid overflow-hidden",
+          className: "absolute inset-e-0 top-0 grid overflow-hidden sm:inset-e-3 sm:top-3",
         })}>
         <IconButton
           icon="Plus"
@@ -155,7 +149,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
           label={t("zoomIn")}
           disabled={zoom >= 4}
           onClick={() => setZoom((value) => Math.min(4, value * 1.4))}
-          className="size-11 rounded-none"
+          className="rounded-none"
         />
         <IconButton
           icon="Minus"
@@ -168,7 +162,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
             setZoom(nextZoom);
             if (nextZoom === 1) setPan({ x: 0, y: 0 });
           }}
-          className="size-11 rounded-none border-t-border"
+          className="rounded-none"
         />
         <IconButton
           icon="RotateCcw"
@@ -180,7 +174,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
             setPan({ x: 0, y: 0 });
             onCountrySelect(null);
           }}
-          className="size-11 rounded-none border-t-border"
+          className="rounded-none"
         />
       </div>
     </div>

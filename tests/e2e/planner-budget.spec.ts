@@ -14,7 +14,8 @@ const uniqueDescription = (label: string) =>
   `${label} ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 const categoriesRegion = (page: Page) => page.getByRole("region", { name: "Categories", exact: true });
-const totalImage = (page: Page) => page.getByRole("img", { name: /total spent/i });
+const totalAmount = (page: Page) =>
+  page.getByRole("region", { name: "Total spent" }).getByText(/^Total spent: \$/);
 const expenseDialog = (page: Page) => page.getByRole("dialog", { name: /add expense|edit/i });
 const deleteDialog = (page: Page) => page.getByRole("alertdialog", { name: "Delete entry" });
 
@@ -23,7 +24,7 @@ const rowFor = (page: Page, description: string) =>
   expensesRegion(page).getByRole("listitem").filter({ hasText: description });
 
 async function readTotal(page: Page): Promise<number> {
-  const label = await totalImage(page).getAttribute("aria-label");
+  const label = await totalAmount(page).textContent();
   return Number(label?.replace(/[^0-9.]/g, "") ?? NaN);
 }
 
@@ -81,7 +82,7 @@ test.describe("Budget Management", () => {
       const summary = page.getByRole("region", { name: /total spent/i });
       await expect(summary).toBeVisible();
       await expect(summary.getByRole("heading", { name: /total spent/i })).toBeVisible();
-      await expect(totalImage(page)).toBeVisible();
+      await expect(totalAmount(page)).toBeVisible();
     });
   });
 

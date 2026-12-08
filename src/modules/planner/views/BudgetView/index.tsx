@@ -32,19 +32,21 @@ export function BudgetView({ planId, days, initialEntries, active = true }: Prop
 
   return (
     <>
-      <div className="bg-muted h-full w-full overflow-y-auto overscroll-contain p-4 scrollbar-thin md:p-6">
+      <div className="bg-muted h-full w-full overflow-y-auto overscroll-contain p-3 scrollbar-thin">
         <div className="mx-auto max-w-6xl">
-          <header className="mb-8 flex items-center justify-between gap-4">
-            <h2 className="min-w-0 truncate text-2xl font-semibold tracking-[-0.03em]">{t("modeBudget")}</h2>
+          <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="heading-section min-w-0 wrap-anywhere">{t("modeBudget")}</h2>
             <ExpenseDialogTrigger render={<Button icon="Plus" />}>{t("addExpense")}</ExpenseDialogTrigger>
           </header>
 
           <section
-            aria-label={t("totalSpent")}
+            aria-labelledby="budget-total-heading"
             className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b pb-6">
             <div className="min-w-0">
-              <h3 className="text-muted-foreground text-sm font-medium">{t("totalSpent")}</h3>
-              <p className="text-muted-foreground mt-1 text-xs">{t("allRecordedExpenses")}</p>
+              <h3 id="budget-total-heading" className="text-base/6 font-semibold">
+                {t("totalSpent")}
+              </h3>
+              <p className="mt-1 text-sm/5 text-muted-foreground">{t("allRecordedExpenses")}</p>
             </div>
             <AmountDisplay value={total} label={t("totalSpent")} variant="hero" />
           </section>
@@ -55,12 +57,13 @@ export function BudgetView({ planId, days, initialEntries, active = true }: Prop
             </div>
           ) : null}
 
-          <div className="mt-8 grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
+          <div className="mt-8 grid min-w-0 grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
             <ExpenseList
               className="order-1"
               entries={ledger.entries}
               disabled={ledger.isBusy || ledger.loadStatus === "error-empty"}
               loadStatus={ledger.loadStatus}
+              isFetching={ledger.isFetching}
               onRetry={() => void ledger.refetch()}
               onDelete={ledger.removeEntry}
             />

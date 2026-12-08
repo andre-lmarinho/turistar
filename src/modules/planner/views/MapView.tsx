@@ -11,6 +11,7 @@ import { surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 
 import { activityDialogHandle } from "../components/ActivityDialog";
+import styles from "./MapView.module.css";
 
 const plannerTileUrl = "/api/tiles/voyager/{z}/{x}/{y}.png";
 const tileAttribution =
@@ -34,7 +35,7 @@ function FitAllMarkers({ coords }: { coords: LatLngExpression[] }) {
       previousCoords.current?.length === coords.length &&
       previousCoords.current.every((coord, index) => L.latLng(coord).equals(L.latLng(coords[index])));
     if (!unchanged) {
-      map.fitBounds(L.latLngBounds(coords), { padding: [50, 50], maxZoom: 13 });
+      map.fitBounds(L.latLngBounds(coords), { padding: [50, 50], maxZoom: 13, animate: false });
       previousCoords.current = coords;
     }
   }, [coords, map]);
@@ -92,7 +93,9 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
   const center = visibleCoords[0] ?? [0, 0];
 
   return (
-    <div className={cn("relative isolate w-full overflow-hidden", className ?? "h-full")}>
+    <section
+      aria-label={t("itineraryMap")}
+      className={cn("relative isolate w-full overflow-hidden", className ?? "h-full")}>
       <MapContainer
         ref={setMap}
         center={center}
@@ -102,8 +105,7 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
         zoomSnap={0.25}
         wheelDebounceTime={100}
         wheelPxPerZoomLevel={240}
-        style={{ width: "100%", height: "100%" }}
-        aria-label={t("itineraryMap")}>
+        className={styles.map}>
         <FitAllMarkers coords={visibleCoords} />
         <TileLayer url={plannerTileUrl} attribution={tileAttribution} maxZoom={20} />
         {dayPaths.map(({ day, dayIndex, activities, coords }) => (
@@ -111,21 +113,23 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
             {coords.map((position, index) => {
               const activity = activities[index];
               const label = activity.title.trim() || t("untitledActivity");
+              const dayNumber = dayIndex + 1;
+              const markerLabel = `${label} · ${t("day")} ${dayNumber}`;
               const background = "var(--primary)";
               const image = activity.imageUrl?.trim()
                 ? `<img src="${escapeAttribute(activity.imageUrl.trim())}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-full);" />`
                 : "";
               const icon = L.divIcon({
-                html: `<div style="position: relative; width: 40px; height: 40px; border: 2px solid ${background}; border-radius: var(--radius-full); overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="width: 100%; height: 100%; border-radius: var(--radius-full); background: ${background};">${image}</div><span style="position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border: 2px solid var(--card); border-radius: var(--radius-full); background: var(--primary); color: var(--primary-foreground); font-size: 9px; line-height: 12px; text-align: center; font-weight: 700;">${dayIndex + 1}</span></div>`,
+                html: `<div style="position: relative; width: 40px; height: 40px; border: 2px solid ${background}; border-radius: var(--radius-full); overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="width: 100%; height: 100%; border-radius: var(--radius-full); background: ${background};">${image}</div><span aria-hidden="true" class="absolute -inset-e-1 -bottom-1 grid min-w-5 place-items-center rounded-full border-2 border-card bg-primary px-0.5 font-sans text-xs/4 font-semibold text-primary-foreground tabular-nums">${dayNumber}</span></div>`,
                 className: "",
                 iconSize: [40, 40],
                 iconAnchor: [20, 20],
               });
               return (
                 <Marker
-                  key={`${activity.id}:${label}`}
-                  title={label}
-                  alt={label}
+                  key={`${activity.id}:${markerLabel}`}
+                  title={markerLabel}
+                  alt={markerLabel}
                   position={position}
                   icon={icon}
                   eventHandlers={{
@@ -135,8 +139,8 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
                       activityDialogHandle.openWithPayload({ activityId: activity.id });
                     },
                   }}>
-                  <LeafletTooltip direction="top" offset={[0, -16]}>
-                    {label}
+                  <LeafletTooltip className="font-sans text-xs/4" direction="top" offset={[0, -16]}>
+                    {markerLabel}
                   </LeafletTooltip>
                 </Marker>
               );
@@ -145,9 +149,9 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
         ))}
       </MapContainer>
       {!allCoords.length && (
-        <p className="pointer-events-none absolute inset-s-3 top-3 z-1000 max-w-[calc(100%-5rem)] rounded-sm bg-card px-3 py-2 text-sm shadow-sm">
-          {t("noMappedActivities")}
-        </p>
+        <div className="pointer-events-none absolute inset-e-17 top-3 z-1000">
+          <p className="min-w-0 rounded-sm bg-card px-3 py-2 text-sm shadow-sm">{t("noMappedActivities")}</p>
+        </div>
       )}
       {map && (
         <div
@@ -169,12 +173,12 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
               label={t(action)}
               disabled={action === "zoomIn" ? zoom >= map.getMaxZoom() : zoom <= map.getMinZoom()}
               onClick={(event) => map[action]((map.options.zoomDelta ?? 1) * (event.shiftKey ? 3 : 1))}
-              className="size-11 rounded-none"
+              className="rounded-none"
             />
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 });
 

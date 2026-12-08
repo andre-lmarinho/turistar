@@ -3,16 +3,17 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
 import { CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDialog";
 import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
 import { loadMapCountries } from "@/modules/user/lib/mapCountries";
-import { Button } from "@/ui/components/button";
-import { ChevronRight, surfaceStyles, X } from "@/ui/components/display";
+import { Button, buttonStyles } from "@/ui/components/button";
+import { ChevronRight, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverClose, PopoverContent } from "@/ui/components/overlays";
+import { cn } from "@/ui/utils/cn";
 import type { SelectedCountry } from "./TravelMapSvg";
 import { TravelMapSvg } from "./TravelMapSvg";
 
@@ -26,10 +27,12 @@ export function TravelMap({ destinations }: TravelMapProps) {
 
   const [selected, setSelected] = useState<SelectedCountry | null>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const focusAfterClose = useRef<SVGPathElement | undefined>(undefined);
 
   const {
     data: boundaries,
     isError,
+    isFetching,
     refetch,
   } = useQuery({
     queryKey: ["world-map-countries"],
@@ -67,7 +70,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
 
   return (
     <section aria-labelledby="map-heading" className="min-w-0 space-y-4">
-      <h2 id="map-heading" className="text-xl font-semibold tracking-tight">
+      <h2 id="map-heading" className="heading-section">
         {t("yourTravelMap")}
       </h2>
 
@@ -75,8 +78,8 @@ export function TravelMap({ destinations }: TravelMapProps) {
         <dl className="grid grid-cols-3 gap-3 border-b pb-5">
           {metrics.map(({ label, value }) => (
             <div key={label} className="flex min-w-0 flex-col-reverse gap-1">
-              <dt className="text-sm text-muted-foreground">{label}</dt>
-              <dd className="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+              <dt className="wrap-anywhere text-sm/5 text-muted-foreground">{label}</dt>
+              <dd className="wrap-anywhere text-2xl/tight font-semibold tracking-tight tabular-nums sm:text-4xl/tight">
                 {format.number(value)}
               </dd>
             </div>
@@ -84,10 +87,10 @@ export function TravelMap({ destinations }: TravelMapProps) {
         </dl>
 
         {isError ? (
-          <div className="mt-5 flex aspect-1000/470 flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="mt-5 flex min-h-40 flex-col items-center justify-center gap-3 p-4 text-center sm:aspect-1000/470">
             <InputError message={t("mapLoadFailed")} />
 
-            <Button variant="ghost" onClick={() => refetch()}>
+            <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={() => refetch()}>
               {t("tryAgain")}
             </Button>
           </div>
@@ -103,34 +106,27 @@ export function TravelMap({ destinations }: TravelMapProps) {
               onCountrySelect={handleCountrySelect}
             />
 
-            <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+            <Popover
+              open={popoverOpen}
+              onOpenChange={(open, details) => {
+                if (!open && (details.reason === "escape-key" || details.reason === "close-press")) {
+                  focusAfterClose.current = selected?.trigger;
+                }
+                setPopoverOpen(open);
+              }}
+              onOpenChangeComplete={(open) => {
+                if (open) return;
+                focusAfterClose.current?.focus({ preventScroll: true });
+                focusAfterClose.current = undefined;
+              }}>
               {selected && (
                 <PopoverContent
                   keepMounted
+                  title={selected.name}
                   anchor={selected.anchor}
                   side="top"
                   sideOffset={8}
-                  aria-labelledby="selected-country-heading"
                   className="w-64 space-y-3 rounded-lg p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 id="selected-country-heading" className="wrap-break-word text-base font-semibold">
-                        {selected.name}
-                      </h3>
-
-                      <p className="text-xs text-muted-foreground">
-                        {t(selectedSummary ? "mapOnYourMap" : "mapYetToExplore")}
-                      </p>
-                    </div>
-
-                    <PopoverClose
-                      type="button"
-                      aria-label={t("close")}
-                      className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-interactive-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                      <X className="size-4" aria-hidden="true" />
-                    </PopoverClose>
-                  </div>
-
                   {selectedSummary && (
                     <>
                       <dl className="grid grid-cols-2 gap-3">
@@ -151,13 +147,13 @@ export function TravelMap({ destinations }: TravelMapProps) {
                         </div>
                       </dl>
 
-                      <ul className="max-h-40 divide-y overflow-y-auto overscroll-contain border-y">
+                      <ul className="max-h-40 py-2 divide-y     overscroll-contain border-y">
                         {selectedSummary.trips.map((trip) => (
                           <li key={trip.id}>
                             <Link
                               href={`/p/${trip.id}`}
-                              className="flex items-center justify-between gap-2 py-2 text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring">
-                              <span className="wrap-break-word">{trip.title}</span>
+                              className={cn(buttonStyles({ variant: "ghost" }), "w-full justify-between")}>
+                              {trip.title}
 
                               <ChevronRight
                                 aria-hidden="true"

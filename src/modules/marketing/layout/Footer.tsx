@@ -13,17 +13,13 @@ const RESOURCE_LINKS = [
 export async function Footer() {
   const t = await getTranslations();
   return (
-    <footer className="mx-3 py-16">
+    <footer className="px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto grid h-full w-full max-w-300 grid-cols-1 gap-8 md:grid-cols-[2fr_2fr]">
         <div>
           <Logo href="/" />
           <p className="mt-5 px-2">{t("footerTagline")}</p>
           <p className="mt-3 px-2">
-            {t("madeWith")}{" "}
-            <span aria-label="heart" role="img">
-              ❤️
-            </span>{" "}
-            {t("by")}{" "}
+            {t("madeWith")} <span aria-hidden="true">❤️</span> {t("by")}{" "}
             <a
               href="https://andremarinho.me/"
               className={EXTERNAL_LINK_CLASS}

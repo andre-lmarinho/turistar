@@ -21,6 +21,47 @@ test.describe("Planner Core", () => {
     await expect(page.getByRole("button", { name: /zoom in/i })).toBeVisible();
   });
 
+  test("keeps the map full width with the itinerary open or closed", async ({ page }) => {
+    const map = page.getByRole("region", { name: "Itinerary map" });
+    const itinerary = page.getByRole("list", { name: "Days" });
+    const toggle = page.getByRole("button", { name: "Hide itinerary" });
+    const navigation = page.getByRole("navigation", { name: "Planner views" });
+    await expect(map).toBeVisible();
+    const mapFrame = map.locator("xpath=../..");
+    await expect
+      .poll(async () => {
+        const [bounds, frame] = await Promise.all([map.boundingBox(), mapFrame.boundingBox()]);
+        return bounds && frame ? bounds.x + bounds.width - (frame.x + frame.width) : undefined;
+      })
+      .toBe(0);
+    expect((await itinerary.boundingBox())?.x).toBeGreaterThan((await map.boundingBox())?.x ?? 0);
+
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+
+    const reopen = page.getByRole("button", { name: "Show itinerary" });
+    await expect(reopen).toBeFocused();
+    await expect(reopen).toHaveAttribute("aria-expanded", "false");
+    await expect(itinerary).toBeHidden();
+    await expect(navigation.getByRole("button", { name: "Board" })).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [bounds, frame] = await Promise.all([map.boundingBox(), mapFrame.boundingBox()]);
+        return bounds && frame ? bounds.x + bounds.width - (frame.x + frame.width) : undefined;
+      })
+      .toBe(0);
+
+    await page.keyboard.press("Enter");
+    await expect(toggle).toBeFocused();
+    await expect(itinerary).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [bounds, frame] = await Promise.all([map.boundingBox(), mapFrame.boundingBox()]);
+        return bounds && frame ? bounds.x + bounds.width - (frame.x + frame.width) : undefined;
+      })
+      .toBe(0);
+  });
+
   test("displays budget tab", async ({ page }) => {
     const budgetTab = page.getByRole("button", { name: /budget/i });
     await expect(budgetTab).toBeVisible();
@@ -65,5 +106,11 @@ test.describe("Planner Core", () => {
   test("displays day list", async ({ page }) => {
     const daysSection = page.getByRole("list", { name: /days/i });
     await expect(daysSection).toBeVisible();
+  });
+
+  test("adds activities from the mobile itinerary", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.getByRole("button", { name: "Add activity", exact: true }).click();
+    await expect(page.getByRole("dialog").getByTestId("activity-title")).toBeVisible();
   });
 });

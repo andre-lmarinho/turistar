@@ -31,6 +31,7 @@ function PopoverContent({
   ...props
 }: PopoverContentProps) {
   const t = useTranslations();
+  const popupRef = React.useRef<HTMLDivElement>(null);
 
   return (
     <PopoverPrimitive.Portal keepMounted={keepMounted}>
@@ -43,16 +44,20 @@ function PopoverContent({
         collisionPadding={16}
         className="z-60">
         <PopoverPrimitive.Popup
+          ref={popupRef}
+          initialFocus={popupRef}
           data-slot="popover-content"
           className={cn(popupStyles({ placement: "anchored" }), className)}
           {...props}>
           {title ? (
-            <div className="relative flex items-center justify-end p-2">
-              <h2 className="absolute inset-0 p-3 text-center text-sm font-medium">{title}</h2>
+            <div className="relative flex items-center gap-3 justify-between">
+              <PopoverPrimitive.Title className="heading-compact min-w-0 wrap-anywhere text-balance">
+                {title}
+              </PopoverPrimitive.Title>
               <IconButton
                 icon="X"
                 render={<PopoverClose />}
-                className="z-10 size-11 text-muted-foreground"
+                className="shrink-0 text-muted-foreground"
                 label={t("close")}
               />
             </div>

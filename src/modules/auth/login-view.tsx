@@ -14,7 +14,7 @@ import { buildSignupHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { validEmail } from "@/features/auth/utils/validEmail";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button";
-import { EmailField, Form, InputError, PasswordField } from "@/ui/components/inputs";
+import { EmailField, Form, InputError, Label, PasswordField } from "@/ui/components/inputs";
 
 const loginSchema = z.object({
   email: z.string().min(1, "emailRequired").refine(validEmail, "emailInvalid"),
@@ -79,8 +79,8 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
     <AccessShell
       title={t("welcomeBack")}
       footer={
-        <Link href={signupHref} className="text-foreground hover:underline">
-          {t("noAccount")}
+        <Link href={signupHref} className="text-foreground font-medium hover:underline underline-offset-4">
+          {t("createAccount")}
         </Link>
       }>
       <Form
@@ -98,13 +98,13 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
           {...register("email")}
         />
         <div>
-          <div className="mb-2 flex w-full items-center justify-between gap-2">
-            <label htmlFor="login-password" className="text-foreground text-sm font-medium leading-none">
+          <div className="mb-2 flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <Label htmlFor="login-password" className="mb-0">
               {t("password")}
-            </label>
+            </Label>
             <Link
               href={forgotPasswordHref}
-              className="text-muted-foreground inline-flex min-h-6 items-center text-sm hover:underline">
+              className="text-muted-foreground inline-flex min-h-6 items-center text-sm hover:text-foreground hover:underline underline-offset-4">
               {t("forgotPassword")}
             </Link>
           </div>

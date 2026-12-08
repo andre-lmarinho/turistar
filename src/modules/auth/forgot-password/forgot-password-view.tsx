@@ -40,7 +40,7 @@ export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
     <AccessShell
       title={t("forgotPasswordTitle")}
       footer={
-        <Link href={loginHref} className="text-foreground hover:underline">
+        <Link href={loginHref} className="text-foreground font-medium hover:underline underline-offset-4">
           {t("backToLogin")}
         </Link>
       }>

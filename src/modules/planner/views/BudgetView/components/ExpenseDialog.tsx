@@ -104,7 +104,7 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
     <Form
       form={form}
       noValidate
-      className="grid gap-5 p-5 sm:p-6"
+      className="grid gap-5 p-4 sm:p-5"
       onSubmit={async (values) => {
         clearErrors("root.submit");
         const saved = await onSave({

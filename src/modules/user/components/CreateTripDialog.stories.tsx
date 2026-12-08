@@ -65,7 +65,7 @@ const meta = {
     <div className="flex min-h-96 justify-center pt-6">
       <CreateTripDialogTrigger
         payload={initialCountry}
-        className="h-10 cursor-pointer rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2">
+        className="h-10 cursor-pointer rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:outline-1 focus-visible:outline-offset-0">
         Create a trip
       </CreateTripDialogTrigger>
       <CreateTripDialog />

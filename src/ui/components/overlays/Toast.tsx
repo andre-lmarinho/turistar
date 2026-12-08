@@ -25,6 +25,7 @@ function ToastList() {
       toast={item}
       className={cn(
         popupStyles({ placement: "toast" }),
+        "wrap-anywhere",
         "data-[type=error]:border-destructive data-[type=error]:text-destructive-text",
         "data-[type=success]:border-success data-[type=success]:text-success-text"
       )}>

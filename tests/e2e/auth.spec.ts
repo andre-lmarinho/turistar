@@ -44,7 +44,7 @@ test("translates signup and password recovery without changing routes", async ({
     await expect(page.getByText("Digite seu e-mail.")).toBeVisible();
     await expect(page).toHaveURL(/forgot-password\?next=%2Fp%2Fplan-e2e-001$/);
     await page.goto("/forgot-password/reset");
-    await expect(page.getByRole("heading", { name: "Redefina sua senha" })).toBeVisible();
+    await expect(page.getByText("Redefina sua senha", { exact: true })).toBeVisible();
     await expect(page.getByText("O link de recuperação é inválido ou expirou.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Solicitar um novo link de recuperação" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Atualizar senha" })).toHaveCount(0);

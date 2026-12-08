@@ -8,7 +8,7 @@ vi.mock("next-intl", () => ({
 }));
 
 describe("TravelMapSvg", () => {
-  it("keeps the focused country anchor usable after the focus event", () => {
+  it("opens country details on keyboard activation rather than on focus", () => {
     const onCountrySelect = vi.fn();
     render(
       <TravelMapSvg
@@ -18,9 +18,14 @@ describe("TravelMapSvg", () => {
       />
     );
 
-    fireEvent.focus(screen.getByRole("button", { name: "Brazil" }));
+    const country = screen.getByRole("button", { name: "Brazil" });
+    fireEvent.focus(country);
+    expect(onCountrySelect).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(country, { key: "Enter" });
 
     const selectedCountry = onCountrySelect.mock.calls[0][0];
+    expect(selectedCountry.trigger).toBe(country);
     expect(() => selectedCountry.anchor.getBoundingClientRect()).not.toThrow();
   });
 });

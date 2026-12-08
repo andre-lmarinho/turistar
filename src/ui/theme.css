@@ -4,7 +4,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-inter, ui-sans-serif), system-ui, sans-serif;
+  --font-heading: var(--font-manrope, var(--font-inter, ui-sans-serif)), system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, monospace;
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-background: var(--background);
@@ -57,9 +59,17 @@
   --radius-full: calc(var(--radius) * 999);
 }
 
+@utility heading-section {
+  @apply font-heading text-xl/7 font-semibold tracking-tight;
+}
+
+@utility heading-compact {
+  @apply font-heading text-lg/6 font-semibold tracking-tight;
+}
+
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
-  --font-geist-mono: ui-monospace, SFMono-Regular, monospace;
   --background: #f3f3f3;
   --foreground: #171717;
   --card: #ffffff;
@@ -94,7 +104,7 @@
   --destructive: #ce2c31;
   --destructive-hover: #641723;
   --destructive-foreground: #ffffff;
-  --destructive-text: #ce2c31;
+  --destructive-text: #b4232c;
   --success: #30a46c;
   --success-text: #193b2d;
 
@@ -114,6 +124,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #0f0f0f;
   --foreground: #f5f5f5;
   --card: #1c1c1c;
@@ -138,7 +149,16 @@
   * {
     @apply border-border outline-ring;
   }
+  html {
+    scroll-padding-top: 4.5rem;
+  }
+  a:focus-visible {
+    @apply outline-1 outline-offset-0 outline-ring;
+  }
   body {
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    @apply bg-primary text-primary-foreground;
   }
 }

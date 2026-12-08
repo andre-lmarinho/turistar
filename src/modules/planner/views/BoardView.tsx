@@ -6,7 +6,8 @@ import { memo, useEffect, useRef } from "react";
 
 import type { DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
-import { Plus } from "@/ui/components/display";
+import { Button } from "@/ui/components/button";
+import { surfaceStyles } from "@/ui/components/display";
 
 import { ActivityDialogTrigger } from "../components/ActivityDialog";
 import { ActivityDrag, ActivityList } from "../components/ActivityDrag";
@@ -69,11 +70,11 @@ export const BoardView = memo(function Board({ days, onActivityMove }: BoardProp
         ref={boardRef}
         aria-label={t("daysLabel")}
         onMouseDown={handleMouseDown}
-        className="bg-muted m-0 flex h-full min-w-0 flex-1 list-none items-start gap-4 overflow-auto p-4 select-none md:p-5">
+        className="bg-muted m-0 flex h-full min-w-0 flex-1 list-none items-start gap-4 overflow-auto p-3 select-none">
         {!days.length && (
           <li className="m-auto text-center">
-            <p className="font-semibold">{t("itineraryStartsWithDates")}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t("chooseTripDatesHint")}</p>
+            <p className="text-base/6 font-semibold">{t("itineraryStartsWithDates")}</p>
+            <p className="mt-1 text-pretty text-sm/5 text-muted-foreground">{t("chooseTripDatesHint")}</p>
           </li>
         )}
         {days.map((day, dayIndex) => (
@@ -89,14 +90,14 @@ export const DayColumn = memo(function DayColumn({ day, dayNumber }: DayColumnPr
   const t = useTranslations();
   const format = useFormatter();
   return (
-    <section className="bg-muted/60 flex flex-col rounded-xl">
+    <section className={surfaceStyles({ className: "flex flex-col" })}>
       <div className="flex items-center gap-2 border-b p-3">
         {dayNumber ? (
           <span className="bg-primary text-primary-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-xs font-semibold tabular-nums">
             {dayNumber}
           </span>
         ) : null}
-        <h2 className="truncate text-sm font-semibold">
+        <h2 className="min-w-0 wrap-anywhere text-sm/5 font-semibold">
           {format.dateTime(new Date(day.id), {
             weekday: "short",
             day: "2-digit",
@@ -112,9 +113,9 @@ export const DayColumn = memo(function DayColumn({ day, dayNumber }: DayColumnPr
         <ActivityDialogTrigger
           payload={{ dayId: day.id }}
           data-testid="add-activity"
-          className="bg-card hover:bg-interactive-hover text-foreground flex w-full cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-2 text-left text-sm font-medium transition active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
-          <Plus size={18} aria-hidden="true" />
-          <span>{t("addActivity")}</span>
+          render={<Button icon="Plus" variant="ghost" />}
+          className="w-full justify-start border-border border-dashed text-start">
+          {t("addActivity")}
         </ActivityDialogTrigger>
       </div>
     </section>

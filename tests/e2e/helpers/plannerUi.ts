@@ -57,7 +57,7 @@ export async function openShareDialog(page: Page) {
 }
 
 export async function openPlannerCreationPopover(page: Page) {
-  const createButton = page.getByTestId("create-trip-trigger");
+  const createButton = page.getByTestId("create-trip-trigger").first();
   await expect(createButton).toBeVisible();
   await createButton.click();
 

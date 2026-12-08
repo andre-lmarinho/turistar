@@ -313,39 +313,37 @@ function ActivityEditor({
         </div>
         <div data-testid="activity-columns" className="@container grid gap-5">
           <section className="min-w-0">
-            <h2 aria-label={draft.title}>
-              <input
-                id="title"
-                ref={titleInputRef}
-                data-testid="activity-title"
-                name="title"
-                aria-label={t("activityTitle")}
-                value={draft.title}
-                onChange={(event) => updateDraft({ title: event.target.value })}
-                onBlur={() => !isNew && commit()}
-                onFocus={(event) => event.currentTarget.select()}
-                onKeyDown={(event) => {
-                  if (isNew || event.nativeEvent.isComposing) return;
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    if (isSelectingPlace) commitAndClose();
-                    else commit();
-                  }
-                  if (event.key === "Escape") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    setSaveError(null);
-                    setDraft((previous) => ({ ...previous, title: lastSubmitted.current.title }));
-                  }
-                }}
-                placeholder={t("activityTitle")}
-                required
-                aria-invalid={saveError === "title" || undefined}
-                aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
-                className="block min-w-0 w-full cursor-pointer truncate rounded-md bg-transparent p-1.5 -ml-1.5 text-lg font-semibold tracking-tight md:text-xl transition-colors hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring read-only:cursor-wait"
-              />
-            </h2>
+            <input
+              id="title"
+              ref={titleInputRef}
+              data-testid="activity-title"
+              name="title"
+              aria-label={t("activityTitle")}
+              value={draft.title}
+              onChange={(event) => updateDraft({ title: event.target.value })}
+              onBlur={() => !isNew && commit()}
+              onFocus={(event) => event.currentTarget.select()}
+              onKeyDown={(event) => {
+                if (isNew || event.nativeEvent.isComposing) return;
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (isSelectingPlace) commitAndClose();
+                  else commit();
+                }
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setSaveError(null);
+                  setDraft((previous) => ({ ...previous, title: lastSubmitted.current.title }));
+                }
+              }}
+              placeholder={t("activityTitle")}
+              required
+              aria-invalid={saveError === "title" || undefined}
+              aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
+              className="heading-compact block min-w-0 w-full cursor-pointer truncate rounded-md bg-transparent p-1.5 -ml-1.5 transition-colors hover:bg-interactive-hover focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring read-only:cursor-wait"
+            />
             <div className="mt-3 grid grid-cols-1 gap-5 @md:grid-cols-[minmax(0,1.65fr)_minmax(8rem,1fr)]">
               <div className="grid min-w-0 grid-cols-2 items-start gap-2">
                 <InputField

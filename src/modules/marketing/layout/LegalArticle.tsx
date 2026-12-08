@@ -8,10 +8,10 @@ interface LegalArticleProps {
 export function LegalArticle({ children }: LegalArticleProps) {
   return (
     <Section variant="card">
-      <article className="relative mx-auto max-w-[50em] overflow-hidden p-4 text-left">
-        <div className="text-muted-foreground [&_a]:text-primary-text [&_a:hover]:text-primary-text-hover [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-ring [&_a:focus-visible]:outline-offset-2 [&_blockquote]:border-primary/40 [&_blockquote]:text-foreground [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground [&_hr]:border-border/60 [&_p]:text-muted-foreground [&_strong]:text-foreground flex w-full flex-col gap-6 text-base leading-relaxed **:transition-colors [&_a]:underline [&_a]:underline-offset-4 [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:tracking-tight [&_h2]:mt-10 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_h3]:mt-8 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:tracking-tight [&_hr]:my-8 [&_li]:pl-1 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6">
-          {children}
-        </div>
+      <article
+        lang="en"
+        className="mx-auto box-content flex max-w-[68ch] flex-col gap-5 wrap-anywhere p-4 text-left text-pretty text-base/7 text-muted-foreground [&_:is(h1,h2,h3)]:font-heading [&_:is(h1,h2,h3)]:text-balance [&_:is(h1,h2,h3)]:font-semibold [&_:is(h1,h2,h3)]:tracking-tight [&_:is(h1,h2,h3)]:text-foreground [&_a]:text-primary-text [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-primary-text-hover [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-ring [&_blockquote]:border-s-2 [&_blockquote]:border-primary/40 [&_blockquote]:ps-4 [&_h1]:text-3xl/tight sm:[&_h1]:text-4xl/tight [&_h2]:mt-5 [&_h2]:text-2xl/tight [&_h3]:mt-3 [&_h3]:text-xl/7 [&_hr]:my-4 [&_li]:ps-1 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:ps-6 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:ps-6">
+        {children}
       </article>
     </Section>
   );

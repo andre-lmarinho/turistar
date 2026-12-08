@@ -15,17 +15,14 @@ export function Section({ children, variant = "transparent" }: SectionProps) {
   return (
     <>
       <div className="group/section mx-3">
-        <div className="mx-auto h-full w-full max-w-[1200px] border-x px-3 group-first/section:pt-24">
+        <div className="mx-auto h-full w-full max-w-300 px-1 pt-4 sm:px-3 sm:pt-8">
           <div
             className={cn(
               "relative",
               variant === "card" && surfaceStyles({ elevation: "raised", className: "overflow-hidden" })
             )}>
             <section
-              className={cn(
-                "mx-auto w-full max-w-[1048px]",
-                variant !== "flush" && "space-y-12 py-[clamp(48px,5vw,96px)]"
-              )}>
+              className={cn("mx-auto w-full max-w-262", variant !== "flush" && "space-y-12 py-4 sm:py-8")}>
               {children}
             </section>
           </div>

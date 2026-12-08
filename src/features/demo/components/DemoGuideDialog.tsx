@@ -46,9 +46,9 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
 
         <div className="flex items-center gap-2">
           <MapIcon className="text-primary-text size-6 shrink-0" aria-hidden="true" />
-          <p className="text-foreground text-2xl font-semibold tracking-tight">
+          <h2 className="font-heading min-w-0 wrap-anywhere text-balance text-2xl/8 font-semibold tracking-tight">
             {t("demoWelcome")} <span className="text-primary-text">{t("demoTuristar")}</span>
-          </p>
+          </h2>
         </div>
 
         <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{t("demoExplanation")}</p>
@@ -61,14 +61,12 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
         </div>
 
         <section className="bg-muted border-border mt-6 rounded-xl border p-4">
-          <h2 className="text-sm font-semibold">{t("demoWhatIs")}</h2>
+          <h3 className="text-base/6 font-semibold">{t("demoWhatIs")}</h3>
           <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{t("demoWhatIsDescription")}</p>
         </section>
 
         <section className="mt-6">
-          <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-            {t("demoFreeAccountTitle")}
-          </h2>
+          <h3 className="text-base/6 font-semibold">{t("demoFreeAccountTitle")}</h3>
           <ul className="mt-3 space-y-3">
             <li className="flex items-start gap-3">
               <Upload className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />

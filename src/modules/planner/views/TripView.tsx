@@ -47,33 +47,30 @@ function TripDay({ day, dayNumber, dateLabel, selected, collapsed, onCollapsedCh
           {dayNumber}
         </span>
 
-        <h2 className="flex-1 truncate text-sm font-semibold">
+        <h3 className="min-w-0 flex-1 wrap-anywhere text-sm/5 font-semibold">
           <span className="md:hidden">{`${t("day")} ${dayNumber}`}</span>
           <span className="hidden md:inline">{dateLabel}</span>
-        </h2>
+        </h3>
 
-        <Tooltip content={t("addActivity")} className="hidden md:block">
+        <Tooltip content={t("addActivity")}>
           <ActivityDialogTrigger
             payload={{ dayId: day.id }}
             render={<Button icon="Plus" variant="ghost" />}
             aria-label={t("addActivity")}
             data-testid="add-activity"
             onClick={() => onCollapsedChange(false)}
-            className="shrink-0 text-muted-foreground md:size-9 md:p-0">
-            <span className="md:hidden">{t("addActivity")}</span>
-          </ActivityDialogTrigger>
+            className="shrink-0 p-0 text-muted-foreground"
+          />
         </Tooltip>
 
-        <span className="hidden md:inline">
-          <IconButton
-            icon="ChevronDown"
-            iconClassName={cn("motion-safe:transition-transform", collapsed && "-rotate-90 rtl:rotate-90")}
-            label={t(collapsed ? "expandDay" : "collapseDay")}
-            aria-expanded={!collapsed}
-            onClick={() => onCollapsedChange(!collapsed)}
-            className="text-muted-foreground"
-          />
-        </span>
+        <IconButton
+          icon="ChevronDown"
+          iconClassName={cn("motion-safe:transition-transform", collapsed && "-rotate-90 rtl:rotate-90")}
+          label={t(collapsed ? "expandDay" : "collapseDay")}
+          aria-expanded={!collapsed}
+          onClick={() => onCollapsedChange(!collapsed)}
+          className="text-muted-foreground"
+        />
       </div>
 
       <ActivityList day={day} collapsed={collapsed} />
@@ -85,7 +82,7 @@ export function TripView({ selectedDayId, onSelectDay, days, onActivityMove }: T
   const t = useTranslations();
   const format = useFormatter();
 
-  const [isItineraryOpen, setIsItineraryOpen] = useState(true);
+  const [itineraryOpen, setItineraryOpen] = useState(true);
   const [collapsedDayIds, setCollapsedDayIds] = useState<Set<string>>(() => new Set());
 
   const currentDayId = days.find((day) => day.id === selectedDayId)?.id ?? days[0]?.id;
@@ -119,101 +116,115 @@ export function TripView({ selectedDayId, onSelectDay, days, onActivityMove }: T
   }
 
   return (
-    <section
-      className={cn(
-        "relative flex min-h-0 min-w-0 flex-col bg-muted w-full md:w-[clamp(18rem,32%,30rem)] md:shrink-0 md:border-e",
-        !isItineraryOpen && "md:w-14"
-      )}>
-      <div className="min-w-0 shrink-0 border-b md:hidden">
-        <fieldset aria-label={t("daysLabel")} className={cn(styles.dayNavigationFrame, "min-w-0")}>
-          <div className={cn(styles.dayNavigation, "flex gap-1 overflow-x-auto p-2")}>
-            {days.map((day) => {
-              const selected = day.id === currentDayId;
+    <>
+      <div
+        id="trip-itinerary-panel"
+        className={cn(
+          "flex min-h-0 min-w-0 w-full flex-col",
+          "md:absolute md:inset-y-3 md:inset-s-3 md:z-10 md:w-(--itinerary-width) md:overflow-hidden md:rounded-xl md:border md:shadow-md",
+          !itineraryOpen && "md:hidden"
+        )}>
+        <section
+          aria-label={t("itinerary")}
+          className="flex min-h-0 min-w-0 w-full flex-1 flex-col bg-muted md:bg-card">
+          {days.length > 0 && (
+            <div className="min-w-0 shrink-0 border-b md:hidden">
+              <nav aria-label={t("daysLabel")} className={cn(styles.dayNavigationFrame, "min-w-0")}>
+                <div className={cn(styles.dayNavigation, "flex gap-1 overflow-x-auto p-2")}>
+                  {days.map((day) => {
+                    const selected = day.id === currentDayId;
 
-              return (
-                <Button
-                  key={day.id}
-                  ref={selected ? selectedDayButton : undefined}
-                  variant={selected ? "primary" : "ghost"}
-                  aria-pressed={selected}
-                  onClick={() => onSelectDay?.(day.id)}
-                  className="shrink-0 whitespace-nowrap px-3 py-1 focus-visible:-outline-offset-2">
-                  {format.dateTime(new Date(day.id), {
-                    day: "numeric",
-                    month: "short",
-                    timeZone: "UTC",
+                    return (
+                      <Button
+                        key={day.id}
+                        ref={selected ? selectedDayButton : undefined}
+                        variant={selected ? "primary" : "ghost"}
+                        aria-pressed={selected}
+                        onClick={() => onSelectDay?.(day.id)}
+                        className="shrink-0 whitespace-nowrap px-3 py-1 focus-visible:-outline-offset-2">
+                        {format.dateTime(new Date(day.id), {
+                          day: "numeric",
+                          month: "short",
+                          timeZone: "UTC",
+                        })}
+                      </Button>
+                    );
                   })}
-                </Button>
-              );
-            })}
-          </div>
-        </fieldset>
-      </div>
-      <div className={cn("flex min-h-0 flex-1 flex-col", !isItineraryOpen && "md:hidden")}>
-        <div className="hidden shrink-0 items-center justify-between px-3 py-2 md:flex">
-          <p className="text-sm font-semibold">{t("itinerary")}</p>
-
-          <div className="flex items-center gap-1">
-            <IconButton
-              icon="ChevronDown"
-              iconClassName={cn(
-                "motion-safe:transition-transform",
-                allCollapsed && "-rotate-90 rtl:rotate-90"
-              )}
-              disabled={days.length === 0}
-              label={t(allCollapsed ? "expandAllDays" : "collapseAllDays")}
-              onClick={toggleAllDays}
-              className="text-muted-foreground"
-            />
-
-            <IconButton
-              icon="EyeOff"
-              label={t("hideItinerary")}
-              onClick={() => setIsItineraryOpen(false)}
-              className="text-muted-foreground"
-            />
-          </div>
-        </div>
-        <ActivityDrag id="trip-itinerary" days={days} onActivityMove={onActivityMove}>
-          {days.length > 0 ? (
-            <ol
-              aria-label={t("daysLabel")}
-              className="min-h-0 flex-1 space-y-3 overflow-y-auto p-2 scrollbar-thin [scrollbar-color:var(--border)_transparent]">
-              {days.map((day, index) => (
-                <TripDay
-                  key={day.id}
-                  day={day}
-                  dayNumber={index + 1}
-                  dateLabel={format.dateTime(new Date(day.id), {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "short",
-                    timeZone: "UTC",
-                  })}
-                  selected={day.id === currentDayId}
-                  collapsed={collapsedDayIds.has(day.id)}
-                  onCollapsedChange={(collapsed) => setDayCollapsed(day.id, collapsed)}
-                  t={t}
-                />
-              ))}
-            </ol>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-5 text-center">
-              <List className="size-6 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm font-semibold">{t("itineraryStartsWithDates")}</p>
-              <p className="text-xs text-muted-foreground">{t("chooseTripDatesHint")}</p>
+                </div>
+              </nav>
             </div>
           )}
-        </ActivityDrag>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="hidden shrink-0 items-center justify-between gap-2 p-3 pb-1 md:flex">
+              {currentDayId && (
+                <ActivityDialogTrigger
+                  payload={{ dayId: currentDayId }}
+                  render={<Button icon="Plus" />}
+                  onClick={() => setDayCollapsed(currentDayId, false)}>
+                  {t("addActivity")}
+                </ActivityDialogTrigger>
+              )}
+              <IconButton
+                icon="ChevronDown"
+                iconClassName={cn(
+                  "motion-safe:transition-transform",
+                  allCollapsed && "-rotate-90 rtl:rotate-90"
+                )}
+                disabled={days.length === 0}
+                label={t(allCollapsed ? "expandAllDays" : "collapseAllDays")}
+                onClick={toggleAllDays}
+                className="text-muted-foreground"
+              />
+            </div>
+            <ActivityDrag id="trip-itinerary" days={days} onActivityMove={onActivityMove}>
+              {days.length > 0 ? (
+                <ol
+                  aria-label={t("daysLabel")}
+                  className="min-h-0 flex-1 space-y-3 overflow-y-auto p-2 scrollbar-thin [scrollbar-color:var(--border)_transparent]">
+                  {days.map((day, index) => (
+                    <TripDay
+                      key={day.id}
+                      day={day}
+                      dayNumber={index + 1}
+                      dateLabel={format.dateTime(new Date(day.id), {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                        timeZone: "UTC",
+                      })}
+                      selected={day.id === currentDayId}
+                      collapsed={collapsedDayIds.has(day.id)}
+                      onCollapsedChange={(collapsed) => setDayCollapsed(day.id, collapsed)}
+                      t={t}
+                    />
+                  ))}
+                </ol>
+              ) : (
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 p-5 text-center">
+                  <List className="size-6 text-muted-foreground" aria-hidden="true" />
+                  <p className="text-base/6 font-semibold">{t("itineraryStartsWithDates")}</p>
+                  <p className="text-pretty text-sm/5 text-muted-foreground">{t("chooseTripDatesHint")}</p>
+                </div>
+              )}
+            </ActivityDrag>
+          </div>
+        </section>
       </div>
-      {!isItineraryOpen && (
-        <IconButton
-          icon="List"
-          label={t("showItinerary")}
-          onClick={() => setIsItineraryOpen(true)}
-          className="absolute inset-block-start-1 inset-inline-start-1 hidden text-muted-foreground md:inline-flex"
-        />
-      )}
-    </section>
+
+      <IconButton
+        icon={itineraryOpen ? "ChevronLeft" : "ChevronRight"}
+        iconClassName="rtl:rotate-180"
+        label={t(itineraryOpen ? "hideItinerary" : "showItinerary")}
+        aria-controls="trip-itinerary-panel"
+        aria-expanded={itineraryOpen}
+        onClick={() => setItineraryOpen((open) => !open)}
+        className={cn(
+          "hidden z-2 border-border bg-popover text-muted-foreground shadow-sm hover:text-primary md:absolute md:top-7 md:inline-flex",
+          itineraryOpen
+            ? "rounded-none rounded-e-md md:inset-s-[calc(var(--itinerary-width)+0.5rem)]"
+            : "md:inset-s-3"
+        )}
+      />
+    </>
   );
 }

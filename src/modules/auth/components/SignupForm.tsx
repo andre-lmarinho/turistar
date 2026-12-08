@@ -239,7 +239,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
         )}
 
         <div className="flex flex-col gap-3">
-          <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
+          <h1 className="font-heading text-balance text-3xl/tight font-semibold tracking-tight sm:text-5xl/tight">
             {t("startPlanning")}
           </h1>
           <p className="text-pretty text-base leading-relaxed text-muted-foreground">
@@ -254,7 +254,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
             className={`${styles.stepContent} mt-8 grid gap-4`}
             aria-busy={isPending}
             noValidate>
-            <div className="relative">
+            <div>
               <InputField
                 label={t("username")}
                 autoComplete="username"
@@ -269,11 +269,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               <p
                 id={usernameStatusId}
                 role="status"
-                className={
-                  usernameStatus === "checking"
-                    ? "absolute inset-e-0 top-0 text-xs text-muted-foreground"
-                    : "sr-only"
-                }>
+                className={usernameStatus === "checking" ? "mt-1 text-sm text-muted-foreground" : "sr-only"}>
                 {usernameStatus === "checking" ? t("checkingUsername") : ""}
               </p>
             </div>
@@ -326,7 +322,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               aria-busy={pendingAction === "demo"}
               loading={pendingAction === "demo"}
               typography="prominent"
-              className="bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
+              className="bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 disabled:hover:bg-teal-700 aria-disabled:hover:bg-teal-700 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200 dark:disabled:hover:bg-teal-300 dark:aria-disabled:hover:bg-teal-300">
               {t("exploreDemo")}
             </Button>
 
@@ -355,12 +351,12 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
         <p className="mt-8 text-pretty text-sm leading-relaxed text-muted-foreground">
           {t.rich("termsAgreement", {
             terms: (chunks) => (
-              <Link href="/terms" className="text-foreground hover:underline">
+              <Link href="/terms" className="text-foreground underline underline-offset-2">
                 {chunks}
               </Link>
             ),
             privacy: (chunks) => (
-              <Link href="/privacy" className="text-foreground hover:underline">
+              <Link href="/privacy" className="text-foreground underline underline-offset-2">
                 {chunks}
               </Link>
             ),
@@ -368,7 +364,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
         </p>
       </div>
 
-      <LanguageSelect className="flex flex-col items-start px-5 pb-4 sm:px-8" />
+      <LanguageSelect className="items-start px-5 pb-4 sm:px-8" />
     </section>
   );
 }
