@@ -1,3 +1,8 @@
+# Temporary security mitigation for CVE-2026-137196.
+# Remove this entire file once Storybook no longer resolves
+# @joshwooding/vite-plugin-react-docgen-typescript@0.7.0
+# and the dependency audit passes without this override.
+
 packages:
   - .
 
