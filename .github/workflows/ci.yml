@@ -29,6 +29,16 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Lint
         run: pnpm lint --error-on-warnings
+      # Temporary guard for CVE-2026-137196.
+      # Remove this step once the security override is no longer needed.
+      - name: Check obsolete security override
+        run: |
+          if [ -f pnpm-workspace.yaml ] &&
+            grep -Fq '@joshwooding/vite-plugin-react-docgen-typescript@0.7.0>glob' pnpm-workspace.yaml &&
+            ! grep -Eq "^  '@joshwooding/vite-plugin-react-docgen-typescript@0\.7\.0':" pnpm-lock.yaml; then
+            echo "::error::Obsolete glob override. Review and remove pnpm-workspace.yaml and this CI step."
+            exit 1
+          fi
 
   typecheck:
     runs-on: ubuntu-latest
