@@ -64,7 +64,8 @@ describe("ResetPasswordView", () => {
     expect(mocks.exchange).toHaveBeenCalledTimes(1);
     if (ok) {
       expect(screen.queryByRole("button", { name: en.updatePassword })).not.toBeInTheDocument();
-      expect(screen.getByText(en.passwordUpdated)).toHaveFocus();
+      // The message appears before the effect that moves focus to it.
+      await waitFor(() => expect(screen.getByText(en.passwordUpdated)).toHaveFocus());
     }
   });
 
