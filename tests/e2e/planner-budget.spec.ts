@@ -111,7 +111,8 @@ test.describe("Budget Management", () => {
       await openAddExpenseDialog(page);
       await fillExpenseForm(page, { description, category: "food", amount: "12" });
       await expenseDialog(page).getByRole("combobox", { name: "Day" }).click();
-      const day = page.getByRole("option").nth(1);
+      // The category list can still be closing, so look only in the list of days.
+      const day = page.getByRole("listbox", { name: "Day" }).getByRole("option").nth(1);
       const dayLabel = (await day.textContent()) ?? "";
       await day.click();
       await saveExpenseForm(page);
