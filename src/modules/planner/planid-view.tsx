@@ -17,7 +17,8 @@ import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
-import { type SettingsSection, TripSettingsDialog } from "./components/TripSettingsDialog";
+import { ShareDialog } from "./components/ShareDialog";
+import { TripSettingsDialog } from "./components/TripSettingsDialog";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
 
 import { BoardView } from "./views/BoardView";
@@ -100,7 +101,7 @@ function PlannerContent({
     ...current,
     ...patch,
   }));
-  const [section, setSection] = useState<SettingsSection | null>(null);
+  const [openDialog, setOpenDialog] = useState<"settings" | "sharing" | null>(null);
   const router = useRouter();
   const [mode, setMode] = useState<PlannerMode>("overview");
   const [dayId, setDayId] = useState<string | null>(null);
@@ -139,16 +140,16 @@ function PlannerContent({
     document.title = `${title}${t("turistarAppSuffix")}`;
   }, [title, t]);
 
-  const saveTitle = async (value = title) => {
+  const saveTitle = async () => {
     if (titleRequestPending.current) return;
-    const nextTitle = value.trim();
+    const nextTitle = title.trim();
     if (!nextTitle) {
       setTitle(savedTitle.current);
       return;
     }
     if (nextTitle === savedTitle.current) {
       setTitle(nextTitle);
-      return true;
+      return;
     }
     titleRequestPending.current = true;
     updatePlanMutation.reset();
@@ -157,7 +158,6 @@ function PlannerContent({
       setTitle(nextTitle);
       savedTitle.current = nextTitle;
       router.refresh();
-      return true;
     } catch {
     } finally {
       titleRequestPending.current = false;
@@ -206,7 +206,7 @@ function PlannerContent({
               variant="ghost"
               aria-label={t("sharePlanner")}
               aria-haspopup="dialog"
-              onClick={() => setSection("sharing")}>
+              onClick={() => setOpenDialog("sharing")}>
               <span className="hidden md:inline">{t("shareButton")}</span>
             </Button>
           </Tooltip>
@@ -214,19 +214,13 @@ function PlannerContent({
             icon="Settings"
             label={t("tripSettings")}
             aria-haspopup="dialog"
-            onClick={() => setSection("general")}
+            onClick={() => setOpenDialog("settings")}
           />
-          {section && (
+          {openDialog === "settings" ? (
             <TripSettingsDialog
               trip={trip}
-              initialSection={section}
-              onClose={() => setSection(null)}
-              title={savedTitle.current}
-              titleSaving={titleSaving}
-              saveTitle={saveTitle}
               range={currentRange}
               datesBusy={isPending || isLoading || hasPendingChanges || !!syncError}
-              datesSyncFailed={!!syncError}
               onRangeChange={handleRangeChange}
               onSaved={(patch) => {
                 startTransition(() => {
@@ -234,8 +228,10 @@ function PlannerContent({
                   router.refresh();
                 });
               }}
+              onClose={() => setOpenDialog(null)}
             />
-          )}
+          ) : null}
+          {openDialog === "sharing" ? <ShareDialog trip={trip} onClose={() => setOpenDialog(null)} /> : null}
         </div>
       </div>
 

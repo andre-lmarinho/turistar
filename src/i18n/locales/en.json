@@ -311,15 +311,10 @@
   "loadingPlaceDetails": "Loading place details…",
   "profileLoadFailed": "Could not load your profile. Please try again.",
   "tripSettings": "Trip settings",
-  "tripSettingsHint": "Manage trip details, appearance, and access.",
-  "general": "General",
-  "sharing": "Sharing",
+  "tripSettingsHint": "Change the destination, dates, or description of this trip.",
   "discardSettings": "Discard unsaved changes to this trip?",
+  "discardInvite": "The email you typed was not invited. Discard it?",
   "discardSettingsTitle": "Discard changes?",
   "discardAction": "Discard",
-  "changesSaved": "Changes saved.",
-  "datesQueued": "Date changes queued for sync.",
-  "tripDatesHint": "Moving the whole trip shifts activities with it. When you shorten it, activities outside the new dates move to the nearest remaining day.",
-  "tripCover": "Trip cover",
-  "coverManagedHint": "Cover image editing is not available yet."
+  "tripDatesHint": "Activities and expenses move with the trip. If you shorten it, those outside the new dates go to the nearest remaining day."
 }
