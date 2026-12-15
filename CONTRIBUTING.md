@@ -1,6 +1,6 @@
 # Contributing
 
-[Local setup](#local-development) · [Configuration](#configuration) · [Checks](#checks) · [Database workflow](#database-workflow) · [Pull requests](#pull-requests)
+[Local setup](#local-development) · [Configuration](#configuration) · [Checks](#checks) · [Database workflow](#database-workflow) · [Translations](#translations) · [Pull requests](#pull-requests) · [Deployment](#deployment)
 
 ## Local development
 
@@ -27,8 +27,8 @@
 6. Start local Supabase with `pnpm exec supabase start`.
 7. Set the local service-role key in `.env.local` as shown in [Configuration](#configuration).
 8. Start Next.js with `pnpm dev`.
-9. Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
-10. Register an account or select the demo on the login page.
+9. Open [http://localhost:3000](http://localhost:3000).
+10. Register an account or select the demo on the signup page.
 
 `pnpm dev` starts or reuses local Supabase and applies pending migrations before Next.js starts.
 The local URL matches the Auth origin in [`supabase/config.toml`](supabase/config.toml).
@@ -69,8 +69,6 @@ Do not copy the output of this command into logs, issues, or commits.
 | `NEXT_PUBLIC_POSTHUG_HOST`          | Optional analytics endpoint read by the current provider.                        |
 | `NEXT_PUBLIC_SITE_URL`              | Explicit server-side URL origin for absolute links where the URL helper is used. |
 
-The example file lists `NEXT_PUBLIC_POSTHOG_HOST`, but the [provider](src/lib/analytics/PostHogProvider.tsx) reads `NEXT_PUBLIC_POSTHUG_HOST`.
-If you set an analytics host, use `NEXT_PUBLIC_POSTHUG_HOST`.
 Production SEO metadata uses the fixed origin in [`siteUrl.ts`](src/lib/urls/siteUrl.ts).
 `NEXT_PUBLIC_SITE_URL` does not replace that origin.
 
@@ -117,7 +115,7 @@ Fixtures use unique usernames and email addresses. They delete only the records 
 Vitest processes files in sequence to avoid interference from Auth rate limits.
 `pnpm test` does not use Docker. Integration tests stop with an error if Supabase is unavailable or the suite has no tests.
 
-The [Database Integration job](docs/INFRASTRUCTURE.md#ci-and-releases) describes what CI rebuilds and which services it excludes.
+On pull requests, CI rebuilds a local database from the migrations and seed before it runs this suite. That job excludes Studio, Storage, Realtime, and Edge Functions.
 
 ### Browser tests
 
@@ -151,6 +149,16 @@ tree in `render`, as `HighlightedTrip.stories.tsx` does. `.storybook/nextIntlSer
 `next-intl/server` with a request-free translator, so components that call `getTranslations` and
 `getFormatter` work in stories. Stories render the English catalog only.
 
+### Screenshots
+
+Update the README screenshots when the planner's appearance changes. Keep `pnpm dev` running with `CARTO_KEY` set, then enter:
+
+```sh
+pnpm screenshots
+```
+
+The script signs in to the local demo and captures the Rome trip in both themes. It uses the same Chromium as the [browser tests](#browser-tests).
+
 ## Database workflow
 
 The executable schema lives in [`supabase/migrations`](supabase/migrations).
@@ -176,10 +184,17 @@ pnpm typecheck:ci
 
 Use the generator to change these types. The script uses the CLI's default target: the local database.
 
+## Translations
+
+The UI supports English and Brazilian Portuguese through `next-intl`. A `turistar_locale` cookie stores the choice, and the URL stays the same.
+
+- Add each key to both [`en.json`](src/i18n/locales/en.json) and [`pt-BR.json`](src/i18n/locales/pt-BR.json). The tests compare the two.
+- Keep complete sentences in messages. Use parameters and plurals to avoid joining translated fragments.
+- For a new locale, update `config.ts`, the catalog loaders in `request.ts`, the language selector, and the catalog tests.
+
 ## Pull requests
 
-- For product changes, compare the proposal with the [product scope and roadmap](docs/PRODUCT.md).
-  Discuss features outside the planned roadmap in a GitHub issue before implementation.
+- Discuss new features in a [GitHub issue](https://github.com/andre-lmarinho/turistar/issues) before you build them.
 - Use a conventional title, such as `docs: clarify planner synchronization`.
 - Open pull requests as drafts. Limit each pull request to 500 changed lines and 10 files.
 - Keep secrets, `.env` files, generated build artifacts, and unrelated changes out of the diff.
@@ -189,8 +204,8 @@ Use the generator to change these types. The script uses the CLI's default targe
 
 Write repository documentation in English. Use the root README to introduce the product.
 Put shared procedures in this guide and system behavior in the architecture guide.
-Use a local README to explain the folder's purpose and link to code entry points.
-Use relative links. Keep limits and design decisions that the code does not explain.
+Document what the code cannot show: protocols, limits, and the reasons behind a decision. Do not list files or restate functions.
+Add a README to a folder only when its behavior needs more than a few paragraphs, as [itinerary sync](src/features/events/README.md) does.
 
 ## Deployment
 
@@ -199,7 +214,8 @@ Use relative links. Keep limits and design decisions that the code does not expl
 These commands require access to the linked Vercel project. Use `VERCEL_TOKEN` for non-interactive authentication.
 
 Configure hosted Supabase, provider keys, and Auth redirect URLs for the target environment.
-Apply migrations through the hosted deployment procedure.
+CI does not deploy migrations, and the repository does not define a hosted migration or rollback procedure. Agree on both with a maintainer before you change a hosted database.
 For another domain, review the URL helper and the fixed SEO origin in [Configuration](#configuration).
 
-For health checks and hosted database limits, read [Infrastructure](docs/INFRASTRUCTURE.md#deployment-and-health).
+A push to `main` runs the [release workflow](.github/workflows/release.yml), which creates a GitHub release when the version in `package.json` is new.
+`GET /health` reports the app status and version. It does not check Supabase or other providers.

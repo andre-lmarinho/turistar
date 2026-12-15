@@ -1,38 +1,69 @@
 # Turistar
 
-**Plan a trip together, from the first stop to the last expense.**
+Turistar is an open-source travel planner for people who travel together. The itinerary, the map, and the budget all read from the same trip. Add dinner to Tuesday with an address and a price, and it appears on the map and in the total.
 
-Turistar is an open-source travel planner. A trip brings together a day-by-day itinerary, a map, and a shared budget.
+[Try the demo](https://turistar.me) without an account, or [run it locally](#run-it-locally). The demo is shared, so other visitors can see your edits until it resets.
 
-[Open Turistar](https://turistar.me) · [Try the demo](https://turistar.me) · [Report a bug](https://github.com/andre-lmarinho/turistar/issues)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/itinerary-dark.webp">
+  <img src=".github/assets/itinerary-light.webp" alt="A four-day trip to Rome in Turistar. Today's activities are listed on the left, and the same places are pinned on a map with their start times.">
+</picture>
 
-![Turistar itinerary, map, and expenses](.github/assets/preview_01.png)
+## What it does
 
-## Features
+Each day holds its activities, with times, addresses, notes, photos, and costs. Drag an activity to another day in the itinerary or on the board. If the trip dates change, activities and expenses move with them.
 
-- **Itinerary:** Move activities between days in the board or trip view. Other editors receive the changes in real time.
-- **Places and map:** Find a destination, add stops, and locate them on the map.
-- **Expenses:** Record expenses by category. The budget view also includes costs from activities.
-- **Shared trips:** Add someone who has a Turistar account by email. The owner and members can open the trip.
-- **Languages:** Use Turistar in English or Brazilian Portuguese.
+Add people to a trip by email once they have a Turistar account. Only the people on a trip can open it. When one of them edits the itinerary, the others see the change without reloading.
 
-The demo uses one shared account. Other visitors can see your edits, and periodic resets remove them.
+The budget adds activity costs to expenses such as flights and lodging, then breaks the total down by day and category.
 
-## Run locally
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/board-dark.webp">
+    <img src=".github/assets/board-light.webp" width="49%" alt="The board view, with one column of activities for each day.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/budget-dark.webp">
+    <img src=".github/assets/budget-light.webp" width="49%" alt="The budget view, with the trip total, a list of expenses, and spending by category.">
+  </picture>
+</p>
 
-The [local setup guide](CONTRIBUTING.md#local-development) lists the prerequisites, commands, and configuration for Next.js and local Supabase.
+The app is available in English and Brazilian Portuguese. It doesn't book flights or hotels. Expense splitting, multiple currencies, and offline access aren't supported yet.
+
+## How it works
+
+Turistar is a TypeScript app built with Next.js, tRPC, and Supabase. Two people can rearrange the same day at once, so it stores itinerary changes as a log of events.
+
+The browser shows an edit immediately and queues it. Postgres checks which version the edit was based on, then saves the event and the new itinerary in one transaction. Supabase Realtime sends the event to the other open browsers. If another edit was saved first, the browser fetches what it missed and reapplies its own changes on top. Edits to different fields are both kept. For the same field, the later one wins.
+
+Unsaved edits live in memory, so a reload can lose them.
+
+## Run it locally
+
+You need Node.js 24, pnpm 10, and a running Docker-compatible container runtime.
+
+```sh
+git clone https://github.com/andre-lmarinho/turistar.git
+cd turistar
+pnpm install
+cp .env.example .env.local
+pnpm dev
+```
+
+`pnpm dev` starts Supabase in containers, applies the migrations, and serves the app at [localhost:3000](http://localhost:3000). It includes the demo trips, so you can look around before you add any keys.
+
+Creating an account needs the local service-role key. Place search needs a Geoapify key, and map tiles need a CARTO key. [Configuration](CONTRIBUTING.md#configuration) explains where each one goes.
 
 ## Documentation
 
-| Guide                                    | Purpose                                                    |
-| ---------------------------------------- | ---------------------------------------------------------- |
-| [Product](docs/PRODUCT.md)               | Find the product scope and roadmap.                        |
-| [Architecture](docs/ARCHITECTURE.md)     | Trace a request from the browser to the database.          |
-| [Infrastructure](docs/INFRASTRUCTURE.md) | Find service dependencies, CI jobs, and deployment limits. |
-| [Feature index](src/features/README.md)  | Find the code and guides for each feature.                 |
-| [Contributing](CONTRIBUTING.md)          | Configure the app, select tests, and submit a change.      |
-| [Agent instructions](AGENTS.md)          | Find the rules for coding agents.                          |
+- [Contributing](CONTRIBUTING.md): setup, configuration, tests, and database changes.
+- [Architecture](ARCHITECTURE.md): where the code lives, how data moves, and who can access it.
+- [Itinerary sync](src/features/events/README.md): conflicts, retries, and recovery after a lost connection.
+
+## Contributing
+
+Bug reports and pull requests are welcome. Start with the [contributing guide](CONTRIBUTING.md). Before you build a new feature, open an [issue](https://github.com/andre-lmarinho/turistar/issues) to agree on its scope.
 
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE). Maintained by [André Marinho](https://andremarinho.me/).
+[AGPL-3.0](LICENSE). Made by [André Marinho](https://andremarinho.me/).

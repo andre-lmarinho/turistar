@@ -29,6 +29,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "e2e": "playwright test",
+    "screenshots": "node scripts/screenshots.mjs",
     "gen:types": "supabase gen types typescript --schema public > src/supabase/types.ts",
     "vercel:pull": "pnpm dlx vercel@56.0.0 pull --yes --environment=preview",
     "vercel:build": "pnpm dlx vercel@56.0.0 build --debug",
