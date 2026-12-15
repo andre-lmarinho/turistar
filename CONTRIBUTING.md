@@ -149,6 +149,16 @@ tree in `render`, as `HighlightedTrip.stories.tsx` does. `.storybook/nextIntlSer
 `next-intl/server` with a request-free translator, so components that call `getTranslations` and
 `getFormatter` work in stories. Stories render the English catalog only.
 
+### Screenshots
+
+Update the README screenshots when the planner's appearance changes. Keep `pnpm dev` running with `CARTO_KEY` set, then enter:
+
+```sh
+pnpm screenshots
+```
+
+The script signs in to the local demo and captures the Rome trip in both themes. It uses the same Chromium as the [browser tests](#browser-tests).
+
 ## Database workflow
 
 The executable schema lives in [`supabase/migrations`](supabase/migrations).
