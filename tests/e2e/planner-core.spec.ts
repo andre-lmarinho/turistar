@@ -72,21 +72,17 @@ test.describe("Planner Core", () => {
     await expect(shareButton).toBeVisible();
   });
 
-  test("displays the date picker in General", async ({ page }) => {
+  test("displays the date picker in the trip settings", async ({ page }) => {
     const dateButton = await openPlannerDateSettings(page);
     await expect(dateButton).toBeVisible();
   });
 
-  test("keeps drafts across sections and saves the description independently", async ({ page }) => {
+  test("confirms before discarding a draft and saves the description", async ({ page }) => {
     await openPlannerDateSettings(page);
     const dialog = page.getByRole("dialog", { name: "Trip settings" });
     const description = dialog.getByLabel("Description");
     const original = await description.inputValue();
     await description.fill("Walk the old city");
-    await dialog.getByRole("button", { name: "Appearance" }).click();
-    await expect(dialog.getByRole("region", { name: "Appearance" })).toBeVisible();
-    await dialog.getByRole("button", { name: "General" }).click();
-    await expect(description).toHaveValue("Walk the old city");
     await page.keyboard.press("Escape");
     const discard = page.getByRole("alertdialog", { name: "Discard changes?" });
     await expect(discard).toBeVisible();
@@ -94,13 +90,13 @@ test.describe("Planner Core", () => {
     await expect(discard).not.toBeVisible();
     await expect(description).toBeVisible();
     await dialog.getByRole("button", { name: "Save changes" }).click();
-    await expect(dialog.getByRole("status")).toHaveText("Changes saved.");
+    await expect(dialog).toBeHidden();
     await page.reload();
     await openPlannerDateSettings(page);
     await expect(description).toHaveValue("Walk the old city");
     await description.fill(original);
     await dialog.getByRole("button", { name: "Save changes" }).click();
-    await expect(dialog.getByRole("status")).toHaveText("Changes saved.");
+    await expect(dialog).toBeHidden();
   });
 
   test("displays day list", async ({ page }) => {

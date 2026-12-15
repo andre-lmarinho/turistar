@@ -311,15 +311,10 @@
   "loadingPlaceDetails": "Carregando detalhes do local…",
   "profileLoadFailed": "Não foi possível carregar seu perfil. Tente novamente.",
   "tripSettings": "Configurações da viagem",
-  "tripSettingsHint": "Gerencie os detalhes, a aparência e o acesso à viagem.",
-  "general": "Geral",
-  "sharing": "Compartilhamento",
+  "tripSettingsHint": "Altere o destino, as datas ou a descrição desta viagem.",
   "discardSettings": "Descartar as alterações não salvas desta viagem?",
+  "discardInvite": "O e-mail que você digitou ainda não foi convidado. Descartar?",
   "discardSettingsTitle": "Descartar alterações?",
   "discardAction": "Descartar",
-  "changesSaved": "Alterações salvas.",
-  "datesQueued": "Alteração de datas na fila de sincronização.",
-  "tripDatesHint": "Ao mover a viagem inteira, as atividades acompanham as datas. Ao encurtá-la, as atividades fora do período passam para o dia mais próximo da nova viagem.",
-  "tripCover": "Capa da viagem",
-  "coverManagedHint": "A edição da imagem de capa ainda não está disponível."
+  "tripDatesHint": "As atividades e despesas acompanham as datas da viagem. Se você encurtá-la, as que ficarem fora do período vão para o dia mais próximo."
 }

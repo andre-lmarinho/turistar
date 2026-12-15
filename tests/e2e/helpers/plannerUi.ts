@@ -50,7 +50,7 @@ export async function openShareDialog(page: Page) {
   await expect(shareButton).toBeVisible();
   await shareButton.click();
 
-  const shareDialog = page.getByRole("dialog", { name: /trip settings/i });
+  const shareDialog = page.getByRole("dialog", { name: /share planner/i });
   await expect(shareDialog).toBeVisible();
 
   return shareDialog;
