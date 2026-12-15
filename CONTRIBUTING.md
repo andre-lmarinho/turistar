@@ -27,8 +27,8 @@
 6. Start local Supabase with `pnpm exec supabase start`.
 7. Set the local service-role key in `.env.local` as shown in [Configuration](#configuration).
 8. Start Next.js with `pnpm dev`.
-9. Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
-10. Register an account or select the demo on the login page.
+9. Open [http://localhost:3000](http://localhost:3000).
+10. Register an account or select the demo on the signup page.
 
 `pnpm dev` starts or reuses local Supabase and applies pending migrations before Next.js starts.
 The local URL matches the Auth origin in [`supabase/config.toml`](supabase/config.toml).
@@ -69,8 +69,6 @@ Do not copy the output of this command into logs, issues, or commits.
 | `NEXT_PUBLIC_POSTHUG_HOST`          | Optional analytics endpoint read by the current provider.                        |
 | `NEXT_PUBLIC_SITE_URL`              | Explicit server-side URL origin for absolute links where the URL helper is used. |
 
-The example file lists `NEXT_PUBLIC_POSTHOG_HOST`, but the [provider](src/lib/analytics/PostHogProvider.tsx) reads `NEXT_PUBLIC_POSTHUG_HOST`.
-If you set an analytics host, use `NEXT_PUBLIC_POSTHUG_HOST`.
 Production SEO metadata uses the fixed origin in [`siteUrl.ts`](src/lib/urls/siteUrl.ts).
 `NEXT_PUBLIC_SITE_URL` does not replace that origin.
 
