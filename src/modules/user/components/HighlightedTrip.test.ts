@@ -44,18 +44,15 @@ it("shows the countdown for an upcoming trip", async () => {
   expect(screen.getByRole("heading", { name: "Lisbon" })).toBeVisible();
   expect(screen.getByRole("link")).toHaveAttribute("href", "/p/trip");
   expect(screen.getByText("Next trip")).toBeVisible();
-  expect(screen.getByText("Sep 5 – Sep 9")).toBeVisible();
-  expect(screen.getByText("The countdown is on")).toBeVisible();
-  expect(screen.getByText("4").parentElement).toHaveTextContent("4 days");
-  expect(screen.getByText("5 days long")).toBeVisible();
-  expect(screen.queryByText("Day of your trip")).not.toBeInTheDocument();
+  expect(screen.getByText("Sep 5 – Sep 9 · 5 days")).toBeVisible();
+  expect(screen.getByText("4").parentElement).toHaveTextContent("4 days to go");
 });
 
 it.each([
-  ["2026-09-05", 1, 4],
-  ["2026-09-06", 2, 3],
-  ["2026-09-09", 5, 0],
-])("shows trip progress on %s", async (date, day, remaining) => {
+  ["2026-09-05", 1],
+  ["2026-09-06", 2],
+  ["2026-09-09", 5],
+])("shows trip progress on %s", async (date, day) => {
   render(
     await HighlightedTrip({
       plans: [plan],
@@ -66,14 +63,9 @@ it.each([
   expect(screen.getByRole("heading", { name: "Lisbon" })).toBeVisible();
   expect(screen.getByRole("link")).toHaveAttribute("href", "/p/trip");
   expect(screen.getByText("Trip in progress")).toBeVisible();
-  expect(screen.getByText("Sep 5 – Sep 9")).toBeVisible();
-  expect(screen.getByText("Day of your trip")).toBeVisible();
-  expect(screen.getByText(`Day ${day} of 5`)).toBeInTheDocument();
-
-  const remainingLabel = remaining === 1 ? "1 day remaining" : `${remaining} days remaining`;
-
-  expect(screen.getByText(remainingLabel)).toBeVisible();
-  expect(screen.queryByText("The countdown is on")).not.toBeInTheDocument();
+  expect(screen.getByText("Sep 5 – Sep 9 · 5 days")).toBeVisible();
+  expect(screen.getByText(String(day)).parentElement).toHaveTextContent(`Day ${day} of 5`);
+  expect(screen.queryByText(/to go/)).not.toBeInTheDocument();
 });
 
 it("shows progress for a single-day trip", async () => {
@@ -90,8 +82,7 @@ it("shows progress for a single-day trip", async () => {
   );
 
   expect(screen.getByText("Trip in progress")).toBeVisible();
-  expect(screen.getByText("Day 1 of 1")).toBeInTheDocument();
-  expect(screen.getByText("0 days remaining")).toBeVisible();
+  expect(screen.getByText("1").parentElement).toHaveTextContent("Day 1 of 1");
 });
 
 it("prioritizes a current trip over an upcoming trip", async () => {
@@ -144,6 +135,6 @@ it.each([null, "invalid", "2026-09-03"])(
     );
 
     expect(screen.getByRole("heading", { name: plan.title })).toBeVisible();
-    expect(screen.getByText("TBD")).toBeVisible();
+    expect(screen.queryByText(/ · /)).not.toBeInTheDocument();
   }
 );

@@ -1,6 +1,7 @@
 import { differenceInCalendarDays, isValid, parseISO, startOfToday } from "date-fns";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 
 import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/config";
 import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
@@ -12,7 +13,6 @@ import { cn } from "@/ui/utils/cn";
 import { CreateTripDialogTrigger } from "./CreateTripDialog";
 
 type Translator = Awaited<ReturnType<typeof getTranslations>>;
-type Formatter = Awaited<ReturnType<typeof getFormatter>>;
 
 interface HighlightedTripProps {
   plans: UserPlannerSummary[];
@@ -98,6 +98,7 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
 
               <p className="text-sm text-muted-foreground">
                 {dateLabel(start)} – {dateLabel(end)}
+                {totalDays !== null ? ` · ${t("dayCount", { count: totalDays })}` : null}
               </p>
             </div>
 
@@ -110,18 +111,18 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
 
           <div className="border-t pt-5">
             {inProgress && totalDays !== null ? (
-              <CurrentTripDetails
+              <TripProgress
                 currentDay={differenceInCalendarDays(today, start) + 1}
                 totalDays={totalDays}
                 t={t}
-                format={format}
               />
             ) : (
-              <UpcomingTripDetails
-                daysAway={Math.max(0, differenceInCalendarDays(start, today))}
-                totalDays={totalDays}
-                t={t}
-              />
+              <p className="text-2xl font-medium text-muted-foreground tabular-nums">
+                {t.rich("tripCountdownValue", {
+                  count: Math.max(0, differenceInCalendarDays(start, today)),
+                  number: bigNumber,
+                })}
+              </p>
             )}
           </div>
         </div>
@@ -130,61 +131,37 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
   );
 }
 
-interface CurrentTripDetailsProps {
+function bigNumber(chunks: ReactNode) {
+  return <span className="text-5xl font-semibold tracking-tight text-foreground lg:text-6xl">{chunks}</span>;
+}
+
+interface TripProgressProps {
   currentDay: number;
   totalDays: number;
   t: Translator;
-  format: Formatter;
 }
 
-function CurrentTripDetails({ currentDay, totalDays, t, format }: CurrentTripDetailsProps) {
-  const formatDay = (day: number) =>
-    format.number(day, {
-      minimumIntegerDigits: 2,
-      useGrouping: false,
-    });
-
+function TripProgress({ currentDay, totalDays, t }: TripProgressProps) {
   return (
-    <div className="@container space-y-4">
-      <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">{t("tripDayLabel")}</p>
-
-        <p className="sr-only">{t("tripDayPosition", { day: currentDay, total: totalDays })}</p>
-
-        <div aria-hidden="true" className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-          <span className="text-5xl font-semibold tracking-tight lg:text-6xl">{formatDay(currentDay)}</span>
-
-          <span className="text-2xl font-medium text-muted-foreground">/ {formatDay(totalDays)}</span>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <p className="text-2xl font-medium text-muted-foreground tabular-nums">
+        {t.rich("tripDayPosition", { day: currentDay, total: totalDays, number: bigNumber })}
+      </p>
 
       {totalDays <= 12 ? (
-        <div
-          aria-hidden="true"
-          className="flex gap-1 text-center text-xs text-muted-foreground tabular-nums @xs:gap-1.5">
+        <div aria-hidden="true" className="flex gap-1">
           {Array.from({ length: totalDays }, (_, index) => {
             const day = index + 1;
-            const isCurrent = day === currentDay;
-
             return (
-              <div key={day} className="min-w-0 flex-1 space-y-1.5">
-                <div
-                  className={cn(
-                    "h-2 rounded-sm",
-                    day < currentDay && "bg-primary/40",
-                    isCurrent && "bg-primary",
-                    day > currentDay && "bg-muted-foreground/15"
-                  )}
-                />
-
-                <p
-                  className={cn(
-                    totalDays > 8 && "hidden @xs:block",
-                    isCurrent && "font-semibold text-foreground"
-                  )}>
-                  {formatDay(day)}
-                </p>
-              </div>
+              <div
+                key={day}
+                className={cn(
+                  "h-2 min-w-0 flex-1 rounded-sm",
+                  day < currentDay && "bg-primary/40",
+                  day === currentDay && "bg-primary",
+                  day > currentDay && "bg-muted-foreground/15"
+                )}
+              />
             );
           })}
         </div>
@@ -196,43 +173,6 @@ function CurrentTripDetails({ currentDay, totalDays, t, format }: CurrentTripDet
           />
         </div>
       )}
-
-      <p className="text-sm text-muted-foreground">
-        {t("tripDaysRemaining", { count: totalDays - currentDay })}
-      </p>
-    </div>
-  );
-}
-
-interface UpcomingTripDetailsProps {
-  daysAway: number;
-  totalDays: number | null;
-  t: Translator;
-}
-
-function UpcomingTripDetails({ daysAway, totalDays, t }: UpcomingTripDetailsProps) {
-  return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">{t("tripCountdownLabel")}</p>
-
-        <p className="text-2xl font-medium text-muted-foreground tabular-nums">
-          {t.rich("tripCountdownValue", {
-            count: daysAway,
-            number: (chunks) => (
-              <span className="text-5xl font-semibold tracking-tight text-foreground lg:text-6xl">
-                {chunks}
-              </span>
-            ),
-          })}
-        </p>
-
-        <p className="text-sm text-muted-foreground">{t("tripCountdownDescription")}</p>
-      </div>
-
-      <p className="text-sm text-muted-foreground">
-        {totalDays !== null ? t("tripDuration", { count: totalDays }) : t("tbd")}
-      </p>
     </div>
   );
 }

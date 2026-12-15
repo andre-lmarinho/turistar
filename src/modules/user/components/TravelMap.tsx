@@ -75,16 +75,18 @@ export function TravelMap({ destinations }: TravelMapProps) {
       </h2>
 
       <div className={surfaceStyles({ className: "p-4 sm:p-5" })}>
-        <dl className="grid grid-cols-3 gap-3 border-b pb-5">
-          {metrics.map(({ label, value }) => (
-            <div key={label} className="flex min-w-0 flex-col-reverse gap-1">
-              <dt className="wrap-anywhere text-sm/5 text-muted-foreground">{label}</dt>
-              <dd className="wrap-anywhere text-2xl/tight font-semibold tracking-tight tabular-nums sm:text-4xl/tight">
-                {format.number(value)}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {destinations.length > 0 ? (
+          <dl className="grid grid-cols-3 gap-3 border-b pb-5">
+            {metrics.map(({ label, value }) => (
+              <div key={label} className="flex min-w-0 flex-col-reverse gap-1">
+                <dt className="wrap-anywhere text-sm/5 text-muted-foreground">{label}</dt>
+                <dd className="wrap-anywhere text-2xl/tight font-semibold tracking-tight tabular-nums sm:text-4xl/tight">
+                  {format.number(value)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
 
         {isError ? (
           <div className="mt-5 flex min-h-40 flex-col items-center justify-center gap-3 p-4 text-center sm:aspect-1000/470">

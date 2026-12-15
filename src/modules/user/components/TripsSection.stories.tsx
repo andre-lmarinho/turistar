@@ -51,12 +51,6 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const SingleTrip: Story = {
-  args: {
-    plans: [plan],
-  },
-};
-
 export const MultipleTrips: Story = {};
 
 export const PastTripsOnly: Story = {

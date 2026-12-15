@@ -4,7 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/config";
 import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
-import { isPlanInProgress } from "@/modules/user/lib/dashboardModel";
+import { getHighlightedPlan, isPlanInProgress } from "@/modules/user/lib/dashboardModel";
 import { ChevronRight, surfaceStyles } from "@/ui/components/display";
 
 interface TripsSectionProps {
@@ -12,52 +12,68 @@ interface TripsSectionProps {
   today?: Date;
 }
 
-const statusOrder = {
-  currentTrip: 0,
-  upcomingTrip: 1,
-  pastTrip: 2,
-  tbd: 3,
-} as const;
-
-type TripStatus = keyof typeof statusOrder;
-
+/** Lists the trips that the highlighted card does not show. */
 export async function TripsSection({ plans, today = startOfToday() }: TripsSectionProps) {
-  if (plans.length === 0) return null;
-
-  const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
-
+  const highlighted = getHighlightedPlan(plans, today);
   const trips = plans
+    .filter((plan) => plan !== highlighted)
     .map((plan) => {
       const start = parseISO(plan.startDate ?? "");
       const end = parseISO(plan.endDate ?? "");
-      const validRange = end >= start;
+      return { plan, start, end, validRange: end >= start };
+    });
+  if (trips.length === 0) return null;
 
-      const status: TripStatus = !validRange
-        ? "tbd"
-        : isPlanInProgress(start, end, today)
-          ? "currentTrip"
-          : start > today
-            ? "upcomingTrip"
-            : "pastTrip";
-
-      const sortDate = !validRange ? 0 : status === "pastTrip" ? -end.getTime() : start.getTime();
-
-      return { plan, start, end, validRange, status, sortDate };
-    })
-    .sort((a, b) => statusOrder[a.status] - statusOrder[b.status] || a.sortDate - b.sortDate);
+  const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
+  // Trips without valid dates are still to be planned, so they go after the dated ones.
+  const next = trips
+    .filter(({ validRange, end }) => !validRange || end >= today)
+    .sort(
+      (a, b) =>
+        Number(b.validRange) - Number(a.validRange) ||
+        (a.validRange ? a.start.getTime() - b.start.getTime() : 0)
+    );
+  const previous = trips
+    .filter(({ validRange, end }) => validRange && end < today)
+    .sort((a, b) => b.end.getTime() - a.end.getTime());
 
   return (
-    <section aria-labelledby="trips-heading" className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="trips-heading" className="heading-section">
-          {t("yourTrips")}
-        </h2>
+    <>
+      {next.length > 0 ? (
+        <TripGroup id="next-trips" title={t("nextTrips")} trips={next} today={today} t={t} format={format} />
+      ) : null}
+      {previous.length > 0 ? (
+        <TripGroup
+          id="previous-trips"
+          title={t("previousTrips")}
+          trips={previous}
+          today={today}
+          t={t}
+          format={format}
+        />
+      ) : null}
+    </>
+  );
+}
 
-        <p className="text-sm text-muted-foreground">{t("tripCount", { count: plans.length })}</p>
-      </div>
+interface TripGroupProps {
+  id: string;
+  title: string;
+  trips: { plan: UserPlannerSummary; start: Date; end: Date; validRange: boolean }[];
+  today: Date;
+  t: Awaited<ReturnType<typeof getTranslations>>;
+  format: Awaited<ReturnType<typeof getFormatter>>;
+}
+
+function TripGroup({ id, title, trips, today, t, format }: TripGroupProps) {
+  return (
+    <section aria-labelledby={id} className="min-w-0 space-y-4">
+      <h2 id={id} className="heading-section">
+        {title}
+      </h2>
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {trips.map(({ plan, start, end, validRange, status }) => {
+        {trips.map(({ plan, start, end, validRange }) => {
           const coverImage = plan.coverImage ?? DEFAULT_PLAN_COVER_IMAGE;
           const backgroundImage = `url("${coverImage.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}")`;
 
@@ -93,16 +109,9 @@ export async function TripsSection({ plans, today = startOfToday() }: TripsSecti
 
                     <p className="text-xs text-muted-foreground">{dates}</p>
 
-                    {status !== "tbd" && (
-                      <p
-                        className={
-                          status === "currentTrip"
-                            ? "text-xs font-medium text-success-text"
-                            : "text-xs text-muted-foreground"
-                        }>
-                        {t(status)}
-                      </p>
-                    )}
+                    {validRange && isPlanInProgress(start, end, today) ? (
+                      <p className="text-xs font-medium text-success-text">{t("currentTrip")}</p>
+                    ) : null}
                   </div>
 
                   <ChevronRight
