@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useEffect } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
+import type { DayPlan } from "@/features/activity/types";
 import { entriesByCategory, longDescriptionEntry } from "@/features/budget/fixtures/budget.fixtures";
 import { expenseDialogHandle } from "./ExpenseDialog";
 import { ExpenseList } from "./ExpenseList";
@@ -9,11 +10,11 @@ const meta = {
   title: "App/Planner/Budget/ExpenseList",
   component: ExpenseList,
   args: {
+    days: [] as DayPlan[],
     entries: entriesByCategory,
     disabled: false,
     loadStatus: "ready",
     onRetry: () => {},
-    onDelete: async () => true,
   },
   decorators: [
     (Story) => {
@@ -55,7 +56,6 @@ export const OneExpense: Story = {
 export const OnePerCategory: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(6);
-    await expect(within(canvasElement).getAllByRole("button", { name: "Delete entry" })).toHaveLength(6);
   },
 };
 
@@ -63,7 +63,7 @@ export const LongDescription: Story = {
   args: { entries: [longDescriptionEntry] },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText(longDescriptionEntry.description)).toHaveClass(
-      "wrap-break-word"
+      "wrap-anywhere"
     );
   },
 };
@@ -71,9 +71,9 @@ export const LongDescription: Story = {
 export const ActionsDisabled: Story = {
   args: { entries: [entriesByCategory[0]], disabled: true },
   play: async ({ canvasElement }) => {
-    const deleteButton = within(canvasElement).getByRole("button", { name: "Delete entry" });
-    await expect(deleteButton).toBeDisabled();
-    await expect(getComputedStyle(deleteButton).cursor).toBe("not-allowed");
+    const expense = within(canvasElement).getByRole("button", { name: /Sample transport/ });
+    await expect(expense).toBeDisabled();
+    await expect(getComputedStyle(expense).cursor).toBe("not-allowed");
   },
 };
 
@@ -92,16 +92,5 @@ export const ManyRows: Story = {
   ),
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(18);
-  },
-};
-
-export const DeleteConfirmation: Story = {
-  args: { entries: [entriesByCategory[0]] },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Delete entry" }));
-    await expect(
-      within(document.body).findByRole("alertdialog", { name: "Delete entry" })
-    ).resolves.toBeInTheDocument();
   },
 };

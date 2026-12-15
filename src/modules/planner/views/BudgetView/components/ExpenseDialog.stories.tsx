@@ -22,6 +22,7 @@ const meta = {
   args: {
     ledger: {
       saveEntry: async () => true,
+      removeEntry: async () => true,
       isBusy: false,
     },
     saveResult: true,
@@ -36,11 +37,11 @@ const meta = {
     <div className="flex min-h-96 items-start justify-center pt-6">
       {initialEntry ? (
         <ExpenseList
+          days={[]}
           entries={[initialEntry]}
           disabled={false}
           loadStatus="ready"
           onRetry={() => {}}
-          onDelete={async () => true}
         />
       ) : (
         <ExpenseDialogTrigger render={<Button />}>Add expense</ExpenseDialogTrigger>
@@ -58,7 +59,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-async function openDialog(canvasElement: HTMLElement, name = "Add expense") {
+async function openDialog(canvasElement: HTMLElement, name: string | RegExp = "Add expense") {
   await userEvent.click(within(canvasElement).getByRole("button", { name }));
   return within(document.body).findByRole("dialog");
 }
@@ -75,7 +76,7 @@ export const Create: Story = {
 export const Edit: Story = {
   args: { initialEntry: entriesByCategory[0] },
   play: async ({ canvasElement }) => {
-    const dialog = within(await openDialog(canvasElement, entriesByCategory[0].description));
+    const dialog = within(await openDialog(canvasElement, /Sample transport/));
     await expect(dialog.getByRole("heading", { name: "Edit entry" })).toBeVisible();
     await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveValue("Sample transport");
     await expect(dialog.getByRole("combobox", { name: "Category" })).toHaveValue("transport");
@@ -92,7 +93,7 @@ export const SubmitEmpty: Story = {
 };
 
 export const LedgerBusy: Story = {
-  args: { ledger: { saveEntry: async () => true, isBusy: true } },
+  args: { ledger: { saveEntry: async () => true, removeEntry: async () => true, isBusy: true } },
   play: async ({ canvasElement }) => {
     const dialog = within(await openDialog(canvasElement));
     await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveAttribute("readonly");

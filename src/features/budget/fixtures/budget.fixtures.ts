@@ -21,7 +21,7 @@ export const longDescriptionEntry: Entry = {
 
 export const daysWithBudget: DayPlan[] = [
   {
-    id: "day-1",
+    id: "2026-12-07",
     label: "Day 1",
     activities: [
       { id: "activity-1", title: "Guided city walk", budget: 42.5 },
@@ -29,7 +29,7 @@ export const daysWithBudget: DayPlan[] = [
     ],
   },
   {
-    id: "day-2",
+    id: "2026-12-08",
     label: "Day 2",
     activities: [{ id: "activity-3", title: "Cooking class", budget: 75 }],
   },

@@ -6,13 +6,19 @@ import { useController, useForm } from "react-hook-form";
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
 import { FieldErrorMessage, Form, InputError, InputField, Select } from "@/ui/components/inputs";
-import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
+import {
+  ConfirmationDialog,
+  createDialog,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+} from "@/ui/components/overlays";
 
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
 import { isValidAmount, parseAmount } from "../lib/money";
 
-type DialogLedger = Pick<BudgetLedger, "saveEntry" | "isBusy">;
+type DialogLedger = Pick<BudgetLedger, "saveEntry" | "removeEntry" | "isBusy">;
 
 export interface ExpenseDraft {
   id?: string;
@@ -60,6 +66,15 @@ export function ExpenseDialog({ ledger }: ExpenseDialogProps) {
                 return saved;
               }}
               onCancel={() => expenseDialogHandle.close()}
+              onDelete={
+                payload
+                  ? async () => {
+                      if (!(await ledger.removeEntry(payload.id)))
+                        throw new Error(`Unable to delete expense ${payload.id}`);
+                      expenseDialogHandle.close();
+                    }
+                  : undefined
+              }
             />
           </DialogContent>
         );
@@ -73,9 +88,10 @@ interface ExpenseFormBodyProps {
   disabled: boolean;
   onSave: (entry: ExpenseInput) => Promise<boolean>;
   onCancel: () => void;
+  onDelete?: () => Promise<void>;
 }
 
-function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseFormBodyProps) {
+function ExpenseFormBody({ initialValues, disabled, onSave, onCancel, onDelete }: ExpenseFormBodyProps) {
   const t = useTranslations();
   const format = useFormatter();
   const decimalSeparator = format.number(1.1).charAt(1);
@@ -147,7 +163,7 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
           <FieldErrorMessage fieldName="category" />
         </div>
         <div className="relative">
-          <span className="text-muted-foreground pointer-events-none absolute inset-y-0 inset-s-3 flex items-center">
+          <span className="text-muted-foreground pointer-events-none absolute top-7 inset-s-3 z-10 flex h-8.5 items-center">
             $
           </span>
           <InputField
@@ -168,13 +184,34 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel }: ExpenseF
 
       {errors.root?.submit?.message ? <InputError message={errors.root.submit.message} /> : null}
 
-      <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" disabled={isLocked} onClick={onCancel}>
-          {t("cancel")}
-        </Button>
-        <Button type="submit" disabled={isLocked} aria-disabled={isLocked} loading={isLocked}>
-          {t("saveEntry")}
-        </Button>
+      <div className="flex items-center gap-2">
+        {onDelete ? (
+          <ConfirmationDialog
+            title={t("deleteEntry")}
+            description={t("deleteExpenseConfirm")}
+            confirmLabel={t("deleteAction")}
+            errorMessage={t("budgetDeleteFailed")}
+            onConfirm={onDelete}
+            trigger={
+              <Button
+                type="button"
+                icon="Trash2"
+                variant="ghost"
+                disabled={isLocked}
+                className="text-muted-foreground">
+                {t("deleteAction")}
+              </Button>
+            }
+          />
+        ) : null}
+        <div className="ml-auto flex items-center gap-2">
+          <Button type="button" variant="ghost" disabled={isLocked} onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+          <Button type="submit" disabled={isLocked} aria-disabled={isLocked} loading={isLocked}>
+            {t("saveEntry")}
+          </Button>
+        </div>
       </div>
     </Form>
   );

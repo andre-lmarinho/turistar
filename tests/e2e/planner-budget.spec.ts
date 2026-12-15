@@ -14,8 +14,7 @@ const uniqueDescription = (label: string) =>
   `${label} ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 const categoriesRegion = (page: Page) => page.getByRole("region", { name: "Categories", exact: true });
-const totalAmount = (page: Page) =>
-  page.getByRole("region", { name: "Total spent" }).getByText(/^Total spent: \$/);
+const totalAmount = (page: Page) => page.getByText(/^Trip total: \$/);
 const expenseDialog = (page: Page) => page.getByRole("dialog", { name: /add expense|edit/i });
 const deleteDialog = (page: Page) => page.getByRole("alertdialog", { name: "Delete entry" });
 
@@ -63,10 +62,15 @@ async function addExpense(page: Page, expense: NewExpense) {
   await expect(rowFor(page, expense.description)).toBeVisible();
 }
 
+async function requestDelete(page: Page, description: string) {
+  await rowFor(page, description).getByRole("button").click();
+  await expenseDialog(page).getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(deleteDialog(page)).toBeVisible();
+}
+
 async function deleteExpense(page: Page, description: string) {
   const row = rowFor(page, description);
-  await row.getByRole("button", { name: /delete/i }).click();
-  await expect(deleteDialog(page)).toBeVisible();
+  await requestDelete(page, description);
   await deleteDialog(page).getByRole("button", { name: "Delete", exact: true }).click();
   await expect(row).toBeHidden();
 }
@@ -78,10 +82,8 @@ test.describe("Budget Management", () => {
   });
 
   test.describe("summary", () => {
-    test("shows the total spent region with heading and amount", async ({ page }) => {
-      const summary = page.getByRole("region", { name: /total spent/i });
-      await expect(summary).toBeVisible();
-      await expect(summary.getByRole("heading", { name: /total spent/i })).toBeVisible();
+    test("shows the trip total with heading and amount", async ({ page }) => {
+      await expect(page.getByRole("heading", { name: "Trip total" })).toBeVisible();
       await expect(totalAmount(page)).toBeVisible();
     });
   });
@@ -158,7 +160,7 @@ test.describe("Budget Management", () => {
       await addExpense(page, { description, category: "transport", amount: "30" });
       const before = await readTotal(page);
 
-      await rowFor(page, description).getByRole("button", { name: description, exact: true }).click();
+      await rowFor(page, description).getByRole("button").click();
       await expect(expenseDialog(page).getByRole("heading", { name: /edit/i })).toBeVisible();
       await expect(expenseDialog(page).getByRole("textbox", { name: /description/i })).toHaveValue(
         description
@@ -190,12 +192,11 @@ test.describe("Budget Management", () => {
       const description = uniqueDescription("Keep me");
       await addExpense(page, { description, category: "food", amount: "9" });
 
-      await rowFor(page, description)
-        .getByRole("button", { name: /delete/i })
-        .click();
+      await requestDelete(page, description);
       await deleteDialog(page).getByRole("button", { name: "Cancel", exact: true }).click();
 
       await expect(deleteDialog(page)).toBeHidden();
+      await expenseDialog(page).getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(rowFor(page, description)).toBeVisible();
     });
   });

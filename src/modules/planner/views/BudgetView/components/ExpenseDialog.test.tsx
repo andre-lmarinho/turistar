@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { Entry } from "@/features/budget/types";
@@ -22,9 +22,12 @@ const entry: Entry = {
   amount: 25,
 };
 
-function createLedger(overrides: { saveEntry?: () => Promise<boolean> } = {}) {
+function createLedger(
+  overrides: { saveEntry?: () => Promise<boolean>; removeEntry?: () => Promise<boolean> } = {}
+) {
   return {
     saveEntry: vi.fn(overrides.saveEntry ?? (() => Promise.resolve(true))),
+    removeEntry: vi.fn(overrides.removeEntry ?? (() => Promise.resolve(true))),
     isBusy: false,
     isPending: false,
   };
@@ -131,4 +134,24 @@ it("saves an untouched pt-BR decimal amount without changing its value", async (
   fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
 
   await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...localizedEntry }));
+});
+
+it("offers no delete action for a new expense", () => {
+  render(<Harness ledger={createLedger()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+  expect(screen.queryByRole("button", { name: "deleteAction" })).not.toBeInTheDocument();
+});
+
+it.each([true, false])("confirms before deleting an expense (deleted: %s)", async (deleted) => {
+  const ledger = createLedger({ removeEntry: () => Promise.resolve(deleted) });
+  render(<Harness ledger={ledger} payload={entry} triggerLabel="Edit expense" />);
+  fireEvent.click(screen.getByRole("button", { name: "Edit expense" }));
+  fireEvent.click(await screen.findByRole("button", { name: "deleteAction" }));
+  expect(ledger.removeEntry).not.toHaveBeenCalled();
+
+  const confirmation = within(await screen.findByRole("alertdialog"));
+  fireEvent.click(confirmation.getByRole("button", { name: "deleteAction" }));
+  await waitFor(() => expect(ledger.removeEntry).toHaveBeenCalledWith(entry.id));
+  if (deleted) await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  else expect(await confirmation.findByRole("alert")).toHaveTextContent("budgetDeleteFailed");
 });

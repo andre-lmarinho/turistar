@@ -1,192 +1,139 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useState } from "react";
-import type { Entry } from "@/features/budget/types";
-import { Button, IconButton } from "@/ui/components/button";
+import { useFormatter, useTranslations } from "next-intl";
+import type { DayPlan } from "@/features/activity/types";
+import type { CategoryKey, Entry } from "@/features/budget/types";
+import { ActivityDialogTrigger } from "@/modules/planner/components/ActivityDialog";
+import { Button } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
-import { ConfirmationDialog } from "@/ui/components/overlays";
 
+import { cn } from "@/ui/utils/cn";
 import type { LoadStatus } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
-
 import { AmountDisplay } from "./AmountDisplay";
 import { ExpenseDialogTrigger } from "./ExpenseDialog";
 
 interface Props {
   className?: string;
+  days: DayPlan[];
   entries: Entry[];
   disabled: boolean;
   loadStatus: LoadStatus;
   isFetching?: boolean;
   onRetry: () => void;
-  onDelete: (entryId: string) => Promise<boolean>;
 }
 
+const rowStyles =
+  "flex min-h-14 w-full min-w-0 cursor-pointer items-center gap-3 px-3 py-2.5 text-start motion-safe:transition-colors enabled:hover:bg-interactive-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed sm:px-4";
+
+/** Everything the trip total adds up: recorded expenses, then activities with a budget. */
 export function ExpenseList({
   className,
+  days,
   entries,
   disabled,
   loadStatus,
   isFetching = false,
   onRetry,
-  onDelete,
 }: Props) {
   const t = useTranslations();
-  const [pendingDelete, setPendingDelete] = useState<Entry | null>(null);
+  const format = useFormatter();
+  const activities = days.flatMap((day) =>
+    day.activities.filter((activity) => activity.budget).map((activity) => ({ ...activity, dayId: day.id }))
+  );
+  const isEmpty = entries.length === 0 && activities.length === 0;
+  const retry = (
+    <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={onRetry}>
+      {t("retry")}
+    </Button>
+  );
 
   return (
-    <section className={`@container min-w-0 ${className ?? ""}`} aria-labelledby="expenses-heading">
-      <h3 id="expenses-heading" className="mb-4 text-base/6 font-semibold">
+    <section className={cn("grid min-w-0 gap-4", className)} aria-labelledby="expenses-heading">
+      <h3 id="expenses-heading" className="text-base/6 font-semibold">
         {t("expenses")}
       </h3>
 
       {loadStatus === "error-stale" ? (
         <div
           role="status"
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">
           <span>{t("budgetStaleWarning")}</span>
-          <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={onRetry}>
-            {t("retry")}
-          </Button>
+          {retry}
         </div>
       ) : null}
 
-      <ExpenseListBody
-        loadStatus={loadStatus}
-        entries={entries}
-        disabled={disabled}
-        isFetching={isFetching}
-        onRetry={onRetry}
-        onRequestDelete={setPendingDelete}
-      />
+      {loadStatus === "error-empty" ? (
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed px-4 py-8">
+          <InputError message={t("budgetLoadFailed")} />
+          {retry}
+        </div>
+      ) : null}
 
-      <ConfirmationDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
-        }}
-        title={t("deleteEntry")}
-        description={t("deleteExpenseConfirm")}
-        confirmLabel={t("deleteAction")}
-        cancelLabel={t("cancel")}
-        closeLabel={t("close")}
-        errorMessage={t("budgetDeleteFailed")}
-        onConfirm={async () => {
-          if (!pendingDelete) return;
-          const ok = await onDelete(pendingDelete.id);
-          if (!ok) throw new Error(`Unable to delete expense ${pendingDelete.id}`);
-        }}
-      />
+      {loadStatus === "loading" ? (
+        <div role="status" className="h-40 rounded-xl border bg-secondary motion-safe:animate-pulse">
+          <span className="sr-only">{t("loadingDefault")}</span>
+        </div>
+      ) : !isEmpty ? (
+        <ul
+          aria-labelledby="expenses-heading"
+          className={surfaceStyles({ className: "divide-y overflow-hidden" })}>
+          {entries.map((entry) => (
+            <li key={entry.id}>
+              <ExpenseDialogTrigger payload={entry} disabled={disabled} className={rowStyles}>
+                <RowContent name={entry.description} category={entry.category} amount={entry.amount} />
+              </ExpenseDialogTrigger>
+            </li>
+          ))}
+          {activities.map((activity) => (
+            <li key={activity.id}>
+              <ActivityDialogTrigger payload={{ activityId: activity.id }} className={rowStyles}>
+                <RowContent
+                  name={activity.title}
+                  day={format.dateTime(new Date(activity.dayId), {
+                    weekday: "short",
+                    day: "2-digit",
+                    month: "short",
+                    timeZone: "UTC",
+                  })}
+                  category="activities"
+                  amount={activity.budget ?? 0}
+                />
+              </ActivityDialogTrigger>
+            </li>
+          ))}
+        </ul>
+      ) : loadStatus !== "error-empty" ? (
+        <p className="text-muted-foreground rounded-xl border border-dashed px-4 py-10 text-center text-sm">
+          {t("noExpensesYet")}
+        </p>
+      ) : null}
     </section>
   );
 }
 
-interface ExpenseListBodyProps {
-  loadStatus: LoadStatus;
-  entries: Entry[];
-  disabled: boolean;
-  isFetching: boolean;
-  onRetry: () => void;
-  onRequestDelete: (entry: Entry) => void;
+interface RowContentProps {
+  name: string;
+  category: CategoryKey;
+  amount: number;
+  day?: string;
 }
 
-function ExpenseListBody({
-  loadStatus,
-  entries,
-  disabled,
-  isFetching,
-  onRetry,
-  onRequestDelete,
-}: ExpenseListBodyProps) {
+function RowContent({ name, category, amount, day }: RowContentProps) {
   const t = useTranslations();
-
-  if (loadStatus === "loading") {
-    return (
-      <div role="status" className="h-40 rounded-xl border bg-secondary motion-safe:animate-pulse">
-        <span className="sr-only">{t("loadingDefault")}</span>
-      </div>
-    );
-  }
-
-  if (loadStatus === "error-empty") {
-    return (
-      <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed px-4 py-8">
-        <InputError message={t("budgetLoadFailed")} />
-        <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={onRetry}>
-          {t("retry")}
-        </Button>
-      </div>
-    );
-  }
-
-  if (entries.length === 0) {
-    return (
-      <p className="text-muted-foreground rounded-xl border border-dashed px-4 py-10 text-center text-sm">
-        {t("noExpensesYet")}
-      </p>
-    );
-  }
-
+  const { icon: Icon, labelKey } = CATEGORY_META[category];
   return (
-    <ul
-      aria-labelledby="expenses-heading"
-      className={surfaceStyles({ className: "overflow-hidden divide-y" })}>
-      {entries.map((entry) => (
-        <ExpenseRow
-          key={entry.id}
-          entry={entry}
-          disabled={disabled}
-          onRequestDelete={() => onRequestDelete(entry)}
-        />
-      ))}
-    </ul>
-  );
-}
-
-interface ExpenseRowProps {
-  entry: Entry;
-  disabled: boolean;
-  onRequestDelete: () => void;
-}
-
-function ExpenseRow({ entry, disabled, onRequestDelete }: ExpenseRowProps) {
-  const t = useTranslations();
-  const meta = CATEGORY_META[entry.category];
-  const Icon = meta.icon;
-
-  return (
-    <li className="relative flex min-h-16 min-w-0 items-center gap-3 p-3 motion-safe:transition-colors has-[button:enabled:hover]:bg-interactive-hover sm:gap-4 sm:p-4">
-      <ExpenseDialogTrigger
-        type="button"
-        payload={entry}
-        disabled={disabled}
-        aria-label={entry.description}
-        className="absolute inset-0 z-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed"
-      />
-
-      <div className="pointer-events-none relative z-10 grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 @sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] sm:gap-x-4">
-        <span className="bg-muted/70 text-muted-foreground row-span-2 grid size-8.5 place-items-center rounded-sm @sm:row-span-1">
-          <Icon size={18} aria-hidden="true" />
-        </span>
-        <span className="min-w-0">
-          <span className="block wrap-anywhere text-sm font-medium">{entry.description}</span>
-          <span className="text-muted-foreground mt-1 block text-xs">{t(meta.labelKey)}</span>
-        </span>
-        <span className="col-start-2 min-w-0 @sm:col-start-3">
-          <AmountDisplay value={entry.amount} label={t("amountLabel")} />
-        </span>
-      </div>
-
-      <IconButton
-        icon="Trash2"
-        type="button"
-        onClick={onRequestDelete}
-        label={t("deleteEntry")}
-        disabled={disabled}
-        className="relative z-20 hover:text-destructive-text hover:bg-destructive/10"
-      />
-    </li>
+    <>
+      <span title={t(labelKey)} className="shrink-0 text-muted-foreground">
+        <Icon size={18} aria-hidden="true" />
+        <span className="sr-only">{t(labelKey)}</span>
+      </span>{" "}
+      <span className="min-w-0 flex-1 wrap-anywhere text-sm font-medium">
+        {name}
+        {day ? <span className="ms-2 text-xs font-normal text-muted-foreground">{day}</span> : null}
+      </span>{" "}
+      <AmountDisplay value={amount} label={t("amountLabel")} />
+    </>
   );
 }
