@@ -10,7 +10,7 @@ import { createContext, useContext, useState } from "react";
 import { getActivityEndTime } from "@/features/activity/lib/schedule";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
-import { IconButton } from "@/ui/components/button";
+import { Button, IconButton } from "@/ui/components/button";
 import { GripVertical, MapPin, surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 import { useDragHandlers } from "../hooks/useDragHandlers";
@@ -71,52 +71,38 @@ export function ActivityDrag({
   );
 }
 
-export function ActivityList({
-  day,
-  collapsed = false,
-  layout = "list",
-}: {
-  day: DayPlan;
-  collapsed?: boolean;
-  layout?: "list" | "board";
-}) {
+export function ActivityList({ day, single = false }: { day: DayPlan; single?: boolean }) {
   const t = useTranslations();
   const destination = useContext(DropDestination);
   const { setNodeRef } = useDroppable({ id: day.id });
-  const activities = collapsed ? [] : day.activities;
   const showIndicator = destination?.toDayId === day.id;
 
   return (
-    <div data-testid="day-scroll" className={cn(layout === "list" && "divide-y")}>
-      <SortableContext id={day.id} items={activities.map((activity) => activity.id)}>
-        {activities.map((activity) => (
+    <div data-testid="day-scroll" className="divide-y">
+      <SortableContext id={day.id} items={day.activities.map((activity) => activity.id)}>
+        {day.activities.map((activity) => (
           <ActivityCard
             key={activity.id}
             activity={activity}
-            layout={layout}
             insertBefore={showIndicator && destination.beforeActivityId === activity.id}
           />
         ))}
       </SortableContext>
-      <div ref={setNodeRef} className={cn("relative", (!collapsed || destination) && "min-h-4")}>
+      <div ref={setNodeRef} className="relative p-2">
         {showIndicator && !destination.beforeActivityId && <DropIndicator />}
-        {!collapsed && activities.length === 0 && (
-          <p className="px-3 py-6 text-center text-xs text-muted-foreground">{t("nothingPlannedYet")}</p>
-        )}
+        <ActivityDialogTrigger
+          payload={{ dayId: day.id }}
+          render={<Button icon="Plus" variant={single ? "primary" : "ghost"} />}
+          data-testid="add-activity"
+          className={cn("w-full", !single && "justify-start")}>
+          {t("addActivity")}
+        </ActivityDialogTrigger>
       </div>
     </div>
   );
 }
 
-function ActivityCard({
-  activity,
-  insertBefore,
-  layout,
-}: {
-  activity: Activity;
-  insertBefore: boolean;
-  layout: "list" | "board";
-}) {
+function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBefore: boolean }) {
   const t = useTranslations();
   const title = activity.title.trim() || t("untitledActivity");
   const reorder = t("reorderActivity");
@@ -132,9 +118,7 @@ function ActivityCard({
       onPointerDown={(event) => listeners?.onPointerDown?.(event)}
       className={cn(
         "relative flex min-w-0 cursor-grab items-center gap-1 pe-2 touch-pan-y active:cursor-grabbing",
-        layout === "board"
-          ? "mx-2 my-2 rounded-lg border bg-card hover:border-foreground/25 **:data-drop-indicator:-top-1"
-          : "bg-card hover:bg-interactive-hover focus-within:bg-interactive-hover",
+        "bg-card hover:bg-interactive-hover focus-within:bg-interactive-hover",
         isDragging && "opacity-50"
       )}>
       {insertBefore && <DropIndicator />}
@@ -158,10 +142,9 @@ function ActivityCard({
 }
 
 function ActivityContent({ activity, title }: { activity: Activity; title: string }) {
-  const endTime =
-    activity.startTime && activity.duration !== undefined
-      ? getActivityEndTime(activity.startTime, String(activity.duration))
-      : "";
+  const { startTime, duration, address } = activity;
+  const endTime = startTime && duration ? getActivityEndTime(startTime, String(duration)) : "";
+  const time = endTime ? `${startTime}–${endTime}` : startTime;
 
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3">
@@ -172,19 +155,15 @@ function ActivityContent({ activity, title }: { activity: Activity; title: strin
         {activity.imageUrl && <ActivityImage key={activity.imageUrl} src={activity.imageUrl} />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-sm font-medium" title={title}>
+        <span className="line-clamp-2 text-sm/5 font-medium" title={title}>
           {title}
         </span>
-        {(activity.address || (activity.startTime && endTime)) && (
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            {activity.startTime && endTime && (
-              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 tabular-nums">
-                {activity.startTime}–{endTime}
-              </span>
-            )}
-            {activity.address && (
-              <span className="min-w-0 truncate" title={activity.address}>
-                {activity.address}
+        {(address || time) && (
+          <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+            {time && <span className="shrink-0 font-medium text-foreground tabular-nums">{time}</span>}
+            {address && (
+              <span className="min-w-0 truncate" title={address}>
+                {address}
               </span>
             )}
           </span>

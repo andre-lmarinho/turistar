@@ -1,6 +1,6 @@
 "use client";
 
-import type { LatLngExpression, LeafletMouseEvent } from "leaflet";
+import type { LatLngExpression } from "leaflet";
 import L from "leaflet";
 import { useTranslations } from "next-intl";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -8,7 +8,6 @@ import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } fr
 import type { DayPlan } from "@/features/activity/types";
 import { IconButton } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
-import { cn } from "@/ui/utils/cn";
 
 import { activityDialogHandle } from "../components/ActivityDialog";
 import styles from "./MapView.module.css";
@@ -25,7 +24,19 @@ function escapeAttribute(value: string): string {
     .replaceAll(">", "&gt;");
 }
 
-function FitAllMarkers({ coords }: { coords: LatLngExpression[] }) {
+/** The same pin that the itinerary shows for an activity without a photo. */
+const pinIcon =
+  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--primary-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>';
+
+function FitAllMarkers({
+  coords,
+  coveredById,
+  maxZoom,
+}: {
+  coords: LatLngExpression[];
+  coveredById?: string;
+  maxZoom: number;
+}) {
   const map = useMap();
   const previousCoords = useRef<LatLngExpression[] | null>(null);
 
@@ -35,10 +46,17 @@ function FitAllMarkers({ coords }: { coords: LatLngExpression[] }) {
       previousCoords.current?.length === coords.length &&
       previousCoords.current.every((coord, index) => L.latLng(coord).equals(L.latLng(coords[index])));
     if (!unchanged) {
-      map.fitBounds(L.latLngBounds(coords), { padding: [50, 50], maxZoom: 13, animate: false });
+      const panel = coveredById ? document.getElementById(coveredById) : null;
+      const covered = panel ? panel.offsetLeft + panel.offsetWidth : 0;
+      map.fitBounds(L.latLngBounds(coords), {
+        paddingTopLeft: [covered + 50, 50],
+        paddingBottomRight: [50, 50],
+        maxZoom,
+        animate: false,
+      });
       previousCoords.current = coords;
     }
-  }, [coords, map]);
+  }, [coords, coveredById, map, maxZoom]);
 
   return null;
 }
@@ -46,10 +64,18 @@ function FitAllMarkers({ coords }: { coords: LatLngExpression[] }) {
 interface MapViewProps {
   days: DayPlan[];
   destCoords: { lat: number; lng: number } | null;
-  className?: string;
+  /** Null shows every day. */
+  selectedDayId?: string | null;
+  /** ID of a panel that covers the start of the map. */
+  coveredById?: string;
 }
 
-export const MapView = React.memo(function MapView({ days, destCoords, className }: MapViewProps) {
+export const MapView = React.memo(function MapView({
+  days,
+  destCoords,
+  selectedDayId = null,
+  coveredById,
+}: MapViewProps) {
   const t = useTranslations();
   const [map, setMap] = useState<L.Map | null>(null);
   const [zoom, setZoom] = useState(0);
@@ -68,6 +94,7 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
   const dayPaths = useMemo(
     () =>
       days.flatMap((day, dayIndex) => {
+        if (selectedDayId !== null && day.id !== selectedDayId) return [];
         const activities = day.activities.filter(
           (activity) => activity.latitude != null && activity.longitude != null
         );
@@ -83,19 +110,16 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
           },
         ];
       }),
-    [days]
+    [days, selectedDayId]
   );
 
   const allCoords = dayPaths.flatMap((path) => path.coords);
-  const visibleCoords: LatLngExpression[] = destCoords
-    ? [...allCoords, [destCoords.lat, destCoords.lng]]
-    : allCoords;
+  const visibleCoords: LatLngExpression[] =
+    allCoords.length === 0 && destCoords ? [[destCoords.lat, destCoords.lng]] : allCoords;
   const center = visibleCoords[0] ?? [0, 0];
 
   return (
-    <section
-      aria-label={t("itineraryMap")}
-      className={cn("relative isolate w-full overflow-hidden", className ?? "h-full")}>
+    <section aria-label={t("itineraryMap")} className="relative isolate h-full w-full overflow-hidden">
       <MapContainer
         ref={setMap}
         center={center}
@@ -106,7 +130,11 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
         wheelDebounceTime={100}
         wheelPxPerZoomLevel={240}
         className={styles.map}>
-        <FitAllMarkers coords={visibleCoords} />
+        <FitAllMarkers
+          coords={visibleCoords}
+          coveredById={coveredById}
+          maxZoom={allCoords.length ? 15 : 13}
+        />
         <TileLayer url={plannerTileUrl} attribution={tileAttribution} maxZoom={20} />
         {dayPaths.map(({ day, dayIndex, activities, coords }) => (
           <React.Fragment key={day.id}>
@@ -118,9 +146,11 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
               const background = "var(--primary)";
               const image = activity.imageUrl?.trim()
                 ? `<img src="${escapeAttribute(activity.imageUrl.trim())}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-full);" />`
-                : "";
+                : pinIcon;
+              // One day shows when each place comes. All days show which day it belongs to.
+              const badge = selectedDayId === null ? dayNumber : escapeAttribute(activity.startTime ?? "");
               const icon = L.divIcon({
-                html: `<div style="position: relative; width: 40px; height: 40px; border: 2px solid ${background}; border-radius: var(--radius-full); overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="width: 100%; height: 100%; border-radius: var(--radius-full); background: ${background};">${image}</div><span aria-hidden="true" class="absolute -inset-e-1 -bottom-1 grid min-w-5 place-items-center rounded-full border-2 border-card bg-primary px-0.5 font-sans text-xs/4 font-semibold text-primary-foreground tabular-nums">${dayNumber}</span></div>`,
+                html: `<div style="position: relative; width: 40px; height: 40px; border: 2px solid ${background}; border-radius: var(--radius-full); overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="display: grid; place-items: center; width: 100%; height: 100%; border-radius: var(--radius-full); background: ${background};">${image}</div>${badge ? `<span aria-hidden="true" class="absolute left-full -bottom-1 grid min-w-5 -translate-x-1/2 place-items-center rounded-full border-2 border-card bg-primary px-1 font-sans text-xs/4 font-semibold text-primary-foreground tabular-nums">${badge}</span>` : ""}</div>`,
                 className: "",
                 iconSize: [40, 40],
                 iconAnchor: [20, 20],
@@ -134,10 +164,6 @@ export const MapView = React.memo(function MapView({ days, destCoords, className
                   icon={icon}
                   eventHandlers={{
                     click: () => activityDialogHandle.openWithPayload({ activityId: activity.id }),
-                    contextmenu: (event: LeafletMouseEvent) => {
-                      event.originalEvent.preventDefault();
-                      activityDialogHandle.openWithPayload({ activityId: activity.id });
-                    },
                   }}>
                   <LeafletTooltip className="font-sans text-xs/4" direction="top" offset={[0, -16]}>
                     {markerLabel}
