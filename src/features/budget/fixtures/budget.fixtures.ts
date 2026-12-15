@@ -1,6 +1,13 @@
 import type { DayPlan } from "@/features/activity/types";
-import type { Entry } from "@/features/budget/types";
+import type { CategoryKey, Entry } from "@/features/budget/types";
 import { CATEGORY_KEYS } from "@/features/budget/types";
+
+/** The other categories cover the whole trip. */
+const ENTRY_DAYS: Partial<Record<CategoryKey, string>> = {
+  food: "2026-12-07",
+  activities: "2026-12-08",
+  shopping: "2026-12-08",
+};
 
 export const entriesByCategory: Entry[] = CATEGORY_KEYS.map((category, index) => ({
   id: `entry-${category}`,
@@ -10,6 +17,7 @@ export const entriesByCategory: Entry[] = CATEGORY_KEYS.map((category, index) =>
       : `Sample ${category}`,
   category,
   amount: 10 * (index + 1) + 0.5,
+  day: ENTRY_DAYS[category] ?? null,
 }));
 
 export const longDescriptionEntry: Entry = {

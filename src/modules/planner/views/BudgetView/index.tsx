@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { DayPlan } from "@/features/activity/types";
 import type { Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
@@ -19,11 +19,29 @@ interface Props {
   days: DayPlan[];
   initialEntries?: Entry[];
   active?: boolean;
+  /** True while itinerary changes are not saved yet. */
+  hasPendingChanges?: boolean;
 }
 
-export function BudgetView({ planId, days, initialEntries, active = true }: Props) {
+export function BudgetView({
+  planId,
+  days,
+  initialEntries,
+  active = true,
+  hasPendingChanges = false,
+}: Props) {
   const t = useTranslations();
   const ledger = useBudgetLedger(planId, initialEntries);
+
+  // The database moves the days of expenses when the trip dates change, so read them again.
+  const { refetch } = ledger;
+  const tripDays = days.map((day) => day.id).join();
+  const loadedTripDays = useRef(tripDays);
+  useEffect(() => {
+    if (hasPendingChanges || loadedTripDays.current === tripDays) return;
+    loadedTripDays.current = tripDays;
+    void refetch();
+  }, [hasPendingChanges, refetch, tripDays]);
 
   const categoryTotals = useMemo(() => sumCategoryTotals(days, ledger.entries), [days, ledger.entries]);
   const total = useMemo(() => sumTotal(categoryTotals), [categoryTotals]);
@@ -69,7 +87,7 @@ export function BudgetView({ planId, days, initialEntries, active = true }: Prop
         </div>
       </div>
 
-      <ExpenseDialog ledger={ledger} />
+      <ExpenseDialog ledger={ledger} days={days} />
     </>
   );
 }

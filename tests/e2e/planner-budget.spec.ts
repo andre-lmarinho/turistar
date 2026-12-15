@@ -106,6 +106,21 @@ test.describe("Budget Management", () => {
       await expect.poll(() => readTotal(page)).toBeCloseTo(before + 200, 2);
     });
 
+    test("groups an expense under the selected day", async ({ page }) => {
+      const description = uniqueDescription("Lunch");
+      await openAddExpenseDialog(page);
+      await fillExpenseForm(page, { description, category: "food", amount: "12" });
+      await expenseDialog(page).getByRole("combobox", { name: "Day" }).click();
+      const day = page.getByRole("option").nth(1);
+      const dayLabel = (await day.textContent()) ?? "";
+      await day.click();
+      await saveExpenseForm(page);
+
+      await expect(
+        expensesRegion(page).getByRole("list", { name: dayLabel, exact: true }).getByText(description)
+      ).toBeVisible();
+    });
+
     test("adds the category to the breakdown", async ({ page }) => {
       await addExpense(page, {
         description: uniqueDescription("Museum"),

@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { useEffect } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
-import { entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
+import { daysWithBudget, entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
 import type { Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
 
@@ -20,6 +20,7 @@ const meta = {
   title: "App/Planner/Budget/ExpenseDialog",
   component: ExpenseDialog,
   args: {
+    days: daysWithBudget,
     ledger: {
       saveEntry: async () => true,
       removeEntry: async () => true,
@@ -33,7 +34,7 @@ const meta = {
       return <Story />;
     },
   ],
-  render: ({ initialEntry, saveResult = true, ledger }) => (
+  render: ({ initialEntry, saveResult = true, ledger, days }) => (
     <div className="flex min-h-96 items-start justify-center pt-6">
       {initialEntry ? (
         <ExpenseList
@@ -47,6 +48,7 @@ const meta = {
         <ExpenseDialogTrigger render={<Button />}>Add expense</ExpenseDialogTrigger>
       )}
       <ExpenseDialog
+        days={days}
         ledger={{
           ...ledger,
           saveEntry: async (...args) => (await ledger.saveEntry(...args)) && saveResult,

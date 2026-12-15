@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useController, useForm } from "react-hook-form";
 
+import type { DayPlan } from "@/features/activity/types";
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
 import { FieldErrorMessage, Form, InputError, InputField, Select } from "@/ui/components/inputs";
@@ -17,6 +18,7 @@ import {
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
 import { isValidAmount, parseAmount } from "../lib/money";
+import { formatTripDay } from "../lib/tripDay";
 
 type DialogLedger = Pick<BudgetLedger, "saveEntry" | "removeEntry" | "isBusy">;
 
@@ -25,12 +27,15 @@ export interface ExpenseDraft {
   description: string;
   category: CategoryKey;
   amount: string;
+  /** Empty when the expense covers the whole trip. */
+  day: string;
 }
 
 export const EMPTY_DRAFT: ExpenseDraft = {
   description: "",
   category: "transport",
   amount: "",
+  day: "",
 };
 
 /** Opens the dialog in edit mode when a payload is provided. */
@@ -38,9 +43,10 @@ export const { handle: expenseDialogHandle, Trigger: ExpenseDialogTrigger } = cr
 
 interface ExpenseDialogProps {
   ledger: DialogLedger;
+  days: DayPlan[];
 }
 
-export function ExpenseDialog({ ledger }: ExpenseDialogProps) {
+export function ExpenseDialog({ ledger, days }: ExpenseDialogProps) {
   const t = useTranslations();
 
   return (
@@ -59,6 +65,7 @@ export function ExpenseDialog({ ledger }: ExpenseDialogProps) {
               // Remount the form on each opening so it uses the current entry as its default values.
               key={payload?.id ?? "new"}
               initialValues={payload ? toDraft(payload) : EMPTY_DRAFT}
+              days={days}
               disabled={ledger.isBusy}
               onSave={async (entry) => {
                 const saved = await ledger.saveEntry(entry);
@@ -85,13 +92,21 @@ export function ExpenseDialog({ ledger }: ExpenseDialogProps) {
 
 interface ExpenseFormBodyProps {
   initialValues: ExpenseDraft;
+  days: DayPlan[];
   disabled: boolean;
   onSave: (entry: ExpenseInput) => Promise<boolean>;
   onCancel: () => void;
   onDelete?: () => Promise<void>;
 }
 
-function ExpenseFormBody({ initialValues, disabled, onSave, onCancel, onDelete }: ExpenseFormBodyProps) {
+function ExpenseFormBody({
+  initialValues,
+  days,
+  disabled,
+  onSave,
+  onCancel,
+  onDelete,
+}: ExpenseFormBodyProps) {
   const t = useTranslations();
   const format = useFormatter();
   const decimalSeparator = format.number(1.1).charAt(1);
@@ -109,12 +124,22 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel, onDelete }
     rules: { validate: (value) => CATEGORY_KEYS.includes(value) || "categoryRequired" },
   });
 
+  const dayField = useController({ control, name: "day" });
+
   const idSuffix = initialValues.id ?? "new-expense";
   const isLocked = disabled || isSubmitting;
   const categoryOptions = CATEGORY_KEYS.map((key) => ({
     value: key,
     label: t(CATEGORY_META[key].labelKey),
   }));
+
+  const dayIds = days.map((day) => day.id);
+  // Keep a day that is no longer in the trip, so that editing another field does not clear it.
+  if (initialValues.day && !dayIds.includes(initialValues.day)) dayIds.push(initialValues.day);
+  const dayOptions = [
+    { value: "", label: t("wholeTrip") },
+    ...dayIds.sort().map((day) => ({ value: day, label: formatTripDay(format, day) })),
+  ];
 
   return (
     <Form
@@ -128,6 +153,7 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel, onDelete }
           description: values.description.trim(),
           category: values.category,
           amount: parseAmount(values.amount, decimalSeparator),
+          day: values.day || null,
         });
         if (!saved) setError("root.submit", { message: t("budgetSaveFailed") });
       }}>
@@ -182,6 +208,22 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel, onDelete }
         </div>
       </div>
 
+      <div>
+        <Select
+          name={dayField.field.name}
+          value={dayField.field.value}
+          onValueChange={(value) => dayField.field.onChange(value ?? "")}
+          disabled={isLocked}
+          label={t("day")}
+          options={dayOptions}
+          triggerProps={{
+            id: `day-${idSuffix}`,
+            ref: dayField.field.ref,
+            onBlur: dayField.field.onBlur,
+          }}
+        />
+      </div>
+
       {errors.root?.submit?.message ? <InputError message={errors.root.submit.message} /> : null}
 
       <div className="flex items-center gap-2">
@@ -218,5 +260,5 @@ function ExpenseFormBody({ initialValues, disabled, onSave, onCancel, onDelete }
 }
 
 function toDraft(entry: Entry): ExpenseDraft {
-  return { ...entry, amount: String(entry.amount) };
+  return { ...entry, amount: String(entry.amount), day: entry.day ?? "" };
 }

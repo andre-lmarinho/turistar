@@ -322,6 +322,7 @@ function PlannerContent({
               planId={documentPlanId}
               days={days}
               initialEntries={initialEntries}
+              hasPendingChanges={hasPendingChanges}
             />
           </div>
         </div>
