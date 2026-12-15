@@ -208,24 +208,28 @@ describe("map render integration", () => {
     expect(shared.map.fitBounds).toHaveBeenCalledTimes(1);
   });
 
-  it("selects activity on marker context menu", () => {
-    const days: DayPlan[] = [
-      {
-        id: "d1",
-        label: "Day 1",
-        activities: [{ id: "a1", title: "Walk", latitude: 1, longitude: 1 }],
-      },
-    ];
+  it("keeps the places clear of the panel that covers the map", () => {
+    const panel = document.createElement("div");
+    panel.id = "panel";
+    Object.defineProperties(panel, { offsetLeft: { value: 12 }, offsetWidth: { value: 300 } });
+    document.body.append(panel);
+    const day = { id: "d1", label: "", activities: [{ id: "a1", title: "A", latitude: 1, longitude: 1 }] };
+    render(<MapView days={[day]} destCoords={null} coveredById="panel" />);
+    expect(shared.map.fitBounds).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ paddingTopLeft: [362, 50], paddingBottomRight: [50, 50] })
+    );
+    panel.remove();
+  });
 
-    renderMapView(days);
-
-    const preventDefault = vi.fn();
-    shared.markers[0].eventHandlers?.contextmenu?.({
-      originalEvent: { preventDefault },
-    } as unknown as { originalEvent: { preventDefault: () => void } });
-
-    expect(preventDefault).toHaveBeenCalled();
-    expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "a1" });
+  it("shows only the places of the selected day", () => {
+    const days: DayPlan[] = [1, 2].map((day) => ({
+      id: `d${day}`,
+      label: "",
+      activities: [{ id: `a${day}`, title: `Walk ${day}`, latitude: day, longitude: day }],
+    }));
+    render(<MapView days={days} destCoords={null} selectedDayId="d2" />);
+    expect(shared.markers.map((marker) => marker.title)).toEqual(["Walk 2 · Day 2"]);
   });
 
   it("falls back to default center when no coordinates provided", () => {
@@ -254,6 +258,6 @@ describe("map render integration", () => {
     const { rerender } = renderMapView([]);
     expect(shared.map.fitBounds).not.toHaveBeenCalled();
     rerender(<MapView days={[]} destCoords={{ lat: 3, lng: 4 }} />);
-    expect(shared.map.fitBounds).toHaveBeenCalledWith({}, { padding: [50, 50], maxZoom: 13, animate: false });
+    expect(shared.map.fitBounds).toHaveBeenCalledWith({}, expect.objectContaining({ maxZoom: 13 }));
   });
 });

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { FocusEvent } from "react";
-import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useOptimistic, useRef, useState } from "react";
 
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 
@@ -17,13 +17,15 @@ import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
+import { DayNavigation } from "./components/DayNavigation";
 import { ShareDialog } from "./components/ShareDialog";
 import { TripSettingsDialog } from "./components/TripSettingsDialog";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
+import { useToday } from "./hooks/useToday";
 
 import { BoardView } from "./views/BoardView";
 import { BudgetView } from "./views/BudgetView";
-import { TripView } from "./views/TripView";
+import { ITINERARY_PANEL_ID, TripView } from "./views/TripView";
 
 const MapView = dynamic(() => import("@/modules/planner/views/MapView"), {
   ssr: false,
@@ -104,7 +106,9 @@ function PlannerContent({
   const [openDialog, setOpenDialog] = useState<"settings" | "sharing" | null>(null);
   const router = useRouter();
   const [mode, setMode] = useState<PlannerMode>("overview");
-  const [dayId, setDayId] = useState<string | null>(null);
+  const today = useToday();
+  // Undefined until the traveler chooses: today during the trip, every day otherwise.
+  const [chosenDayId, setChosenDayId] = useState<string | null>();
   const t = useTranslations();
   const {
     planId: documentPlanId,
@@ -129,6 +133,15 @@ function PlannerContent({
     coordinates: trip.coordinates,
     viewerUserId,
   });
+  const dayId = chosenDayId === undefined ? today : chosenDayId;
+  const selectedDayId = days.some((day) => day.id === dayId) ? dayId : null;
+  // A single-day view follows an activity to its new day. Otherwise it would disappear.
+  const followActivity = useCallback(
+    (dayId: string) => {
+      if (selectedDayId !== null) setChosenDayId(dayId);
+    },
+    [selectedDayId]
+  );
   const [title, setTitle] = useState(initialTitle);
   const savedTitle = useRef(initialTitle);
   const titleRequestPending = useRef(false);
@@ -294,11 +307,16 @@ function PlannerContent({
               <TripView
                 days={days}
                 onActivityMove={moveActivity}
-                selectedDayId={dayId}
-                onSelectDay={setDayId}
+                selectedDayId={selectedDayId}
+                onSelectDay={setChosenDayId}
               />
               <div className="hidden min-w-0 flex-1 md:block">
-                <MapView days={days} destCoords={destCoords} className="h-full" />
+                <MapView
+                  days={days}
+                  destCoords={destCoords}
+                  selectedDayId={selectedDayId}
+                  coveredById={ITINERARY_PANEL_ID}
+                />
               </div>
             </>
           ) : null}
@@ -307,8 +325,11 @@ function PlannerContent({
               <div className="hidden min-h-0 min-w-0 flex-1 md:flex">
                 <BoardView days={days} onActivityMove={moveActivity} />
               </div>
-              <div className="min-h-0 min-w-0 flex-1 md:hidden">
-                <MapView days={days} destCoords={destCoords} className="h-full" />
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col md:hidden">
+                <DayNavigation days={days} selectedDayId={selectedDayId} onSelectDay={setChosenDayId} />
+                <div className="min-h-0 flex-1">
+                  <MapView days={days} destCoords={destCoords} selectedDayId={selectedDayId} />
+                </div>
               </div>
             </>
           ) : null}
@@ -331,6 +352,7 @@ function PlannerContent({
         moveActivity={moveActivity}
         deleteActivity={deleteActivity}
         destCoords={destCoords}
+        onActivityDay={followActivity}
       />
     </main>
   );

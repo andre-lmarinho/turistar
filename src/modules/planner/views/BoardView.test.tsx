@@ -64,9 +64,9 @@ describe("BoardView", () => {
   it("renders days and activities", () => {
     render(<BoardView days={days} />);
 
-    expect(screen.getByText("Mon, Jul 05")).toBeInTheDocument();
+    expect(screen.getByText("Mon, Jul 5")).toBeInTheDocument();
     expect(screen.getByText("Museum")).toBeInTheDocument();
-    expect(screen.getByText("Tue, Jul 06")).toBeInTheDocument();
+    expect(screen.getByText("Tue, Jul 6")).toBeInTheDocument();
   });
 
   it("opens the activity dialog for the day", () => {

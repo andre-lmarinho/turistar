@@ -1,25 +1,19 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { memo, useEffect, useRef } from "react";
 
 import type { DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
-import { Button } from "@/ui/components/button";
-import { surfaceStyles } from "@/ui/components/display";
 
-import { ActivityDialogTrigger } from "../components/ActivityDialog";
-import { ActivityDrag, ActivityList } from "../components/ActivityDrag";
+import { ActivityDrag } from "../components/ActivityDrag";
+import { DaySection } from "../components/DaySection";
+import { useToday } from "../hooks/useToday";
 
 interface BoardProps {
   days: DayPlan[];
   onActivityMove?: (activityId: string, destination: ActivityDestination) => void;
-}
-
-interface DayColumnProps {
-  day: DayPlan;
-  dayNumber?: number;
 }
 
 const isInteractiveElement = (el: EventTarget | null): boolean =>
@@ -32,6 +26,15 @@ export const BoardView = memo(function Board({ days, onActivityMove }: BoardProp
   const t = useTranslations();
   const boardRef = useRef<HTMLUListElement>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  const today = useToday();
+  const todayRef = useRef<HTMLLIElement>(null);
+
+  // During the trip, a long board opens on the current day.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: today is null until the browser renders.
+  useEffect(() => {
+    todayRef.current?.scrollIntoView({ block: "nearest", inline: "start" });
+  }, [today]);
 
   // Cleanup event listeners on unmount
   useEffect(() => {
@@ -71,56 +74,15 @@ export const BoardView = memo(function Board({ days, onActivityMove }: BoardProp
         aria-label={t("daysLabel")}
         onMouseDown={handleMouseDown}
         className="bg-muted m-0 flex h-full min-w-0 flex-1 list-none items-start gap-4 overflow-auto p-3 select-none">
-        {!days.length && (
-          <li className="m-auto text-center">
-            <p className="text-base/6 font-semibold">{t("itineraryStartsWithDates")}</p>
-            <p className="mt-1 text-pretty text-sm/5 text-muted-foreground">{t("chooseTripDatesHint")}</p>
-          </li>
-        )}
         {days.map((day, dayIndex) => (
-          <li key={day.id} className="w-[clamp(16rem,28vw,22rem)] shrink-0">
-            <DayColumn day={day} dayNumber={dayIndex + 1} />
+          <li
+            key={day.id}
+            ref={day.id === today ? todayRef : undefined}
+            className="w-[clamp(16rem,28vw,22rem)] shrink-0 scroll-ms-3">
+            <DaySection day={day} dayNumber={dayIndex + 1} />
           </li>
         ))}
       </ul>
     </ActivityDrag>
   );
 });
-export const DayColumn = memo(function DayColumn({ day, dayNumber }: DayColumnProps) {
-  const t = useTranslations();
-  const format = useFormatter();
-  return (
-    <section className={surfaceStyles({ className: "flex flex-col" })}>
-      <div className="flex items-center gap-2 border-b p-3">
-        {dayNumber ? (
-          <span className="bg-primary text-primary-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-xs font-semibold tabular-nums">
-            {dayNumber}
-          </span>
-        ) : null}
-        <h2 className="min-w-0 wrap-anywhere text-sm/5 font-semibold">
-          {format.dateTime(new Date(day.id), {
-            weekday: "short",
-            day: "2-digit",
-            month: "short",
-            timeZone: "UTC",
-          })}
-        </h2>
-      </div>
-
-      <ActivityList day={day} layout="board" />
-
-      <div className="border-t px-2 py-2">
-        <ActivityDialogTrigger
-          payload={{ dayId: day.id }}
-          data-testid="add-activity"
-          render={<Button icon="Plus" variant="ghost" />}
-          className="w-full justify-start border-border border-dashed text-start">
-          {t("addActivity")}
-        </ActivityDialogTrigger>
-      </div>
-    </section>
-  );
-});
-
-BoardView.displayName = "BoardView";
-export default BoardView;

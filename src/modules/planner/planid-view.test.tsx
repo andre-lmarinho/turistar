@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { useState } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
 
+import { formatDay } from "@/features/activity/lib/dayOperations";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import { PlanIdView } from "./planid-view";
@@ -98,6 +99,11 @@ vi.mock("@/ui/components/inputs", async (importOriginal) => ({
   DateRangePicker: () => null,
 }));
 
+async function chooseSelectOption(trigger: HTMLElement, label: string) {
+  fireEvent.click(trigger);
+  fireEvent.keyDown(await screen.findByRole("option", { name: label }), { key: "Enter" });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   createActivityMock.mockImplementation((_dayId: string, activity: Activity) =>
@@ -121,17 +127,56 @@ it("keeps the selected itinerary day across view changes when opening a marker f
   expect(screen.getByTestId("planner-mode-kanban")).toBeInTheDocument();
   expect(screen.getByTestId("planner-mode-map")).toBeInTheDocument();
   expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
-  fireEvent.click(screen.getByRole("button", { name: "Dec 4" }));
+  fireEvent.click(screen.getByRole("button", { name: "Day 2, Dec 4" }));
   fireEvent.click(screen.getByTestId("planner-mode-map"));
   fireEvent.click(await screen.findByRole("button", { name: "Map marker" }));
   expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Train");
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
   fireEvent.click(screen.getByTestId("planner-mode-overview"));
-  expect(screen.getByRole("button", { name: "Dec 4" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
+  expect(screen.getByRole("button", { name: "Day 2, Dec 4" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByText("Train")).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId("planner-mode-map"));
   fireEvent.click(screen.getByTestId("planner-mode-kanban"));
   expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
+});
+
+it("opens on the current day during the trip until another day is chosen", () => {
+  const today = formatDay(new Date()).id;
+  documentState.days = [
+    { id: "2020-01-01", label: "", activities: [{ id: "a", title: "Train" }] },
+    { id: today, label: "", activities: [{ id: "b", title: "Museum" }] },
+  ];
+  render(<PlanIdView experience={experience} />);
+  expect(screen.getByRole("button", { name: /^Today,/ })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("Museum")).toBeInTheDocument();
+  expect(screen.queryByText("Train")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "All" }));
+  expect(screen.getByText("Train")).toBeInTheDocument();
+});
+
+it.each(["add", "move"])("shows the new day after the dialog puts an activity there (%s)", async (action) => {
+  documentState.days = [
+    { id: "2020-01-01", label: "", activities: [{ id: "a", title: "Train" }] },
+    { id: "2020-01-02", label: "", activities: [] },
+  ];
+  render(<PlanIdView experience={experience} />);
+  fireEvent.click(screen.getByRole("button", { name: "Day 1, Jan 1" }));
+  fireEvent.click(
+    action === "add" ? screen.getByTestId("add-activity") : screen.getByRole("button", { name: "Train" })
+  );
+  const dialog = within(screen.getByRole("dialog"));
+  await chooseSelectOption(dialog.getByRole("combobox", { name: /^Change Day/ }), "Thu, Jan 02");
+  if (action === "add") {
+    fireEvent.change(dialog.getByRole("textbox", { name: "Title" }), { target: { value: "Museum" } });
+    fireEvent.click(dialog.getByTestId("activity-submit"));
+    expect(createActivityMock).toHaveBeenCalledWith("2020-01-02", expect.anything());
+  } else {
+    expect(actions.move).toHaveBeenCalledWith("a", { toDayId: "2020-01-02" });
+  }
+  expect(screen.getByRole("button", { name: "Day 2, Jan 2", hidden: true })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
 });
 
 describe("PlanIdView", () => {

@@ -33,6 +33,8 @@ type ActivityDialogProps = Pick<
   "days" | "createActivity" | "updateActivity" | "deleteActivity" | "moveActivity"
 > & {
   destCoords?: { lat: number; lng: number } | null;
+  /** Called with the day that an activity was added or moved to. */
+  onActivityDay?: (dayId: string) => void;
 };
 type CloseGuard = (isEscape: boolean) => boolean;
 
@@ -99,6 +101,7 @@ function ActivityEditor({
   updateActivity,
   deleteActivity,
   moveActivity,
+  onActivityDay,
   payload,
   guard,
 }: ActivityDialogProps & {
@@ -168,7 +171,8 @@ function ActivityEditor({
       setSaveError("save");
       return false;
     }
-    if (!isNew) updateActivity(activity.id, patch);
+    if (isNew) onActivityDay?.(draftDay);
+    else updateActivity(activity.id, patch);
     lastSubmitted.current = values;
     return true;
   };
@@ -336,7 +340,10 @@ function ActivityEditor({
               onValueChange={(dayId) => {
                 if (dayId === null) return;
                 if (isNew) setDraftDay(dayId);
-                else moveActivity(activity.id, { toDayId: dayId });
+                else {
+                  moveActivity(activity.id, { toDayId: dayId });
+                  onActivityDay?.(dayId);
+                }
               }}
               aria-label={`${t("changeDay")}: ${dayLabel}`}
               className="border-transparent bg-transparent @md:w-auto @md:flex-1"
@@ -384,7 +391,7 @@ function ActivityEditor({
           <div className="relative">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 start-2 flex items-center text-muted-foreground">
+              className="pointer-events-none absolute inset-y-0 inset-s-2 flex items-center text-muted-foreground">
               $
             </span>
             <Input
