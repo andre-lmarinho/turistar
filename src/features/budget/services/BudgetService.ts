@@ -4,7 +4,7 @@ import { ApplicationError } from "@/lib/errors";
 import { BudgetRepository } from "../repositories/BudgetRepository";
 import type { BudgetQueryResult, Entry } from "../types";
 
-export type BudgetEntryInput = Pick<Entry, "description" | "category" | "amount">;
+export type BudgetEntryInput = Pick<Entry, "description" | "category" | "amount" | "day">;
 
 export class BudgetService {
   constructor(private readonly repo: BudgetRepository) {}
@@ -41,6 +41,7 @@ export class BudgetService {
       description: entry.description,
       category: entry.category,
       amount: entry.amount,
+      day: entry.day,
     });
   }
 

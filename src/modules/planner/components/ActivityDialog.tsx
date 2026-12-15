@@ -10,8 +10,8 @@ import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput"
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import type { AutocompletePlace } from "@/features/search/types";
 import { Button } from "@/ui/components/button";
-import { Calendar, ChevronDown, Spinner } from "@/ui/components/display";
-import { InputError, InputField, inputStyles, Label, Select } from "@/ui/components/inputs";
+import { ArrowRight, Spinner } from "@/ui/components/display";
+import { Input, InputError, inputStyles, Label, Select } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   createDialog,
@@ -123,12 +123,14 @@ function ActivityEditor({
   const t = useTranslations();
   const format = useFormatter();
   const [draft, setDraft] = useState(() => createDraft(activity, isNew));
-  const [placeSearchValue, setPlaceSearchValue] = useState("");
   const [saveError, setSaveError] = useState<"title" | "number" | "save" | null>(null);
   const [isSelectingPlace, setIsSelectingPlace] = useState(false);
   const placeRequest = useRef(0);
+  // Text a place filled in. Anything else in those fields was written by the traveler and is kept.
+  const placeText = useRef({ title: "", description: "" });
   const lastSubmitted = useRef(draft);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const { selectPlace, cancelSelection } = usePlaceSelection();
 
   const endTime = getActivityEndTime(draft.startTime, draft.duration);
@@ -182,37 +184,33 @@ function ActivityEditor({
     setSaveError(null);
     setDraft(lastSubmitted.current);
   };
-  const handlePlaceSearchChange = async (value: string | AutocompletePlace) => {
+  const handlePlaceChange = async (value: string | AutocompletePlace) => {
     if (typeof value === "string") {
-      cancelSelection();
-      placeRequest.current += 1;
-      setIsSelectingPlace(false);
-      setPlaceSearchValue(value);
+      updateDraft({ address: value, latitude: undefined, longitude: undefined, placeId: undefined });
       return;
     }
     const request = ++placeRequest.current;
-    const selectedPlace = getPlaceSelectionValues(value);
-    const selectedDraft: ActivityDraft = {
-      ...draft,
-      ...selectedPlace,
-      description: selectedPlace.description ?? draft.description,
-      imageUrl: draft.imageUrl,
+    const keepsTitle = draft.title.trim() !== "" && draft.title !== placeText.current.title;
+    const keepsNotes = draft.description.trim() !== "" && draft.description !== placeText.current.description;
+    const withPlace = (place: ReturnType<typeof getPlaceSelectionValues>): ActivityDraft => {
+      const description = place.description ?? "";
+      placeText.current = { title: place.title, description };
+      return {
+        ...draft,
+        ...place,
+        title: keepsTitle ? draft.title : place.title,
+        description: keepsNotes ? draft.description : description,
+        imageUrl: place.imageUrl ?? draft.imageUrl,
+      };
     };
-    setPlaceSearchValue(value.name);
-    setDraft(selectedDraft);
+    setDraft(withPlace(getPlaceSelectionValues(value)));
     setSaveError(null);
     setIsSelectingPlace(true);
     const place = await selectPlace(value);
     if (request !== placeRequest.current) return;
     setIsSelectingPlace(false);
     if (!place) return;
-    const next: ActivityDraft = {
-      ...selectedDraft,
-      ...place,
-      description: place.description ?? selectedDraft.description,
-      address: place.address ?? selectedDraft.address,
-      imageUrl: place.imageUrl ?? selectedDraft.imageUrl,
-    };
+    const next = withPlace(place);
     if (isNew) setDraft(next);
     else commit(next);
   };
@@ -251,6 +249,8 @@ function ActivityEditor({
 
   return (
     <DialogContent
+      ref={contentRef}
+      initialFocus={isNew ? titleInputRef : contentRef}
       className="scrollbar-thin [scrollbar-color:var(--border)_transparent] flex w-[calc(100%-2rem)] max-w-xl flex-col max-md:w-[calc(100%-1rem)]"
       onKeyDown={(event) => {
         if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "Enter") return;
@@ -267,42 +267,57 @@ function ActivityEditor({
         title={t(isNew ? "addActivity" : "editActivity")}
         description={t(isNew ? "newActivityDescription" : "editActivityDescription")}
         titleVisuallyHidden>
-        <Select
-          options={dayOptions}
-          value={currentDay?.id ?? ""}
-          onValueChange={(dayId) => {
-            if (dayId === null) return;
-            if (isNew) setDraftDay(dayId);
-            else moveActivity(activity.id, { toDayId: dayId });
+        <input
+          id="title"
+          ref={titleInputRef}
+          data-testid="activity-title"
+          name="title"
+          aria-label={t("activityTitle")}
+          value={draft.title}
+          onChange={(event) => updateDraft({ title: event.target.value })}
+          onBlur={() => !isNew && commit()}
+          onKeyDown={(event) => {
+            if (isNew || event.nativeEvent.isComposing) return;
+            if (event.key === "Enter") {
+              event.preventDefault();
+              event.stopPropagation();
+              if (isSelectingPlace) commitAndClose();
+              else commit();
+            }
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              setSaveError(null);
+              setDraft((previous) => ({ ...previous, title: lastSubmitted.current.title }));
+            }
           }}
-          aria-label={`${t("changeDay")}: ${dayLabel}`}
-          triggerVariant="button"
-          className="group text-muted-foreground hover:text-foreground hover:bg-interactive-hover focus-visible:ring-ring data-popup-open:text-foreground flex shrink-0 cursor-pointer items-center gap-2 rounded-md p-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-inset"
-          leadingIcon={<Calendar className="size-4" aria-hidden="true" />}
-          endAdornment={
-            <ChevronDown
-              className="size-3.5 opacity-60 transition-transform duration-150 group-data-popup-open:rotate-180 motion-reduce:transition-none"
-              aria-hidden="true"
-            />
-          }
-          positionerProps={{ align: "start", sideOffset: 8 }}
+          placeholder={t("activityTitle")}
+          required
+          aria-invalid={saveError === "title" || undefined}
+          aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
+          className="heading-compact block min-w-0 flex-1 cursor-pointer truncate rounded-md bg-transparent p-1.5 -ml-1.5 transition-colors hover:bg-interactive-hover focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring read-only:cursor-wait"
         />
       </DialogHeader>
 
-      <div className="relative grid gap-5 p-4">
-        <div data-testid="activity-search-row">
-          <Label htmlFor="activity-place-search" className="sr-only">
-            {t("searchActivityPlace")}
-          </Label>
+      {saveError === "title" ? (
+        <div className="px-4 sm:px-5">
+          <InputError id="activity-save-error" message={t("activityTitleRequired")} />
+        </div>
+      ) : null}
+
+      <div className="@container grid gap-5 px-4 pt-2 pb-4 sm:px-5">
+        <section>
+          <Label htmlFor="activity-place">{t("activityWhere")}</Label>
           <PlaceSearchInput
-            id="activity-place-search"
-            placeholder={t("searchActivityPlacePlaceholder")}
-            value={placeSearchValue}
-            onChange={handlePlaceSearchChange}
+            id="activity-place"
+            name="place"
+            placeholder={t("activityWherePlaceholder")}
+            value={draft.address}
+            onChange={handlePlaceChange}
+            onBlur={() => !isNew && !isSelectingPlace && commit()}
             latitude={destCoords?.lat}
             longitude={destCoords?.lng}
             source="search"
-            name="placeSearch"
           />
           {isSelectingPlace ? (
             <output className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
@@ -310,61 +325,45 @@ function ActivityEditor({
               {t("loadingPlaceDetails")}
             </output>
           ) : null}
-        </div>
-        <div data-testid="activity-columns" className="@container grid gap-5">
-          <section className="min-w-0">
-            <input
-              id="title"
-              ref={titleInputRef}
-              data-testid="activity-title"
-              name="title"
-              aria-label={t("activityTitle")}
-              value={draft.title}
-              onChange={(event) => updateDraft({ title: event.target.value })}
-              onBlur={() => !isNew && commit()}
-              onFocus={(event) => event.currentTarget.select()}
-              onKeyDown={(event) => {
-                if (isNew || event.nativeEvent.isComposing) return;
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (isSelectingPlace) commitAndClose();
-                  else commit();
-                }
-                if (event.key === "Escape") {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setSaveError(null);
-                  setDraft((previous) => ({ ...previous, title: lastSubmitted.current.title }));
-                }
+        </section>
+
+        <fieldset className="min-w-0">
+          <legend className="mb-2 text-sm/5 font-medium text-foreground">{t("activityWhen")}</legend>
+          <div className="rounded-md border border-border bg-input-background @md:flex">
+            <Select
+              options={dayOptions}
+              value={currentDay?.id ?? ""}
+              onValueChange={(dayId) => {
+                if (dayId === null) return;
+                if (isNew) setDraftDay(dayId);
+                else moveActivity(activity.id, { toDayId: dayId });
               }}
-              placeholder={t("activityTitle")}
-              required
-              aria-invalid={saveError === "title" || undefined}
-              aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
-              className="heading-compact block min-w-0 w-full cursor-pointer truncate rounded-md bg-transparent p-1.5 -ml-1.5 transition-colors hover:bg-interactive-hover focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring read-only:cursor-wait"
+              aria-label={`${t("changeDay")}: ${dayLabel}`}
+              className="border-transparent bg-transparent @md:w-auto @md:flex-1"
+              positionerProps={{ align: "start", sideOffset: 8 }}
             />
-            <div className="mt-3 grid grid-cols-1 gap-5 @md:grid-cols-[minmax(0,1.65fr)_minmax(8rem,1fr)]">
-              <div className="grid min-w-0 grid-cols-2 items-start gap-2">
-                <InputField
-                  id="start-time"
-                  name="startTime"
-                  label={t("startTime")}
-                  type="time"
-                  step={60}
-                  value={draft.startTime}
-                  onChange={(event) => {
-                    const startTime = event.target.value;
-                    updateDraft({ startTime, ...(!startTime ? { duration: "" } : {}) });
-                  }}
-                  onBlur={() => !isNew && commit()}
-                  className="tabular-nums"
-                />
-                <div>
-                  <InputField
+            <div className="flex items-center border-t border-border @md:border-t-0 @md:border-s">
+              <Input
+                id="start-time"
+                name="startTime"
+                aria-label={t("startTime")}
+                type="time"
+                step={60}
+                value={draft.startTime}
+                onChange={(event) => {
+                  const startTime = event.target.value;
+                  updateDraft({ startTime, ...(!startTime ? { duration: "" } : {}) });
+                }}
+                onBlur={() => !isNew && commit()}
+                className="w-auto border-transparent bg-transparent tabular-nums"
+              />
+              {draft.startTime ? (
+                <>
+                  <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <Input
                     id="end-time"
                     name="endTime"
-                    label={t("endTime")}
+                    aria-label={t("endTime")}
                     type="time"
                     step={60}
                     value={endTime}
@@ -372,89 +371,62 @@ function ActivityEditor({
                       updateDraft({ duration: getActivityDuration(draft.startTime, event.target.value) })
                     }
                     onBlur={() => !isNew && commit()}
-                    disabled={!draft.startTime}
-                    aria-describedby={!draft.startTime ? "activity-end-time-hint" : undefined}
-                    className="tabular-nums"
+                    className="w-auto border-transparent bg-transparent tabular-nums"
                   />
-                  {!draft.startTime ? (
-                    <p id="activity-end-time-hint" className="mt-1 text-xs text-muted-foreground">
-                      {t("endTimeNeedsStart")}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-              <div>
-                <InputField
-                  id="budget"
-                  name="budget"
-                  label={t("budgetLabel")}
-                  type="number"
-                  value={draft.budget}
-                  onChange={(event) => updateDraft({ budget: event.target.value })}
-                  onBlur={() => !isNew && commit()}
-                  aria-label={t("budgetAmount")}
-                  aria-invalid={saveError === "number" || undefined}
-                  aria-describedby={saveError === "number" ? "activity-budget-error" : undefined}
-                  min={0}
-                  step="any"
-                  inputMode="decimal"
-                  className="tabular-nums"
-                />
-                {saveError === "number" ? (
-                  <InputError id="activity-budget-error" message={t("activityNumberInvalid")} />
-                ) : null}
-              </div>
+                </>
+              ) : null}
             </div>
-          </section>
+          </div>
+        </fieldset>
 
-          <section>
-            <Label htmlFor="activity-address">{t("activityAddress")}</Label>
-            <PlaceSearchInput
-              id="activity-address"
-              value={draft.address}
-              onChange={(value) => {
-                if (typeof value === "string") {
-                  updateDraft({ address: value, latitude: undefined, longitude: undefined });
-                } else {
-                  updateDraft({
-                    address: value.name,
-                    latitude: value.latitude,
-                    longitude: value.longitude,
-                  });
-                }
-              }}
+        <section>
+          <Label htmlFor="budget">{t("budgetLabel")}</Label>
+          <div className="relative">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 start-2 flex items-center text-muted-foreground">
+              $
+            </span>
+            <Input
+              id="budget"
+              name="budget"
+              type="number"
+              value={draft.budget}
+              onChange={(event) => updateDraft({ budget: event.target.value })}
               onBlur={() => !isNew && commit()}
-              placeholder={t("searchAddress")}
-              name="address"
-              latitude={destCoords?.lat}
-              longitude={destCoords?.lng}
-              source="address"
+              aria-label={t("budgetAmount")}
+              aria-invalid={saveError === "number" || undefined}
+              aria-describedby={saveError === "number" ? "activity-budget-error" : undefined}
+              min={0}
+              step="any"
+              inputMode="decimal"
+              className="ps-6 tabular-nums"
             />
-          </section>
+          </div>
+          {saveError === "number" ? (
+            <InputError id="activity-budget-error" message={t("activityNumberInvalid")} />
+          ) : null}
+        </section>
 
-          <section>
-            <Label htmlFor="activity-notes">{t("activityNotes")}</Label>
-            <textarea
-              id="activity-notes"
-              data-testid="activity-notes"
-              name="notes"
-              value={draft.description}
-              onChange={(event) => updateDraft({ description: event.target.value })}
-              onBlur={() => !isNew && commit()}
-              placeholder={t("addNotesPlaceholder")}
-              rows={3}
-              className={cn(inputStyles(), "min-h-20 resize-y py-2")}
-            />
-          </section>
-        </div>
+        <section>
+          <Label htmlFor="activity-notes">{t("activityNotes")}</Label>
+          <textarea
+            id="activity-notes"
+            data-testid="activity-notes"
+            name="notes"
+            value={draft.description}
+            onChange={(event) => updateDraft({ description: event.target.value })}
+            onBlur={() => !isNew && commit()}
+            placeholder={t("addNotesPlaceholder")}
+            rows={3}
+            className={cn(inputStyles(), "min-h-20 resize-y py-2")}
+          />
+        </section>
       </div>
 
-      {saveError === "title" || saveError === "save" ? (
+      {saveError === "save" ? (
         <div className="px-4 pt-2">
-          <InputError
-            id="activity-save-error"
-            message={t(saveError === "title" ? "activityTitleRequired" : "activitySaveFailed")}
-          />
+          <InputError id="activity-save-error" message={t("activitySaveFailed")} />
         </div>
       ) : null}
       <div className="flex shrink-0 items-center gap-2 p-4">

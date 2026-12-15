@@ -82,5 +82,5 @@ async function waitForPlannerMode(page: Page, mode: PlannerMode) {
     return;
   }
 
-  await expect(page.getByRole("region", { name: /total spent/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trip total" })).toBeVisible();
 }

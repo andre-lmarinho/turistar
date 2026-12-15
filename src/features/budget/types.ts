@@ -3,6 +3,8 @@ export interface Entry {
   description: string;
   category: CategoryKey;
   amount: number;
+  /** Trip day as YYYY-MM-DD. Without a day, the expense covers the whole trip. */
+  day?: string | null;
 }
 
 export interface BudgetQueryResult {

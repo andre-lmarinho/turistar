@@ -7,6 +7,7 @@ CREATE TABLE public.budget_entries (
   description text,
   category text,
   amount numeric,
+  day date,
   CONSTRAINT budget_entries_pkey PRIMARY KEY (id),
   CONSTRAINT budget_entries_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES public.plans(id)
 );

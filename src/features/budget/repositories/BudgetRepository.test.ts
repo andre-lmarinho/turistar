@@ -14,20 +14,20 @@ describe("BudgetRepository", () => {
   describe("mapEntries", () => {
     it("maps rows to Entry objects with valid categories", () => {
       const rows = [
-        { id: "e1", description: "Hotel", category: "lodging", amount: 200 },
-        { id: "e2", description: "Train", category: "transport", amount: 100 },
+        { id: "e1", description: "Hotel", category: "lodging", amount: 200, day: "2026-12-07" },
+        { id: "e2", description: "Train", category: "transport", amount: 100, day: null },
       ];
 
       const result = BudgetRepository.mapEntries(rows);
 
       expect(result).toEqual([
-        { id: "e1", description: "Hotel", category: "lodging", amount: 200 },
-        { id: "e2", description: "Train", category: "transport", amount: 100 },
+        { id: "e1", description: "Hotel", category: "lodging", amount: 200, day: "2026-12-07" },
+        { id: "e2", description: "Train", category: "transport", amount: 100, day: null },
       ]);
     });
 
     it("defaults invalid category to transport", () => {
-      const rows = [{ id: "e1", description: "Unknown", category: "invalid", amount: 50 }];
+      const rows = [{ id: "e1", description: "Unknown", category: "invalid", amount: 50, day: null }];
 
       const result = BudgetRepository.mapEntries(rows);
 
@@ -35,7 +35,7 @@ describe("BudgetRepository", () => {
     });
 
     it("handles null category", () => {
-      const rows = [{ id: "e1", description: "Test", category: null, amount: 50 }];
+      const rows = [{ id: "e1", description: "Test", category: null, amount: 50, day: null }];
 
       const result = BudgetRepository.mapEntries(rows);
 
@@ -48,6 +48,7 @@ describe("BudgetRepository", () => {
         description: string | null;
         category: string | null;
         amount: number | null;
+        day: string | null;
       }> = [];
 
       const result = BudgetRepository.mapEntries(rows);
@@ -56,7 +57,9 @@ describe("BudgetRepository", () => {
     });
 
     it("handles undefined category", () => {
-      const rows = [{ id: "e1", description: "Test", category: undefined as unknown as string, amount: 50 }];
+      const rows = [
+        { id: "e1", description: "Test", category: undefined as unknown as string, amount: 50, day: null },
+      ];
 
       const result = BudgetRepository.mapEntries(rows);
 
@@ -64,7 +67,7 @@ describe("BudgetRepository", () => {
     });
 
     it("handles empty string category", () => {
-      const rows = [{ id: "e1", description: "Test", category: "", amount: 50 }];
+      const rows = [{ id: "e1", description: "Test", category: "", amount: 50, day: null }];
 
       const result = BudgetRepository.mapEntries(rows);
 
@@ -104,15 +107,15 @@ describe("BudgetRepository", () => {
   describe("fetchPlanBudgetEntries", () => {
     it("fetches budget entries successfully", async () => {
       const mockData = [
-        { id: "e1", description: "Hotel", category: "lodging", amount: 200 },
-        { id: "e2", description: "Food", category: "food", amount: 100 },
+        { id: "e1", description: "Hotel", category: "lodging", amount: 200, day: null },
+        { id: "e2", description: "Food", category: "food", amount: 100, day: "2026-12-07" },
       ];
       const { supabase, chain } = buildTableMock("budget_entries", { data: mockData, error: null });
 
       const result = await makeRepo(supabase).fetchPlanBudgetEntries("plan-1");
 
       expect(result).toEqual(mockData);
-      expect(chain.select).toHaveBeenCalledWith("id, description, category, amount");
+      expect(chain.select).toHaveBeenCalledWith("id, description, category, amount, day");
       expect(chain.eq).toHaveBeenCalledWith("plan_id", "plan-1");
     });
 
@@ -157,7 +160,7 @@ describe("BudgetRepository", () => {
   describe("createBudgetEntry", () => {
     it("creates budget entry successfully", async () => {
       const mockData = { id: "new-entry-id" };
-      const payload = { description: "New Entry", category: "food", amount: 100 };
+      const payload = { description: "New Entry", category: "food", amount: 100, day: "2026-12-07" };
       const { supabase, chain } = buildTableMock("budget_entries", { data: mockData, error: null });
 
       const result = await makeRepo(supabase).createBudgetEntry("plan-1", payload);
@@ -168,6 +171,7 @@ describe("BudgetRepository", () => {
         description: "New Entry",
         category: "food",
         amount: 100,
+        day: "2026-12-07",
       });
       expect(chain.select).toHaveBeenCalledWith("id");
       expect(chain.single).toHaveBeenCalled();
@@ -194,7 +198,7 @@ describe("BudgetRepository", () => {
 
   describe("updateBudgetEntry", () => {
     it("returns the affected entry id", async () => {
-      const payload = { description: "Updated Entry", category: "transport", amount: 200 };
+      const payload = { description: "Updated Entry", category: "transport", amount: 200, day: null };
       const { supabase, chain } = buildTableMock("budget_entries", { data: { id: "entry-1" }, error: null });
 
       await expect(makeRepo(supabase).updateBudgetEntry("entry-1", payload)).resolves.toEqual({
@@ -205,6 +209,7 @@ describe("BudgetRepository", () => {
         description: "Updated Entry",
         category: "transport",
         amount: 200,
+        day: null,
       });
       expect(chain.eq).toHaveBeenCalledWith("id", "entry-1");
       expect(chain.select).toHaveBeenCalledWith("id");

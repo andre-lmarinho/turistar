@@ -7,6 +7,7 @@ export type Database = {
         Row: {
           amount: number | null;
           category: string | null;
+          day: string | null;
           description: string | null;
           id: string;
           plan_id: string;
@@ -15,6 +16,7 @@ export type Database = {
         Insert: {
           amount?: number | null;
           category?: string | null;
+          day?: string | null;
           description?: string | null;
           id?: string;
           plan_id: string;
@@ -22,6 +24,7 @@ export type Database = {
         Update: {
           amount?: number | null;
           category?: string | null;
+          day?: string | null;
           description?: string | null;
           id?: string;
           plan_id?: string;

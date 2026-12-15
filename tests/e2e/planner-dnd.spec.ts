@@ -40,8 +40,7 @@ test.describe("Planner Smoke Tests", () => {
 
   test("displays budget section when tab is clicked", async ({ page }) => {
     await openPlannerMode(page, "budget");
-    const budgetSection = page.getByRole("region", { name: /total spent/i });
-    await expect(budgetSection).toBeVisible();
+    await expect(page.getByRole("region", { name: "Expenses", exact: true })).toBeVisible();
   });
 
   test("displays navigation tabs", async ({ page }) => {

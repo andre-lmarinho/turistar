@@ -90,14 +90,13 @@ describe("ActivityDialog", () => {
     const onSave = vi.fn().mockReturnValue(true);
     openEditor({ updateActivity: onSave });
     fireEvent.change(screen.getByLabelText("Budget amount"), { target: { value: "25" } });
-    const search = screen.getByRole("combobox", { name: "Search place" });
+    const search = screen.getByRole("combobox", { name: "Where" });
     fireEvent.input(search, { target: { value: "Muse" }, inputType: "insertText" });
     fireEvent.click(await screen.findByRole("option", { name: /Museum/ }));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith(
         activity.id,
         expect.objectContaining({
-          title: "Museum",
           address: "Museum address",
           description: "Museum notes",
           budget: 25,
@@ -107,6 +106,8 @@ describe("ActivityDialog", () => {
         })
       )
     );
+    expect(onSave.mock.calls[0][1]).not.toHaveProperty("title");
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Visit museum");
     expect(screen.getByLabelText("Notes")).toHaveValue("Museum notes");
     fireEvent.blur(search);
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -147,17 +148,16 @@ describe("ActivityDialog", () => {
       const onSave = vi.fn().mockReturnValue(true);
 
       openEditor({ updateActivity: onSave });
-      const search = screen.getByRole("combobox", { name: "Search place" });
+      const search = screen.getByRole("combobox", { name: "Where" });
       fireEvent.input(search, { target: { value: "My query" }, inputType: "insertText" });
       fireEvent.click(await screen.findByRole("option", { name: /Selected Museum/ }));
       const title = screen.getByRole("textbox", { name: "Title" });
-      expect(title).toHaveValue("Selected Museum");
-      expect(screen.getByRole("combobox", { name: "Address" })).toHaveValue("Museum address");
+      expect(title).toHaveValue("Visit museum");
+      expect(search).toHaveValue("Museum address");
       expect(onSave).not.toHaveBeenCalled();
       if (action === "Done") fireEvent.click(screen.getByRole("button", { name: "Done" }));
       else fireEvent.keyDown(title, { key: "Enter" });
       expect(onSave).toHaveBeenCalledExactlyOnceWith(activity.id, {
-        title: "Selected Museum",
         address: "Museum address",
         latitude: 1,
         longitude: 2,
@@ -236,10 +236,48 @@ describe("ActivityDialog", () => {
     expect(onSave).toHaveBeenLastCalledWith(activity.id, { duration: 1.75 });
   });
 
-  it("requires a start time before editing the end time", () => {
+  it("asks for the end time only once there is a start time", () => {
     openEditor({ updateActivity: vi.fn() });
-    expect(screen.getByLabelText("End time")).toBeDisabled();
-    expect(screen.getByText("Choose a start time first.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("End time")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Start time"), { target: { value: "10:00" } });
+    expect(screen.getByLabelText("End time")).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Start time"), { target: { value: "" } });
+    expect(screen.queryByLabelText("End time")).not.toBeInTheDocument();
+  });
+
+  it("names a new activity after its place until the traveler writes a title or notes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const name = url.includes("Park") ? "Park" : "Museum";
+        return Response.json({
+          results: [
+            { name, formatted: `${name} address`, description: `${name} info`, latitude: 1, longitude: 2 },
+          ],
+        });
+      })
+    );
+    openEditor({ isNew: true });
+    const where = screen.getByRole("combobox", { name: "Where" });
+    const title = screen.getByRole("textbox", { name: "Title" });
+    const notes = screen.getByLabelText("Notes");
+    const pick = async (name: string) => {
+      fireEvent.input(where, { target: { value: name }, inputType: "insertText" });
+      fireEvent.click(await screen.findByRole("option", { name: new RegExp(name) }));
+      await waitFor(() => expect(where).toHaveValue(`${name} address`));
+    };
+
+    await pick("Museum");
+    expect(title).toHaveValue("Museum");
+    await pick("Park");
+    expect(title).toHaveValue("Park");
+    expect(notes).toHaveValue("Park info");
+
+    fireEvent.change(title, { target: { value: "Picnic" } });
+    fireEvent.change(notes, { target: { value: "Bring a blanket" } });
+    await pick("Museum");
+    expect(title).toHaveValue("Picnic");
+    expect(notes).toHaveValue("Bring a blanket");
   });
 
   it("updates and clears budget without affecting the time range", () => {
@@ -407,8 +445,6 @@ it("creates on the chosen day without moving an activity", async () => {
     moveActivity = vi.fn();
   openEditor({ isNew: true, createActivity, moveActivity });
   const daySelect = screen.getByRole("combobox", { name: /Change day/i });
-  expect(daySelect).toHaveClass("p-1.5");
-  expect(daySelect).not.toHaveClass("bg-input-background");
   fireEvent.click(daySelect);
   fireEvent.keyDown(await screen.findByRole("option", { name: /Jan.*2|2.*Jan/i }), { key: "Enter" });
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Walk" } });
