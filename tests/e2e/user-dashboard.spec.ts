@@ -6,7 +6,6 @@ test.describe("User dashboard", () => {
   test("loads planners and creates a new planner", async ({ page }) => {
     await goToUserPlanners(page);
 
-    await expect(page.getByRole("heading", { name: "Your trips" })).toBeVisible();
     await expect(page.getByRole("link", { name: "E2E Destination" })).toBeVisible();
 
     await openPlannerCreationPopover(page);

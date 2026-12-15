@@ -6,6 +6,7 @@ import { CreateTripDialog, CreateTripDialogTrigger } from "@/modules/user/compon
 import { HighlightedTrip } from "@/modules/user/components/HighlightedTrip";
 import { TravelMap } from "@/modules/user/components/TravelMap";
 import { TripsSection } from "@/modules/user/components/TripsSection";
+import { getHighlightedPlan } from "@/modules/user/lib/dashboardModel";
 import { Button } from "@/ui/components/button";
 
 interface DashboardViewProps {
@@ -28,13 +29,16 @@ export async function DashboardView({ plans, destinations, isDemo = false }: Das
       <TripsSection plans={plans} />
       <TravelMap destinations={destinations} />
 
-      <CreateTripDialogTrigger
-        render={<Button icon="Plus" />}
-        id="create-trip-floating-trigger"
-        data-testid="create-trip-trigger"
-        className="fixed right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:right-8">
-        {t("createTrip")}
-      </CreateTripDialogTrigger>
+      {/* Without a highlighted trip, the first card already offers this action. */}
+      {getHighlightedPlan(plans) ? (
+        <CreateTripDialogTrigger
+          render={<Button icon="Plus" />}
+          id="create-trip-floating-trigger"
+          data-testid="create-trip-trigger"
+          className="fixed right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:right-8">
+          {t("createTrip")}
+        </CreateTripDialogTrigger>
+      ) : null}
 
       <CreateTripDialog />
       <DemoGuideDialog isDemo={isDemo} />

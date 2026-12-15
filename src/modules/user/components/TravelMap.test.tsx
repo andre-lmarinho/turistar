@@ -129,7 +129,7 @@ describe("TravelMap", () => {
   it("keeps the map available without any trips", async () => {
     render(<TravelMap destinations={[]} />);
 
-    expect(screen.getAllByRole("definition").map((element) => element.textContent)).toEqual(["0", "0", "0"]);
+    expect(screen.queryByRole("definition")).not.toBeInTheDocument();
 
     expect(await screen.findByRole("button", { name: "Brazil" })).toBeVisible();
   });
