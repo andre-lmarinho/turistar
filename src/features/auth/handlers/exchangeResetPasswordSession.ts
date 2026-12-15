@@ -2,6 +2,20 @@ import { supabase } from "@/supabase/client";
 
 export type ResetPasswordExchangeResult = { status: "ready" } | { status: "error"; error: unknown };
 
+// Matches the lifetime of the emailed link, so an old recovery session cannot skip the current password.
+const RECOVERY_WINDOW_SECONDS = 3600;
+
+/** Any open session can reach the reset page, but only one that a reset link just opened may skip the current password. */
+async function openedByResetLink(): Promise<boolean> {
+  const { data } = await supabase.auth.getClaims();
+  return (data?.claims.amr ?? []).some(
+    (entry) =>
+      typeof entry === "object" &&
+      entry.method === "recovery" &&
+      Date.now() / 1000 - entry.timestamp < RECOVERY_WINDOW_SECONDS
+  );
+}
+
 export async function exchangeResetPasswordSession(code: string): Promise<ResetPasswordExchangeResult> {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
 
@@ -9,7 +23,8 @@ export async function exchangeResetPasswordSession(code: string): Promise<ResetP
     return { status: "error", error: sessionError };
   }
 
-  if (sessionData.session) {
+  // The browser client may have exchanged the code while it loaded.
+  if (sessionData.session && (await openedByResetLink())) {
     return { status: "ready" };
   }
 

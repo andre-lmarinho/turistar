@@ -14,9 +14,10 @@ import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/com
 type AvatarMenuProps = {
   displayName: string | null;
   slug: string | null;
+  email: string | null;
 };
 
-export function AvatarMenu({ displayName, slug }: AvatarMenuProps) {
+export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -96,6 +97,7 @@ export function AvatarMenu({ displayName, slug }: AvatarMenuProps) {
         onOpenChange={setSettingsOpen}
         displayName={displayName}
         slug={slug}
+        email={email}
       />
     </>
   );

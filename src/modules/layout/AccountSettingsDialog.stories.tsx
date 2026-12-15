@@ -11,7 +11,13 @@ function SettingsExample({ displayName, slug }: { displayName: string; slug: str
   return (
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
       <Button onClick={() => setOpen(true)}>Account settings</Button>
-      <AccountSettingsDialog open={open} onOpenChange={setOpen} displayName={displayName} slug={slug} />
+      <AccountSettingsDialog
+        open={open}
+        onOpenChange={setOpen}
+        displayName={displayName}
+        slug={slug}
+        email="ana@example.test"
+      />
     </NextIntlClientProvider>
   );
 }
@@ -26,9 +32,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Open: Story = {};
 export const MissingName: Story = {
-  args: { displayName: "" },
   play: async () => {
     const dialog = within(await within(document.body).findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("button", { name: "Edit profile" }));
+    await userEvent.clear(dialog.getByLabelText("Name"));
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
     await expect(await dialog.findByRole("alert")).toHaveTextContent("Enter your name.");
   },

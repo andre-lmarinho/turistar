@@ -18,7 +18,7 @@ export async function AppBar() {
     <header className="sticky top-0 z-30 shrink-0 border-b bg-background text-foreground">
       <nav className="flex min-h-16 w-full items-center justify-between gap-4 px-4 md:px-6">
         <Logo href={slug ? `/u/${slug}` : "/"} />
-        <AvatarMenu displayName={displayName} slug={slug} />
+        <AvatarMenu displayName={displayName} slug={slug} email={viewer.email ?? null} />
       </nav>
     </header>
   );
