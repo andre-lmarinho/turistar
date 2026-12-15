@@ -5,6 +5,7 @@ const budgetEntrySchema = z.object({
   amount: z.number().finite(),
   category: z.enum(["transport", "lodging", "food", "activities", "shopping", "documents"]),
   description: z.string(),
+  day: z.iso.date().nullish(),
 });
 
 export const updateBudgetEntrySchema = z.object({

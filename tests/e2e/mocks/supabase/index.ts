@@ -70,6 +70,7 @@ type BudgetEntryRow = {
   description: string | null;
   category: string | null;
   amount: number | null;
+  day: string | null;
 };
 
 const DEFAULT_OWNER_ID = "e2e-owner";
@@ -468,6 +469,7 @@ class MockSupabaseClientImpl {
         description: typeof payload.description === "string" ? payload.description : null,
         category: typeof payload.category === "string" ? payload.category : null,
         amount: typeof payload.amount === "number" ? payload.amount : null,
+        day: typeof payload.day === "string" ? payload.day : null,
       };
 
       this.budgetEntries.push(row);

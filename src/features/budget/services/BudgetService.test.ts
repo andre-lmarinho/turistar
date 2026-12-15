@@ -13,16 +13,16 @@ describe("BudgetService", () => {
       const service = makeService({
         fetchPlanBudgetRow: vi.fn().mockResolvedValue({ budget: null }),
         fetchPlanBudgetEntries: vi.fn().mockResolvedValue([
-          { id: "e1", description: "Hotel", category: "lodging", amount: 200 },
-          { id: "e2", description: "Unknown", category: "unexpected", amount: null },
+          { id: "e1", description: "Hotel", category: "lodging", amount: 200, day: "2026-12-07" },
+          { id: "e2", description: "Unknown", category: "unexpected", amount: null, day: null },
         ]),
       });
 
       await expect(service.getPlanBudget("plan-1")).resolves.toEqual({
         budget: 0,
         entries: [
-          { id: "e1", description: "Hotel", category: "lodging", amount: 200 },
-          { id: "e2", description: "Unknown", category: "transport", amount: 0 },
+          { id: "e1", description: "Hotel", category: "lodging", amount: 200, day: "2026-12-07" },
+          { id: "e2", description: "Unknown", category: "transport", amount: 0, day: null },
         ],
       });
     });
@@ -68,12 +68,14 @@ describe("BudgetService", () => {
         description: "Hotel",
         category: "lodging",
         amount: 200,
+        day: "2026-12-07",
       });
 
       expect(updateBudgetEntry).toHaveBeenCalledWith("entry-1", {
         description: "Hotel",
         category: "lodging",
         amount: 200,
+        day: "2026-12-07",
       });
     });
 

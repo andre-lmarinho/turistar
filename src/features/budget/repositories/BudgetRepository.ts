@@ -13,12 +13,12 @@ export type BudgetPlanRow = {
 
 export type BudgetEntryRow = Pick<
   Database["public"]["Tables"]["budget_entries"]["Row"],
-  "id" | "description" | "category" | "amount"
+  "id" | "description" | "category" | "amount" | "day"
 >;
 
 type BudgetEntryInsertPayload = Pick<
   Database["public"]["Tables"]["budget_entries"]["Insert"],
-  "description" | "category" | "amount"
+  "description" | "category" | "amount" | "day"
 >;
 
 const CATEGORY_KEYS: CategoryKey[] = ["transport", "lodging", "food", "activities", "shopping", "documents"];
@@ -54,7 +54,7 @@ export class BudgetRepository {
   async fetchPlanBudgetEntries(planId: string): Promise<BudgetEntryRow[]> {
     const { data, error } = await this.client
       .from("budget_entries")
-      .select("id, description, category, amount")
+      .select("id, description, category, amount, day")
       .eq("plan_id", planId);
 
     if (error) {
@@ -102,6 +102,7 @@ export class BudgetRepository {
         description: payload.description,
         category: payload.category,
         amount: payload.amount,
+        day: payload.day,
       })
       .select("id")
       .single();
@@ -131,6 +132,7 @@ export class BudgetRepository {
         description: payload.description,
         category: payload.category,
         amount: payload.amount,
+        day: payload.day,
       })
       .eq("id", entryId)
       .select("id")
@@ -189,6 +191,7 @@ export class BudgetRepository {
         description: row.description ?? "",
         category,
         amount: row.amount ?? 0,
+        day: row.day,
       };
     });
   }
