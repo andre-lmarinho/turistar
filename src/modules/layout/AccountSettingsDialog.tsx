@@ -1,184 +1,257 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { isDemoUser } from "@/features/demo/lib/demo";
 import {
   MAX_USERNAME_LENGTH,
   normalizeUsername,
   validUsername,
 } from "@/features/profile/utils/validUsername";
 import { isRecord } from "@/lib/typeGuards";
-import { LanguageSelect } from "@/modules/auth/components/LanguageSelect";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
 import { Form, InputError, InputField } from "@/ui/components/inputs";
-import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
-import { cn } from "@/ui/utils/cn";
+import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
-const themeChoices = [
-  {
-    value: "system",
-    label: "themeSystem",
-    preview: "bg-linear-to-r from-white from-50% to-neutral-800 to-50%",
-  },
-  { value: "light", label: "themeLight", preview: "bg-white" },
-  { value: "dark", label: "themeDark", preview: "bg-neutral-800" },
-] as const;
+import { AccountPreferences } from "./AccountPreferences";
+import { ChangePassword } from "./ChangePassword";
 
 type AccountSettingsDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   displayName: string | null;
   slug: string | null;
+  email: string | null;
 };
 
-export function AccountSettingsDialog({ open, onOpenChange, displayName, slug }: AccountSettingsDialogProps) {
+type Section = "profile" | "password";
+
+export function AccountSettingsDialog({
+  open,
+  onOpenChange,
+  displayName,
+  slug,
+  email,
+}: AccountSettingsDialogProps) {
   const t = useTranslations();
   const router = useRouter();
+  const pathname = usePathname();
   const updateProfile = trpc.viewer.profile.update.useMutation();
+  const [editing, setEditing] = useState<Section | null>(null);
+  const [lastEdited, setLastEdited] = useState<{ section: Section; saved: boolean } | null>(null);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const form = useForm({ values: { displayName: displayName ?? "", slug: slug ?? "" } });
+  const {
+    register,
+    setError,
+    setFocus,
+    formState: { errors, isDirty, isSubmitting: isSaving },
+  } = form;
+  const busy = isSaving || changingPassword;
+
+  useEffect(() => {
+    if (editing === "profile") setFocus("displayName");
+  }, [editing, setFocus]);
+
+  function edit(section: Section) {
+    setLastEdited(null);
+    setEditing(section);
+  }
+
+  function finish(section: Section, saved: boolean) {
+    setEditing(null);
+    setLastEdited({ section, saved });
+  }
+
+  function close() {
+    form.reset();
+    setEditing(null);
+    setLastEdited(null);
+    onOpenChange(false);
+  }
+
+  const savedSection = lastEdited?.saved ? lastEdited.section : null;
 
   return (
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!updateProfile.isPending) onOpenChange(nextOpen);
+        if (nextOpen || busy) return;
+        if (isDirty) setDiscardOpen(true);
+        else close();
       }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain">
         <DialogHeader
           title={t("accountSettings")}
           description={t("accountSettingsDescription")}
-          closeDisabled={updateProfile.isPending}
+          closeDisabled={busy}
         />
-        <ProfileForm
-          values={{ displayName: displayName ?? "", slug: slug ?? "" }}
-          onCancel={() => onOpenChange(false)}
-          onSave={async (profile) => {
-            await updateProfile.mutateAsync(profile);
-            onOpenChange(false);
-            router.replace(`/u/${profile.slug}`);
-            router.refresh();
-          }}
-        />
+        <div className="grid gap-8 p-4 sm:p-5">
+          <AccountPreferences />
+
+          <div>
+            {editing === "profile" ? (
+              <Form
+                form={form}
+                noValidate
+                className="grid gap-4"
+                aria-label={t("profile")}
+                onSubmit={async (profile) => {
+                  form.clearErrors("root.submit");
+                  try {
+                    await updateProfile.mutateAsync(profile);
+                  } catch (error) {
+                    if (isRecord(error) && isRecord(error.data) && error.data.code === "CONFLICT") {
+                      setError("slug", { message: "usernameTaken" });
+                    } else {
+                      setError("root.submit", { message: "settingsSaveFailed" });
+                    }
+                    return;
+                  }
+                  form.reset(profile);
+                  finish("profile", true);
+                  // The username is part of the dashboard address. Other pages, such as a trip, stay open.
+                  if (pathname.startsWith("/u/")) router.replace(`/u/${profile.slug}`);
+                  router.refresh();
+                }}>
+                <InputField
+                  id="account-display-name"
+                  label={t("nameLabel")}
+                  autoComplete="name"
+                  placeholder={t("namePlaceholder")}
+                  maxLength={80}
+                  readOnly={isSaving}
+                  required
+                  {...register("displayName", {
+                    setValueAs: (value: string) => value.trim(),
+                    validate: (value) => Boolean(value) || "nameRequired",
+                  })}
+                />
+                <div>
+                  <InputField
+                    id="account-username"
+                    label={t("username")}
+                    autoComplete="off"
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    maxLength={MAX_USERNAME_LENGTH}
+                    readOnly={isSaving}
+                    required
+                    aria-describedby="account-username-hint"
+                    {...register("slug", {
+                      setValueAs: normalizeUsername,
+                      validate: (value) => validUsername(value) || "usernameInvalid",
+                    })}
+                  />
+                  <p id="account-username-hint" className="mt-2 text-sm text-muted-foreground">
+                    {t("usernameHint")}
+                  </p>
+                </div>
+                {errors.root?.submit ? <InputError message={t("settingsSaveFailed")} /> : null}
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={isSaving}
+                    onClick={() => {
+                      form.reset();
+                      finish("profile", false);
+                    }}>
+                    {t("cancel")}
+                  </Button>
+                  <Button type="submit" disabled={!isDirty} aria-disabled={isSaving} loading={isSaving}>
+                    {t("saveChanges")}
+                  </Button>
+                </div>
+                <p role="status" className="sr-only">
+                  {isSaving ? t("saving") : ""}
+                </p>
+              </Form>
+            ) : (
+              <SettingRow
+                label={t("profile")}
+                value={form.getValues("displayName")}
+                action={t("editProfile")}
+                disabled={editing !== null}
+                focusOnMount={lastEdited?.section === "profile"}
+                onEdit={() => edit("profile")}
+              />
+            )}
+            <p role="status" className="mt-2 text-sm text-muted-foreground empty:hidden">
+              {savedSection === "profile" ? t("profileSaved") : ""}
+            </p>
+          </div>
+
+          {/* Visitors share the demo account, so nobody can change its password. */}
+          {email && !isDemoUser(email) ? (
+            <div>
+              {editing === "password" ? (
+                <ChangePassword
+                  email={email}
+                  onPendingChange={setChangingPassword}
+                  onChanged={() => finish("password", true)}
+                  onCancel={() => finish("password", false)}
+                />
+              ) : (
+                <SettingRow
+                  label={t("password")}
+                  action={t("changePassword")}
+                  disabled={editing !== null}
+                  focusOnMount={lastEdited?.section === "password"}
+                  onEdit={() => edit("password")}
+                />
+              )}
+              <p role="status" className="mt-2 text-sm text-muted-foreground empty:hidden">
+                {savedSection === "password" ? t("passwordChanged") : ""}
+              </p>
+            </div>
+          ) : null}
+        </div>
       </DialogContent>
+      <ConfirmationDialog
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        title={t("discardSettingsTitle")}
+        description={t("discardAccountSettings")}
+        confirmLabel={t("discardAction")}
+        onConfirm={close}
+      />
     </Dialog>
   );
 }
 
-type ProfileValues = { displayName: string; slug: string };
+type SettingRowProps = {
+  label: string;
+  value?: string;
+  action: string;
+  disabled: boolean;
+  /** Returns the focus here when the form that replaced this row closes. */
+  focusOnMount: boolean;
+  onEdit: () => void;
+};
 
-function ProfileForm({
-  values,
-  onSave,
-  onCancel,
-}: {
-  values: ProfileValues;
-  onSave: (profile: ProfileValues) => Promise<void>;
-  onCancel: () => void;
-}) {
-  const t = useTranslations();
-  const { theme, setTheme } = useTheme();
-  const form = useForm({ values });
-  const {
-    register,
-    setError,
-    formState: { errors, isSubmitting: isSaving },
-  } = form;
+function SettingRow({ label, value, action, disabled, focusOnMount, onEdit }: SettingRowProps) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const initialFocus = useRef(focusOnMount);
+
+  useEffect(() => {
+    if (initialFocus.current) ref.current?.focus();
+  }, []);
+
   return (
-    <Form
-      form={form}
-      noValidate
-      className="grid gap-5 p-4 sm:p-5"
-      onSubmit={async (profile) => {
-        form.clearErrors("root.submit");
-        try {
-          await onSave(profile);
-        } catch (error) {
-          if (isRecord(error) && isRecord(error.data) && error.data.code === "CONFLICT") {
-            setError("slug", { message: "usernameTaken" });
-          } else {
-            setError("root.submit", { message: "settingsSaveFailed" });
-          }
-        }
-      }}>
-      <InputField
-        id="account-display-name"
-        label={t("nameLabel")}
-        autoComplete="name"
-        placeholder={t("namePlaceholder")}
-        maxLength={80}
-        readOnly={isSaving}
-        required
-        {...register("displayName", {
-          setValueAs: (value: string) => value.trim(),
-          validate: (value) => Boolean(value) || "nameRequired",
-        })}
-      />
-
-      <InputField
-        id="account-username"
-        label={t("username")}
-        autoComplete="username"
-        spellCheck={false}
-        autoCapitalize="none"
-        maxLength={MAX_USERNAME_LENGTH}
-        readOnly={isSaving}
-        required
-        {...register("slug", {
-          setValueAs: normalizeUsername,
-          validate: (value) => validUsername(value) || "usernameInvalid",
-        })}
-      />
-
-      <fieldset className="min-w-0">
-        <legend className="text-foreground mb-2 block text-sm/5 font-medium">{t("appearance")}</legend>
-        <div className="grid grid-cols-3 gap-2">
-          {themeChoices.map(({ value, label, preview }) => (
-            <label key={value} className="relative cursor-pointer">
-              <input
-                type="radio"
-                name="theme"
-                value={value}
-                checked={(theme ?? "system") === value}
-                onChange={() => setTheme(value)}
-                className="peer sr-only"
-              />
-              <span className="flex h-full flex-col items-center gap-2 rounded-md border p-2 text-center text-xs peer-checked:border-foreground peer-checked:bg-muted peer-checked:font-semibold peer-focus-visible:outline-1 peer-focus-visible:outline-offset-0 hover:border-foreground/25 focus:border-foreground/25">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "flex h-8 w-full max-w-20 flex-col justify-center gap-1 rounded border border-neutral-400 px-2",
-                    preview
-                  )}>
-                  <span className="h-0.5 w-1/2 bg-neutral-500" />
-                  <span className="h-0.5 w-3/4 bg-neutral-400" />
-                </span>
-                {t(label)}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <div>
-        <span className="text-foreground mb-2 block text-sm/5 font-medium">{t("language")}</span>
-        <LanguageSelect className="w-fit" />
+    <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0 text-sm/5">
+        <p className="font-medium text-foreground">{label}</p>
+        {value ? <p className="truncate text-muted-foreground">{value}</p> : null}
       </div>
-
-      {errors.root?.submit ? <InputError message={t("settingsSaveFailed")} /> : null}
-
-      <div className="flex flex-col-reverse gap-2 pt-4 sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" disabled={isSaving} onClick={onCancel}>
-          {t("cancel")}
-        </Button>
-        <Button type="submit" aria-disabled={isSaving} loading={isSaving}>
-          {t("saveChanges")}
-        </Button>
-      </div>
-      <p role="status" className="sr-only">
-        {isSaving ? t("saving") : ""}
-      </p>
-    </Form>
+      <Button ref={ref} variant="accent" className="shrink-0" disabled={disabled} onClick={onEdit}>
+        {action}
+      </Button>
+    </div>
   );
 }

@@ -3,12 +3,18 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { ThemeProvider } from "next-themes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DEMO_EMAIL } from "@/features/demo/lib/demo";
+
 import { AccountSettingsDialog } from "./AccountSettingsDialog";
 
 const mocks = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
   replace: vi.fn(),
   refresh: vi.fn(),
+  pathname: "/u/traveler",
+  changePassword: vi.fn(),
+  sendResetPasswordEmail: vi.fn(),
+  setLocale: vi.fn(),
 }));
 
 vi.mock("@/trpc/react", () => ({
@@ -22,30 +28,82 @@ vi.mock("@/trpc/react", () => ({
     },
   },
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }) }));
-vi.mock("@/modules/auth/components/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => mocks.pathname,
+  useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
+}));
+vi.mock("@/features/auth/handlers/changePassword", () => ({ changePassword: mocks.changePassword }));
+vi.mock("@/features/auth/handlers/sendResetPasswordEmail", () => ({
+  sendResetPasswordEmail: mocks.sendResetPasswordEmail,
+}));
+vi.mock("@/i18n/actions", () => ({ setLocale: mocks.setLocale }));
 
-function dialog(onOpenChange = vi.fn()) {
-  return <AccountSettingsDialog open onOpenChange={onOpenChange} displayName="Traveler" slug="traveler" />;
+function dialog(onOpenChange = vi.fn(), email = "traveler@example.test") {
+  return (
+    <AccountSettingsDialog
+      open
+      onOpenChange={onOpenChange}
+      displayName="Traveler"
+      slug="traveler"
+      email={email}
+    />
+  );
+}
+
+function editProfile() {
+  fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.pathname = "/u/traveler";
   mocks.mutateAsync.mockResolvedValue({});
 });
 
 describe("AccountSettingsDialog", () => {
-  it("reopens with the saved profile after cancelling a draft", async () => {
-    const view = render(dialog());
+  it("offers to save only after the profile changes", () => {
+    render(dialog());
+    editProfile();
+    const save = screen.getByRole("button", { name: "Save changes" });
+    expect(save).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Updated" } });
+    expect(save).toBeEnabled();
+  });
+
+  it("asks before discarding a draft and reopens with the saved profile", async () => {
+    const onOpenChange = vi.fn();
+    const view = render(dialog(onOpenChange));
+    editProfile();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Unsaved" } });
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     view.rerender(
-      <AccountSettingsDialog open={false} onOpenChange={vi.fn()} displayName="Traveler" slug="traveler" />
+      <AccountSettingsDialog
+        open={false}
+        onOpenChange={onOpenChange}
+        displayName="Traveler"
+        slug="traveler"
+        email="traveler@example.test"
+      />
     );
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByLabelText("Name")).not.toBeInTheDocument());
     view.rerender(dialog());
+    editProfile();
     expect(screen.getByLabelText("Name")).toHaveValue("Traveler");
     expect(mocks.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("stays on the trip after saving the profile from its page", async () => {
+    mocks.pathname = "/p/lisbon";
+    render(dialog());
+    editProfile();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Updated" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(1));
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("starts with the system theme and saves an explicit choice without submitting the profile", async () => {
@@ -72,6 +130,7 @@ describe("AccountSettingsDialog", () => {
 
   it("focuses and describes the invalid field without sending a mutation", async () => {
     render(dialog());
+    editProfile();
     const name = screen.getByLabelText("Name");
     fireEvent.change(name, { target: { value: " " } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -92,6 +151,7 @@ describe("AccountSettingsDialog", () => {
   it("keeps entered values on failure and identifies an occupied username", async () => {
     mocks.mutateAsync.mockRejectedValue({ data: { code: "CONFLICT" }, message: "Database details" });
     render(dialog());
+    editProfile();
     const username = screen.getByLabelText("Username");
     fireEvent.change(username, { target: { value: "occupied" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -111,8 +171,11 @@ describe("AccountSettingsDialog", () => {
     );
     render(dialog());
     await waitFor(() => expect(screen.getByRole("button", { name: "Close" })).toHaveFocus());
+    editProfile();
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus());
     const username = screen.getByLabelText("Username");
     const submit = screen.getByRole("button", { name: "Save changes" });
+    fireEvent.change(username, { target: { value: "occupied" } });
     submit.focus();
     fireEvent.click(submit);
     await waitFor(() => expect(username).toHaveAttribute("readonly"));
@@ -131,6 +194,8 @@ describe("AccountSettingsDialog", () => {
     );
     const onOpenChange = vi.fn();
     render(dialog(onOpenChange));
+    editProfile();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Updated" } });
     const form = screen.getByRole("button", { name: "Save changes" }).closest("form");
     expect(form).not.toBeNull();
     fireEvent.submit(form as HTMLFormElement);
@@ -139,7 +204,6 @@ describe("AccountSettingsDialog", () => {
 
     expect(screen.getByRole("button", { name: "Save changes" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: "Save changes" })).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     expect(screen.getByLabelText("Username")).toHaveAttribute("readonly");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -152,12 +216,127 @@ describe("AccountSettingsDialog", () => {
   it("normalizes the submitted username and refreshes the updated profile without reloading the page", async () => {
     const onOpenChange = vi.fn();
     render(dialog(onOpenChange));
+    editProfile();
     fireEvent.change(screen.getByLabelText("Username"), { target: { value: " Updated-Name " } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/u/updated-name"));
     expect(mocks.mutateAsync).toHaveBeenCalledWith({ displayName: "Traveler", slug: "updated-name" });
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Edit profile" })).toHaveFocus();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("cancels a profile draft and opens one form at a time", () => {
+    render(dialog());
+    editProfile();
+    expect(screen.getByRole("button", { name: "Change password" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Unsaved" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.getByText("Traveler")).toBeVisible();
+    expect(screen.queryByText("Profile saved.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change password" })).toBeEnabled();
+  });
+
+  it("shows every language and changes it at once", async () => {
+    mocks.setLocale.mockRejectedValueOnce(new Error("Cookie failure"));
+    render(dialog());
+    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Português (Brasil)" }));
+
+    expect(mocks.setLocale).toHaveBeenCalledWith("pt-BR");
+    expect(await screen.findByRole("alert")).toBeVisible();
+  });
+
+  it("sends a reset link to a signed-in person who forgot the current password", async () => {
+    mocks.sendResetPasswordEmail
+      .mockRejectedValueOnce(new Error("Rate limit"))
+      .mockResolvedValueOnce(undefined);
+    render(dialog());
+    fireEvent.click(screen.getByRole("button", { name: "Change password" }));
+    fireEvent.click(screen.getByRole("button", { name: "Forgot your password?" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to send a reset link. Try again.");
+    fireEvent.click(screen.getByRole("button", { name: "Forgot your password?" }));
+
+    expect(await screen.findByText("Check your email for a reset link.")).toBeVisible();
+    expect(mocks.sendResetPasswordEmail).toHaveBeenLastCalledWith({
+      email: "traveler@example.test",
+      redirectTo: `${window.location.origin}/forgot-password/reset`,
+    });
+  });
+
+  function fillPasswords(current: string, next: string) {
+    fireEvent.click(screen.getByRole("button", { name: "Change password" }));
+    fireEvent.change(screen.getByLabelText("Current password"), { target: { value: current } });
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: next } });
+    fireEvent.click(screen.getByRole("button", { name: "Update password" }));
+  }
+
+  it("changes the password without saving the profile and confirms it", async () => {
+    mocks.changePassword.mockResolvedValue("changed");
+    render(dialog());
+    fillPasswords("old-secret", "new-secret");
+
+    expect(await screen.findByText("Password changed.")).toBeVisible();
+    expect(mocks.changePassword).toHaveBeenCalledWith({
+      email: "traveler@example.test",
+      currentPassword: "old-secret",
+      newPassword: "new-secret",
+    });
+    expect(screen.getByRole("button", { name: "Change password" })).toHaveFocus();
+    expect(mocks.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("marks the current password when it is wrong", async () => {
+    mocks.changePassword.mockResolvedValue("wrongPassword");
+    render(dialog());
+    fillPasswords("wrong", "new-secret");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The current password is incorrect.");
+    expect(screen.getByLabelText("Current password")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("New password")).toHaveValue("new-secret");
+  });
+
+  it("rejects a short new password without sending it", async () => {
+    render(dialog());
+    fillPasswords("old-secret", "123");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Password must be at least 6 characters.");
+    expect(mocks.changePassword).not.toHaveBeenCalled();
+  });
+
+  it("rejects a new password equal to the current one without sending it", async () => {
+    render(dialog());
+    fillPasswords("old-secret", "old-secret");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Choose a password different from the current one."
+    );
+    expect(mocks.changePassword).not.toHaveBeenCalled();
+  });
+
+  it("stays open while the password changes", async () => {
+    let resolve: (result: string) => void = () => {};
+    mocks.changePassword.mockReturnValue(
+      new Promise((resolvePromise) => {
+        resolve = resolvePromise;
+      })
+    );
+    const onOpenChange = vi.fn();
+    render(dialog(onOpenChange));
+    fillPasswords("old-secret", "new-secret");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Close" })).toBeDisabled());
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    await act(async () => resolve("failed"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to change your password. Try again.");
+  });
+
+  it("does not offer a password change on the shared demo account", () => {
+    render(dialog(vi.fn(), DEMO_EMAIL));
+    expect(screen.queryByRole("button", { name: "Change password" })).not.toBeInTheDocument();
   });
 });

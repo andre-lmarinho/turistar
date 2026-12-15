@@ -11,12 +11,13 @@ export const metadata: Metadata = {
 export default async function ForgotPasswordResetPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ next?: string }>;
+  searchParams?: Promise<{ next?: string; code?: string; error?: string }>;
 }) {
   const resolvedSearchParams = await searchParams;
   const nextPath = resolveNextPath(resolvedSearchParams?.next);
 
-  await redirectIfAuthenticated(nextPath);
+  // Account settings send this link to people who are signed in. A failed link returns an error to show.
+  if (!resolvedSearchParams?.code && !resolvedSearchParams?.error) await redirectIfAuthenticated(nextPath);
 
   return <ResetPasswordView nextPath={nextPath} />;
 }
