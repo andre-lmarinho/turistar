@@ -1,6 +1,6 @@
 # Contributing
 
-[Local setup](#local-development) · [Configuration](#configuration) · [Checks](#checks) · [Database workflow](#database-workflow) · [Pull requests](#pull-requests)
+[Local setup](#local-development) · [Configuration](#configuration) · [Checks](#checks) · [Database workflow](#database-workflow) · [Translations](#translations) · [Pull requests](#pull-requests) · [Deployment](#deployment)
 
 ## Local development
 
@@ -115,7 +115,7 @@ Fixtures use unique usernames and email addresses. They delete only the records 
 Vitest processes files in sequence to avoid interference from Auth rate limits.
 `pnpm test` does not use Docker. Integration tests stop with an error if Supabase is unavailable or the suite has no tests.
 
-The [Database Integration job](docs/INFRASTRUCTURE.md#ci-and-releases) describes what CI rebuilds and which services it excludes.
+On pull requests, CI rebuilds a local database from the migrations and seed before it runs this suite. That job excludes Studio, Storage, Realtime, and Edge Functions.
 
 ### Browser tests
 
@@ -184,10 +184,17 @@ pnpm typecheck:ci
 
 Use the generator to change these types. The script uses the CLI's default target: the local database.
 
+## Translations
+
+The UI supports English and Brazilian Portuguese through `next-intl`. A `turistar_locale` cookie stores the choice, and the URL stays the same.
+
+- Add each key to both [`en.json`](src/i18n/locales/en.json) and [`pt-BR.json`](src/i18n/locales/pt-BR.json). The tests compare the two.
+- Keep complete sentences in messages. Use parameters and plurals to avoid joining translated fragments.
+- For a new locale, update `config.ts`, the catalog loaders in `request.ts`, the language selector, and the catalog tests.
+
 ## Pull requests
 
-- For product changes, compare the proposal with the [product scope and roadmap](docs/PRODUCT.md).
-  Discuss features outside the planned roadmap in a GitHub issue before implementation.
+- Discuss new features in a [GitHub issue](https://github.com/andre-lmarinho/turistar/issues) before you build them.
 - Use a conventional title, such as `docs: clarify planner synchronization`.
 - Open pull requests as drafts. Limit each pull request to 500 changed lines and 10 files.
 - Keep secrets, `.env` files, generated build artifacts, and unrelated changes out of the diff.
@@ -197,8 +204,8 @@ Use the generator to change these types. The script uses the CLI's default targe
 
 Write repository documentation in English. Use the root README to introduce the product.
 Put shared procedures in this guide and system behavior in the architecture guide.
-Use a local README to explain the folder's purpose and link to code entry points.
-Use relative links. Keep limits and design decisions that the code does not explain.
+Document what the code cannot show: protocols, limits, and the reasons behind a decision. Do not list files or restate functions.
+Add a README to a folder only when its behavior needs more than a few paragraphs, as [itinerary sync](src/features/events/README.md) does.
 
 ## Deployment
 
@@ -207,7 +214,8 @@ Use relative links. Keep limits and design decisions that the code does not expl
 These commands require access to the linked Vercel project. Use `VERCEL_TOKEN` for non-interactive authentication.
 
 Configure hosted Supabase, provider keys, and Auth redirect URLs for the target environment.
-Apply migrations through the hosted deployment procedure.
+CI does not deploy migrations, and the repository does not define a hosted migration or rollback procedure. Agree on both with a maintainer before you change a hosted database.
 For another domain, review the URL helper and the fixed SEO origin in [Configuration](#configuration).
 
-For health checks and hosted database limits, read [Infrastructure](docs/INFRASTRUCTURE.md#deployment-and-health).
+A push to `main` runs the [release workflow](.github/workflows/release.yml), which creates a GitHub release when the version in `package.json` is new.
+`GET /health` reports the app status and version. It does not check Supabase or other providers.

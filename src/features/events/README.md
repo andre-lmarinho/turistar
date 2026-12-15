@@ -3,15 +3,7 @@
 This feature saves activity and day changes as events. The UI shows local edits before the server confirms them.
 One reducer applies local edits, drag previews, and saved events.
 
-## Main files
-
-| File                                                                       | Responsibility                                                                                                   |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| [usePlannerDocument.ts](../../modules/planner/hooks/usePlannerDocument.ts) | Provides activity and date actions to the UI.                                                                    |
-| [planOperations.ts](lib/planOperations.ts)                                 | Builds events for moves and date changes. A move names the destination day and, when present, the next activity. |
-| [usePlanCollaboration.ts](hooks/usePlanCollaboration.ts)                   | Keeps confirmed state and pending edits, sends requests and handles server updates.                              |
-| [eventReducer.ts](lib/eventReducer.ts)                                     | Applies each change to the document.                                                                             |
-| [EventsService.ts](services/EventsService.ts)                              | Builds the next snapshot and appends the event batch through the repository.                                     |
+Start with [usePlanCollaboration.ts](hooks/usePlanCollaboration.ts), which owns the queue and recovery, and [eventReducer.ts](lib/eventReducer.ts), which applies each change.
 
 A [PlanOperation](types.ts) has a `type` and `payload`. The hook assigns an ID when it queues the operation. The server assigns its version and timestamp.
 
@@ -81,22 +73,8 @@ Offline support needs persistent local storage and rules for offline conflicts.
 
 ## Tests
 
-Run the affected suites and type check with:
-
 ```sh
 pnpm exec vitest run src/features/events src/features/activity/lib/dayOperations.test.ts src/modules/planner
-pnpm typecheck:ci
 ```
 
-Use `pnpm exec vitest run <paths>` to select suites. `pnpm test -- <paths>` can select the entire suite.
-
-Tests cover edits during pending requests, retry after a lost response, version gaps, and reconnects.
-They also cover date changes, drag previews, and form drafts. The tests control network timing.
-For latency on a hosted deployment, use a browser against a preview.
-
-## Related docs
-
-- [Architecture](../../../docs/ARCHITECTURE.md)
-- [Snapshots](../snapshots/README.md)
-- [Contributing](../../../CONTRIBUTING.md)
-- [Feature guide](../README.md)
+The tests control network timing. To check latency, use a browser against a preview deployment.
