@@ -11,6 +11,16 @@ vi.mock("./AccountSettingsDialog", () => ({ AccountSettingsDialog: () => null })
 beforeEach(() => vi.clearAllMocks());
 
 describe("AvatarMenu sign out", () => {
+  it("ends only the current browser's session", async () => {
+    mocks.signOut.mockResolvedValue({ error: null });
+    render(<AvatarMenu displayName="Traveler" slug="traveler" email="traveler@example.test" />);
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
+
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
   it("keeps the account menu usable when Supabase reports a failure and allows a retry", async () => {
     mocks.signOut
       .mockResolvedValueOnce({ error: new Error("Network failure") })

@@ -32,7 +32,8 @@ export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
     setSigningOut(true);
     setSignOutFailed(false);
     try {
-      const { error } = await supabase.auth.signOut();
+      // The default scope ends every session of the account, and all demo visitors share one account.
+      const { error } = await supabase.auth.signOut({ scope: "local" });
       if (error) throw error;
       router.replace("/login");
       router.refresh();

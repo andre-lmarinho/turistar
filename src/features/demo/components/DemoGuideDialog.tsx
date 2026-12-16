@@ -1,37 +1,24 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/ui/components/button";
-import { Hourglass, Link2, Map as MapIcon, Upload } from "@/ui/components/display";
+import { Link2, Map as MapIcon, Upload } from "@/ui/components/display";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
 type DemoGuideDialogProps = {
   isDemo: boolean;
 };
 
-function minutesUntilReset(): number {
-  const now = new Date();
-  const secondsUntilNextHour = 3600 - (now.getMinutes() * 60 + now.getSeconds());
-  return Math.ceil(secondsUntilNextHour / 60);
-}
-
 // Explains the shared demo account on first visit. Everything a visitor does is
-// wiped back to the curated baseline on the next hour. Dismissing it is per page
+// wiped back to the curated baseline when the dashboard opens at least an hour
+// after the last reset (see maybe_reset_demo). Dismissing it is per page
 // visit so it doesn't nag, but still shows up before a stunned visitor guesses
 // the wrong thing.
 export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
   const t = useTranslations();
   const [dismissed, setDismissed] = useState(false);
-  const [minutesLeft, setMinutesLeft] = useState(minutesUntilReset);
-
-  useEffect(() => {
-    if (!isDemo) return;
-
-    const interval = setInterval(() => setMinutesLeft(minutesUntilReset()), 10_000);
-    return () => clearInterval(interval);
-  }, [isDemo]);
 
   if (!isDemo || dismissed) {
     return null;
@@ -52,13 +39,6 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
         </div>
 
         <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{t("demoExplanation")}</p>
-
-        <div className="mt-5 inline-flex items-center gap-2 rounded-full border bg-muted px-3 py-1.5">
-          <Hourglass className="text-primary-text size-4" aria-hidden="true" />
-          <span className="text-primary-text text-xs font-semibold tracking-wide">
-            {t("demoResetsIn", { minutes: Math.max(0, minutesLeft) })}
-          </span>
-        </div>
 
         <section className="bg-muted border-border mt-6 rounded-xl border p-4">
           <h3 className="text-base/6 font-semibold">{t("demoWhatIs")}</h3>

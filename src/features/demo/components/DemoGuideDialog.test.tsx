@@ -1,27 +1,21 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { DemoGuideDialog } from "./DemoGuideDialog";
 
 describe("DemoGuideDialog", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it("renders nothing when not in demo mode", () => {
-    vi.useFakeTimers();
     const { container } = render(<DemoGuideDialog isDemo={false} />);
     expect(container.firstChild).toBeNull();
-    expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("shows the demo explanation and reset countdown", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-01-01T10:30:00"));
+  it("explains the hourly reset without promising a time", () => {
     render(<DemoGuideDialog isDemo />);
 
-    expect(screen.getAllByText(/You can view, edit and create trips/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Resets in about 30 min/i)).toBeInTheDocument();
+    expect(
+      screen.getByText("You can view, edit and create trips. All changes are automatically reset every hour.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/resets in/i)).toBeNull();
     expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
   });
 
