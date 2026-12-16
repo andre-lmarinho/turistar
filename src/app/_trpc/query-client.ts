@@ -6,7 +6,10 @@ export function createQueryClient() {
   return new QueryClient({
     mutationCache: new MutationCache({
       onError: (error) => {
-        toast.error(error instanceof Error ? error.message : undefined);
+        // The form explains these errors, so a generic toast would contradict it.
+        if (error instanceof TRPCClientError && (error.data?.reason || error.data?.code === "CONFLICT"))
+          return;
+        toast.error();
       },
     }),
     defaultOptions: {

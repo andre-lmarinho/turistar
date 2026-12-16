@@ -8,6 +8,7 @@ import { usePlanMembers } from "@/features/members/hooks/usePlanMembers";
 import { type MemberRowPolicyInput, resolveMemberRowPolicy } from "@/features/members/lib/memberPolicy";
 import { SHARE_TIER_OPTIONS, type ShareTier } from "@/features/members/types";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
+import { isRecord } from "@/lib/typeGuards";
 import { Button } from "@/ui/components/button";
 import { Avatar, Spinner } from "@/ui/components/display";
 import { EmailField, Form, InputError, Select } from "@/ui/components/inputs";
@@ -112,7 +113,7 @@ function InviteForm({
       await addMember.mutateAsync({ planId, email: email.trim(), tier });
       resetField("email");
     } catch (error) {
-      if (typeof error === "object" && error && "code" in error && error.code === "USER_NOT_REGISTERED") {
+      if (isRecord(error) && isRecord(error.data) && error.data.reason === "USER_NOT_REGISTERED") {
         setError("email", { message: "userNotRegistered" });
       } else {
         setError("root", { message: t("addMemberFailed") });

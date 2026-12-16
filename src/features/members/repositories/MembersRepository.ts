@@ -2,7 +2,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { formatSupabaseError } from "@/lib/errors";
+import { ApplicationError, formatSupabaseError } from "@/lib/errors";
+import { isRecord, readString } from "@/lib/typeGuards";
 import type { Database } from "@/supabase/types";
 
 import type { AddMemberResult, ShareMember, ShareTier } from "../types";
@@ -41,6 +42,15 @@ function mapMember(row: MemberWithProfileRow): ShareMember {
   };
 }
 
+/** The SQL function raises every failure as P0001, so only its text identifies this one. */
+function isUserNotRegistered(error: unknown): boolean {
+  return (
+    isRecord(error) &&
+    error.code === "P0001" &&
+    Boolean(readString(error.message)?.startsWith("add_plan_member_by_email: user not registered"))
+  );
+}
+
 export class MembersRepository {
   constructor(private readonly client: SupabaseClient<Database>) {}
 
@@ -72,6 +82,12 @@ export class MembersRepository {
       _email: email,
       _tier: tier,
     })) as { data: RpcReturn | null; error: unknown };
+
+    if (isUserNotRegistered(error)) {
+      throw new ApplicationError("NOT_FOUND", `addMemberByEmail: user not registered (planId=${planId})`, {
+        reason: "USER_NOT_REGISTERED",
+      });
+    }
 
     if (error) {
       throw formatSupabaseError({

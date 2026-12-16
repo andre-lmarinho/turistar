@@ -7,12 +7,14 @@ type OnErrorOptions = Parameters<NonNullable<FetchHandlerRequestOptions<typeof a
 
 export function onErrorHandler({ ctx, error, path, type }: OnErrorOptions) {
   const httpStatus = getHTTPStatusCodeFromError(error);
-  if (httpStatus < 500) return;
+  const log = httpStatus < 500 ? console.warn : console.error;
 
-  console.error("trpc.request.failed", {
+  // The response omits the message, so this log is the only place that keeps it.
+  log("trpc.request.failed", {
     code: error.code,
     errorName: error.name,
     httpStatus,
+    message: error.message,
     path,
     requestId: ctx?.requestMeta.requestId ?? null,
     type,
