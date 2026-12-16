@@ -113,7 +113,7 @@ function InviteForm({
       await addMember.mutateAsync({ planId, email: email.trim(), tier });
       resetField("email");
     } catch (error) {
-      if (isRecord(error) && isRecord(error.data) && error.data.reason === "USER_NOT_REGISTERED") {
+      if (isRecord(error) && isRecord(error.data) && error.data.code === "PRECONDITION_FAILED") {
         setError("email", { message: "userNotRegistered" });
       } else {
         setError("root", { message: t("addMemberFailed") });

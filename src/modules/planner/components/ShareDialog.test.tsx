@@ -1,24 +1,9 @@
 import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { TRPCClientError } from "@trpc/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AddMemberResult, ShareMembersData, ShareTier } from "@/features/members/types";
 
 import { ShareDialog } from "./ShareDialog";
-
-// The same shape that the browser receives from /api/trpc.
-const userNotRegistered = TRPCClientError.from({
-  error: {
-    message: "Request failed.",
-    code: -32004,
-    data: {
-      code: "NOT_FOUND",
-      httpStatus: 404,
-      path: "viewer.members.add",
-      reason: "USER_NOT_REGISTERED",
-    },
-  },
-});
 
 type AddInput = { planId: string; email: string; tier: ShareTier };
 type UpdateInput = { planId: string; userId: string; tier: ShareTier };
@@ -297,7 +282,10 @@ describe("ShareDialog", () => {
   });
 
   it.each([
-    [userNotRegistered, "This email has no account yet. Ask them to sign up first, then invite again."],
+    [
+      { data: { code: "PRECONDITION_FAILED" } },
+      "This email has no account yet. Ask them to sign up first, then invite again.",
+    ],
     [new Error("offline"), "We could not add this member. Please try again."],
   ] as const)(
     "keeps a failed invite editable and preserves its tier on retry: %s",
