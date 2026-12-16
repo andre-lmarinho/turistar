@@ -150,7 +150,8 @@ A docs page renders all the stories of a component at once. If a story opens a d
 dialogs do not cover the page.
 
 Async server components cannot render in the browser. Await them in a loader and render the resolved
-tree in `render`, as `HighlightedTrip.stories.tsx` does. `.storybook/nextIntlServer.ts` replaces
+tree in `render`, as `HighlightedTrip.stories.tsx` does. If they contain other async components, wrap them in
+`Suspense` instead, as `dashboard-view.stories.tsx` does. `.storybook/nextIntlServer.ts` replaces
 `next-intl/server` with a request-free translator, so components that call `getTranslations` and
 `getFormatter` work in stories. Stories render the English catalog only.
 
