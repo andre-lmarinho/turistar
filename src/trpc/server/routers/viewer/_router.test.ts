@@ -2,7 +2,7 @@ import { createMockSupabaseClient, createSupabaseError } from "@tests/utils/mock
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createTRPCInnerContext } from "../../createContext";
+import { createTRPCInnerContext, type TRPCContext } from "../../createContext";
 import { onErrorHandler } from "../../onError";
 import { createCallerFactory } from "../../trpc";
 import { appRouter } from "../_app";
@@ -107,5 +107,79 @@ describe("viewerRouter error responses", () => {
 
     expect(status).toBe(500);
     expect(error.data).not.toHaveProperty("reason");
+  });
+});
+
+describe("viewerRouter error logs", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  async function send(path: string, body: string, createContext: () => TRPCContext) {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const response = await fetchRequestHandler({
+      createContext,
+      endpoint: "/api/trpc",
+      onError: onErrorHandler,
+      req: new Request(`https://turistar.me/api/trpc/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body,
+      }),
+      router: appRouter,
+    });
+    await response.text();
+    return { status: response.status, error, warn };
+  }
+
+  const context = (viewer: TRPCContext["viewer"]) => () =>
+    createTRPCInnerContext({
+      viewer,
+      requestMeta: { ip: null, requestId: "request-1", userAgent: null },
+      supabase: createMockSupabaseClient(),
+    });
+  const owner = { id: "owner-1", email: "owner@example.com" };
+
+  it("records where a server error and its cause happened", async () => {
+    const { status, error } = await send("viewer.members.add", "{}", () => {
+      throw new Error("createTRPCContext failed", { cause: new TypeError("auth is down") });
+    });
+
+    expect(status).toBe(500);
+    expect(error).toHaveBeenCalledWith(
+      "trpc.request.failed",
+      expect.objectContaining({
+        message: "createTRPCContext failed",
+        stack: expect.stringMatching(/createTRPCContext failed\n\s+at /),
+        causes: [
+          { message: "auth is down", stack: expect.stringMatching(/TypeError: auth is down\n\s+at /) },
+        ],
+      })
+    );
+  });
+
+  it.each([
+    ["a signed-out batch", "viewer.plan.delete,viewer.plan.delete?batch=1", "{}", null, 401],
+    ["an invalid field", "viewer.members.add", '{"json":{"email":"not-an-email"}}', owner, 400],
+    ["malformed JSON", "viewer.members.add", "guest@example.com", owner, 400],
+  ])("does not log %s", async (_case, path, body, viewer, expectedStatus) => {
+    const { status, error, warn } = await send(path, body, context(viewer));
+
+    expect(status).toBe(expectedStatus);
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("still logs a request that a service rejects", async () => {
+    const { status, warn } = await send(
+      "viewer.budget.updatePlan",
+      '{"json":{"planId":"plan-1","budget":-1}}',
+      context(owner)
+    );
+
+    expect(status).toBe(400);
+    expect(warn).toHaveBeenCalledWith(
+      "trpc.request.failed",
+      expect.objectContaining({ message: "Budget cannot be negative" })
+    );
   });
 });
