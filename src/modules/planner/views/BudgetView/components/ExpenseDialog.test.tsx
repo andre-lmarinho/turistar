@@ -128,12 +128,11 @@ it("loads an entry into the edit form when its payload opens the dialog", async 
 });
 
 it.each([
-  ["pt-BR", 1234.56, "1234,56", 1234.56],
-  ["en-US", 1234.56, "1234.56", 1234.56],
-  // Older amounts with more than two decimals are rounded.
-  ["pt-BR", 1.234, "1,23", 1.23],
-  ["en-US", 1.234, "1.23", 1.23],
-])("edits a stored %s amount of %s as %s", async (locale, amount, shown, saved) => {
+  ["pt-BR", 12.5, "12,5"],
+  ["pt-BR", 1234.56, "1234,56"],
+  ["en-US", 12.5, "12.5"],
+  ["en-US", 1234.56, "1234.56"],
+])("saves an untouched %s amount of %s without changing it", async (locale, amount, shown) => {
   intl.locale = locale;
   const storedEntry = { ...entry, amount };
   const ledger = createLedger();
@@ -144,9 +143,7 @@ it.each([
   expect(screen.getByLabelText("amountLabel")).toHaveValue(shown);
   fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
 
-  await waitFor(() =>
-    expect(ledger.saveEntry).toHaveBeenCalledWith({ ...storedEntry, amount: saved, day: null })
-  );
+  await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...storedEntry, day: null }));
 });
 
 it("moves an expense from a day to the whole trip and back to a day", async () => {

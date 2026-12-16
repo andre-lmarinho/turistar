@@ -259,7 +259,5 @@ function ExpenseFormBody({
 }
 
 function toDraft(entry: Entry, format: ReturnType<typeof useFormatter>): ExpenseDraft {
-  // Older amounts can have more than two decimals, which the form does not accept.
-  const amount = format.number(entry.amount, { maximumFractionDigits: 2, useGrouping: false });
-  return { ...entry, amount, day: entry.day ?? "" };
+  return { ...entry, amount: format.number(entry.amount, { useGrouping: false }), day: entry.day ?? "" };
 }
