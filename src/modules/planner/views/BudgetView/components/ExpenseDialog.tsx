@@ -48,6 +48,7 @@ interface ExpenseDialogProps {
 
 export function ExpenseDialog({ ledger, days }: ExpenseDialogProps) {
   const t = useTranslations();
+  const format = useFormatter();
 
   return (
     <Dialog handle={expenseDialogHandle}>
@@ -64,7 +65,7 @@ export function ExpenseDialog({ ledger, days }: ExpenseDialogProps) {
             <ExpenseFormBody
               // Remount the form on each opening so it uses the current entry as its default values.
               key={payload?.id ?? "new"}
-              initialValues={payload ? toDraft(payload) : EMPTY_DRAFT}
+              initialValues={payload ? toDraft(payload, format) : EMPTY_DRAFT}
               days={days}
               disabled={ledger.isBusy}
               onSave={async (entry) => {
@@ -109,11 +110,7 @@ function ExpenseFormBody({
 }: ExpenseFormBodyProps) {
   const t = useTranslations();
   const format = useFormatter();
-  const decimalSeparator = format.number(1.1).charAt(1);
-  const form = useForm<ExpenseDraft>({
-    // Show the stored amount in the locale's format, so that saving it untouched reads the same value.
-    defaultValues: { ...initialValues, amount: initialValues.amount.replace(".", decimalSeparator) },
-  });
+  const form = useForm<ExpenseDraft>({ defaultValues: initialValues });
   const {
     register,
     setError,
@@ -155,7 +152,7 @@ function ExpenseFormBody({
           id: values.id,
           description: values.description.trim(),
           category: values.category,
-          amount: parseAmount(values.amount, decimalSeparator),
+          amount: parseAmount(values.amount),
           day: values.day || null,
         });
         if (!saved) setError("root.submit", { message: t("budgetSaveFailed") });
@@ -204,8 +201,7 @@ function ExpenseFormBody({
             className="ps-8 text-end font-semibold tabular-nums"
             readOnly={isLocked}
             {...register("amount", {
-              validate: (value) =>
-                isValidAmount(parseAmount(value, decimalSeparator)) || "expenseAmountInvalid",
+              validate: (value) => isValidAmount(parseAmount(value)) || "expenseAmountInvalid",
             })}
           />
         </div>
@@ -262,6 +258,8 @@ function ExpenseFormBody({
   );
 }
 
-function toDraft(entry: Entry): ExpenseDraft {
-  return { ...entry, amount: String(entry.amount), day: entry.day ?? "" };
+function toDraft(entry: Entry, format: ReturnType<typeof useFormatter>): ExpenseDraft {
+  // Older amounts can have more than two decimals, which the form does not accept.
+  const amount = format.number(entry.amount, { maximumFractionDigits: 2, useGrouping: false });
+  return { ...entry, amount, day: entry.day ?? "" };
 }

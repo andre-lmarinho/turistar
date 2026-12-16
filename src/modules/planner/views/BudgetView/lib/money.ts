@@ -2,21 +2,19 @@ import type { DayPlan } from "@/features/activity/types";
 import type { Entry } from "@/features/budget/types";
 import { type CategoryTotals, emptyCategoryTotals } from "@/features/budget/types";
 
-/** "1,234.56" format: thousands are optional, but must form groups of three after a leading 1-9. */
-const POINT_DECIMAL = /^(?:[1-9]\d{0,2}(?:,\d{3})+|\d*)(?:\.\d*)?$/;
-
-const swapSeparators = (value: string) => value.replace(/[.,]/g, (char) => (char === "," ? "." : ","));
+/** Plain digits, or thousands in groups of three, then up to two decimals after the other separator. */
+const AMOUNT =
+  /^(?:\d*[.,]?\d{0,2}|[1-9]\d{0,2}(?:,\d{3})+(?:\.\d{0,2})?|[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{0,2})?)$/;
 
 /**
- * Parses user input in the locale's number format, falling back to the other separator's format
- * when it does not fit: with ",", "1.234" is 1234 and "12.5" is 12.5.
- * Returns NaN when the input fits neither format.
+ * Parses a typed amount the same way in every language: "1.234" and "1,234" are 1234,
+ * "12.5" and "12,50" are 12.5. Returns NaN for anything else, such as "1234,567".
  */
-export function parseAmount(input: string, decimalSeparator: string): number {
+export function parseAmount(input: string): number {
   const compact = input.replace(/\s/g, "");
-  const local = decimalSeparator === "," ? swapSeparators(compact) : compact;
-  const match = [local, swapSeparators(local)].find((value) => POINT_DECIMAL.test(value));
-  return match === undefined ? Number.NaN : Number(match.replace(/,/g, ""));
+  if (!AMOUNT.test(compact)) return Number.NaN;
+  // Decimals stop at two digits, so a separator before three digits groups thousands.
+  return Number(compact.replace(/[.,](?=\d{3})/g, "").replace(",", "."));
 }
 
 export function isValidAmount(value: number): boolean {
