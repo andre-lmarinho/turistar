@@ -86,10 +86,7 @@ export function usePlanCollaboration(
   }
   const [revision, render] = useReducer((value: number) => value + 1, 0);
   const utils = trpc.useUtils();
-  const append = trpc.viewer.events.append.useMutation({
-    // The planner banner shows sync failures.
-    meta: { errorMessage: false },
-  });
+  const append = trpc.viewer.events.append.useMutation();
   const transport = useRef({ utils, append, actorId });
   transport.current = { utils, append, actorId };
 

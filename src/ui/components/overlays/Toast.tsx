@@ -2,25 +2,22 @@
 
 import { Toast as BaseToast } from "@base-ui/react/toast";
 
-import { type Messages, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
-// Toasts keep the key, so an open toast follows a language change.
-type ToastData = { messageKey?: keyof Messages };
-
-export const toastManager = BaseToast.createToastManager<ToastData>();
+export const toastManager = BaseToast.createToastManager();
 
 export const toast = {
-  error: (messageKey?: keyof Messages) => toastManager.add({ data: { messageKey }, type: "error" }),
+  error: (message?: string) => toastManager.add({ title: message, type: "error" }),
   message: (message: string) => toastManager.add({ title: message }),
   success: (message: string) => toastManager.add({ title: message, type: "success" }),
 };
 
 function ToastList() {
   const t = useTranslations();
-  const { toasts } = BaseToast.useToastManager<ToastData>();
+  const { toasts } = BaseToast.useToastManager();
 
   return toasts.map((item) => (
     <BaseToast.Root
@@ -32,9 +29,7 @@ function ToastList() {
         "data-[type=error]:border-destructive data-[type=error]:text-destructive-text",
         "data-[type=success]:border-success data-[type=success]:text-success-text"
       )}>
-      <BaseToast.Title className="font-medium">
-        {item.title ?? t(item.data?.messageKey ?? "unexpectedError")}
-      </BaseToast.Title>
+      <BaseToast.Title className="font-medium">{item.title ?? t("unexpectedError")}</BaseToast.Title>
       <BaseToast.Description className="text-muted-foreground" />
     </BaseToast.Root>
   ));

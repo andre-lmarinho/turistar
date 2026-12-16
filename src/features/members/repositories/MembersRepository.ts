@@ -74,10 +74,7 @@ export class MembersRepository {
     })) as { data: RpcReturn | null; error: { message: string } | null };
 
     if (error?.message.includes("user not registered")) {
-      throw new ApplicationError(
-        "PRECONDITION_FAILED",
-        `addMemberByEmail: user not registered (planId=${planId})`
-      );
+      throw new ApplicationError("PRECONDITION_FAILED", "addMemberByEmail: user not registered");
     }
     if (error) {
       throw formatSupabaseError({

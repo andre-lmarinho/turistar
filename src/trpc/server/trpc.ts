@@ -4,7 +4,7 @@ import superjson from "superjson";
 import type { createTRPCInnerContext } from "./createContext";
 
 export const tRPCContext = initTRPC.context<typeof createTRPCInnerContext>().create({
-  // Messages can hold IDs and database details. onErrorHandler logs server errors.
+  // Messages can hold IDs and database details. The browser gets the code and onErrorHandler logs the rest.
   errorFormatter: ({ shape }) => ({ ...shape, message: shape.data.code }),
   transformer: superjson,
 });
