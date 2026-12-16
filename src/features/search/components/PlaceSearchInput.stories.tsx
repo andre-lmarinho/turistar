@@ -47,7 +47,7 @@ function PlaceSearchStory({ source }: Pick<StoryArgs, "source">) {
 
 /** Type at least 3 letters to search. The answers are examples. */
 const meta = {
-  title: "App/Search/PlaceSearchInput",
+  title: "App/PlaceSearchInput",
   component: PlaceSearchStory,
   parameters: { docs: { story: { inline: false, height: "16rem" } } },
   args: { source: "search", response: async () => Response.json({ results: places }) },

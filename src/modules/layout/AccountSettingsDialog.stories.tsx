@@ -21,7 +21,7 @@ function SettingsExample({ displayName, slug }: { displayName: string; slug: str
 }
 
 const meta = {
-  title: "App/Layout/AccountSettingsDialog",
+  title: "App/AccountSettingsDialog",
   component: SettingsExample,
   parameters: { docs: { story: { inline: false, height: "36rem" } } },
   args: { displayName: "Ana Silva", slug: "ana-silva" },
