@@ -1,6 +1,6 @@
 "use client";
 
-import { addDays, differenceInCalendarDays } from "date-fns";
+import { addDays, differenceInCalendarDays, format } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { DateRange } from "react-day-picker";
@@ -138,8 +138,8 @@ function TripCreationForm({
           country: place.countryCode ?? place.country,
           placeId: place.placeId,
         },
-        startDate: from.toISOString(),
-        endDate: to.toISOString(),
+        startDate: format(from, "yyyy-MM-dd"),
+        endDate: format(to, "yyyy-MM-dd"),
       });
     } catch (err) {
       console.error("Failed to create plan", {

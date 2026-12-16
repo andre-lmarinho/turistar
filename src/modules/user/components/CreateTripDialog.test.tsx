@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DateRangePicker } from "@/ui/components/inputs";
 
 import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
@@ -69,6 +69,11 @@ beforeEach(() => {
   vi.clearAllMocks();
 
   mocks.mutateAsync.mockResolvedValue({ planId: "plan-1" });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 async function openDialog() {
@@ -142,6 +147,37 @@ describe("CreateTripDialog", () => {
       },
       expect.anything()
     );
+    consoleError.mockRestore();
+  });
+
+  it.each([
+    {
+      timeZone: "America/Sao_Paulo",
+      now: "2026-12-16T00:52:00Z",
+      today: "2026-12-15",
+      lastDay: "2026-12-22",
+    },
+    { timeZone: "UTC", now: "2026-12-16T00:52:00Z", today: "2026-12-16", lastDay: "2026-12-23" },
+    { timeZone: "Europe/Berlin", now: "2026-12-15T23:30:00Z", today: "2026-12-16", lastDay: "2026-12-23" },
+  ])("submits the calendar days shown in $timeZone", async ({ timeZone, now, today, lastDay }) => {
+    vi.stubEnv("TZ", timeZone);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) });
+    mocks.mutateAsync.mockRejectedValueOnce(new Error("Keep the dialog open"));
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    await openDialog();
+    fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
+    await screen.findByRole("alert");
+    expect(mocks.mutateAsync.mock.lastCall?.[0]).toMatchObject({ startDate: today, endDate: lastDay });
+
+    fireEvent.click(screen.getByRole("button", { name: "Weekend dates" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(2));
+    expect(mocks.mutateAsync.mock.lastCall?.[0]).toMatchObject({
+      startDate: "2026-05-01",
+      endDate: "2026-05-03",
+    });
     consoleError.mockRestore();
   });
 

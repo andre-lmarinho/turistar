@@ -163,8 +163,8 @@ describe("PlanService", () => {
         service.createUserPlan({
           title: "Paris trip",
           destination: { name: "Paris", placeId: "place-123" },
-          startDate: "2024-01-15T00:00:00Z",
-          endDate: "2024-01-10T00:00:00Z",
+          startDate: "2024-01-15",
+          endDate: "2024-01-10",
         })
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
 
@@ -179,8 +179,8 @@ describe("PlanService", () => {
       const result = await service.createUserPlan({
         title: "Paris trip",
         destination: { name: "Paris", country: "FR" },
-        startDate: "2024-01-10T00:00:00Z",
-        endDate: "2024-01-15T00:00:00Z",
+        startDate: "2024-01-10",
+        endDate: "2024-01-15",
       });
 
       expect(result).toEqual({ planId: "plan-123" });
@@ -210,8 +210,8 @@ describe("PlanService", () => {
       await service.createUserPlan({
         title: "Paris trip",
         destination: { name: "Paris", placeId: "place-123" },
-        startDate: "2024-01-10T00:00:00Z",
-        endDate: "2024-01-15T00:00:00Z",
+        startDate: "2024-01-10",
+        endDate: "2024-01-15",
       });
 
       expect(createPlan).toHaveBeenCalledWith(
@@ -229,8 +229,8 @@ describe("PlanService", () => {
       await service.createUserPlan({
         title: "Paris trip",
         destination: { name: "Paris", placeId: "place-123" },
-        startDate: "2024-01-10T00:00:00Z",
-        endDate: "2024-01-15T00:00:00Z",
+        startDate: "2024-01-10",
+        endDate: "2024-01-15",
       });
 
       expect(createPlan).toHaveBeenCalledWith(expect.objectContaining({ coverImage: undefined }));

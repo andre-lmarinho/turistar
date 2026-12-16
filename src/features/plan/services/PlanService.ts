@@ -193,8 +193,8 @@ export class PlanService {
       destLat: destination.latitude,
       destLong: destination.longitude,
       destCountry: destination.country,
-      startDate: startDate.slice(0, 10),
-      endDate: endDate.slice(0, 10),
+      startDate,
+      endDate,
       userId: user.id,
       coverImage: await coverImage,
     });
