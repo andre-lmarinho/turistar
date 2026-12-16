@@ -81,7 +81,7 @@ export const Edit: Story = {
     const dialog = within(await openDialog(canvasElement, /Sample transport/));
     await expect(dialog.getByRole("heading", { name: "Edit entry" })).toBeVisible();
     await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveValue("Sample transport");
-    await expect(dialog.getByRole("combobox", { name: "Category" })).toHaveValue("transport");
+    await expect(dialog.getByRole("combobox", { name: "Category" })).toHaveTextContent("Transportation");
     await expect(dialog.getByRole("textbox", { name: "Amount" })).toHaveValue("10.5");
   },
 };

@@ -195,7 +195,8 @@ export const LoadErrorWithStaleExpenses: Story = {
       "Expenses may be out of date. Try reloading."
     );
     await expect(expenses.getByRole("button", { name: "Retry" })).toBeEnabled();
-    await expect(expenses.getAllByRole("listitem")).toHaveLength(6);
+    // 6 expenses and 3 activities with a budget.
+    await expect(expenses.getAllByRole("listitem")).toHaveLength(9);
   },
 };
 

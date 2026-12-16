@@ -73,7 +73,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async () => {
     const dialog = await findDialog();
-    await expect(dialog.getByRole("textbox", { name: "Destination" })).toHaveValue("Rome");
+    await expect(dialog.getByRole("combobox", { name: "Destination" })).toHaveValue("Rome");
     await expect(dialog.getByRole("textbox", { name: "Description" })).toBeInTheDocument();
   },
 };
@@ -81,7 +81,7 @@ export const Default: Story = {
 export const ValidationErrors: Story = {
   play: async () => {
     const dialog = await findDialog();
-    await userEvent.clear(dialog.getByRole("textbox", { name: "Destination" }));
+    await userEvent.clear(dialog.getByRole("combobox", { name: "Destination" }));
     await expect(dialog.findByText(messages.chooseDestination)).resolves.toBeInTheDocument();
   },
 };
