@@ -4,6 +4,7 @@ export type ApplicationErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "PRECONDITION_FAILED"
   | "TOO_MANY_REQUESTS"
   | "INTERNAL_SERVER_ERROR";
 

@@ -283,7 +283,7 @@ describe("ShareDialog", () => {
 
   it.each([
     [
-      { code: "USER_NOT_REGISTERED" },
+      { data: { code: "PRECONDITION_FAILED" } },
       "This email has no account yet. Ask them to sign up first, then invite again.",
     ],
     [new Error("offline"), "We could not add this member. Please try again."],

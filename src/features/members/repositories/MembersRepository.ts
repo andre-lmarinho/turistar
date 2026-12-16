@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { formatSupabaseError } from "@/lib/errors";
+import { ApplicationError, formatSupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
 import type { AddMemberResult, ShareMember, ShareTier } from "../types";
@@ -71,8 +71,11 @@ export class MembersRepository {
       _plan_id: planId,
       _email: email,
       _tier: tier,
-    })) as { data: RpcReturn | null; error: unknown };
+    })) as { data: RpcReturn | null; error: { message: string } | null };
 
+    if (error?.message.includes("user not registered")) {
+      throw new ApplicationError("PRECONDITION_FAILED", "addMemberByEmail: user not registered");
+    }
     if (error) {
       throw formatSupabaseError({
         operation: "addMemberByEmail",

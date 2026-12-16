@@ -1,14 +1,8 @@
-import { MutationCache, QueryClient } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
-import { toast } from "@/ui/components/overlays";
 
 export function createQueryClient() {
   return new QueryClient({
-    mutationCache: new MutationCache({
-      onError: (error) => {
-        toast.error(error instanceof Error ? error.message : undefined);
-      },
-    }),
     defaultOptions: {
       mutations: { retry: false },
       queries: {

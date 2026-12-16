@@ -1,22 +1,18 @@
 import { act, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { expect, it } from "vitest";
-import { createQueryClient } from "@/app/_trpc/query-client";
 import en from "@/i18n/locales/en.json";
 import pt from "@/i18n/locales/pt-BR.json";
-import { Toaster, toastManager } from "@/ui/components/overlays";
+import { Toaster, toast, toastManager } from "@/ui/components/overlays";
 
-it("retranslates a fallback error without recreating the query client or losing cached data", async () => {
-  const client = createQueryClient();
-  client.setQueryData(["draft"], "saved draft");
+it("retranslates a fallback error when the language changes", async () => {
   const { rerender } = render(
     <NextIntlClientProvider locale="en" messages={en}>
       <Toaster />
     </NextIntlClientProvider>
   );
-  const mutation = client.getMutationCache().build(client, { mutationFn: () => Promise.reject(null) });
-  await act(async () => {
-    await mutation.execute(undefined).catch(() => {});
+  act(() => {
+    toast.error();
   });
   expect(await screen.findByText(en.unexpectedError)).toBeVisible();
   rerender(
@@ -25,7 +21,5 @@ it("retranslates a fallback error without recreating the query client or losing 
     </NextIntlClientProvider>
   );
   expect(screen.getByText(pt.unexpectedError)).toBeVisible();
-  expect(client.getQueryData(["draft"])).toBe("saved draft");
   act(() => toastManager.close());
-  client.clear();
 });
