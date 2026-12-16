@@ -8,7 +8,6 @@ import { AccountSettingsDialog } from "@/modules/layout/AccountSettingsDialog";
 import { supabase } from "@/supabase/client";
 import { Button } from "@/ui/components/button";
 import { Avatar } from "@/ui/components/display";
-import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
 
 type AvatarMenuProps = {
@@ -22,7 +21,6 @@ export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [signOutFailed, setSignOutFailed] = useState(false);
   const signOutInFlight = useRef(false);
   const router = useRouter();
 
@@ -30,18 +28,15 @@ export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
     if (signOutInFlight.current) return;
     signOutInFlight.current = true;
     setSigningOut(true);
-    setSignOutFailed(false);
     try {
       // The default scope ends every session of the account, and all demo visitors share one account.
-      const { error } = await supabase.auth.signOut({ scope: "local" });
-      if (error) throw error;
-      router.replace("/login");
-      router.refresh();
+      // "local" clears this browser's session before calling the server, so a failed request still signs out.
+      await supabase.auth.signOut({ scope: "local" });
     } catch {
-      signOutInFlight.current = false;
-      setSigningOut(false);
-      setSignOutFailed(true);
+      // If the session survived, /login sends the person back to the dashboard.
     }
+    router.replace("/login");
+    router.refresh();
   }
 
   return (
@@ -84,12 +79,10 @@ export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
             variant="ghost"
             loading={signingOut}
             aria-disabled={signingOut}
-            aria-describedby={signOutFailed ? "sign-out-error" : undefined}
             onClick={handleSignOut}
             className="w-full justify-start text-destructive-text hover:bg-destructive/10 hover:text-destructive-text">
             {t("signOut")}
           </Button>
-          {signOutFailed ? <InputError id="sign-out-error" message={t("signOutFailed")} /> : null}
         </PopoverContent>
       </Popover>
 
