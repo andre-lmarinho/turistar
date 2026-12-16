@@ -16,7 +16,6 @@ const plan: UserPlannerSummary = {
 const meta = {
   title: "App/User/HighlightedTrip",
   component: HighlightedTrip,
-  tags: ["autodocs"],
   args: {
     plans: [plan],
     today: new Date(2026, 8, 1),

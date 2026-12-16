@@ -20,13 +20,6 @@ export const entriesByCategory: Entry[] = CATEGORY_KEYS.map((category, index) =>
   day: ENTRY_DAYS[category] ?? null,
 }));
 
-export const longDescriptionEntry: Entry = {
-  id: "entry-long",
-  description: "Airport transfer with a very long description that should wrap in the list",
-  category: "transport",
-  amount: 1234.56,
-};
-
 export const daysWithBudget: DayPlan[] = [
   {
     id: "2026-12-07",

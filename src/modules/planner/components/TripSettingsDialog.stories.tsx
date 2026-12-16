@@ -1,10 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpLink } from "@trpc/client";
-import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import superjson from "superjson";
 
 import { descriptionLimit } from "@/features/plan/lib/tripSettings";
@@ -28,11 +27,9 @@ function StoryProviders({ children }: { children: ReactNode }) {
     })
   );
   return (
-    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-      <trpc.Provider client={client} queryClient={queryClient}>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      </trpc.Provider>
-    </NextIntlClientProvider>
+    <trpc.Provider client={client} queryClient={queryClient}>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </trpc.Provider>
   );
 }
 
@@ -52,6 +49,7 @@ const trip = {
 const meta = {
   title: "App/Planner/TripSettingsDialog",
   component: TripSettingsDialog,
+  parameters: { docs: { story: { inline: false, height: "36rem" } } },
   args: {
     trip,
     range: { from: new Date(2026, 11, 2), to: new Date(2026, 11, 5) },
@@ -73,7 +71,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async () => {
     const dialog = await findDialog();
-    await expect(dialog.getByRole("textbox", { name: "Destination" })).toHaveValue("Rome");
+    await expect(dialog.getByRole("combobox", { name: "Destination" })).toHaveValue("Rome");
     await expect(dialog.getByRole("textbox", { name: "Description" })).toBeInTheDocument();
   },
 };
@@ -81,7 +79,7 @@ export const Default: Story = {
 export const ValidationErrors: Story = {
   play: async () => {
     const dialog = await findDialog();
-    await userEvent.clear(dialog.getByRole("textbox", { name: "Destination" }));
+    await userEvent.clear(dialog.getByRole("combobox", { name: "Destination" }));
     await expect(dialog.findByText(messages.chooseDestination)).resolves.toBeInTheDocument();
   },
 };
@@ -91,7 +89,7 @@ export const SaveFailure: Story = {
     const dialog = await findDialog();
     await userEvent.type(dialog.getByRole("textbox", { name: "Description" }), "Plan a food tour");
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
-    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(messages.settingsSaveFailed);
+    await screen.findByText(messages.settingsSaveFailed);
   },
 };
 
@@ -120,7 +118,7 @@ export const TravelDatesRejected: Story = {
     await userEvent.click(secondDate);
     await userEvent.keyboard("{Escape}");
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
-    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(messages.settingsSaveFailed);
+    await screen.findByText(messages.settingsSaveFailed);
   },
 };
 

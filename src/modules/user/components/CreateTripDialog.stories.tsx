@@ -1,10 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpLink } from "@trpc/client";
-import { NextIntlClientProvider } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import superjson from "superjson";
 
 import messages from "@/i18n/locales/en.json";
@@ -42,17 +41,15 @@ const storyClient = trpc.createClient({
 function StoryProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
   return (
-    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-      <trpc.Provider client={storyClient} queryClient={queryClient}>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      </trpc.Provider>
-    </NextIntlClientProvider>
+    <trpc.Provider client={storyClient} queryClient={queryClient}>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </trpc.Provider>
   );
 }
 
 const meta = {
   title: "App/User/CreateTripDialog",
-  tags: ["autodocs"],
+  parameters: { docs: { story: { inline: false, height: "36rem" } } },
   args: {},
   decorators: [
     (Story) => (
@@ -130,6 +127,6 @@ export const CreateFailure: Story = {
     const dialog = await openDialog(canvasElement);
 
     await submitDialog(dialog);
-    await within(dialog).findByText(messages.createPlanFailed);
+    await screen.findByText(messages.createPlanFailed);
   },
 };

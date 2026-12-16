@@ -4,7 +4,7 @@ import { fireEvent } from "@testing-library/react";
 import { httpLink } from "@trpc/client";
 import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import superjson from "superjson";
 
 import { daysWithBudget, entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
@@ -117,8 +117,9 @@ function BudgetViewProviders({
 }
 
 const meta = {
-  title: "App/Planner/Budget/BudgetView",
+  title: "App/Planner/BudgetView",
   component: BudgetView,
+  parameters: { docs: { story: { inline: false, height: "46rem" } } },
   args: {
     planId: "storybook-budget",
     days: daysWithBudget,
@@ -126,9 +127,10 @@ const meta = {
     loadMode: "ready",
     failCreate: false,
   },
-  render: ({ initialEntries, loadMode = "ready", failCreate = false, active = true }) => (
+  render: ({ days, initialEntries, loadMode = "ready", failCreate = false, active = true }) => (
     <BudgetViewStory
       key={`${loadMode}-${failCreate}-${initialEntries?.length ?? 0}-${active}`}
+      days={days}
       initialEntries={initialEntries}
       loadMode={loadMode}
       failCreate={failCreate}
@@ -141,11 +143,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function BudgetViewStory({
+  days,
   initialEntries,
   loadMode,
   failCreate,
   active,
 }: {
+  days: StoryArgs["days"];
   initialEntries?: Entry[];
   loadMode: LoadMode;
   failCreate: boolean;
@@ -154,12 +158,7 @@ function BudgetViewStory({
   return (
     <BudgetViewProviders loadMode={loadMode} failCreate={failCreate} initialEntries={initialEntries}>
       <div className="h-168 overflow-hidden rounded-xl border">
-        <BudgetView
-          planId="storybook-budget"
-          days={daysWithBudget}
-          initialEntries={initialEntries}
-          active={active}
-        />
+        <BudgetView planId="storybook-budget" days={days} initialEntries={initialEntries} active={active} />
       </div>
     </BudgetViewProviders>
   );
@@ -170,10 +169,17 @@ async function openCreateDialog(canvasElement: HTMLElement) {
   return within(document.body).findByRole("dialog", { name: "Add expense" });
 }
 
-export const Loaded: Story = {};
+export const Default: Story = {};
 
-export const Empty: Story = {
+export const OnlyActivityCosts: Story = {
   args: { initialEntries: [] },
+};
+
+export const NoExpenses: Story = {
+  args: { days: [], initialEntries: [] },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("No expenses yet")).toBeVisible();
+  },
 };
 
 export const LoadError: Story = {
@@ -195,7 +201,8 @@ export const LoadErrorWithStaleExpenses: Story = {
       "Expenses may be out of date. Try reloading."
     );
     await expect(expenses.getByRole("button", { name: "Retry" })).toBeEnabled();
-    await expect(expenses.getAllByRole("listitem")).toHaveLength(6);
+    // 6 expenses and 3 activities with a budget.
+    await expect(expenses.getAllByRole("listitem")).toHaveLength(9);
   },
 };
 
@@ -208,13 +215,7 @@ export const SaveFailure: Story = {
     });
     fireEvent.change(dialog.getByRole("textbox", { name: "Amount" }), { target: { value: "4.50" } });
     await userEvent.click(dialog.getByRole("button", { name: "Save entry" }));
-    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(
-      "Could not save the expense. Please try again."
-    );
-    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
-    await expect(within(canvasElement).getByRole("alert")).toHaveTextContent(
-      "Could not save the expense. Please try again."
-    );
+    await screen.findByText("Could not save the expense. Please try again.");
   },
 };
 

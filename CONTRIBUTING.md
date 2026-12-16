@@ -142,10 +142,16 @@ pnpm build-storybook
 ```
 
 Stories live next to their component as `*.stories.tsx` under `src/`. `.storybook/main.ts` loads them
-with `@storybook/nextjs-vite`, and `.storybook/preview.ts` imports the theme stylesheet.
+with `@storybook/nextjs-vite`, and `.storybook/preview.tsx` adds the theme, the English catalog, and a docs
+page for every component.
+
+A docs page renders all the stories of a component at once. If a story opens a dialog, set
+`parameters.docs.story.inline` to `false` and give it a `height`. Each story then gets its own frame, and the
+dialogs do not cover the page.
 
 Async server components cannot render in the browser. Await them in a loader and render the resolved
-tree in `render`, as `HighlightedTrip.stories.tsx` does. `.storybook/nextIntlServer.ts` replaces
+tree in `render`, as `HighlightedTrip.stories.tsx` does. If they contain other async components, wrap them in
+`Suspense` instead, as `dashboard-view.stories.tsx` does. `.storybook/nextIntlServer.ts` replaces
 `next-intl/server` with a request-free translator, so components that call `getTranslations` and
 `getFormatter` work in stories. Stories render the English catalog only.
 

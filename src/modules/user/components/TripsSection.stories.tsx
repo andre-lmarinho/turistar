@@ -34,7 +34,6 @@ const past: UserPlannerSummary = {
 const meta = {
   title: "App/User/TripsSection",
   component: TripsSection,
-  tags: ["autodocs"],
   args: {
     plans: [plan, upcoming, past],
     today: new Date(2026, 8, 6),

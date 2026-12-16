@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { NextIntlClientProvider } from "next-intl";
 
 import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
-import messages from "@/i18n/locales/en.json";
 
 import { CreateTripDialog } from "./CreateTripDialog";
 import { TravelMap } from "./TravelMap";
@@ -66,18 +64,16 @@ const destinations: UserDestination[] = [
 const meta = {
   title: "App/User/TravelMap",
   component: TravelMap,
-  tags: ["autodocs"],
+  parameters: { docs: { story: { inline: false, height: "52rem" } } },
   args: {
     destinations,
   },
   decorators: [
     (Story) => (
-      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-        <div className="mx-auto w-full max-w-7xl">
-          <Story />
-          <CreateTripDialog />
-        </div>
-      </NextIntlClientProvider>
+      <div className="mx-auto w-full max-w-7xl">
+        <Story />
+        <CreateTripDialog />
+      </div>
     ),
   ],
 } satisfies Meta<typeof TravelMap>;

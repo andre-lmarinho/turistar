@@ -1,0 +1,64 @@
+import { useState } from "react";
+
+import type { DayPlan } from "@/features/activity/types";
+import { applyEvent } from "@/features/events/lib/eventReducer";
+import { type ActivityDestination, moveActivityOperation } from "@/features/events/lib/planOperations";
+
+export const lisbon = { lat: 38.7223, lng: -9.1393 };
+
+export const lisbonDays: DayPlan[] = [
+  {
+    id: "2026-12-07",
+    label: "Mon, 07 Dec",
+    position: "1000",
+    activities: [
+      {
+        id: "castle",
+        title: "São Jorge Castle",
+        position: "1000",
+        address: "Rua de Santa Cruz do Castelo, Lisbon",
+        startTime: "09:30",
+        duration: 2,
+        latitude: 38.7139,
+        longitude: -9.1335,
+      },
+      {
+        id: "cathedral",
+        title: "Lisbon Cathedral",
+        position: "2000",
+        startTime: "12:00",
+        latitude: 38.7098,
+        longitude: -9.1326,
+      },
+      { id: "lunch", title: "Lunch at the market", position: "3000" },
+    ],
+  },
+  {
+    id: "2026-12-08",
+    label: "Tue, 08 Dec",
+    position: "2000",
+    activities: [
+      {
+        id: "tower",
+        title: "Belém Tower",
+        position: "1000",
+        address: "Avenida Brasília, Lisbon",
+        startTime: "10:00",
+        duration: 1.5,
+        latitude: 38.6916,
+        longitude: -9.216,
+      },
+    ],
+  },
+  { id: "2026-12-09", label: "Wed, 09 Dec", position: "3000", activities: [] },
+];
+
+export const emptyDays: DayPlan[] = lisbonDays.map((day) => ({ ...day, activities: [] }));
+
+/** Keeps the trip in memory, so dragging an activity works as in the planner. */
+export function useStoryDays(initialDays: DayPlan[]) {
+  const [days, setDays] = useState(initialDays);
+  const moveActivity = (activityId: string, destination: ActivityDestination) =>
+    setDays((current) => moveActivityOperation(current, activityId, destination).reduce(applyEvent, current));
+  return { days, moveActivity };
+}

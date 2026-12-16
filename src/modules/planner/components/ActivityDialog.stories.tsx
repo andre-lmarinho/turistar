@@ -90,6 +90,8 @@ async function openDialog(canvasElement: HTMLElement) {
 
 const meta = {
   title: "App/Planner/ActivityDialog",
+  component: StoryHarness,
+  parameters: { docs: { story: { inline: false, height: "36rem" } } },
   args: {
     initialDays: daysWithActivities,
     payload: { activityId: activityWithDetails.id },
@@ -174,10 +176,10 @@ export const MoveToDay: Story = {
   args: { payload: { activityId: activityWithDetails.id } },
   play: async ({ canvasElement }) => {
     const dialog = within(await openDialog(canvasElement));
-    await userEvent.click(dialog.getByRole("button", { name: /Change Day/i }));
-    await userEvent.click(await within(document.body).findByRole("button", { name: /Dec 08/ }));
+    await userEvent.click(dialog.getByRole("combobox", { name: /Change Day/i }));
+    await userEvent.click(await within(document.body).findByRole("option", { name: /Dec 08/ }));
     await waitFor(() =>
-      expect(dialog.getByRole("button", { name: /Change Day/i })).toHaveTextContent("December 8")
+      expect(dialog.getByRole("combobox", { name: /Change Day/i })).toHaveTextContent("Dec 08")
     );
   },
 };
