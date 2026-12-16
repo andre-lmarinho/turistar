@@ -8,13 +8,15 @@ import messages from "../src/i18n/locales/en.json";
 import { Toaster } from "../src/ui/components/overlays";
 
 import "../src/ui/theme.css";
+import "leaflet/dist/leaflet.css";
 
-// Docs pages show some stories in a frame. Focus inside a frame must not scroll the docs page.
+// Docs pages show some stories in a frame. A story in a frame must not scroll the docs page.
 if (window.frameElement?.id.startsWith("iframe--")) {
   const { focus } = HTMLElement.prototype;
   HTMLElement.prototype.focus = function () {
     focus.call(this, { preventScroll: true });
   };
+  Element.prototype.scrollIntoView = () => {};
 }
 
 const preview: Preview = {
@@ -50,6 +52,9 @@ const preview: Preview = {
   ],
   parameters: {
     layout: "padded",
+    options: {
+      storySort: { method: "alphabetical" },
+    },
     nextjs: {
       appDirectory: true,
     },
