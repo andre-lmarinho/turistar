@@ -117,7 +117,7 @@ function BudgetViewProviders({
 }
 
 const meta = {
-  title: "App/Planner/Budget/BudgetView",
+  title: "App/Planner/BudgetView",
   component: BudgetView,
   parameters: { docs: { story: { inline: false, height: "46rem" } } },
   args: {
@@ -171,7 +171,7 @@ async function openCreateDialog(canvasElement: HTMLElement) {
   return within(document.body).findByRole("dialog", { name: "Add expense" });
 }
 
-export const Loaded: Story = {};
+export const Default: Story = {};
 
 export const Empty: Story = {
   args: { initialEntries: [] },
