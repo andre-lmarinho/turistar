@@ -19,6 +19,7 @@ type StoryArgs = ComponentProps<typeof ExpenseDialog> & {
 const meta = {
   title: "App/Planner/Budget/ExpenseDialog",
   component: ExpenseDialog,
+  parameters: { docs: { story: { inline: false, height: "36rem" } } },
   args: {
     days: daysWithBudget,
     ledger: {

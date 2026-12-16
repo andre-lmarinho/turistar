@@ -119,6 +119,7 @@ function BudgetViewProviders({
 const meta = {
   title: "App/Planner/Budget/BudgetView",
   component: BudgetView,
+  parameters: { docs: { story: { inline: false, height: "46rem" } } },
   args: {
     planId: "storybook-budget",
     days: daysWithBudget,

@@ -9,7 +9,16 @@ import { Toaster } from "../src/ui/components/overlays";
 
 import "../src/ui/theme.css";
 
+// Docs pages show some stories in a frame. Focus inside a frame must not scroll the docs page.
+if (window.frameElement?.id.startsWith("iframe--")) {
+  const { focus } = HTMLElement.prototype;
+  HTMLElement.prototype.focus = function () {
+    focus.call(this, { preventScroll: true });
+  };
+}
+
 const preview: Preview = {
+  tags: ["autodocs"],
   globalTypes: {
     theme: {
       description: "Application theme",

@@ -90,6 +90,8 @@ async function openDialog(canvasElement: HTMLElement) {
 
 const meta = {
   title: "App/Planner/ActivityDialog",
+  component: StoryHarness,
+  parameters: { docs: { story: { inline: false, height: "36rem" } } },
   args: {
     initialDays: daysWithActivities,
     payload: { activityId: activityWithDetails.id },
