@@ -9,8 +9,8 @@ export const createPlanSchema = z.object({
     country: z.string().trim().optional(),
     placeId: z.string().trim().optional(),
   }),
-  startDate: z.string().datetime(),
-  endDate: z.string().datetime(),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
 });
 
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;
