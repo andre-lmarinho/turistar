@@ -11,19 +11,28 @@ vi.mock("./AccountSettingsDialog", () => ({ AccountSettingsDialog: () => null })
 beforeEach(() => vi.clearAllMocks());
 
 describe("AvatarMenu sign out", () => {
-  it("keeps the account menu usable when Supabase reports a failure and allows a retry", async () => {
-    mocks.signOut
-      .mockResolvedValueOnce({ error: new Error("Network failure") })
-      .mockResolvedValueOnce({ error: null });
+  it("ends only the current browser's session", async () => {
+    mocks.signOut.mockResolvedValue({ error: null });
     render(<AvatarMenu displayName="Traveler" slug="traveler" email="traveler@example.test" />);
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not sign out. Please try again.");
-    expect(mocks.replace).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it.each([
+    ["returns an error", () => mocks.signOut.mockResolvedValue({ error: new Error("Network failure") })],
+    ["throws", () => mocks.signOut.mockRejectedValue(new Error("Storage failure"))],
+  ])("leaves for the login page when Supabase %s", async (_case, failSignOut) => {
+    failSignOut();
+    render(<AvatarMenu displayName="Traveler" slug="traveler" email="traveler@example.test" />);
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
+
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("shows local pending feedback and prevents duplicate sign-out requests", async () => {
