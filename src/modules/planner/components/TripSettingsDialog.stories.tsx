@@ -4,7 +4,7 @@ import { httpLink } from "@trpc/client";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import superjson from "superjson";
 
 import { descriptionLimit } from "@/features/plan/lib/tripSettings";
@@ -91,7 +91,7 @@ export const SaveFailure: Story = {
     const dialog = await findDialog();
     await userEvent.type(dialog.getByRole("textbox", { name: "Description" }), "Plan a food tour");
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
-    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(messages.settingsSaveFailed);
+    await screen.findByText(messages.settingsSaveFailed);
   },
 };
 
@@ -120,7 +120,7 @@ export const TravelDatesRejected: Story = {
     await userEvent.click(secondDate);
     await userEvent.keyboard("{Escape}");
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
-    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(messages.settingsSaveFailed);
+    await screen.findByText(messages.settingsSaveFailed);
   },
 };
 

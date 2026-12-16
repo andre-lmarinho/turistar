@@ -4,7 +4,7 @@ import { fireEvent } from "@testing-library/react";
 import { httpLink } from "@trpc/client";
 import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import superjson from "superjson";
 
 import { daysWithBudget, entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
@@ -208,13 +208,7 @@ export const SaveFailure: Story = {
     });
     fireEvent.change(dialog.getByRole("textbox", { name: "Amount" }), { target: { value: "4.50" } });
     await userEvent.click(dialog.getByRole("button", { name: "Save entry" }));
-    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(
-      "Could not save the expense. Please try again."
-    );
-    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
-    await expect(within(canvasElement).getByRole("alert")).toHaveTextContent(
-      "Could not save the expense. Please try again."
-    );
+    await screen.findByText("Could not save the expense. Please try again.");
   },
 };
 

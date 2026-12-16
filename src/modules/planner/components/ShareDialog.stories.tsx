@@ -4,7 +4,7 @@ import { httpLink } from "@trpc/client";
 import { NextIntlClientProvider } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import superjson from "superjson";
 
 import type { ShareMembersData } from "@/features/members/types";
@@ -152,15 +152,18 @@ export const InviteFailure: Story = {
     const dialog = await sharingDialog();
     await userEvent.type(dialog.getByRole("textbox", { name: "Email address…" }), "alex@example.com");
     await userEvent.click(dialog.getByRole("button", { name: "Share" }));
-    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(messages.addMemberFailed);
+    await screen.findByText(messages.addMemberFailed);
   },
 };
 
 export const MemberRoleUpdateFailure: Story = {
   play: async () => {
     const dialog = await sharingDialog();
-    await userEvent.selectOptions(dialog.getByRole("combobox", { name: "Role for Alex Morgan" }), "admin");
-    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(messages.unableToUpdateMembers);
-    await expect(dialog.getByRole("combobox", { name: "Role for Alex Morgan" })).toHaveValue("member");
+    await userEvent.click(dialog.getByRole("combobox", { name: "Role for Alex Morgan" }));
+    await userEvent.click(await screen.findByRole("option", { name: messages.roleAdmin }));
+    await screen.findByText(messages.unableToUpdateMembers);
+    await expect(dialog.getByRole("combobox", { name: "Role for Alex Morgan" })).toHaveTextContent(
+      messages.roleMember
+    );
   },
 };

@@ -4,7 +4,7 @@ import { httpLink } from "@trpc/client";
 import { NextIntlClientProvider } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import superjson from "superjson";
 
 import messages from "@/i18n/locales/en.json";
@@ -130,6 +130,6 @@ export const CreateFailure: Story = {
     const dialog = await openDialog(canvasElement);
 
     await submitDialog(dialog);
-    await within(dialog).findByText(messages.createPlanFailed);
+    await screen.findByText(messages.createPlanFailed);
   },
 };

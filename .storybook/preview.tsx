@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { ThemeProvider } from "next-themes";
 import { TRPCProvider } from "../src/app/_trpc/trpc-provider";
 import messages from "../src/i18n/locales/en.json";
+import { Toaster } from "../src/ui/components/overlays";
 
 import "../src/ui/theme.css";
 
@@ -32,6 +33,7 @@ const preview: Preview = {
         <TRPCProvider>
           <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
             <Story />
+            <Toaster />
           </NextIntlClientProvider>
         </TRPCProvider>
       </ThemeProvider>

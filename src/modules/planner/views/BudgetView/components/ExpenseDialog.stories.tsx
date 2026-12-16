@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fireEvent } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { useEffect } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 
 import { daysWithBudget, entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
 import type { Entry } from "@/features/budget/types";
@@ -118,8 +118,6 @@ export const SaveFailure: Story = {
     });
     fireEvent.change(dialog.getByRole("textbox", { name: "Amount" }), { target: { value: "4.50" } });
     await userEvent.click(dialog.getByRole("button", { name: "Save entry" }));
-    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(
-      "Could not save the expense. Please try again."
-    );
+    await screen.findByText("Could not save the expense. Please try again.");
   },
 };
