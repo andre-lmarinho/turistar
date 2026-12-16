@@ -11,15 +11,8 @@ import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput"
 import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
-import {
-  DateRangePicker,
-  FieldErrorMessage,
-  Form,
-  InputError,
-  inputStyles,
-  Label,
-} from "@/ui/components/inputs";
-import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
+import { DateRangePicker, FieldErrorMessage, Form, inputStyles, Label } from "@/ui/components/inputs";
+import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
 
 type DestinationValue = { name: string } & Partial<Omit<AutocompletePlace, "name">>;
 type SettingsValues = { destination: DestinationValue; description: string };
@@ -38,7 +31,6 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
   const t = useTranslations();
   const router = useRouter();
   const [dateDraft, setDateDraft] = useState<{ range: DateRange | null } | null>(null);
-  const [saveFailed, setSaveFailed] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const update = trpc.viewer.plan.update.useMutation();
   const remove = trpc.viewer.plan.delete.useMutation();
@@ -96,15 +88,14 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
 
   async function save(values: SettingsValues) {
     if (busy || !valid || !dirty) return;
-    setSaveFailed(false);
     try {
       await saveDetails(values);
     } catch {
-      setSaveFailed(true);
+      toast.error(t("settingsSaveFailed"));
       return;
     }
     // The planner reports a later sync failure, so this dialog only waits for the change to be accepted.
-    if (dateDraft?.range && !onRangeChange(dateDraft.range)) setSaveFailed(true);
+    if (dateDraft?.range && !onRangeChange(dateDraft.range)) toast.error(t("settingsSaveFailed"));
     else onClose();
   }
 
@@ -118,12 +109,7 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
       }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain">
         <DialogHeader title={t("tripSettings")} description={t("tripSettingsHint")} closeDisabled={busy} />
-        <Form
-          form={form}
-          noValidate
-          className="grid gap-5 p-4 sm:p-5"
-          onChange={() => setSaveFailed(false)}
-          onSubmit={save}>
+        <Form form={form} noValidate className="grid gap-5 p-4 sm:p-5" onSubmit={save}>
           <div>
             <Label htmlFor="trip-destination">{t("destinationLabel")}</Label>
             <PlaceSearchInput
@@ -151,7 +137,6 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
               aria-labelledby="trip-dates-label trip-dates"
               aria-describedby={dateDraft ? "date-change-hint" : undefined}
               onChange={(value) => {
-                setSaveFailed(false);
                 setDateDraft({ range: value ?? null });
               }}
             />
@@ -171,7 +156,6 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
               {...form.register("description")}
             />
           </div>
-          {saveFailed ? <InputError message={t("settingsSaveFailed")} /> : null}
           <div className="flex items-center gap-2">
             {trip.isOwner ? (
               <ConfirmationDialog

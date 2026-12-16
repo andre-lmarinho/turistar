@@ -160,7 +160,7 @@ test.describe("Budget Management", () => {
       await fillExpenseForm(page, { description, amount: "12" });
       await saveExpenseForm(page);
 
-      await expect(expenseDialog(page).getByRole("alert")).toContainText(/could not save/i);
+      await expect(page.getByRole("region", { name: "Notifications" })).toContainText(/could not save/i);
       await expect(expenseDialog(page)).toBeVisible();
       await expect(expenseDialog(page).getByRole("textbox", { name: /description/i })).toHaveValue(
         description

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { Entry } from "@/features/budget/types";
+import { toast } from "@/ui/components/overlays";
 
 import { ExpenseDialog, ExpenseDialogTrigger, expenseDialogHandle } from "./ExpenseDialog";
 
@@ -98,6 +99,7 @@ it("trims the description, parses the amount, and closes after a successful save
 });
 
 it("keeps the dialog and entered values when saving fails", async () => {
+  const toastError = vi.spyOn(toast, "error");
   const ledger = createLedger({ saveEntry: () => Promise.resolve(false) });
   render(<Harness ledger={ledger} />);
   fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
@@ -106,7 +108,7 @@ it("keeps the dialog and entered values when saving fails", async () => {
   fireEvent.change(screen.getByLabelText("amountLabel"), { target: { value: "12" } });
   fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("budgetSaveFailed");
+  await waitFor(() => expect(toastError).toHaveBeenCalledWith("budgetSaveFailed"));
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   expect(screen.getByLabelText("descriptionLabel")).toHaveValue("Lunch");
   expect(screen.getByLabelText("amountLabel")).toHaveValue("12");

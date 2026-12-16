@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DateRangePicker } from "@/ui/components/inputs";
+import { toast } from "@/ui/components/overlays";
 
 import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
 
@@ -114,6 +115,7 @@ describe("CreateTripDialog", () => {
   });
 
   it("prevents repeated creation, keeps entered values on failure and offers a retry", async () => {
+    const toastError = vi.spyOn(toast, "error");
     const request = Promise.withResolvers<never>();
     mocks.mutateAsync.mockReturnValueOnce(request.promise);
     const dialog = await openDialog();
@@ -132,7 +134,7 @@ describe("CreateTripDialog", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Creating plan");
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     await act(async () => request.reject(new Error("Request failed")));
-    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't create your trip. Try again.");
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("We couldn't create your trip. Try again."));
     expect(screen.getByLabelText("Destination")).toHaveValue("Lisbon");
     expect(submit).toHaveAttribute("aria-busy", "false");
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
@@ -168,7 +170,7 @@ describe("CreateTripDialog", () => {
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: "Lisbon" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
-    await screen.findByRole("alert");
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledOnce());
     expect(mocks.mutateAsync.mock.lastCall?.[0]).toMatchObject({ startDate: today, endDate: lastDay });
 
     fireEvent.click(screen.getByRole("button", { name: "Weekend dates" }));
