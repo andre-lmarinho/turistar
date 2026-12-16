@@ -127,18 +127,24 @@ it("loads an entry into the edit form when its payload opens the dialog", async 
   await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...entry, amount: 30, day: null }));
 });
 
-it("saves an untouched pt-BR decimal amount without changing its value", async () => {
-  intl.locale = "pt-BR";
-  const localizedEntry = { ...entry, amount: 12.5 };
+it.each([
+  ["pt-BR", 12.5, "12,5"],
+  ["pt-BR", 1.234, "1,234"],
+  ["pt-BR", 1234.56, "1234,56"],
+  ["en-US", 12.5, "12.5"],
+  ["en-US", 1.234, "1.234"],
+])("saves an untouched %s amount of %s without changing it", async (locale, amount, shown) => {
+  intl.locale = locale;
+  const storedEntry = { ...entry, amount };
   const ledger = createLedger();
-  render(<Harness ledger={ledger} payload={localizedEntry} triggerLabel="Edit expense" />);
+  render(<Harness ledger={ledger} payload={storedEntry} triggerLabel="Edit expense" />);
   fireEvent.click(screen.getByRole("button", { name: "Edit expense" }));
 
   expect(await screen.findByRole("heading", { name: "editEntry" })).toBeInTheDocument();
-  expect(screen.getByLabelText("amountLabel")).toHaveValue("12.5");
+  expect(screen.getByLabelText("amountLabel")).toHaveValue(shown);
   fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
 
-  await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...localizedEntry, day: null }));
+  await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...storedEntry, day: null }));
 });
 
 it("moves an expense from a day to the whole trip and back to a day", async () => {

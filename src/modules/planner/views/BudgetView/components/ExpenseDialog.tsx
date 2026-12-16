@@ -110,7 +110,10 @@ function ExpenseFormBody({
   const t = useTranslations();
   const format = useFormatter();
   const decimalSeparator = format.number(1.1).charAt(1);
-  const form = useForm<ExpenseDraft>({ defaultValues: initialValues });
+  const form = useForm<ExpenseDraft>({
+    // Show the stored amount in the locale's format, so that saving it untouched reads the same value.
+    defaultValues: { ...initialValues, amount: initialValues.amount.replace(".", decimalSeparator) },
+  });
   const {
     register,
     setError,
