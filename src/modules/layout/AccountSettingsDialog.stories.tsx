@@ -1,15 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
-import messages from "@/i18n/locales/en.json";
 import { Button } from "@/ui/components/button";
 import { AccountSettingsDialog } from "./AccountSettingsDialog";
 
 function SettingsExample({ displayName, slug }: { displayName: string; slug: string }) {
   const [open, setOpen] = useState(true);
   return (
-    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+    <>
       <Button onClick={() => setOpen(true)}>Account settings</Button>
       <AccountSettingsDialog
         open={open}
@@ -18,13 +16,14 @@ function SettingsExample({ displayName, slug }: { displayName: string; slug: str
         slug={slug}
         email="ana@example.test"
       />
-    </NextIntlClientProvider>
+    </>
   );
 }
 
 const meta = {
-  title: "App/Layout/AccountSettingsDialog",
+  title: "App/AccountSettingsDialog",
   component: SettingsExample,
+  parameters: { docs: { story: { inline: false, height: "36rem" } } },
   args: { displayName: "Ana Silva", slug: "ana-silva" },
 } satisfies Meta<typeof SettingsExample>;
 

@@ -5,10 +5,22 @@ import { NextIntlClientProvider } from "next-intl";
 import { ThemeProvider } from "next-themes";
 import { TRPCProvider } from "../src/app/_trpc/trpc-provider";
 import messages from "../src/i18n/locales/en.json";
+import { Toaster } from "../src/ui/components/overlays";
 
 import "../src/ui/theme.css";
+import "leaflet/dist/leaflet.css";
+
+// Docs pages show some stories in a frame. A story in a frame must not scroll the docs page.
+if (window.frameElement?.id.startsWith("iframe--")) {
+  const { focus } = HTMLElement.prototype;
+  HTMLElement.prototype.focus = function () {
+    focus.call(this, { preventScroll: true });
+  };
+  Element.prototype.scrollIntoView = () => {};
+}
 
 const preview: Preview = {
+  tags: ["autodocs"],
   globalTypes: {
     theme: {
       description: "Application theme",
@@ -32,6 +44,7 @@ const preview: Preview = {
         <TRPCProvider>
           <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
             <Story />
+            <Toaster />
           </NextIntlClientProvider>
         </TRPCProvider>
       </ThemeProvider>
@@ -39,6 +52,9 @@ const preview: Preview = {
   ],
   parameters: {
     layout: "padded",
+    options: {
+      storySort: { method: "alphabetical" },
+    },
     nextjs: {
       appDirectory: true,
     },
