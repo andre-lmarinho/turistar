@@ -127,9 +127,10 @@ const meta = {
     loadMode: "ready",
     failCreate: false,
   },
-  render: ({ initialEntries, loadMode = "ready", failCreate = false, active = true }) => (
+  render: ({ days, initialEntries, loadMode = "ready", failCreate = false, active = true }) => (
     <BudgetViewStory
       key={`${loadMode}-${failCreate}-${initialEntries?.length ?? 0}-${active}`}
+      days={days}
       initialEntries={initialEntries}
       loadMode={loadMode}
       failCreate={failCreate}
@@ -142,11 +143,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function BudgetViewStory({
+  days,
   initialEntries,
   loadMode,
   failCreate,
   active,
 }: {
+  days: StoryArgs["days"];
   initialEntries?: Entry[];
   loadMode: LoadMode;
   failCreate: boolean;
@@ -155,12 +158,7 @@ function BudgetViewStory({
   return (
     <BudgetViewProviders loadMode={loadMode} failCreate={failCreate} initialEntries={initialEntries}>
       <div className="h-168 overflow-hidden rounded-xl border">
-        <BudgetView
-          planId="storybook-budget"
-          days={daysWithBudget}
-          initialEntries={initialEntries}
-          active={active}
-        />
+        <BudgetView planId="storybook-budget" days={days} initialEntries={initialEntries} active={active} />
       </div>
     </BudgetViewProviders>
   );
@@ -173,8 +171,15 @@ async function openCreateDialog(canvasElement: HTMLElement) {
 
 export const Default: Story = {};
 
-export const Empty: Story = {
+export const OnlyActivityCosts: Story = {
   args: { initialEntries: [] },
+};
+
+export const NoExpenses: Story = {
+  args: { days: [], initialEntries: [] },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("No expenses yet")).toBeVisible();
+  },
 };
 
 export const LoadError: Story = {
