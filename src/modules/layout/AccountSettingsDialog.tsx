@@ -14,8 +14,8 @@ import {
 import { isRecord } from "@/lib/typeGuards";
 import { trpc } from "@/trpc/react";
 import { Button } from "@/ui/components/button";
-import { Form, InputError, InputField } from "@/ui/components/inputs";
-import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
+import { Form, InputField } from "@/ui/components/inputs";
+import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
 
 import { AccountPreferences } from "./AccountPreferences";
 import { ChangePassword } from "./ChangePassword";
@@ -50,7 +50,7 @@ export function AccountSettingsDialog({
     register,
     setError,
     setFocus,
-    formState: { errors, isDirty, isSubmitting: isSaving },
+    formState: { isDirty, isSubmitting: isSaving },
   } = form;
   const busy = isSaving || changingPassword;
 
@@ -102,14 +102,13 @@ export function AccountSettingsDialog({
                 className="grid gap-4"
                 aria-label={t("profile")}
                 onSubmit={async (profile) => {
-                  form.clearErrors("root.submit");
                   try {
                     await updateProfile.mutateAsync(profile);
                   } catch (error) {
                     if (isRecord(error) && isRecord(error.data) && error.data.code === "CONFLICT") {
                       setError("slug", { message: "usernameTaken" });
                     } else {
-                      setError("root.submit", { message: "settingsSaveFailed" });
+                      toast.error(t("settingsSaveFailed"));
                     }
                     return;
                   }
@@ -152,7 +151,6 @@ export function AccountSettingsDialog({
                     {t("usernameHint")}
                   </p>
                 </div>
-                {errors.root?.submit ? <InputError message={t("settingsSaveFailed")} /> : null}
                 <div className="flex justify-end gap-2">
                   <Button
                     type="button"

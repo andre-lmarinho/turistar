@@ -5,6 +5,7 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { formatDay } from "@/features/activity/lib/dayOperations";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
+import { toast } from "@/ui/components/overlays";
 import { PlanIdView } from "./planid-view";
 
 const { updatePlanMock, createActivityMock, discardPendingMock, documentState, actions } = vi.hoisted(() => ({
@@ -215,30 +216,19 @@ describe("PlanIdView", () => {
     expect(updatePlanMock).toHaveBeenCalledOnce();
   });
 
-  it("keeps a failed title edit visible and offers a retry", async () => {
+  it("keeps a failed title edit and saves it on the next blur", async () => {
+    const toastError = vi.spyOn(toast, "error");
     updatePlanMock.mockRejectedValueOnce(new Error("offline"));
     render(<PlanIdView experience={experience} />);
     const input = screen.getByLabelText("Planner title");
     fireEvent.change(input, { target: { value: "Retry this title" } });
     fireEvent.blur(input);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the trip title");
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith("Could not save the trip title. Please try again.")
+    );
     expect(input).toHaveValue("Retry this title");
-    expect(input).toHaveAttribute("aria-invalid", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(updatePlanMock).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
-  });
-
-  it("clears a failed title error when the title changes", async () => {
-    updatePlanMock.mockRejectedValueOnce(new Error("offline"));
-    render(<PlanIdView experience={experience} />);
-    const input = screen.getByLabelText("Planner title");
-    fireEvent.change(input, { target: { value: "Failed title" } });
     fireEvent.blur(input);
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-
-    fireEvent.change(input, { target: { value: "Edited title" } });
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await waitFor(() => expect(updatePlanMock).toHaveBeenCalledTimes(2));
   });
 
   it("prevents overlapping title requests while saving", async () => {

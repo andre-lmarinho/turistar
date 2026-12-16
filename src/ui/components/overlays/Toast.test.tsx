@@ -1,25 +1,34 @@
-import { act, render, screen } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
-import { expect, it } from "vitest";
-import en from "@/i18n/locales/en.json";
-import pt from "@/i18n/locales/pt-BR.json";
-import { Toaster, toast, toastManager } from "@/ui/components/overlays";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { Dialog, DialogContent, Toaster, toast } from "@/ui/components/overlays";
 
-it("retranslates a fallback error when the language changes", async () => {
-  const { rerender } = render(
-    <NextIntlClientProvider locale="en" messages={en}>
+it("closes with Escape and leaves the dialog behind it open", async () => {
+  const onOpenChange = vi.fn();
+  render(
+    <>
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent>Form</DialogContent>
+      </Dialog>
       <Toaster />
-    </NextIntlClientProvider>
+    </>
   );
   act(() => {
-    toast.error();
+    toast.error("Could not save.");
   });
-  expect(await screen.findByText(en.unexpectedError)).toBeVisible();
-  rerender(
-    <NextIntlClientProvider locale="pt-BR" messages={pt}>
-      <Toaster />
-    </NextIntlClientProvider>
-  );
-  expect(screen.getByText(pt.unexpectedError)).toBeVisible();
-  act(() => toastManager.close());
+
+  const message = await screen.findByRole("dialog", { name: "Could not save." });
+  act(() => message.focus());
+  fireEvent.keyDown(message, { key: "Escape" });
+  await waitFor(() => expect(message).not.toBeInTheDocument());
+  expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+it("closes with its close button", async () => {
+  render(<Toaster />);
+  act(() => {
+    toast.error("Could not save.");
+  });
+
+  fireEvent.click(await screen.findByLabelText("Close"));
+  await waitFor(() => expect(screen.queryByText("Could not save.")).not.toBeInTheDocument());
 });

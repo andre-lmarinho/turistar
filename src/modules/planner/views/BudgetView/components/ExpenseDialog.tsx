@@ -6,13 +6,14 @@ import { useController, useForm } from "react-hook-form";
 import type { DayPlan } from "@/features/activity/types";
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
-import { FieldErrorMessage, Form, InputError, InputField, Select } from "@/ui/components/inputs";
+import { FieldErrorMessage, Form, InputField, Select } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   createDialog,
   Dialog,
   DialogContent,
   DialogHeader,
+  toast,
 } from "@/ui/components/overlays";
 
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
@@ -113,10 +114,8 @@ function ExpenseFormBody({
   const form = useForm<ExpenseDraft>({ defaultValues: initialValues });
   const {
     register,
-    setError,
-    clearErrors,
     control,
-    formState: { isSubmitting, errors },
+    formState: { isSubmitting },
   } = form;
   const categoryField = useController({
     control,
@@ -147,7 +146,6 @@ function ExpenseFormBody({
       noValidate
       className="grid gap-5 p-4 sm:p-5"
       onSubmit={async (values) => {
-        clearErrors("root.submit");
         const saved = await onSave({
           id: values.id,
           description: values.description.trim(),
@@ -155,7 +153,7 @@ function ExpenseFormBody({
           amount: parseAmount(values.amount),
           day: values.day || null,
         });
-        if (!saved) setError("root.submit", { message: t("budgetSaveFailed") });
+        if (!saved) toast.error(t("budgetSaveFailed"));
       }}>
       <InputField
         id={`description-${idSuffix}`}
@@ -222,8 +220,6 @@ function ExpenseFormBody({
           }}
         />
       </div>
-
-      {errors.root?.submit?.message ? <InputError message={errors.root.submit.message} /> : null}
 
       <div className="flex items-center gap-2">
         {onDelete ? (

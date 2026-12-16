@@ -12,7 +12,7 @@ import { isRecord } from "@/lib/typeGuards";
 import { Button } from "@/ui/components/button";
 import { Avatar, Spinner } from "@/ui/components/display";
 import { EmailField, Form, InputError, Select } from "@/ui/components/inputs";
-import { ConfirmationDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
+import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 type InviteFormValues = { email: string; tier: ShareTier };
@@ -98,13 +98,11 @@ function InviteForm({
     register,
     resetField,
     setError,
-    clearErrors,
-    formState: { errors, isSubmitting, isSubmitSuccessful },
+    formState: { isSubmitting, isSubmitSuccessful },
   } = form;
   const tierField = useController({ control: form.control, name: "tier" });
   const busy = addMember.isPending || isSubmitting;
   const disabled = !canManageMembers || isLoading || isMutating || busy;
-  const rootErrorMessage = errors.root?.message;
   const tierOptions = SHARE_TIER_OPTIONS.map(({ value, label }) => ({ value, label: t(label) }));
 
   const onSubmit = async ({ email, tier }: InviteFormValues) => {
@@ -116,7 +114,7 @@ function InviteForm({
       if (isRecord(error) && isRecord(error.data) && error.data.code === "PRECONDITION_FAILED") {
         setError("email", { message: "userNotRegistered" });
       } else {
-        setError("root", { message: t("addMemberFailed") });
+        toast.error(t("addMemberFailed"));
       }
     }
   };
@@ -141,7 +139,6 @@ function InviteForm({
             {...register("email", {
               validate: (value) => validEmail(value) || "enterValidEmail",
               onChange: () => {
-                if (errors.root) clearErrors("root");
                 if (addMember.isSuccess) addMember.reset();
               },
             })}
@@ -168,7 +165,6 @@ function InviteForm({
           {t("memberAdded")}
         </output>
       ) : null}
-      {rootErrorMessage ? <InputError message={rootErrorMessage} /> : null}
     </div>
   );
 }
@@ -198,7 +194,6 @@ function ShareMemberRow({
 }: ShareMemberRowProps) {
   const t = useTranslations();
   const { isMutating } = mutations;
-  const updateFailed = mutations.updateTier.error && mutations.updateTier.variables?.userId === member.userId;
   const policy = resolveMemberRowPolicy({ member, ownerId, adminCount, viewerUserId, canManageMembers });
   const { canRemove, canSelfLeave, canSelect, canManageMember, tierOptions } = policy;
   const menuOptions = [
@@ -217,7 +212,6 @@ function ShareMemberRow({
         <Avatar displayName={displayName} />
         <div className="min-w-0">
           <p className="text-foreground truncate text-sm font-medium">{displayLabel}</p>
-          {updateFailed ? <InputError message={t("unableToUpdateMembers")} /> : null}
         </div>
       </div>
       <div className="flex items-center gap-2">
@@ -232,7 +226,10 @@ function ShareMemberRow({
             if (!option) return;
             if (option.value === "leave" || option.value === "remove") setConfirmation(option.value);
             else if (canManageMember)
-              mutations.updateTier.mutate({ planId, userId: member.userId, tier: option.value });
+              mutations.updateTier.mutate(
+                { planId, userId: member.userId, tier: option.value },
+                { onError: () => toast.error(t("unableToUpdateMembers")) }
+              );
           }}
           aria-label={t("memberRoleLabel", { name: displayName })}
           className="w-32 shrink-0"

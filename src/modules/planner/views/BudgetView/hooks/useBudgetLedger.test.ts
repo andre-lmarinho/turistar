@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Entry } from "@/features/budget/types";
@@ -145,7 +145,7 @@ describe("saveEntry", () => {
     expect(queryState.cacheData).toEqual({ budget: 0, entries: [{ ...entry, amount: 18 }] });
   });
 
-  it("restores the cached entry and exposes saveFailed when an update fails", async () => {
+  it("restores the cached entry when an update fails", async () => {
     const snapshot = { budget: 0, entries: [entry] };
     mutations.update.mockRejectedValue(new Error("network"));
     const { result } = renderHook(() => useBudgetLedger("plan-1"));
@@ -155,11 +155,10 @@ describe("saveEntry", () => {
     });
 
     expect(queryState.cacheData).toEqual(snapshot);
-    expect(result.current.saveFailed).toBe(true);
     expect(cache.invalidate).toHaveBeenCalledWith({ planId: "plan-1" });
   });
 
-  it("returns false and exposes saveFailed when creating an entry fails", async () => {
+  it("returns false when creating an entry fails", async () => {
     mutations.create.mockRejectedValue(new Error("network"));
     const { result } = renderHook(() => useBudgetLedger("plan-1"));
 
@@ -170,23 +169,6 @@ describe("saveEntry", () => {
     });
 
     expect(queryState.cacheData).toEqual({ budget: 0, entries: [entry] });
-    expect(result.current.saveFailed).toBe(true);
-  });
-
-  it("resets saveFailed when the next write starts", async () => {
-    mutations.create.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce("e2");
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
-    const input = { description: "Taxi", category: "transport" as const, amount: 5 };
-
-    await act(async () => {
-      await result.current.saveEntry(input);
-    });
-    expect(result.current.saveFailed).toBe(true);
-
-    await act(async () => {
-      await result.current.saveEntry(input);
-    });
-    await waitFor(() => expect(result.current.saveFailed).toBe(false));
   });
 });
 

@@ -2,6 +2,7 @@ import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AddMemberResult, ShareMembersData, ShareTier } from "@/features/members/types";
+import { toast } from "@/ui/components/overlays";
 
 import { ShareDialog } from "./ShareDialog";
 
@@ -230,6 +231,7 @@ describe("ShareDialog", () => {
   });
 
   it("rolls back a failed optimistic role change", async () => {
+    const toastError = vi.spyOn(toast, "error");
     let fail!: (reason: Error) => void;
     shared.update.mockImplementationOnce(
       () =>
@@ -243,9 +245,7 @@ describe("ShareDialog", () => {
     await waitFor(() => expect(role).toHaveTextContent("Admin"));
     await act(async () => fail(new Error("offline")));
     await waitFor(() => expect(role).toHaveTextContent("Member"));
-    const memberRow = role.closest(".rounded-md.py-2");
-    expect(memberRow).toContainElement(screen.getByRole("alert"));
-    expect(memberRow).toHaveTextContent("Unable to update members");
+    expect(toastError).toHaveBeenCalledWith(expect.stringContaining("Unable to update members"));
   });
 
   it("navigates to the server-provided destination after leaving", async () => {
@@ -290,6 +290,7 @@ describe("ShareDialog", () => {
   ] as const)(
     "keeps a failed invite editable and preserves its tier on retry: %s",
     async (error, message) => {
+      const toastError = vi.spyOn(toast, "error").mockClear();
       shared.add.mockRejectedValueOnce(error);
       renderSharing();
       const email = screen.getByRole("textbox", { name: "Email address…" });
@@ -298,7 +299,11 @@ describe("ShareDialog", () => {
       await chooseSelectOption(role, "Admin");
       fireEvent.change(email, { target: { value: "first@example.com" } });
       fireEvent.click(submit);
-      expect(await screen.findByRole("alert")).toHaveTextContent(message);
+      if (error instanceof Error) await waitFor(() => expect(toastError).toHaveBeenCalledWith(message));
+      else {
+        expect(await screen.findByRole("alert")).toHaveTextContent(message);
+        expect(toastError).not.toHaveBeenCalled();
+      }
       expect(email).toHaveValue("first@example.com");
       fireEvent.change(email, { target: { value: "next@example.com" } });
       await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());

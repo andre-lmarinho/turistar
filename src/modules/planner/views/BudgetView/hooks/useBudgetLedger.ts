@@ -14,7 +14,6 @@ export interface BudgetLedger {
   loadError: unknown;
   isFetching: boolean;
   isBusy: boolean;
-  saveFailed: boolean;
   refetch: () => Promise<unknown>;
   saveEntry: (entry: ExpenseInput) => Promise<boolean>;
   removeEntry: (entryId: string) => Promise<boolean>;
@@ -35,7 +34,6 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
   const deleteMutation = trpc.viewer.budget.deleteEntry.useMutation();
 
   const [isWriting, setIsWriting] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
   const inFlight = useRef(false);
 
   const hasData = query.data !== undefined;
@@ -54,7 +52,6 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
     if (inFlight.current) return false;
     inFlight.current = true;
     setIsWriting(true);
-    setSaveFailed(false);
 
     let snapshot: BudgetQueryResult | undefined;
     try {
@@ -65,7 +62,6 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
       return true;
     } catch {
       if (snapshot) cache.setData({ planId }, snapshot);
-      setSaveFailed(true);
       return false;
     } finally {
       inFlight.current = false;
@@ -126,7 +122,6 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
     loadError: query.error,
     isFetching: query.isFetching,
     isBusy,
-    saveFailed,
     refetch: query.refetch,
     saveEntry,
     removeEntry,

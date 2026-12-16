@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEMO_EMAIL } from "@/features/demo/lib/demo";
+import { toast } from "@/ui/components/overlays";
 
 import { AccountSettingsDialog } from "./AccountSettingsDialog";
 
@@ -186,6 +187,7 @@ describe("AccountSettingsDialog", () => {
   });
 
   it("prevents repeated submissions and dismissal while saving, preserving the action label", async () => {
+    const toastError = vi.spyOn(toast, "error");
     let reject: (cause: unknown) => void = () => {};
     mocks.mutateAsync.mockReturnValue(
       new Promise((_, rejectPromise) => {
@@ -209,8 +211,7 @@ describe("AccountSettingsDialog", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
 
     await act(async () => reject(new Error("Internal details")));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to save your settings.");
-    expect(screen.queryByText("Internal details")).not.toBeInTheDocument();
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Unable to save your settings."));
   });
 
   it("normalizes the submitted username and refreshes the updated profile without reloading the page", async () => {

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import type { TripUpdate } from "@/features/plan/types";
+import { toast } from "@/ui/components/overlays";
 
 import { TripSettingsDialog } from "./TripSettingsDialog";
 
@@ -193,21 +194,23 @@ describe("TripSettingsDialog general", () => {
   });
 
   it("keeps the settings open when a date change cannot be queued", async () => {
+    const toastError = vi.spyOn(toast, "error");
     renderSettings({ onRangeChange: vi.fn().mockReturnValue(false) });
     fireEvent.click(screen.getByRole("button", { name: "Select dates" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to save your settings.");
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Unable to save your settings."));
     expect(screen.getByRole("dialog", { name: "Trip settings" })).toBeInTheDocument();
   });
 
   it("does not send saved details again when the dates fail and the traveler retries", async () => {
+    const toastError = vi.spyOn(toast, "error");
     const onRangeChange = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
     const props = renderSettings({ onRangeChange });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Walk the old city" } });
     fireEvent.click(screen.getByRole("button", { name: "Select dates" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to save your settings.");
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Unable to save your settings."));
     expect(props.onClose).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -216,13 +219,14 @@ describe("TripSettingsDialog general", () => {
   });
 
   it("keeps the draft and the dates unsent when the details fail", async () => {
+    const toastError = vi.spyOn(toast, "error");
     shared.updatePlan.mockRejectedValueOnce(new Error("offline"));
     const props = renderSettings();
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Walk the old city" } });
     fireEvent.click(screen.getByRole("button", { name: "Select dates" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to save your settings.");
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Unable to save your settings."));
     expect(screen.getByLabelText("Description")).toHaveValue("Walk the old city");
     expect(props.onRangeChange).not.toHaveBeenCalled();
     expect(props.onClose).not.toHaveBeenCalled();

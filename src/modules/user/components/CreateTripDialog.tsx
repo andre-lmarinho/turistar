@@ -12,8 +12,8 @@ import type { AutocompletePlace } from "@/features/search/types";
 import { trpc } from "@/trpc/react";
 import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.schema";
 import { Button } from "@/ui/components/button";
-import { DateRangePicker, FieldErrorMessage, Form, InputError, InputField } from "@/ui/components/inputs";
-import { createDialog, Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
+import { DateRangePicker, FieldErrorMessage, Form, InputField } from "@/ui/components/inputs";
+import { createDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
 
 type InitialCountry = {
   name: string;
@@ -87,11 +87,7 @@ function TripCreationForm({
       titleOverride: null,
     },
   });
-  const {
-    control,
-    formState: { errors },
-    setError,
-  } = form;
+  const { control } = form;
   const destination = useController({
     control,
     name: "destination",
@@ -146,13 +142,12 @@ function TripCreationForm({
         destination: name,
         message: err instanceof Error ? err.message : "Unknown error",
       });
-      setError("root.submit", { type: "server", message: "createPlanFailed" });
+      toast.error(t("createPlanFailed"));
     }
   }
 
   return (
     <Form form={form} onSubmit={submit} noValidate className="grid gap-5 p-4 sm:p-5">
-      {errors.root?.submit && <InputError message={t("createPlanFailed")} />}
       <div className="grid gap-2">
         <label htmlFor="dest-input" className="text-sm font-medium">
           {t("destinationLabel")}

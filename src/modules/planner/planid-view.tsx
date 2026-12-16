@@ -13,7 +13,7 @@ import type { ButtonProps } from "@/ui/components/button";
 import { Button, IconButton } from "@/ui/components/button";
 import { Spinner, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
-import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
+import { ConfirmationDialog, Tooltip, toast } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
@@ -147,7 +147,6 @@ function PlannerContent({
   const titleRequestPending = useRef(false);
   const updatePlanMutation = trpc.viewer.plan.update.useMutation();
   const titleSaving = updatePlanMutation.isPending;
-  const titleError = Boolean(updatePlanMutation.error);
 
   useEffect(() => {
     document.title = `${title}${t("turistarAppSuffix")}`;
@@ -165,13 +164,13 @@ function PlannerContent({
       return;
     }
     titleRequestPending.current = true;
-    updatePlanMutation.reset();
     try {
       await updatePlanMutation.mutateAsync({ planId: documentPlanId, title: nextTitle });
       setTitle(nextTitle);
       savedTitle.current = nextTitle;
       router.refresh();
     } catch {
+      toast.error(t("plannerTitleSaveFailed"));
     } finally {
       titleRequestPending.current = false;
     }
@@ -191,10 +190,7 @@ function PlannerContent({
             aria-label={t("plannerTitleLabel")}
             type="text"
             value={title}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              updatePlanMutation.reset();
-            }}
+            onChange={(event) => setTitle(event.target.value)}
             onBlur={() => void saveTitle()}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.nativeEvent.isComposing) void saveTitle();
@@ -206,8 +202,6 @@ function PlannerContent({
             }}
             readOnly={titleSaving}
             aria-busy={titleSaving}
-            aria-invalid={titleError || undefined}
-            aria-describedby={titleError ? "planner-title-error" : undefined}
             onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
             className="heading-compact field-sizing-content cursor-text max-w-full truncate rounded-md bg-transparent px-2 py-1 md:text-xl/7 motion-safe:transition-colors hover:bg-interactive-hover focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring read-only:cursor-wait"
           />
@@ -249,14 +243,6 @@ function PlannerContent({
       </div>
 
       {titleSaving ? <output className="sr-only">{t("savingChanges")}</output> : null}
-      {titleError ? (
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm md:px-5">
-          <InputError id="planner-title-error" message={t("plannerTitleSaveFailed")} />
-          <Button variant="ghost" onClick={() => void saveTitle()}>
-            {t("retry")}
-          </Button>
-        </div>
-      ) : null}
 
       {syncError ? (
         <div className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm md:px-5">

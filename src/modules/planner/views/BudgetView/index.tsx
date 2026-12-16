@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef } from "react";
 import type { DayPlan } from "@/features/activity/types";
 import type { Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
-import { InputError } from "@/ui/components/inputs";
 
 import { AmountDisplay } from "./components/AmountDisplay";
 import { CategoryBreakdown } from "./components/CategoryBreakdown";
@@ -66,12 +65,6 @@ export function BudgetView({
             </div>
             <ExpenseDialogTrigger render={<Button icon="Plus" />}>{t("addExpense")}</ExpenseDialogTrigger>
           </header>
-
-          {ledger.saveFailed ? (
-            <div className="mb-4">
-              <InputError message={t("budgetSaveFailed")} />
-            </div>
-          ) : null}
 
           <div className="grid min-w-0 grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
             <ExpenseList
