@@ -3,7 +3,7 @@
 import type { LatLngExpression } from "leaflet";
 import L from "leaflet";
 import { useTranslations } from "next-intl";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import type { DayPlan } from "@/features/activity/types";
 import { IconButton } from "@/ui/components/button";
@@ -79,18 +79,19 @@ export const MapView = React.memo(function MapView({
   const t = useTranslations();
   const [map, setMap] = useState<L.Map | null>(null);
   const [zoom, setZoom] = useState(0);
-  useEffect(() => {
-    if (!map) return;
-    const resize = new ResizeObserver(() => map.invalidateSize());
-    resize.observe(map.getContainer());
-    const syncZoom = () => setZoom(map.getZoom());
+  const attachMap = useCallback((instance: L.Map | null) => {
+    setMap(instance);
+    if (!instance) return;
+    const resize = new ResizeObserver(() => instance.invalidateSize());
+    resize.observe(instance.getContainer());
+    const syncZoom = () => setZoom(instance.getZoom());
     syncZoom();
-    map.on("zoomend", syncZoom);
+    instance.on("zoomend", syncZoom);
     return () => {
       resize.disconnect();
-      map.off("zoomend", syncZoom);
+      instance.off("zoomend", syncZoom);
     };
-  }, [map]);
+  }, []);
   const dayPaths = useMemo(
     () =>
       days.flatMap((day, dayIndex) => {
@@ -121,7 +122,7 @@ export const MapView = React.memo(function MapView({
   return (
     <section aria-label={t("itineraryMap")} className="relative isolate h-full w-full overflow-hidden">
       <MapContainer
-        ref={setMap}
+        ref={attachMap}
         center={center}
         zoom={visibleCoords.length ? 13 : 2}
         zoomControl={false}
