@@ -102,7 +102,7 @@ exception: a server-only helper uses the privileged client and returns a boolean
 
 - **Search:** Browser hooks call `/api/places/*`. Server handlers call Geoapify. Plan cover lookup can also request an image from Wikidata.
 - **Maps:** Leaflet shows the activities. `/api/tiles/*` requests CARTO tiles with a server-side key.
-- **Analytics:** the optional [PostHog provider](src/lib/analytics/PostHogProvider.tsx) records page views,
+- **Analytics:** the optional [PostHog provider](src/app/PostHogProvider.tsx) records page views,
   duration, and signed-in account IDs. Configuration is listed in [Contributing](CONTRIBUTING.md#configuration).
 - **Demo:** [`src/features/demo`](src/features/demo) signs visitors into a shared account. The seed
   creates curated trips and stores a baseline. On demo dashboard entry, `maybe_reset_demo` restores it
