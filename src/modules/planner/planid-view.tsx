@@ -24,7 +24,7 @@ import { usePlannerDocument } from "./hooks/usePlannerDocument";
 import { useToday } from "./hooks/useToday";
 
 import { BoardView } from "./views/BoardView";
-import { BudgetView } from "./views/BudgetView";
+import { BudgetView } from "./views/BudgetView/BudgetView";
 import { ITINERARY_PANEL_ID, TripView } from "./views/TripView";
 
 const MapView = dynamic(() => import("@/modules/planner/views/MapView"), {

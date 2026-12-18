@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
-import { BudgetView } from "./index";
+import { BudgetView } from "./BudgetView";
 
 const refetch = vi.hoisted(() => vi.fn());
 

@@ -11,7 +11,7 @@ import { daysWithBudget, entriesByCategory } from "@/features/budget/fixtures/bu
 import type { Entry } from "@/features/budget/types";
 import { trpc } from "@/trpc/react";
 
-import { BudgetView } from "./index";
+import { BudgetView } from "./BudgetView";
 
 type LoadMode = "ready" | "error-once";
 type StoryArgs = ComponentProps<typeof BudgetView> & {

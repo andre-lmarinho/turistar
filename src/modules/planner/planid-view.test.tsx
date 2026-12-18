@@ -80,7 +80,7 @@ vi.mock("@/modules/planner/hooks/usePlannerDocument", () => ({
   }),
 }));
 
-vi.mock("@/modules/planner/views/BudgetView", () => ({
+vi.mock("@/modules/planner/views/BudgetView/BudgetView", () => ({
   BudgetView: () => <div data-testid="budget-board" />,
 }));
 
