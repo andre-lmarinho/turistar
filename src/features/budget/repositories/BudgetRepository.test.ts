@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildTableMock, SUPABASE_ERRORS } from "@tests/utils/mocks";
+import { buildTableMock, SUPABASE_ERRORS } from "@tests/utils/supabase";
 import { describe, expect, it } from "vitest";
 
 import type { Database } from "@/supabase/types";

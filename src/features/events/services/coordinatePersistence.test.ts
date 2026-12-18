@@ -1,4 +1,4 @@
-import { buildRpcMock, buildTableMock } from "@tests/utils/mocks";
+import { buildRpcMock, buildTableMock } from "@tests/utils/supabase";
 import { describe, expect, it } from "vitest";
 
 import type { Activity } from "@/features/activity/types";
