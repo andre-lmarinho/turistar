@@ -26,7 +26,7 @@ An entry without a day covers the whole trip. When the trip dates change, a data
 | Location                       | Responsibility                                                         |
 | ------------------------------ | ---------------------------------------------------------------------- |
 | [`src/app`](src/app)           | Pages, layouts, server actions, and HTTP route handlers.               |
-| [`src/modules`](src/modules)   | Auth, planner, dashboard, layout, and marketing compositions.          |
+| [`src/modules`](src/modules)   | Auth, planner, dashboard, shell, and marketing compositions.           |
 | [`src/features`](src/features) | Domain types, operations, hooks, services, and repositories.           |
 | [`src/trpc`](src/trpc)         | API context, validation, procedures, and handlers.                     |
 | [`src/supabase`](src/supabase) | Browser, server, and privileged clients plus generated database types. |
