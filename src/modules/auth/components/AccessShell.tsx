@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AccessWorldMap } from "@/modules/auth/components/AccessWorldMap";
+import { AccessWorldMap } from "@/modules/auth/components/AccessWorldMap/AccessWorldMap";
 import { LanguageSelect } from "@/modules/auth/components/LanguageSelect";
 import { Logo, surfaceStyles } from "@/ui/components/display";
 

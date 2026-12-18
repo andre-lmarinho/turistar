@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 
 import { WorldMapTexture } from "../WorldMapTexture";
+import styles from "./AccessWorldMap.module.css";
 import { ROUTES } from "./routes.generated";
-import styles from "./styles.module.css";
 
 export function AccessWorldMap() {
   return (
