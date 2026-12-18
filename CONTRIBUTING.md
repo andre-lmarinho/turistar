@@ -139,11 +139,16 @@ or E2E suite.
 ```sh
 pnpm storybook
 pnpm build-storybook
+pnpm test:storybook
 ```
 
 Stories live next to their component as `*.stories.tsx` under `src/`. `.storybook/main.ts` loads them
 with `@storybook/nextjs-vite`, and `.storybook/preview.tsx` adds the theme, the English catalog, and a docs
 page for every component.
+
+`pnpm test:storybook` runs every story's `play` function in headless Chromium through
+`@storybook/addon-vitest`, and CI runs it on each pull request. It needs the Playwright browser:
+`pnpm exec playwright install chromium`.
 
 A docs page renders all the stories of a component at once. If a story opens a dialog, set
 `parameters.docs.story.inline` to `false` and give it a `height`. Each story then gets its own frame, and the
