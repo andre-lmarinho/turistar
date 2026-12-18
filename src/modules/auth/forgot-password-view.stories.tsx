@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { fireEvent } from "@testing-library/react";
 import { expect, spyOn, userEvent, within } from "storybook/test";
 
 import { ForgotPasswordView } from "./forgot-password-view";
@@ -25,7 +26,8 @@ type Story = StoryObj<typeof meta>;
 
 async function requestLink(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  await userEvent.type(canvas.getByLabelText("Email"), "ana@example.test");
+  // In the Storybook UI, react-hook-form does not see text typed with userEvent.type. It does see a change event.
+  fireEvent.change(canvas.getByLabelText("Email"), { target: { value: "ana@example.test" } });
   await userEvent.click(canvas.getByRole("button", { name: "Send link" }));
   return canvas;
 }

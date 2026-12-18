@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { fireEvent } from "@testing-library/react";
 import { expect, spyOn, userEvent, within } from "storybook/test";
 
 import { LoginView } from "./login-view";
@@ -63,8 +64,9 @@ export const WrongPassword: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.type(canvas.getByLabelText("Email"), "ana@example.test");
-    await userEvent.type(canvas.getByLabelText("Password"), "wrong-password");
+    // In the Storybook UI, react-hook-form does not see text typed with userEvent.type. It does see a change event.
+    fireEvent.change(canvas.getByLabelText("Email"), { target: { value: "ana@example.test" } });
+    fireEvent.change(canvas.getByLabelText("Password"), { target: { value: "wrong-password" } });
     await userEvent.click(canvas.getByRole("button", { name: "Sign in" }));
     await expect(
       canvas.findByText("Unable to sign you in. Check your details and try again.")
