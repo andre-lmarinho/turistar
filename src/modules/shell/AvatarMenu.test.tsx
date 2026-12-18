@@ -6,7 +6,7 @@ import { AvatarMenu } from "./AvatarMenu";
 const mocks = vi.hoisted(() => ({ signOut: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/supabase/client", () => ({ supabase: { auth: { signOut: mocks.signOut } } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }) }));
-vi.mock("@/modules/layout/AccountSettingsDialog/AccountSettingsDialog", () => ({
+vi.mock("@/modules/shell/AccountSettingsDialog/AccountSettingsDialog", () => ({
   AccountSettingsDialog: () => null,
 }));
 
