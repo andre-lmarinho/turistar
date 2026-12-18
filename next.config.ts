@@ -1,7 +1,7 @@
 import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
-import { getSecurityHeaders } from "./securityHeaders";
+import { getSecurityHeaders } from "./src/lib/security/securityHeaders";
 
 const withMDX = createMDX({
   extension: /\.mdx?$/,
