@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-
-import { sendResetPasswordEmail } from "@/features/auth/handlers/sendResetPasswordEmail";
 import { buildLoginHref, buildResetPasswordRedirectUrl, resolveNextPath } from "@/features/auth/lib/redirect";
-import { validEmail } from "@/features/auth/utils/validEmail";
+import { validEmail } from "@/features/auth/lib/validEmail";
+import { sendResetPasswordEmail } from "@/features/auth/services/sendResetPasswordEmail";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button";
 import { EmailField, Form, InputError } from "@/ui/components/inputs";

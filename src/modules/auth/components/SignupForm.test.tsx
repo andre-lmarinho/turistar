@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/demo/lib/demoSignIn", () => ({ demoSignIn: mocks.demoSignIn }));
-vi.mock("@/features/auth/handlers/registerWithPassword", () => ({ registerWithPassword: mocks.register }));
+vi.mock("@/features/auth/services/registerWithPassword", () => ({ registerWithPassword: mocks.register }));
 
 function localized(children: ReactNode, locale: "en" | "pt-BR" = "en") {
   return (

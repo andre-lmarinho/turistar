@@ -1,4 +1,4 @@
-import type { AutocompletePlace, PlaceSearch } from "./types";
+import type { AutocompletePlace, PlaceSearch } from "../types";
 
 export async function fetchPlaceSuggestions(
   source: PlaceSearch,

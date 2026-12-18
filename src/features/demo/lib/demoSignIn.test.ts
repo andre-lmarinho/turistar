@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { signInWithPassword } from "@/features/auth/handlers/signInWithPassword";
+import { signInWithPassword } from "@/features/auth/services/signInWithPassword";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/features/demo/lib/demo";
 
 import { demoSignIn } from "./demoSignIn";
 
-vi.mock("@/features/auth/handlers/signInWithPassword", () => ({
+vi.mock("@/features/auth/services/signInWithPassword", () => ({
   signInWithPassword: vi.fn(),
 }));
 

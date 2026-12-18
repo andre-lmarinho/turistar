@@ -6,12 +6,11 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
-
-import { exchangeResetPasswordSession } from "@/features/auth/handlers/exchangeResetPasswordSession";
-import { updatePassword } from "@/features/auth/handlers/updatePassword";
+import { readResetPasswordParams } from "@/features/auth/lib/readResetPasswordParams";
 import { buildLoginHref, resolveNextPath } from "@/features/auth/lib/redirect";
-import { readResetPasswordParams } from "@/features/auth/utils/readResetPasswordParams";
-import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validPassword";
+import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPassword";
+import { exchangeResetPasswordSession } from "@/features/auth/services/exchangeResetPasswordSession";
+import { updatePassword } from "@/features/auth/services/updatePassword";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";

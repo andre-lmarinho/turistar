@@ -12,7 +12,7 @@ import { fetchWikidataImage } from "@/features/search/services/WikidataService";
 import type { SnapshotsService } from "@/features/snapshots/services/SnapshotsService";
 import { ApplicationError } from "@/lib/errors";
 import { isUuid } from "@/lib/uuid";
-import { buildDaysFromRange } from "../lib/helpers";
+import { buildDaysFromRange } from "../lib/buildDaysFromRange";
 import type {
   PlanMemberRecord,
   PlanRepository,

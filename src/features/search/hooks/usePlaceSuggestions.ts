@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { fetchPlaceSuggestions } from "../placeSuggestions";
+import { fetchPlaceSuggestions } from "../lib/placeSuggestions";
 import type { PlaceSearch } from "../types";
 
 const SETTLE_MS = 300;

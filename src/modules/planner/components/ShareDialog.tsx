@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { type UseFormReturn, useController, useForm, useWatch } from "react-hook-form";
-import { validEmail } from "@/features/auth/utils/validEmail";
+import { validEmail } from "@/features/auth/lib/validEmail";
 import { usePlanMembers } from "@/features/members/hooks/usePlanMembers";
 import { type MemberRowPolicyInput, resolveMemberRowPolicy } from "@/features/members/lib/memberPolicy";
 import { SHARE_TIER_OPTIONS, type ShareTier } from "@/features/members/types";

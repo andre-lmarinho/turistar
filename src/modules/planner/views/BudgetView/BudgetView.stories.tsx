@@ -6,9 +6,8 @@ import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
 import superjson from "superjson";
-
-import { daysWithBudget, entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
 import type { Entry } from "@/features/budget/types";
+import { daysWithBudget, entriesByCategory } from "@/modules/planner/views/BudgetView/stories.fixtures";
 import { TRPCProvider } from "@/trpc/client";
 import type { AppRouter } from "@/trpc/server/routers/_app";
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buildDaysFromRange } from "./helpers";
+import { buildDaysFromRange } from "./buildDaysFromRange";
 
 afterEach(() => vi.unstubAllEnvs());
 

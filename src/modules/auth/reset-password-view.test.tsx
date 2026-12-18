@@ -16,10 +16,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => mocks.params,
 }));
 vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
-vi.mock("@/features/auth/handlers/exchangeResetPasswordSession", () => ({
+vi.mock("@/features/auth/services/exchangeResetPasswordSession", () => ({
   exchangeResetPasswordSession: mocks.exchange,
 }));
-vi.mock("@/features/auth/handlers/updatePassword", () => ({ updatePassword: mocks.update }));
+vi.mock("@/features/auth/services/updatePassword", () => ({ updatePassword: mocks.update }));
 
 beforeEach(() => {
   vi.resetAllMocks();

@@ -10,13 +10,12 @@ import { flushSync } from "react-dom";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-
-import { registerWithPassword } from "@/features/auth/handlers/registerWithPassword";
 import { buildEmailRedirectUrl, buildLoginHref, resolveNextPath } from "@/features/auth/lib/redirect";
-import { validEmail } from "@/features/auth/utils/validEmail";
-import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validPassword";
+import { validEmail } from "@/features/auth/lib/validEmail";
+import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPassword";
+import { registerWithPassword } from "@/features/auth/services/registerWithPassword";
 import { demoSignIn } from "@/features/demo/lib/demoSignIn";
-import { normalizeUsername, validUsername } from "@/features/profile/utils/validUsername";
+import { normalizeUsername, validUsername } from "@/features/profile/lib/validUsername";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { Logo } from "@/ui/components/display";

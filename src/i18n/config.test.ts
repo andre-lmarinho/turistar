@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_PASSWORD_LENGTH } from "@/features/auth/utils/validPassword";
+import { MIN_PASSWORD_LENGTH } from "@/features/auth/lib/validPassword";
 import { resolveLocale } from "./config";
 import en from "./locales/en.json";
 import pt from "./locales/pt-BR.json";

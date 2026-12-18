@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchPlaceSuggestions } from "../placeSuggestions";
+import { fetchPlaceSuggestions } from "../lib/placeSuggestions";
 
 export function useDestinationCoordinates(destination?: string) {
   const { data } = useQuery({
