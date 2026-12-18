@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "@/i18n/locales/en.json";
 
-import { ResetPasswordView } from "./forgot-password-reset-view";
+import { ResetPasswordView } from "./reset-password-view";
 
 const mocks = vi.hoisted(() => ({
   exchange: vi.fn(),
