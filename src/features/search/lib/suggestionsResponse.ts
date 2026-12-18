@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { getUnauthorizedResponse } from "@/app/api/_lib/routeAuth";
+import { getUnauthorizedResponse } from "@/features/auth/lib/routeAuth";
 import { readGeoapifyCoordinates, validateGeoapifyQuery } from "@/features/search/services/GeoapifyService";
 import type { AutocompletePlace } from "@/features/search/types";
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getUnauthorizedResponse } from "@/app/api/_lib/routeAuth";
+import { getUnauthorizedResponse } from "@/features/auth/lib/routeAuth";
 
 const ALLOWED = new Set(["voyager", "light_all", "dark_all"]);
 
