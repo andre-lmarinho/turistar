@@ -3,7 +3,8 @@
 Turistar uses one Next.js App Router application. Pages load initial data. Modules compose the screens.
 Features own domain rules and data access. The browser sends edits through tRPC and receives itinerary events through Supabase Realtime.
 
-For setup, tests, and deployment, read [Contributing](CONTRIBUTING.md).
+For setup, tests, and deployment, read [Contributing](CONTRIBUTING.md). The reasons behind the main
+choices are in the [decision records](docs/adr/README.md), and the domain words are in the [glossary](GLOSSARY.md).
 
 ## Domain model
 

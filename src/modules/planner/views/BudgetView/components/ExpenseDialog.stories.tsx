@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fireEvent } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+
 import type { Entry } from "@/features/budget/types";
 import { daysWithBudget, entriesByCategory } from "@/modules/planner/views/BudgetView/stories.fixtures";
 import { Button } from "@/ui/components/button";
@@ -57,7 +58,10 @@ type Story = StoryObj<typeof meta>;
 
 async function openDialog(canvasElement: HTMLElement, name: string | RegExp = "Add expense") {
   await userEvent.click(within(canvasElement).getByRole("button", { name }));
-  return within(document.body).findByRole("dialog");
+  const dialog = await within(document.body).findByRole("dialog");
+  // The dialog fades in, so its content is not visible on the first frame.
+  await waitFor(() => expect(dialog).toBeVisible());
+  return dialog;
 }
 
 export const Create: Story = {

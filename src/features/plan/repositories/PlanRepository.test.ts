@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildSupabaseMock } from "@tests/utils/testHelpers";
+import { buildTableMock } from "@tests/utils/supabase";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Database } from "@/supabase/types";
@@ -38,7 +38,7 @@ describe("PlanRepository", () => {
   describe("fetchPlanIdentityById", () => {
     it("maps the plan identity", async () => {
       const data: PlanIdentityRow = { id: "plan-1", user_id: "owner-1" };
-      const { supabase, from, chain: planQuery } = buildSupabaseMock("plans", { data, error: null });
+      const { supabase, from, chain: planQuery } = buildTableMock("plans", { data, error: null });
 
       const result = await makeRepo(supabase).fetchPlanIdentityById("plan-1");
 
@@ -49,7 +49,7 @@ describe("PlanRepository", () => {
     });
 
     it("returns null when no plan exists", async () => {
-      const { supabase } = buildSupabaseMock<PlanIdentityRow>("plans", { data: null, error: null });
+      const { supabase } = buildTableMock<PlanIdentityRow>("plans", { data: null, error: null });
 
       const result = await makeRepo(supabase).fetchPlanIdentityById("plan-2");
 
@@ -58,7 +58,7 @@ describe("PlanRepository", () => {
 
     it("throws a formatted error when Supabase fails", async () => {
       const failure = new Error("plan failure");
-      const { supabase } = buildSupabaseMock<PlanIdentityRow>("plans", { data: null, error: failure });
+      const { supabase } = buildTableMock<PlanIdentityRow>("plans", { data: null, error: failure });
 
       await expect(makeRepo(supabase).fetchPlanIdentityById("plan-3")).rejects.toThrow(
         expect.objectContaining({ operation: "fetchPlanIdentityById" })
@@ -69,7 +69,7 @@ describe("PlanRepository", () => {
   describe("fetchPlanIdentityBySlug", () => {
     it("maps the plan identity by slug", async () => {
       const data: PlanIdentityRow = { id: "plan-10", user_id: "owner-10" };
-      const { supabase, from, chain: planQuery } = buildSupabaseMock("plans", { data, error: null });
+      const { supabase, from, chain: planQuery } = buildTableMock("plans", { data, error: null });
 
       const result = await makeRepo(supabase).fetchPlanIdentityBySlug("public-slug");
 
@@ -91,7 +91,7 @@ describe("PlanRepository", () => {
         destination_name: "Berlin",
         plan_members: [{ user_id: "member-1", tier: "admin" }],
       };
-      const { supabase, chain: planQuery } = buildSupabaseMock("plans", { data, error: null });
+      const { supabase, chain: planQuery } = buildTableMock("plans", { data, error: null });
 
       const result = await makeRepo(supabase).fetchPlanByIdWithMembers("plan-1");
 
@@ -109,7 +109,7 @@ describe("PlanRepository", () => {
     });
 
     it("returns null when no plan exists", async () => {
-      const { supabase } = buildSupabaseMock<PlanWithMembersRow>("plans", { data: null, error: null });
+      const { supabase } = buildTableMock<PlanWithMembersRow>("plans", { data: null, error: null });
 
       const result = await makeRepo(supabase).fetchPlanByIdWithMembers("plan-2");
 
@@ -118,7 +118,7 @@ describe("PlanRepository", () => {
 
     it("throws a formatted error when Supabase fails", async () => {
       const failure = new Error("plan failure");
-      const { supabase } = buildSupabaseMock<PlanWithMembersRow>("plans", { data: null, error: failure });
+      const { supabase } = buildTableMock<PlanWithMembersRow>("plans", { data: null, error: failure });
 
       await expect(makeRepo(supabase).fetchPlanByIdWithMembers("plan-3")).rejects.toThrow(
         expect.objectContaining({ operation: "fetchPlanByIdWithMembers" })
@@ -138,7 +138,7 @@ describe("PlanRepository", () => {
         destination_name: "Oslo",
         plan_members: [{ user_id: "member-1", tier: "viewer" }],
       };
-      const { supabase, chain: planQuery } = buildSupabaseMock("plans", { data, error: null });
+      const { supabase, chain: planQuery } = buildTableMock("plans", { data, error: null });
 
       const result = await makeRepo(supabase).fetchPlanBySlug("public-slug");
 

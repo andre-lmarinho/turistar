@@ -99,6 +99,10 @@ Use `pnpm exec vitest run <path>` for file selection. Unit and component tests l
 sets the enforced thresholds. The [CI workflow](.github/workflows/ci.yml) runs lint, types, unit tests,
 a production build, and browser tests.
 
+Shared helpers live in `tests/utils`. `supabase.ts` mocks the Supabase client for repository tests.
+`trpc.tsx` answers tRPC calls in component tests: `mockTRPC({ "viewer.plan.update": fn })` registers one
+procedure, and `createTRPCWrapper()` gives a test its own query cache to seed or read.
+
 ### Integration tests
 
 ```sh
@@ -139,11 +143,16 @@ or E2E suite.
 ```sh
 pnpm storybook
 pnpm build-storybook
+pnpm test:storybook
 ```
 
 Stories live next to their component as `*.stories.tsx` under `src/`. `.storybook/main.ts` loads them
 with `@storybook/nextjs-vite`, and `.storybook/preview.tsx` adds the theme, the English catalog, and a docs
 page for every component.
+
+`pnpm test:storybook` runs every story's `play` function in headless Chromium through
+`@storybook/addon-vitest`, and CI runs it on each pull request. It needs the Playwright browser:
+`pnpm exec playwright install chromium`.
 
 A docs page renders all the stories of a component at once. If a story opens a dialog, set
 `parameters.docs.story.inline` to `false` and give it a `height`. Each story then gets its own frame, and the
