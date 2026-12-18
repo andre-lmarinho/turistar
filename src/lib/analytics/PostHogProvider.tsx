@@ -39,6 +39,7 @@ function ensureAnalytics(): boolean {
 function PageAnalytics() {
   const pathname = usePathname();
 
+  // biome-ignore lint/plugin/no-use-effect: reports each page view and its duration to PostHog.
   useEffect(() => {
     if (!ensureAnalytics()) return;
     const pageGroup = getPageGroup(pathname);
@@ -68,6 +69,7 @@ function PageAnalytics() {
 }
 
 function AccountAnalytics() {
+  // biome-ignore lint/plugin/no-use-effect: follows the auth client to identify the account in PostHog.
   useEffect(() => {
     if (!ensureAnalytics()) return;
     const supabase = createSupabaseBrowserClient();

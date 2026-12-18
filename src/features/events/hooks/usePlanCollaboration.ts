@@ -215,6 +215,7 @@ export function usePlanCollaboration(
   }, [load, planId, publish, session]);
   flushRef.current = flush;
 
+  // biome-ignore lint/plugin/no-use-effect: keeps the realtime channel open for this plan.
   useEffect(() => {
     session.active = true;
     session.generation += 1;

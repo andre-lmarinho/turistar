@@ -36,6 +36,7 @@ export function BudgetView({
   const { refetch } = ledger;
   const tripDays = days.map((day) => day.id).join();
   const loadedTripDays = useRef(tripDays);
+  // biome-ignore lint/plugin/no-use-effect: nothing reports when the server confirms new dates.
   useEffect(() => {
     if (hasPendingChanges || loadedTripDays.current === tripDays) return;
     loadedTripDays.current = tripDays;

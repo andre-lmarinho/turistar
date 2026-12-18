@@ -40,6 +40,7 @@ function FitAllMarkers({
   const map = useMap();
   const previousCoords = useRef<LatLngExpression[] | null>(null);
 
+  // biome-ignore lint/plugin/no-use-effect: fits the Leaflet map to the markers.
   useEffect(() => {
     if (coords.length === 0) return;
     const unchanged =
