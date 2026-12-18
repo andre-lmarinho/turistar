@@ -7,7 +7,7 @@ const projectDir = typeof __dirname !== "undefined" ? __dirname : dirname(fileUR
 
 const config: StorybookConfig = {
   stories: ["../src/**/*.stories.@(ts|tsx)"],
-  addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
+  addons: ["@storybook/addon-a11y", "@storybook/addon-docs", "@storybook/addon-vitest"],
   framework: "@storybook/nextjs-vite",
   staticDirs: ["../public"],
   viteFinal: (viteConfig) => {
