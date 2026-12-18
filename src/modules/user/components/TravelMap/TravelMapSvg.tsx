@@ -5,10 +5,10 @@
 import { useTranslations } from "next-intl";
 import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
-import type { MapCountries } from "@/modules/user/lib/mapCountries";
 import { IconButton } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
+import type { MapCountries } from "./mapCountries";
 
 export type SelectedCountry = {
   code: string;

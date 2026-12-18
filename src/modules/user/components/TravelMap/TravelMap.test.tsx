@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
-import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
+import { CreateTripDialog, CreateTripDialogTrigger } from "../CreateTripDialog";
 import { TravelMap } from "./TravelMap";
 import type { TravelMapSvg } from "./TravelMapSvg";
 

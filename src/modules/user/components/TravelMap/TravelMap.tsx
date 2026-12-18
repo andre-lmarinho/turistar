@@ -8,12 +8,12 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
 import { CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDialog";
 import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
-import { loadMapCountries } from "@/modules/user/lib/mapCountries";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { ChevronRight, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { Popover, PopoverClose, PopoverContent } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import { loadMapCountries } from "./mapCountries";
 import type { SelectedCountry } from "./TravelMapSvg";
 import { TravelMapSvg } from "./TravelMapSvg";
 
