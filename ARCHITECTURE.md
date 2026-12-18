@@ -41,7 +41,7 @@ Server pages can call services directly. The browser sends domain requests throu
 
 ## Loading a plan
 
-1. The [planner page](src/app/%28webapp%29/p/%5BplanId%5D/page.tsx) resolves the viewer and calls
+1. The [planner page](src/app/%28app%29/p/%5BplanId%5D/page.tsx) resolves the viewer and calls
    [`PlanService.getPlannerExperience`](src/features/plan/services/PlanService.ts).
 2. The service finds the plan by UUID or slug. It checks ownership or membership before it loads the snapshot and budget entries.
    If the snapshot has no days, the service builds days from the plan dates.
