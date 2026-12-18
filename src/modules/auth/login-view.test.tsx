@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
 }));
-vi.mock("@/modules/auth/components/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/handlers/signInWithPassword", () => ({ signInWithPassword: mocks.signIn }));
 
 function renderLogin() {

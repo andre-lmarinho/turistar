@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mocks.params,
 }));
-vi.mock("@/modules/auth/components/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/handlers/exchangeResetPasswordSession", () => ({
   exchangeResetPasswordSession: mocks.exchange,
 }));

@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   send: vi.fn<(input: { email: string; redirectTo?: string }) => Promise<void>>(),
 }));
 
-vi.mock("@/modules/auth/components/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/handlers/sendResetPasswordEmail", () => ({ sendResetPasswordEmail: mocks.send }));
 
 beforeEach(() => {

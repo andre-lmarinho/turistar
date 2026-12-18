@@ -21,7 +21,7 @@ import { Button } from "@/ui/components/button";
 import { Logo } from "@/ui/components/display";
 import { EmailField, Form, InputError, InputField, PasswordField } from "@/ui/components/inputs";
 
-import { LanguageSelect } from "./LanguageSelect";
+import { LanguageSelect } from "@/ui/components/inputs/LanguageSelect";
 import styles from "./SignupForm.module.css";
 
 const signupSchema = z.object({
