@@ -6,8 +6,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
-import { CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDialog";
-import { buildCountrySummaries } from "@/modules/user/lib/dashboardModel";
+import { CreateTripDialogTrigger } from "@/modules/dashboard/components/CreateTripDialog";
+import { buildCountrySummaries } from "@/modules/dashboard/lib/dashboardModel";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { ChevronRight, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";

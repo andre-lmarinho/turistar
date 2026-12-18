@@ -62,7 +62,7 @@ const destinations: UserDestination[] = [
 ];
 
 const meta = {
-  title: "App/User/TravelMap",
+  title: "App/Dashboard/TravelMap",
   component: TravelMap,
   parameters: { docs: { story: { inline: false, height: "52rem" } } },
   args: {

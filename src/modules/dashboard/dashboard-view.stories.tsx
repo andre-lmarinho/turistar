@@ -39,7 +39,7 @@ function destination(name: string, country: string, lat: number, lng: number): U
 }
 
 const meta = {
-  title: "App/User/DashboardView",
+  title: "App/Dashboard/DashboardView",
   component: DashboardView,
   parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "52rem" } } },
   args: {

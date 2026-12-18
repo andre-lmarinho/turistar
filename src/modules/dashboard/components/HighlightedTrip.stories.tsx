@@ -14,7 +14,7 @@ const plan: UserPlannerSummary = {
 };
 
 const meta = {
-  title: "App/User/HighlightedTrip",
+  title: "App/Dashboard/HighlightedTrip",
   component: HighlightedTrip,
   args: {
     plans: [plan],

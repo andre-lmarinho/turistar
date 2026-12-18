@@ -48,7 +48,7 @@ function StoryProviders({ children }: { children: ReactNode }) {
 }
 
 const meta = {
-  title: "App/User/CreateTripDialog",
+  title: "App/Dashboard/CreateTripDialog",
   parameters: { docs: { story: { inline: false, height: "36rem" } } },
   args: {},
   decorators: [

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/config";
 import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
-import { getHighlightedPlan, isPlanInProgress } from "@/modules/user/lib/dashboardModel";
+import { getHighlightedPlan, isPlanInProgress } from "@/modules/dashboard/lib/dashboardModel";
 import { Button } from "@/ui/components/button";
 import { Calendar, ChevronRight, surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";

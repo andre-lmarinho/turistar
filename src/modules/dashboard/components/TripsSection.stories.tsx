@@ -32,7 +32,7 @@ const past: UserPlannerSummary = {
 };
 
 const meta = {
-  title: "App/User/TripsSection",
+  title: "App/Dashboard/TripsSection",
   component: TripsSection,
   args: {
     plans: [plan, upcoming, past],

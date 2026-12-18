@@ -7,7 +7,7 @@ import { resetDemoIfStale } from "@/features/demo/lib/resetDemoIfStale";
 import { createPlanService } from "@/features/plan/services/createPlanService";
 import { ProfileRepository } from "@/features/profile/repositories/ProfileRepository";
 import { ProfileService } from "@/features/profile/services/ProfileService";
-import { DashboardView } from "@/modules/user/dashboard-view";
+import { DashboardView } from "@/modules/dashboard/dashboard-view";
 import { createSupabaseServerClient } from "@/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {

@@ -2,11 +2,11 @@ import { getTranslations } from "next-intl/server";
 
 import { DemoGuideDialog } from "@/features/demo/components/DemoGuideDialog";
 import type { UserDestination, UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
-import { CreateTripDialog, CreateTripDialogTrigger } from "@/modules/user/components/CreateTripDialog";
-import { HighlightedTrip } from "@/modules/user/components/HighlightedTrip";
-import { TravelMap } from "@/modules/user/components/TravelMap/TravelMap";
-import { TripsSection } from "@/modules/user/components/TripsSection";
-import { getHighlightedPlan } from "@/modules/user/lib/dashboardModel";
+import { CreateTripDialog, CreateTripDialogTrigger } from "@/modules/dashboard/components/CreateTripDialog";
+import { HighlightedTrip } from "@/modules/dashboard/components/HighlightedTrip";
+import { TravelMap } from "@/modules/dashboard/components/TravelMap/TravelMap";
+import { TripsSection } from "@/modules/dashboard/components/TripsSection";
+import { getHighlightedPlan } from "@/modules/dashboard/lib/dashboardModel";
 import { Button } from "@/ui/components/button";
 
 interface DashboardViewProps {
