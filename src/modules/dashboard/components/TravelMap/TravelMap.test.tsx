@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { mockTRPC } from "@tests/utils/trpc";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
 import { CreateTripDialog, CreateTripDialogTrigger } from "../CreateTripDialog";
 import { TravelMap } from "./TravelMap";
@@ -9,21 +9,6 @@ import type { TravelMapSvg } from "./TravelMapSvg";
 
 const mocks = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
-}));
-
-vi.mock("@/trpc/client", () => ({
-  trpc: {
-    viewer: {
-      plan: {
-        create: {
-          useMutation: () => ({
-            mutateAsync: mocks.mutateAsync,
-            isPending: false,
-          }),
-        },
-      },
-    },
-  },
 }));
 
 vi.mock("./TravelMapSvg", () => ({
@@ -74,6 +59,7 @@ const destination: UserDestination = {
 };
 
 beforeEach(() => {
+  mockTRPC({ "viewer.plan.create": mocks.mutateAsync });
   vi.clearAllMocks();
 
   vi.stubGlobal(

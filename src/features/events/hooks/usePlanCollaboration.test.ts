@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { mockTRPC } from "@tests/utils/trpc";
 import { vi } from "vitest";
 
 import type { DayPlan } from "@/features/activity/types";
@@ -26,18 +27,8 @@ const mocks = vi.hoisted(() => {
     fetchEvents,
     appendEvents,
     subscribe,
-    utils: {
-      viewer: { snapshots: { get: { fetch: fetchSnapshot } }, events: { list: { fetch: fetchEvents } } },
-    },
-    mutation: { mutateAsync: appendEvents },
   };
 });
-vi.mock("@/trpc/client", () => ({
-  trpc: {
-    useUtils: () => mocks.utils,
-    viewer: { events: { append: { useMutation: () => mocks.mutation } } },
-  },
-}));
 vi.mock("@/features/events/services/eventsRealtimeClient", () => ({ subscribeToEvents: mocks.subscribe }));
 
 const day: DayPlan = {
@@ -96,6 +87,11 @@ beforeEach(() => {
   mocks.fetchEvents.mockReset().mockResolvedValue([]);
   mocks.appendEvents.mockReset().mockImplementation(async (input) => stored(input));
   mocks.subscribe.mockReset().mockReturnValue({ unsubscribe: vi.fn() });
+  mockTRPC({
+    "viewer.snapshots.get": mocks.fetchSnapshot,
+    "viewer.events.list": mocks.fetchEvents,
+    "viewer.events.append": mocks.appendEvents,
+  });
 });
 
 describe("usePlanCollaboration", () => {
@@ -362,7 +358,7 @@ it("does not clear an append failure when an unrelated realtime gap resolves", a
   mocks.appendEvents.mockRejectedValueOnce(failure);
   const { result } = await loaded();
   act(() => result.current.dispatch(() => update("Uncertain write")));
-  await waitFor(() => expect(result.current.error).toBe(failure));
+  await waitFor(() => expect(result.current.error).toHaveProperty("cause", failure));
 
   emit({ ...remote, id: "remote-3", version: 3 });
   await waitFor(() => expect(mocks.fetchEvents).toHaveBeenCalledTimes(2));
@@ -370,7 +366,7 @@ it("does not clear an append failure when an unrelated realtime gap resolves", a
   emit(remote);
 
   expect(result.current.version).toBe(3);
-  expect(result.current.error).toBe(failure);
+  expect(result.current.error).toHaveProperty("cause", failure);
   expect(result.current.hasPendingChanges).toBe(true);
   expect(mocks.appendEvents).toHaveBeenCalledTimes(1);
 });

@@ -1,11 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { mockTRPC } from "@tests/utils/trpc";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import en from "@/i18n/locales/en.json";
 import pt from "@/i18n/locales/pt-BR.json";
-
 import { SignupForm } from "./SignupForm";
 
 const mocks = vi.hoisted(() => ({
@@ -22,9 +21,6 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/demo/lib/demoSignIn", () => ({ demoSignIn: mocks.demoSignIn }));
 vi.mock("@/features/auth/handlers/registerWithPassword", () => ({ registerWithPassword: mocks.register }));
-vi.mock("@/trpc/client", () => ({
-  trpc: { useUtils: () => ({ public: { profile: { availability: { fetch: mocks.available } } } }) },
-}));
 
 function localized(children: ReactNode, locale: "en" | "pt-BR" = "en") {
   return (
@@ -50,6 +46,7 @@ function fillSignup(locale: typeof en | typeof pt = en) {
 }
 
 beforeEach(() => {
+  mockTRPC({ "public.profile.availability": mocks.available });
   vi.resetAllMocks();
   mocks.available.mockResolvedValue({ available: true });
   mocks.register.mockResolvedValue({ status: "signed-in", slug: "profile" });

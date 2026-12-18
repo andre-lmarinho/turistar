@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { mockTRPC } from "@tests/utils/trpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import { DesktopActions } from "./DesktopActions";
 
 type Session = { user: { id: string } } | null;
@@ -21,12 +21,11 @@ vi.mock("@/supabase/client", () => ({
     },
   },
 }));
-vi.mock("@/trpc/client", () => {
-  const utils = { client: { viewer: { profile: { get: { query: mocks.fetchProfile } } } } };
-  return { trpc: { useUtils: () => utils } };
-});
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  mockTRPC({ "viewer.profile.get": mocks.fetchProfile });
+});
 
 describe("marketing account navigation", () => {
   it("retries a failed profile lookup without presenting login actions", async () => {

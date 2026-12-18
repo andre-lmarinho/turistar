@@ -8,6 +8,9 @@ import { NextIntlClientProvider } from "next-intl";
 import type React from "react";
 import { createElement } from "react";
 import messages from "./src/i18n/locales/en.json";
+import { resetTRPCMocks } from "./tests/utils/trpc";
+
+afterEach(resetTRPCMocks);
 
 function createSupabaseClientMock() {
   const channel = {
@@ -32,7 +35,6 @@ class ResizeObserverMock {
 (globalThis as unknown as { ResizeObserver: typeof ResizeObserverMock }).ResizeObserver = ResizeObserverMock;
 Element.prototype.scrollIntoView = vi.fn();
 
-// Next.js runtime component shims for testing
 vi.mock("next/link", () => ({
   __esModule: true,
   default: ({
@@ -40,7 +42,6 @@ vi.mock("next/link", () => ({
     children,
     ...props
   }: { href?: unknown; children?: React.ReactNode } & Record<string, unknown>) => (
-    // Normalize href to string for test DOM
     <a href={typeof href === "string" ? href : "#"} {...props}>
       {children}
     </a>
@@ -49,12 +50,10 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/image", () => ({
   __esModule: true,
-  // Render a plain img for tests
   default: (props: Record<string, unknown>) => {
     const source = ((props || {}) as Record<string, unknown>) ?? {};
     const alt = (source.alt as string) ?? "";
     const rest = { ...source } as Record<string, unknown>;
-    // Drop non-standard props for <img>
     delete (rest as { priority?: unknown }).priority;
     delete (rest as { fill?: unknown }).fill;
     return createElement("img", { alt, ...rest });
@@ -116,12 +115,16 @@ vi.mock("@testing-library/react", async () => {
   const actual: typeof import("@testing-library/react") = await vi.importActual("@testing-library/react");
   const { QueryClient, QueryClientProvider } =
     await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
+  const { TRPCTestProvider } =
+    await vi.importActual<typeof import("./tests/utils/trpc")>("./tests/utils/trpc");
 
   function WithClient({ children }: { children: React.ReactNode }) {
     const client = new QueryClient();
     return (
       <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <QueryClientProvider client={client}>
+          <TRPCTestProvider queryClient={client}>{children}</TRPCTestProvider>
+        </QueryClientProvider>
       </NextIntlClientProvider>
     );
   }

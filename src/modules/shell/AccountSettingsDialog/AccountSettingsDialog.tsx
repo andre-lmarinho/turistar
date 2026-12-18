@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -13,7 +14,7 @@ import {
   validUsername,
 } from "@/features/profile/utils/validUsername";
 import { isRecord } from "@/lib/typeGuards";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { Form, InputField } from "@/ui/components/inputs";
 import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
@@ -43,7 +44,8 @@ export function AccountSettingsDialog({
   const t = useTranslations();
   const router = useRouter();
   const pathname = usePathname();
-  const updateProfile = trpc.viewer.profile.update.useMutation();
+  const trpc = useTRPC();
+  const updateProfile = useMutation(trpc.viewer.profile.update.mutationOptions());
   const [editing, setEditing] = useState<Section | null>(null);
   const [lastEdited, setLastEdited] = useState<{ section: Section; saved: boolean } | null>(null);
   const [changingPassword, setChangingPassword] = useState(false);

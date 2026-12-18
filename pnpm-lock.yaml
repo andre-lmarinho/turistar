@@ -53,12 +53,12 @@ importers:
       '@trpc/client':
         specifier: 11.36.12
         version: 11.36.12(@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2))(typescript@7.0.2)
-      '@trpc/react-query':
-        specifier: 11.28.5
-        version: 11.28.5(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.36.12(@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)
       '@trpc/server':
         specifier: 11.36.12
         version: 11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2)
+      '@trpc/tanstack-react-query':
+        specifier: 11.36.12
+        version: 11.36.12(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.36.12(@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -1883,15 +1883,6 @@ packages:
       '@trpc/server': 11.36.12
       typescript: '>=5.7.2'
 
-  '@trpc/react-query@11.28.5':
-    resolution: {integrity: sha512-ddf/Pu+TQU+CbTUaNr3aK1fCx8bcfWGw0TW9M36mni1fHWDQlrdaScMYzSbw/jBqMutOm0kzMsqvChTvILjKdg==}
-    peerDependencies:
-      '@tanstack/react-query': ^5.80.3
-      '@trpc/client': 11.28.5
-      '@trpc/server': 11.28.5
-      react: '>=18.2.0'
-      typescript: '>=5.7.2'
-
   '@trpc/server@11.36.12':
     resolution: {integrity: sha512-Vod1uLZHxHH7NB4vvZ+nd6xkgOoN1QDRtHQ/5D+gH2iHyWA0FH6Qztc9ULsy2GDM+82oRNsL7wcb4RGJDT6Mvg==}
     peerDependencies:
@@ -1912,6 +1903,15 @@ packages:
         optional: true
       next:
         optional: true
+
+  '@trpc/tanstack-react-query@11.36.12':
+    resolution: {integrity: sha512-Ia5RGDi22qYenly0udCsGaPShqvqIIIMOQEz1ZJ69WRlawKA5rWfq8vczQuNlo+BbWe/THShENx3TLRV0a4L4A==}
+    peerDependencies:
+      '@tanstack/react-query': ^5.106.0
+      '@trpc/client': 11.36.12
+      '@trpc/server': 11.36.12
+      react: '>=18.2.0'
+      typescript: '>=5.7.2'
 
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
@@ -4713,19 +4713,19 @@ snapshots:
       '@trpc/server': 11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2)
       typescript: 7.0.2
 
-  '@trpc/react-query@11.28.5(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.36.12(@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)':
+  '@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2)':
+    dependencies:
+      typescript: 7.0.2
+    optionalDependencies:
+      next: 16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+
+  '@trpc/tanstack-react-query@11.36.12(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.36.12(@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)':
     dependencies:
       '@tanstack/react-query': 5.108.7(@types/react@19.3.4)(react@19.3.1)
       '@trpc/client': 11.36.12(@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2))(typescript@7.0.2)
       '@trpc/server': 11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2)
       react: 19.3.1
       typescript: 7.0.2
-
-  '@trpc/server@11.36.12(next@16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2)':
-    dependencies:
-      typescript: 7.0.2
-    optionalDependencies:
-      next: 16.5.1(@babel/core@7.29.19)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   '@tybys/wasm-util@0.10.5':
     dependencies:

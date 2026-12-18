@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,7 +10,7 @@ import { descriptionLimit } from "@/features/plan/lib/tripSettings";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker, FieldErrorMessage, Form, inputStyles, Label } from "@/ui/components/inputs";
 import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
@@ -32,8 +33,9 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
   const router = useRouter();
   const [dateDraft, setDateDraft] = useState<{ range: DateRange | null } | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
-  const update = trpc.viewer.plan.update.useMutation();
-  const remove = trpc.viewer.plan.delete.useMutation();
+  const trpc = useTRPC();
+  const update = useMutation(trpc.viewer.plan.update.mutationOptions());
+  const remove = useMutation(trpc.viewer.plan.delete.mutationOptions());
   const form = useForm<SettingsValues>({
     mode: "onChange",
     defaultValues: {

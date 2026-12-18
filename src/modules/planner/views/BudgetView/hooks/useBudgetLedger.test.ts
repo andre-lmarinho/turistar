@@ -1,127 +1,94 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { createTRPCWrapper, mockTRPC } from "@tests/utils/trpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Entry } from "@/features/budget/types";
+import type { BudgetQueryResult, Entry } from "@/features/budget/types";
 
 import { useBudgetLedger } from "./useBudgetLedger";
 
-const queryState = vi.hoisted(() => ({
-  current: {} as Record<string, unknown>,
-  cacheData: undefined as unknown,
-}));
-
-const query = vi.hoisted(() => ({
-  useQuery: vi.fn(),
-}));
-
-const cache = vi.hoisted(() => ({
-  cancel: vi.fn(),
-  getData: vi.fn(),
-  setData: vi.fn(),
-  invalidate: vi.fn(),
-}));
-
-const mutations = vi.hoisted(() => ({
+const api = vi.hoisted(() => ({
+  get: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
 }));
 
-vi.mock("@/trpc/client", () => ({
-  trpc: {
-    useUtils: () => ({ viewer: { budget: { get: cache } } }),
-    viewer: {
-      budget: {
-        get: query,
-        createEntry: { useMutation: () => ({ mutateAsync: mutations.create, isPending: false }) },
-        updateEntry: { useMutation: () => ({ mutateAsync: mutations.update, isPending: false }) },
-        deleteEntry: { useMutation: () => ({ mutateAsync: mutations.remove, isPending: false }) },
-      },
-    },
-  },
-}));
-
 const entry: Entry = { id: "e1", description: "Lunch", category: "food", amount: 10 };
+const BUDGET_PATH = [["viewer", "budget", "get"]];
 
-function setQuery(
-  partial: Partial<{ data: unknown; error: unknown; isError: boolean; isFetching: boolean }>
-) {
-  queryState.current = {
-    data: undefined,
-    error: null,
-    isError: false,
-    isFetching: false,
-    refetch: vi.fn(),
-    ...partial,
-  };
+function renderLedger(initialEntries?: Entry[]) {
+  const { wrapper, queryClient } = createTRPCWrapper();
+  const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+  const hook = renderHook(() => useBudgetLedger("plan-1", initialEntries), { wrapper });
+  const cached = () => queryClient.getQueriesData<BudgetQueryResult>({ queryKey: BUDGET_PATH })[0]?.[1];
+  return { ...hook, queryClient, invalidate, cached };
+}
+
+async function renderReadyLedger() {
+  const ledger = renderLedger();
+  await waitFor(() => expect(ledger.result.current.loadStatus).toBe("ready"));
+  return ledger;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  const initialData = { budget: 0, entries: [entry] };
-  setQuery({ data: initialData });
-  queryState.cacheData = initialData;
-  query.useQuery.mockImplementation((_input, options) => {
-    const result = queryState.current;
-    return result.data === undefined && options?.initialData
-      ? { ...result, data: options.initialData }
-      : result;
+  api.get.mockResolvedValue({ budget: 0, entries: [entry] });
+  api.create.mockResolvedValue("e2");
+  api.update.mockResolvedValue(undefined);
+  api.remove.mockResolvedValue(undefined);
+  mockTRPC({
+    "viewer.budget.get": api.get,
+    "viewer.budget.createEntry": api.create,
+    "viewer.budget.updateEntry": api.update,
+    "viewer.budget.deleteEntry": api.remove,
   });
-  cache.cancel.mockResolvedValue(undefined);
-  cache.getData.mockImplementation(() => queryState.cacheData);
-  cache.setData.mockImplementation((_input, updater) => {
-    queryState.cacheData = typeof updater === "function" ? updater(queryState.cacheData) : updater;
-    return queryState.cacheData;
-  });
-  cache.invalidate.mockResolvedValue(undefined);
-  mutations.create.mockResolvedValue("e2");
-  mutations.update.mockResolvedValue(undefined);
-  mutations.remove.mockResolvedValue(undefined);
 });
 
 describe("loadStatus", () => {
   it("is loading when there is no data and no error", () => {
-    setQuery({ data: undefined });
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
+    api.get.mockReturnValue(new Promise(() => {}));
+    const { result } = renderLedger();
     expect(result.current.loadStatus).toBe("loading");
   });
 
-  it("is ready when data is present and there is no error", () => {
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
-    expect(result.current.loadStatus).toBe("ready");
+  it("is ready when data is present and there is no error", async () => {
+    const { result } = await renderReadyLedger();
+    expect(result.current.entries).toEqual([entry]);
   });
 
   it("uses initial entries while the query has no data", () => {
-    setQuery({ data: undefined });
-    const { result } = renderHook(() => useBudgetLedger("plan-1", [entry]));
+    api.get.mockReturnValue(new Promise(() => {}));
+    const { result } = renderLedger([entry]);
 
     expect(result.current.loadStatus).toBe("ready");
     expect(result.current.entries).toEqual([entry]);
-    expect(query.useQuery).toHaveBeenCalledWith(
-      { planId: "plan-1" },
-      { initialData: { budget: 0, entries: [entry] } }
-    );
   });
 
-  it("is error-empty when the query failed without data", () => {
-    setQuery({ data: undefined, isError: true, error: new Error("boom") });
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
-    expect(result.current.loadStatus).toBe("error-empty");
+  it("is error-empty when the query failed without data", async () => {
+    api.get.mockRejectedValue(new Error("boom"));
+    const { result } = renderLedger();
+    await waitFor(() => expect(result.current.loadStatus).toBe("error-empty"));
     expect(result.current.entries).toEqual([]);
   });
 
-  it("is error-stale when a refetch failed but previous data remains", () => {
-    setQuery({ data: { budget: 0, entries: [entry] }, isError: true, error: new Error("boom") });
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
-    expect(result.current.loadStatus).toBe("error-stale");
+  it("is error-stale when a refetch failed but previous data remains", async () => {
+    const { result } = await renderReadyLedger();
+    api.get.mockRejectedValue(new Error("boom"));
+
+    await act(async () => {
+      await result.current.refetch();
+    });
+
+    await waitFor(() => expect(result.current.loadStatus).toBe("error-stale"));
     expect(result.current.entries).toEqual([entry]);
   });
 });
 
 describe("saveEntry", () => {
   it("returns true and writes the created entry to the cache on success", async () => {
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
+    const { result, cached, invalidate } = await renderReadyLedger();
     const input = { description: "Taxi", category: "transport" as const, amount: 5 };
+    api.get.mockReturnValue(new Promise(() => {}));
 
     let saved = false;
     await act(async () => {
@@ -129,38 +96,40 @@ describe("saveEntry", () => {
     });
 
     expect(saved).toBe(true);
-    expect(mutations.create).toHaveBeenCalledWith({ planId: "plan-1", payload: input });
-    expect(queryState.cacheData).toEqual({ budget: 0, entries: [entry, { ...input, id: "e2" }] });
-    expect(cache.invalidate).toHaveBeenCalledWith({ planId: "plan-1" });
+    expect(api.create).toHaveBeenCalledWith({ planId: "plan-1", payload: input });
+    expect(cached()).toEqual({ budget: 0, entries: [entry, { ...input, id: "e2" }] });
+    expect(invalidate).toHaveBeenCalled();
   });
 
   it("updates the matching cached entry on success", async () => {
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
+    const { result, cached } = await renderReadyLedger();
+    api.get.mockReturnValue(new Promise(() => {}));
 
     await act(async () => {
       await result.current.saveEntry({ ...entry, amount: 18 });
     });
 
-    expect(mutations.update).toHaveBeenCalledWith({ entry: { ...entry, amount: 18 } });
-    expect(queryState.cacheData).toEqual({ budget: 0, entries: [{ ...entry, amount: 18 }] });
+    expect(api.update).toHaveBeenCalledWith({ entry: { ...entry, amount: 18 } });
+    expect(cached()).toEqual({ budget: 0, entries: [{ ...entry, amount: 18 }] });
   });
 
   it("restores the cached entry when an update fails", async () => {
-    const snapshot = { budget: 0, entries: [entry] };
-    mutations.update.mockRejectedValue(new Error("network"));
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
+    const { result, cached, invalidate } = await renderReadyLedger();
+    api.update.mockRejectedValue(new Error("network"));
+    api.get.mockReturnValue(new Promise(() => {}));
 
     await act(async () => {
       expect(await result.current.saveEntry({ ...entry, amount: 18 })).toBe(false);
     });
 
-    expect(queryState.cacheData).toEqual(snapshot);
-    expect(cache.invalidate).toHaveBeenCalledWith({ planId: "plan-1" });
+    expect(cached()).toEqual({ budget: 0, entries: [entry] });
+    expect(invalidate).toHaveBeenCalled();
   });
 
   it("returns false when creating an entry fails", async () => {
-    mutations.create.mockRejectedValue(new Error("network"));
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
+    const { result, cached } = await renderReadyLedger();
+    api.create.mockRejectedValue(new Error("network"));
+    api.get.mockReturnValue(new Promise(() => {}));
 
     await act(async () => {
       expect(await result.current.saveEntry({ description: "Taxi", category: "transport", amount: 5 })).toBe(
@@ -168,15 +137,16 @@ describe("saveEntry", () => {
       );
     });
 
-    expect(queryState.cacheData).toEqual({ budget: 0, entries: [entry] });
+    expect(cached()).toEqual({ budget: 0, entries: [entry] });
   });
 });
 
 describe("concurrent writes", () => {
   it("ignores a second write while the first is in flight", async () => {
+    const { result, invalidate } = await renderReadyLedger();
     let finish!: () => void;
-    mutations.remove.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
+    api.remove.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
+    api.get.mockReturnValue(new Promise(() => {}));
 
     let first!: Promise<boolean>;
     let second!: boolean;
@@ -190,7 +160,7 @@ describe("concurrent writes", () => {
     });
 
     expect(second).toBe(false);
-    expect(mutations.remove).toHaveBeenCalledTimes(1);
+    expect(api.remove).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       finish();
@@ -198,30 +168,32 @@ describe("concurrent writes", () => {
     });
 
     expect(result.current.isBusy).toBe(false);
-    expect(cache.invalidate).toHaveBeenCalledWith({ planId: "plan-1" });
+    expect(invalidate).toHaveBeenCalled();
   });
 });
 
 describe("removeEntry", () => {
   it("removes the entry from cache on success", async () => {
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
+    const { result, cached } = await renderReadyLedger();
+    api.get.mockReturnValue(new Promise(() => {}));
 
     await act(async () => {
       expect(await result.current.removeEntry("e1")).toBe(true);
     });
 
-    expect(mutations.remove).toHaveBeenCalledWith({ entryId: "e1" });
-    expect(queryState.cacheData).toEqual({ budget: 0, entries: [] });
+    expect(api.remove).toHaveBeenCalledWith({ entryId: "e1" });
+    expect(cached()).toEqual({ budget: 0, entries: [] });
   });
 
   it("restores the cached entry when deletion fails", async () => {
-    mutations.remove.mockRejectedValue(new Error("network"));
-    const { result } = renderHook(() => useBudgetLedger("plan-1"));
+    const { result, cached } = await renderReadyLedger();
+    api.remove.mockRejectedValue(new Error("network"));
+    api.get.mockReturnValue(new Promise(() => {}));
 
     await act(async () => {
       expect(await result.current.removeEntry("e1")).toBe(false);
     });
 
-    expect(queryState.cacheData).toEqual({ budget: 0, entries: [entry] });
+    expect(cached()).toEqual({ budget: 0, entries: [entry] });
   });
 });

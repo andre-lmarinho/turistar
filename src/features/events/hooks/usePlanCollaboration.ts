@@ -1,8 +1,9 @@
 "use client";
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { DayPlan } from "@/features/activity/types";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
 import {
   acknowledgeEvents,
   buildLocalOperations,
@@ -84,10 +85,11 @@ export function usePlanCollaboration(
     setSession(createSession(planId, enabled, initialDays));
   }
   const [, render] = useReducer((value: number) => value + 1, 0);
-  const utils = trpc.useUtils();
-  const append = trpc.viewer.events.append.useMutation();
-  const transport = useRef({ utils, append, actorId });
-  transport.current = { utils, append, actorId };
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const append = useMutation(trpc.viewer.events.append.mutationOptions());
+  const transport = useRef({ trpc, queryClient, append, actorId });
+  transport.current = { trpc, queryClient, append, actorId };
 
   const flushRef = useRef(() => Promise.resolve());
   const publish = useCallback(() => {
@@ -105,12 +107,15 @@ export function usePlanCollaboration(
     const sinceVersion = session.confirmed.version;
     const request = async () => {
       try {
-        const snapshot = await transport.current.utils.viewer.snapshots.get.fetch({ planId });
+        const { trpc, queryClient } = transport.current;
+        const snapshot = await queryClient.fetchQuery(trpc.viewer.snapshots.get.queryOptions({ planId }));
         // A snapshot alone cannot acknowledge an append whose response was lost.
-        const events = await transport.current.utils.viewer.events.list.fetch({
-          planId,
-          sinceVersion: Math.min(snapshot.version, sinceVersion),
-        });
+        const events = await queryClient.fetchQuery(
+          trpc.viewer.events.list.queryOptions({
+            planId,
+            sinceVersion: Math.min(snapshot.version, sinceVersion),
+          })
+        );
         if (!current()) return false;
         let expectedVersion = snapshot.version;
         for (const event of events) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -16,7 +17,7 @@ import { validEmail } from "@/features/auth/utils/validEmail";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validPassword";
 import { demoSignIn } from "@/features/demo/lib/demoSignIn";
 import { normalizeUsername, validUsername } from "@/features/profile/utils/validUsername";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { Logo } from "@/ui/components/display";
 import { EmailField, Form, InputError, InputField, PasswordField } from "@/ui/components/inputs";
@@ -59,7 +60,8 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking">("idle");
   const usernameCheckIdRef = useRef(0);
   const usernameStatusId = useId();
-  const profileUtils = trpc.useUtils();
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
 
   const formMethods = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
@@ -100,9 +102,9 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
     clearErrors("username");
 
     try {
-      const { available } = await profileUtils.public.profile.availability.fetch({
-        username: normalized,
-      });
+      const { available } = await queryClient.fetchQuery(
+        trpc.public.profile.availability.queryOptions({ username: normalized })
+      );
 
       const currentNormalized = normalizeUsername(getValues("username") ?? "");
 

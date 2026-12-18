@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -8,7 +9,7 @@ import { startTransition, useCallback, useOptimistic, useRef, useState } from "r
 
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
 import type { ButtonProps } from "@/ui/components/button";
 import { Button, IconButton } from "@/ui/components/button";
 import { Spinner, surfaceStyles } from "@/ui/components/display";
@@ -145,7 +146,8 @@ function PlannerContent({
   const [title, setTitle] = useState(initialTitle);
   const savedTitle = useRef(initialTitle);
   const titleRequestPending = useRef(false);
-  const updatePlanMutation = trpc.viewer.plan.update.useMutation();
+  const trpc = useTRPC();
+  const updatePlanMutation = useMutation(trpc.viewer.plan.update.mutationOptions());
   const titleSaving = updatePlanMutation.isPending;
 
   const saveTitle = async () => {
