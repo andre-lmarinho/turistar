@@ -46,6 +46,7 @@
       "trailingCommas": "es5"
     }
   },
+  "plugins": ["./biome-plugins/no-use-effect.grit"],
   "linter": {
     "enabled": true,
     "domains": {

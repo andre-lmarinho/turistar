@@ -28,6 +28,7 @@ Routes live in `src/app/`, domain code in `src/features/`, composed screens in `
 - Keep business logic in Services and data access in Repositories.
 - Use `import type { X }` for TypeScript type imports.
 - Use early returns to reduce nesting.
+- Do not add `useEffect`. Use an event handler, a ref callback, a derived value, or React Query. Biome blocks it; a sync with an external system needs a `biome-ignore` that says why.
 - Include the operation and relevant identifiers in descriptive errors.
 - Use `date-fns` or native `Date` instead of Day.js.
 - Use `ast-grep` for searching if available; otherwise use `rg`, then `grep`.

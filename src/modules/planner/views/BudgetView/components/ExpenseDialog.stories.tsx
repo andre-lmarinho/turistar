@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fireEvent } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { useEffect } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
 
 import { daysWithBudget, entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
@@ -29,12 +28,7 @@ const meta = {
     },
     saveResult: true,
   },
-  decorators: [
-    (Story) => {
-      useEffect(() => () => expenseDialogHandle.close(), []);
-      return <Story />;
-    },
-  ],
+  beforeEach: () => () => expenseDialogHandle.close(),
   render: ({ initialEntry, saveResult = true, ledger, days }) => (
     <div className="flex min-h-96 items-start justify-center pt-6">
       {initialEntry ? (

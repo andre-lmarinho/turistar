@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { changePassword } from "@/features/auth/handlers/changePassword";
@@ -18,6 +18,8 @@ type ChangePasswordProps = {
   onCancel: () => void;
 };
 
+export const CURRENT_PASSWORD_ID = "account-current-password";
+
 export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: ChangePasswordProps) {
   const t = useTranslations();
   const [resetLink, setResetLink] = useState<"idle" | "sending" | "sent" | "failed">("idle");
@@ -25,11 +27,8 @@ export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: 
   const {
     register,
     setError,
-    setFocus,
     formState: { errors, isSubmitting },
   } = form;
-
-  useEffect(() => setFocus("currentPassword"), [setFocus]);
 
   async function sendResetLink() {
     if (resetLink === "sending") return;
@@ -67,7 +66,7 @@ export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: 
       <input type="email" autoComplete="username" value={email} readOnly hidden />
       <div>
         <PasswordField
-          id="account-current-password"
+          id={CURRENT_PASSWORD_ID}
           label={t("currentPassword")}
           autoComplete="current-password"
           readOnly={isSubmitting}

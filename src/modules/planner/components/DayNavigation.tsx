@@ -1,7 +1,6 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
 
 import type { DayPlan } from "@/features/activity/types";
 import { Button } from "@/ui/components/button";
@@ -17,17 +16,14 @@ type DayNavigationProps = {
   onSelectDay: (dayId: string | null) => void;
 };
 
+const scrollIntoCenter = (button: HTMLButtonElement | null) =>
+  button?.scrollIntoView({ block: "nearest", inline: "center" });
+
 /** Chooses the day that the itinerary and the map show. */
 export function DayNavigation({ days, selectedDayId, onSelectDay }: DayNavigationProps) {
   const t = useTranslations();
   const format = useFormatter();
   const today = useToday();
-  const selectedButton = useRef<HTMLButtonElement>(null);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the selected button changes with the selected day.
-  useEffect(() => {
-    selectedButton.current?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [selectedDayId]);
 
   if (days.length < 2) return null;
 
@@ -48,7 +44,7 @@ export function DayNavigation({ days, selectedDayId, onSelectDay }: DayNavigatio
           return (
             <Button
               key={id}
-              ref={selected ? selectedButton : undefined}
+              ref={selected ? scrollIntoCenter : undefined}
               variant="ghost"
               aria-pressed={selected}
               aria-label={date ? `${label}, ${date}` : undefined}

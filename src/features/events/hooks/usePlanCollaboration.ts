@@ -84,14 +84,18 @@ export function usePlanCollaboration(
   if (session.planId !== planId || session.enabled !== enabled) {
     setSession(createSession(planId, enabled, initialDays));
   }
-  const [revision, render] = useReducer((value: number) => value + 1, 0);
+  const [, render] = useReducer((value: number) => value + 1, 0);
   const utils = trpc.useUtils();
   const append = trpc.viewer.events.append.useMutation();
   const transport = useRef({ utils, append, actorId });
   transport.current = { utils, append, actorId };
 
+  const flushRef = useRef(() => Promise.resolve());
   const publish = useCallback(() => {
-    if (session.active) render();
+    if (!session.active) return;
+    render();
+    // Any change can let the queued edits go out, so each one wakes the sender.
+    queueMicrotask(() => void flushRef.current());
   }, [session]);
 
   const load = useCallback((): Promise<boolean> => {
@@ -209,7 +213,9 @@ export function usePlanCollaboration(
     publish();
     return session.sending;
   }, [load, planId, publish, session]);
+  flushRef.current = flush;
 
+  // biome-ignore lint/plugin/no-use-effect: keeps the realtime channel open for this plan.
   useEffect(() => {
     session.active = true;
     session.generation += 1;
@@ -239,11 +245,6 @@ export function usePlanCollaboration(
       void channel.unsubscribe();
     };
   }, [enabled, load, planId, publish, session]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: revision wakes the sender when the mutable queue changes.
-  useEffect(() => {
-    void flush();
-  }, [flush, revision]);
 
   const dispatch = useCallback(
     (build: (days: DayPlan[]) => PlanOperation[]) => {

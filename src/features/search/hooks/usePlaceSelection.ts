@@ -21,6 +21,7 @@ export function getPlaceSelectionValues(selection: AutocompletePlace) {
 export function usePlaceSelection() {
   const pending = useRef<AbortController | null>(null);
   const cancelSelection = () => pending.current?.abort();
+  // biome-ignore lint/plugin/no-use-effect: aborts a place lookup that outlives the component.
   useEffect(() => () => pending.current?.abort(), []);
 
   const selectPlace = async (selection: AutocompletePlace) => {

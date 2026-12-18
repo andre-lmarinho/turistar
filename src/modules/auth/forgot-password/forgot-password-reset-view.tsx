@@ -1,9 +1,10 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 
 import { exchangeResetPasswordSession } from "@/features/auth/handlers/exchangeResetPasswordSession";
@@ -17,10 +18,9 @@ import { Spinner } from "@/ui/components/display";
 import { Form, InputError, PasswordField } from "@/ui/components/inputs";
 import { cn } from "@/ui/utils/cn";
 
-function getHashParams(): URLSearchParams | null {
-  if (typeof window === "undefined") return null;
-  return new URLSearchParams(window.location.hash.replace(/^#/, ""));
-}
+const subscribeToNothing = () => () => {};
+const readHash = () => window.location.hash.replace(/^#/, "");
+const focusElement = (element: HTMLElement | null) => element?.focus();
 
 export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
   const searchParams = useSearchParams();
@@ -31,62 +31,32 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
     ? `/forgot-password?next=${encodeURIComponent(safeNextPath)}`
     : "/forgot-password";
   const [formError, setFormError] = useState<"invalidResetLink" | "resetPasswordError" | null>(null);
-  const [exchangeState, setExchangeState] = useState<"idle" | "validating" | "ready" | "error">("idle");
   const [passwordUpdated, setPasswordUpdated] = useState(false);
-  const successMessageRef = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    if (passwordUpdated) successMessageRef.current?.focus();
-  }, [passwordUpdated]);
 
   const formMethods = useForm<{ password: string }>({
     defaultValues: { password: "" },
   });
   const { register, formState } = formMethods;
-  useEffect(() => {
-    const hashParams = getHashParams();
-    const { code, error } = readResetPasswordParams(searchParams, hashParams);
-
-    if (error) {
-      setExchangeState("error");
-      setFormError("invalidResetLink");
-      return;
-    }
-
-    if (!code) {
-      setExchangeState("error");
-      setFormError("invalidResetLink");
-      return;
-    }
-
-    let isActive = true;
-
-    async function validateResetCode(resetCode: string) {
-      setFormError(null);
-      setExchangeState("validating");
-
-      try {
-        const result = await exchangeResetPasswordSession(resetCode);
-        if (!isActive) return;
-        if (result.status === "error") {
-          setExchangeState("error");
-          setFormError("invalidResetLink");
-          return;
-        }
-        setExchangeState("ready");
-      } catch {
-        if (!isActive) return;
-        setExchangeState("error");
-        setFormError("invalidResetLink");
-      }
-    }
-
-    void validateResetCode(code);
-
-    return () => {
-      isActive = false;
-    };
-  }, [searchParams]);
+  // The server never sees the hash, so the link is unknown until the browser renders.
+  const hash = useSyncExternalStore(subscribeToNothing, readHash, () => null);
+  const { code, error } =
+    hash === null
+      ? { code: null, error: null }
+      : readResetPasswordParams(searchParams, new URLSearchParams(hash));
+  const exchange = useQuery({
+    queryKey: ["reset-password-session", code],
+    enabled: !!code && !error,
+    queryFn: () => exchangeResetPasswordSession(code ?? ""),
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
+  });
+  const exchangeState =
+    hash === null || exchange.isFetching
+      ? "validating"
+      : error || !code || exchange.isError || exchange.data?.status === "error"
+        ? "error"
+        : "ready";
 
   const handleSubmit = async ({ password }: { password: string }) => {
     if (exchangeState !== "ready") {
@@ -116,7 +86,7 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
           {t("backToLogin")}
         </Link>
       }>
-      {exchangeState === "idle" || exchangeState === "validating" ? (
+      {exchangeState === "validating" ? (
         <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
           <Spinner className="size-4 shrink-0" />
           {t("validatingResetLink")}
@@ -129,7 +99,7 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
           </Link>
         </div>
       ) : passwordUpdated ? (
-        <p ref={successMessageRef} role="status" tabIndex={-1} className="text-muted-foreground text-sm">
+        <p ref={focusElement} role="status" tabIndex={-1} className="text-muted-foreground text-sm">
           {t("passwordUpdated")}
         </p>
       ) : (

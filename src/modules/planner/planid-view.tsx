@@ -1,10 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { FocusEvent } from "react";
-import { startTransition, useCallback, useEffect, useOptimistic, useRef, useState } from "react";
+import { startTransition, useCallback, useOptimistic, useRef, useState } from "react";
 
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 
@@ -148,10 +148,6 @@ function PlannerContent({
   const updatePlanMutation = trpc.viewer.plan.update.useMutation();
   const titleSaving = updatePlanMutation.isPending;
 
-  useEffect(() => {
-    document.title = `${title}${t("turistarAppSuffix")}`;
-  }, [title, t]);
-
   const saveTitle = async () => {
     if (titleRequestPending.current) return;
     const nextTitle = title.trim();
@@ -181,6 +177,7 @@ function PlannerContent({
       id="main-content"
       tabIndex={-1}
       className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background outline-none">
+      <title>{`${title}${t("turistarAppSuffix")}`}</title>
       <div className="mx-2 mb-2 flex min-w-0 shrink-0 items-center gap-2 px-1 pt-1 md:mx-3 md:px-2">
         <div className="min-w-0 flex-1">
           <h1 className="sr-only">{title.trim() || initialTitle || t("plannerTitleLabel")}</h1>
@@ -345,18 +342,10 @@ function PlannerContent({
 }
 
 export function PlanIdView({ experience }: { experience: PlannerExperience }) {
-  const router = useRouter();
-  const search = useSearchParams();
   const title =
     experience.title?.trim() && experience.title.trim() !== experience.slug?.trim()
       ? experience.title
       : experience.destination;
-
-  useEffect(() => {
-    if (experience.slug && search.toString()) {
-      router.replace(`/p/${experience.slug}`, { scroll: false });
-    }
-  }, [search, router, experience.slug]);
 
   return <PlannerContent key={experience.planId} experience={experience} title={title} />;
 }

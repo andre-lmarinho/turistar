@@ -26,7 +26,7 @@ vi.mock("@/trpc/react", () => {
   return { trpc: { useUtils: () => utils } };
 });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => vi.resetAllMocks());
 
 describe("marketing account navigation", () => {
   it("retries a failed profile lookup without presenting login actions", async () => {
@@ -38,6 +38,17 @@ describe("marketing account navigation", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     expect(screen.queryByRole("link", { name: "Log in" })).not.toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Go to Planner" })).toHaveAttribute("href", "/u/traveler");
+  });
+
+  it("reads the session again when the first read fails", async () => {
+    mocks.getSession
+      .mockRejectedValueOnce(new Error("Unavailable"))
+      .mockResolvedValueOnce({ data: { session: { user: { id: "user-1" } } } });
+    mocks.fetchProfile.mockResolvedValue({ slug: "traveler" });
+    render(<DesktopActions />);
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("link", { name: "Go to Planner" })).toHaveAttribute("href", "/u/traveler");
+    expect(mocks.getSession).toHaveBeenCalledTimes(2);
   });
 
   it("preserves the current destination if a token refresh lookup fails", async () => {
@@ -142,7 +153,10 @@ describe("marketing account navigation", () => {
     expect(screen.queryByRole("link", { name: "Go to Planner" })).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toBeVisible();
     await act(async () => resolveNew({ slug: "next-account" }));
-    expect(screen.getByRole("link", { name: "Go to Planner" })).toHaveAttribute("href", "/u/next-account");
+    expect(await screen.findByRole("link", { name: "Go to Planner" })).toHaveAttribute(
+      "href",
+      "/u/next-account"
+    );
   });
 
   it("keeps the current destination visible while refreshing the same account's token", async () => {

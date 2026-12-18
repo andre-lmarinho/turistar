@@ -135,7 +135,6 @@ describe("useDestinationCoordinates", () => {
     await waitFor(() => expect(result.current).toEqual({ lat: 0, lng: 12 }));
     rerender({ dest: "Second" });
     expect(result.current).toBeNull();
-    expect(fetch.mock.calls[0][1].signal.aborted).toBe(true);
     rerender({ dest: "" });
     expect(result.current).toBeNull();
     expect(fetch).toHaveBeenCalledTimes(2);

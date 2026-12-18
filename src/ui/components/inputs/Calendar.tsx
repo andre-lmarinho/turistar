@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import type * as React from "react";
 import type { ChevronProps, RootProps, WeekNumberProps } from "react-day-picker";
 import { type DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
 import { ChevronDown, ChevronLeft, ChevronRight } from "@/ui/components/display";
@@ -132,18 +132,15 @@ function CalendarWeekNumber({ children, ...props }: WeekNumberProps) {
   );
 }
 
+const focusElement = (element: HTMLElement | null) => element?.focus();
+
 function CalendarDayButton({ className, day, modifiers, ...props }: React.ComponentProps<typeof DayButton>) {
   const defaultClassNames = getDefaultClassNames();
-
-  const ref = React.useRef<HTMLButtonElement>(null);
-  React.useEffect(() => {
-    if (modifiers.focused) ref.current?.focus();
-  }, [modifiers.focused]);
 
   return (
     <button
       type="button"
-      ref={ref}
+      ref={modifiers.focused ? focusElement : undefined}
       data-day={day.date.toLocaleDateString()}
       data-selected-single={
         modifiers.selected && !modifiers.range_start && !modifiers.range_end && !modifiers.range_middle

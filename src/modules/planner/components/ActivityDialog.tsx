@@ -118,6 +118,7 @@ function ActivityEditor({
     ? blank
     : (currentDay?.activities.find((item) => item.id === payload.activityId) ?? null);
   const hadActivity = useRef(false);
+  // biome-ignore lint/plugin/no-use-effect: closes the dialog when someone else deletes the activity.
   useEffect(() => {
     if (activity) hadActivity.current = true;
     else if (!isNew && hadActivity.current) activityDialogHandle.close();

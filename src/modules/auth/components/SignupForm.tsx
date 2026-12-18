@@ -4,7 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -53,7 +54,6 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
   const [confirmationRequired, setConfirmationRequired] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const createButton = useRef<HTMLButtonElement>(null);
-  const changedStep = useRef(false);
   const [pendingAction, setPendingAction] = useState<"signup" | "demo" | null>(null);
   const authPendingRef = useRef(false);
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking">("idle");
@@ -68,19 +68,16 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
 
   const { register, formState, setError, clearErrors, getValues, setFocus } = formMethods;
 
-  useEffect(() => {
-    if (!changedStep.current) return;
-    if (showForm) setFocus("username");
-    else createButton.current?.focus();
-  }, [showForm, setFocus]);
-
   function changeStep(open: boolean) {
     if (authPendingRef.current) return;
 
-    changedStep.current = true;
-    setFormError(null);
-    setConfirmationRequired(false);
-    setShowForm(open);
+    flushSync(() => {
+      setFormError(null);
+      setConfirmationRequired(false);
+      setShowForm(open);
+    });
+    if (open) setFocus("username");
+    else createButton.current?.focus();
   }
 
   async function checkUsername(rawUsername: string, focusError = false): Promise<boolean> {

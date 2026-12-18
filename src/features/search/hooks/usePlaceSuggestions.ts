@@ -1,9 +1,21 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { fetchPlaceSuggestions } from "../placeSuggestions";
 import type { PlaceSearch } from "../types";
+
+const SETTLE_MS = 300;
+
+/** Resolves once typing pauses. A newer query aborts the wait, so only the settled text is fetched. */
+function settle(signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, SETTLE_MS);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    });
+  });
+}
 
 export function usePlaceSuggestions(
   source: PlaceSearch,
@@ -11,18 +23,14 @@ export function usePlaceSuggestions(
   latitude?: number,
   longitude?: number
 ) {
-  const [settled, setSettled] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(text), 300);
-    return () => clearTimeout(timer);
-  }, [text]);
-
-  const query = settled === text ? text : "";
   return useQuery({
-    queryKey: ["place-suggestions", source, query, latitude, longitude],
-    enabled: !!query,
+    queryKey: ["place-suggestions", source, text, latitude, longitude],
+    enabled: !!text,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    queryFn: ({ signal }) => fetchPlaceSuggestions(source, query, signal, latitude, longitude),
+    queryFn: async ({ signal }) => {
+      await settle(signal);
+      return fetchPlaceSuggestions(source, text, signal, latitude, longitude);
+    },
   });
 }

@@ -1,80 +1,74 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { supabase } from "@/supabase/client";
 import { trpc } from "@/trpc/react";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
 
-type Profile = { slug: string | null };
+type Session = { status: "loading" } | { status: "failed" } | { status: "ready"; userId: string | null };
+
+function createSessionStore() {
+  let session: Session = { status: "loading" };
+  let request = 0;
+  let notify = () => {};
+  const set = (next: Session) => {
+    session = next;
+    notify();
+  };
+  const read = () => {
+    const current = ++request;
+    if (session.status === "failed") set({ status: "loading" });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (current === request) set({ status: "ready", userId: data.session?.user?.id ?? null });
+      })
+      .catch(() => {
+        if (current === request) set({ status: "failed" });
+      });
+  };
+  return {
+    getSnapshot: () => session,
+    retry: read,
+    subscribe(listener: () => void) {
+      notify = listener;
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, next) => {
+        // An auth change supersedes a session snapshot that is still loading.
+        request += 1;
+        set({ status: "ready", userId: next?.user?.id ?? null });
+      });
+      read();
+      return () => {
+        request += 1;
+        notify = () => {};
+        subscription.unsubscribe();
+      };
+    },
+  };
+}
+
+const LOADING: Session = { status: "loading" };
 
 export function DesktopActions() {
   const t = useTranslations();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [retryCount, setRetryCount] = useState(0);
+  const [store] = useState(createSessionStore);
+  const session = useSyncExternalStore(store.subscribe, store.getSnapshot, () => LOADING);
+  const userId = session.status === "ready" ? session.userId : null;
   const profileUtils = trpc.useUtils();
-
-  useEffect(() => {
-    if (retryCount > 0) setLoading(true);
-    let active = true;
-    let latestRequest = 0;
-    let lastUserId: string | null = null;
-
-    async function loadProfile(userId: string | null | undefined) {
-      const request = ++latestRequest;
-      if (active) setFailed(false);
-      const nextUserId = userId ?? null;
-      if (nextUserId !== lastUserId && active) {
-        setProfile(null);
-        setLoading(Boolean(nextUserId));
-      }
-      lastUserId = nextUserId;
-      if (!userId) {
-        if (active) {
-          setProfile(null);
-          setLoading(false);
-        }
-        return;
-      }
-
-      try {
-        const profile = await profileUtils.client.viewer.profile.get.query({});
-        if (active && request === latestRequest) setProfile({ slug: profile.slug });
-      } catch {
-        if (active && request === latestRequest) setFailed(true);
-      } finally {
-        if (active && request === latestRequest) setLoading(false);
-      }
-    }
-
-    const initialRequest = latestRequest;
-    void supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (active && latestRequest === initialRequest) return loadProfile(data.session?.user?.id);
-      })
-      .catch(() => {
-        if (active && latestRequest === initialRequest) {
-          setFailed(true);
-          setLoading(false);
-        }
-      });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      void loadProfile(session?.user?.id);
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, [profileUtils, retryCount]);
+  const { data: profile, ...profileQuery } = useQuery({
+    queryKey: ["navbar-profile", userId],
+    enabled: userId !== null,
+    retry: false,
+    queryFn: () => profileUtils.client.viewer.profile.get.query({}),
+  });
+  const loading = session.status === "loading" || (userId !== null && !profile && profileQuery.isFetching);
+  const failed = session.status === "failed" || profileQuery.isError;
 
   const destination = profile?.slug ? `/u/${profile.slug}` : null;
 
@@ -96,7 +90,7 @@ export function DesktopActions() {
           <Button
             variant="ghost"
             title={t("profileLoadFailed")}
-            onClick={() => setRetryCount((count) => count + 1)}>
+            onClick={() => (session.status === "failed" ? store.retry() : void profileQuery.refetch())}>
             {t("retry")}
           </Button>
         </div>

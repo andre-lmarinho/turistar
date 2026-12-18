@@ -1,0 +1,8 @@
+language js
+
+or {
+  `useEffect($args)`,
+  `React.useEffect($args)`
+} where {
+  register_diagnostic(span=$args, message="useEffect is banned. Use an event handler, a ref callback, a derived value, React Query, or a named hook that syncs with an external system.")
+}
