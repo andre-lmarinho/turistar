@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import type { Activity, DayPlan } from "@/features/activity/types";
@@ -97,12 +97,7 @@ const meta = {
     payload: { activityId: activityWithDetails.id },
     createResult: true,
   },
-  decorators: [
-    (Story) => {
-      useEffect(() => () => activityDialogHandle.close(), []);
-      return <Story />;
-    },
-  ],
+  beforeEach: () => () => activityDialogHandle.close(),
   render: (args) => <StoryHarness {...args} />,
 } satisfies Meta<StoryArgs>;
 
