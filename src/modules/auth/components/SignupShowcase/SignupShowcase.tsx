@@ -85,7 +85,6 @@ export function SignupShowcase() {
 
       <aside
         className={`${styles.showcase} relative isolate m-3 hidden min-h-0 min-w-0 rounded-xl border bg-muted/50 lg:flex lg:flex-col`}>
-        {/* Animation preference */}
         <label
           className={`${styles.motionControl} flex shrink-0 items-center justify-end gap-2 px-5 pt-4 text-xs text-muted-foreground`}>
           <input
@@ -95,10 +94,8 @@ export function SignupShowcase() {
           {t("pauseShowcaseAnimation")}
         </label>
 
-        {/* Travel composition */}
         <div
           className={`${styles.stage} relative flex min-h-0 min-w-0 flex-1 items-center justify-center p-4`}>
-          {/* Cartographic background */}
           <div aria-hidden="true" className={styles.mapBackground}>
             <svg aria-hidden="true" focusable="false" viewBox="0 0 600 620" className={styles.mapFrame}>
               <g transform="translate(-2840 -382) scale(6)">
@@ -141,7 +138,6 @@ export function SignupShowcase() {
           </div>
 
           <div dir="ltr" className={`${styles.board} relative isolate`}>
-            {/* Geographic annotation */}
             <div
               aria-hidden="true"
               className="absolute left-[7%] top-[3%] font-mono text-[1.7cqw] leading-relaxed tracking-wider text-muted-foreground">
@@ -149,7 +145,6 @@ export function SignupShowcase() {
               <p className="opacity-60">45°26′ N / 12°20′ E</p>
             </div>
 
-            {/* Interactive compass */}
             <label
               className={`${styles.compass} absolute right-[8%] top-0 z-30 grid min-h-6 min-w-6 w-[7%] cursor-pointer place-items-center rounded-sm`}>
               <input type="checkbox" className={`${styles.compassToggle} sr-only`} />
@@ -175,7 +170,6 @@ export function SignupShowcase() {
               </svg>
             </label>
 
-            {/* Travel routes */}
             <svg
               aria-hidden="true"
               focusable="false"
@@ -183,7 +177,6 @@ export function SignupShowcase() {
               className="pointer-events-none absolute inset-0 -z-10 size-full text-teal-700 dark:text-teal-300">
               {ROUTES.map((path, index) => (
                 <g key={path} data-leg={index}>
-                  {/* Planned route */}
                   <path
                     d={path}
                     fill="none"
@@ -194,7 +187,6 @@ export function SignupShowcase() {
                     opacity=".45"
                   />
 
-                  {/* Completed route */}
                   <path
                     d={path}
                     pathLength={1}
@@ -206,7 +198,6 @@ export function SignupShowcase() {
                     className={styles.route}
                   />
 
-                  {/* Traveler */}
                   <circle
                     r="3"
                     fill="currentColor"
@@ -220,7 +211,6 @@ export function SignupShowcase() {
                 </g>
               ))}
 
-              {/* Geographic destination markers */}
               {DESTINATIONS.map(({ label, point: [cx, cy] }, index) => (
                 <g key={label} data-stop={index}>
                   <circle cx={cx} cy={cy} r="11" fill="currentColor" opacity=".08" />
@@ -261,7 +251,6 @@ export function SignupShowcase() {
               ))}
             </svg>
 
-            {/* Destination photographs */}
             {DESTINATIONS.map((destination, index) => (
               <figure
                 key={destination.label}
@@ -289,7 +278,6 @@ export function SignupShowcase() {
                   </span>
                 </figcaption>
 
-                {/* Collectible photograph */}
                 <label className={`${styles.collectPhoto} absolute inset-0 cursor-pointer rounded-sm`}>
                   <input type="checkbox" className={`${styles.collected} sr-only`} />
 
@@ -307,7 +295,6 @@ export function SignupShowcase() {
               </figure>
             ))}
 
-            {/* Itinerary */}
             <div className="absolute bottom-[8%] left-[7%] z-20 w-[44%] rounded-xl border bg-card/95 p-[2.5cqw] shadow-sm backdrop-blur-sm">
               <div className="mb-[2cqw] flex items-center justify-between gap-[1.5cqw]">
                 <div className="flex items-center gap-[1.3cqw]">
@@ -343,7 +330,6 @@ export function SignupShowcase() {
                 ))}
               </ol>
 
-              {/* Itinerary progress */}
               <div className="mt-[2cqw] grid grid-cols-3 gap-[.8cqw]">
                 {DESTINATIONS.map(({ label }, index) => (
                   <span key={label} data-stop={index} className="h-[.6cqw] rounded-full bg-muted">
@@ -355,7 +341,6 @@ export function SignupShowcase() {
               </div>
             </div>
 
-            {/* Illustrative budget */}
             <div
               aria-hidden="true"
               className="absolute right-[7%] bottom-[6%] z-20 w-[33%] rounded-xl border bg-card/95 p-[2cqw] shadow-sm backdrop-blur-sm">
@@ -375,8 +360,6 @@ export function SignupShowcase() {
                 <span className="w-[25%] rounded-full bg-teal-700/20 dark:bg-teal-300/20" />
               </div>
             </div>
-
-            {/* Explorer reward */}
 
             <div
               className={`${styles.stamp} pointer-events-none absolute right-[-5%] bottom-[-2%] z-40 w-[15%] -rotate-12 rounded-full bg-card p-[.8cqw] text-foreground/80 shadow-sm`}>
@@ -422,7 +405,6 @@ export function SignupShowcase() {
           </div>
         </div>
 
-        {/* Product capabilities */}
         <ul className="m-3 grid grid-cols-3 gap-4 rounded-xl bg-card p-5">
           {FEATURES.map(({ Icon, title, description }) => (
             <li key={title} className="flex min-w-0 flex-col gap-2">

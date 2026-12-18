@@ -18,7 +18,6 @@ interface Props {
   days: DayPlan[];
   initialEntries?: Entry[];
   active?: boolean;
-  /** True while itinerary changes are not saved yet. */
   hasPendingChanges?: boolean;
 }
 
