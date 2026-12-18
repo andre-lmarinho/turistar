@@ -3,7 +3,7 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button, IconButton } from "@/ui/components/button";
 import { InputError } from "@/ui/components/inputs";
@@ -47,9 +47,12 @@ function ConfirmationDialog({
   const open = controlledOpen ?? internalOpen;
   const busy = isPending || pending;
 
-  useEffect(() => {
+  // A new opening starts without the previous failure.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (open) setFailed(false);
-  }, [open]);
+  }
 
   const setOpen = (value: boolean) => {
     if (controlledOpen === undefined) setInternalOpen(value);

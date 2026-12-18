@@ -68,6 +68,27 @@ describe("ConfirmationDialog", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
     expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
   });
+
+  it("opens again without the previous failure", async () => {
+    const onConfirm = vi.fn().mockRejectedValue(new Error("Deletion failed"));
+    const dialog = (open: boolean) => (
+      <ConfirmationDialog
+        open={open}
+        title="Delete planner"
+        description="This action cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={onConfirm}
+      />
+    );
+    const { rerender } = render(dialog(true));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
+
+    rerender(dialog(false));
+    rerender(dialog(true));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });
 
 it("keeps one confirmation pending and offers a retry after failure", async () => {
