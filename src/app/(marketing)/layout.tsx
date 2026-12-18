@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SITE_URL } from "@/lib/urls/siteUrl";
 import { Footer } from "@/modules/marketing/layout/Footer";
 import { LegalArticle } from "@/modules/marketing/layout/LegalArticle";
-import { Navbar } from "@/modules/marketing/layout/Navbar";
+import { Navbar } from "@/modules/marketing/layout/Navbar/Navbar";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
