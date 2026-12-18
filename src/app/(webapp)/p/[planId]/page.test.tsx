@@ -52,6 +52,25 @@ describe("PlannerPlanPage", () => {
     expect(mockNotFound).toHaveBeenCalledOnce();
   });
 
+  it("drops the query string once the plan has a slug", async () => {
+    mockGetPlannerExperience.mockResolvedValue({ slug: "lisbon" });
+
+    await expect(
+      PlannerPlanPage({ ...props, searchParams: Promise.resolve({ dest: "Lisbon" }) })
+    ).rejects.toThrow("redirect");
+
+    expect(mockGetPlannerExperience).toHaveBeenCalledWith({ identifier: "plan-1", dest: "Lisbon" });
+    expect(mockRedirect).toHaveBeenCalledWith("/p/lisbon");
+  });
+
+  it("renders a plan without a query string in place", async () => {
+    mockGetPlannerExperience.mockResolvedValue({ slug: "lisbon" });
+
+    await PlannerPlanPage(props);
+
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
   it("rethrows unexpected application errors", async () => {
     const error = new ApplicationError("INTERNAL_SERVER_ERROR", "Loading failed");
     mockGetPlannerExperience.mockRejectedValue(error);

@@ -11,12 +11,13 @@ export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ planId: string }>;
-  searchParams: Promise<{ dest?: string }>;
+  searchParams: Promise<{ dest?: string; [key: string]: string | string[] | undefined }>;
 };
 
 export default async function PlannerPlanPage({ params, searchParams }: PageProps) {
   const { planId } = await params;
-  const { dest } = await searchParams;
+  const query = await searchParams;
+  const { dest } = query;
 
   let experience: PlannerExperience;
   try {
@@ -36,6 +37,8 @@ export default async function PlannerPlanPage({ params, searchParams }: PageProp
     }
     throw error;
   }
+
+  if (experience.slug && Object.keys(query).length > 0) redirect(`/p/${experience.slug}`);
 
   return <PlanIdView experience={experience} />;
 }
