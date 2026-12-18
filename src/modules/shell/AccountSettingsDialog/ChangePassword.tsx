@@ -3,11 +3,10 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-
-import { changePassword } from "@/features/auth/handlers/changePassword";
-import { sendResetPasswordEmail } from "@/features/auth/handlers/sendResetPasswordEmail";
 import { buildResetPasswordRedirectUrl } from "@/features/auth/lib/redirect";
-import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validPassword";
+import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPassword";
+import { changePassword } from "@/features/auth/services/changePassword";
+import { sendResetPasswordEmail } from "@/features/auth/services/sendResetPasswordEmail";
 import { Button } from "@/ui/components/button";
 import { Form, InputError, PasswordField } from "@/ui/components/inputs";
 

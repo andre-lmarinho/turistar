@@ -8,11 +8,7 @@ import { flushSync } from "react-dom";
 import { useForm } from "react-hook-form";
 
 import { isDemoUser } from "@/features/demo/lib/demo";
-import {
-  MAX_USERNAME_LENGTH,
-  normalizeUsername,
-  validUsername,
-} from "@/features/profile/utils/validUsername";
+import { MAX_USERNAME_LENGTH, normalizeUsername, validUsername } from "@/features/profile/lib/validUsername";
 import { isRecord } from "@/lib/typeGuards";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";

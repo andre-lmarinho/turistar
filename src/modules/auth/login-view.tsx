@@ -8,10 +8,9 @@ import { useRef, useState } from "react";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-
-import { signInWithPassword } from "@/features/auth/handlers/signInWithPassword";
 import { buildSignupHref, resolveNextPath } from "@/features/auth/lib/redirect";
-import { validEmail } from "@/features/auth/utils/validEmail";
+import { validEmail } from "@/features/auth/lib/validEmail";
+import { signInWithPassword } from "@/features/auth/services/signInWithPassword";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button";
 import { EmailField, Form, InputError, Label, PasswordField } from "@/ui/components/inputs";

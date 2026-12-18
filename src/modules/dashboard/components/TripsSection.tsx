@@ -2,7 +2,7 @@ import { parseISO, startOfToday } from "date-fns";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 
-import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/config";
+import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/lib/coverImage";
 import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
 import { getHighlightedPlan, isPlanInProgress } from "@/modules/dashboard/lib/dashboardModel";
 import { ChevronRight, surfaceStyles } from "@/ui/components/display";

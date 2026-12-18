@@ -1,5 +1,5 @@
 import "server-only";
-import { normalizeUsername, validUsername } from "@/features/profile/utils/validUsername";
+import { normalizeUsername, validUsername } from "@/features/profile/lib/validUsername";
 import { ApplicationError } from "@/lib/errors/ApplicationError";
 import { isRecord, readString } from "@/lib/typeGuards";
 

@@ -20,8 +20,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
 }));
-vi.mock("@/features/auth/handlers/changePassword", () => ({ changePassword: mocks.changePassword }));
-vi.mock("@/features/auth/handlers/sendResetPasswordEmail", () => ({
+vi.mock("@/features/auth/services/changePassword", () => ({ changePassword: mocks.changePassword }));
+vi.mock("@/features/auth/services/sendResetPasswordEmail", () => ({
   sendResetPasswordEmail: mocks.sendResetPasswordEmail,
 }));
 vi.mock("@/i18n/actions", () => ({ setLocale: mocks.setLocale }));
