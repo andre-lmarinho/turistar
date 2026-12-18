@@ -1,7 +1,7 @@
 "use client";
 
 import { Logo } from "@/ui/components/display";
-import { DesktopActions } from "./components/DesktopActions";
+import { DesktopActions } from "./DesktopActions";
 
 export function Navbar() {
   return (
