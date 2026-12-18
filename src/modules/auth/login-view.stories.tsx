@@ -6,7 +6,7 @@ import { LoginView } from "./login-view";
 const meta = {
   title: "App/Auth/LoginView",
   component: LoginView,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "44rem" } } },
   args: { resolveProfile: async () => "ana-silva" },
   argTypes: { resolveProfile: { table: { disable: true } } },
 } satisfies Meta<typeof LoginView>;

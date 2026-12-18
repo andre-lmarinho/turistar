@@ -6,7 +6,7 @@ import { ResetPasswordView } from "./reset-password-view";
 const meta = {
   title: "App/Auth/ResetPasswordView",
   component: ResetPasswordView,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "36rem" } } },
 } satisfies Meta<typeof ResetPasswordView>;
 
 export default meta;

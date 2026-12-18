@@ -9,6 +9,7 @@ const meta = {
   component: SignupForm,
   parameters: {
     layout: "fullscreen",
+    docs: { story: { inline: false, height: "48rem" } },
     trpc: { "public.profile.availability": () => ({ available: true }) },
   },
   args: { finalizeProfile: async () => "ana-silva" },

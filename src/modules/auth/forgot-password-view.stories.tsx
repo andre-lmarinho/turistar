@@ -7,7 +7,7 @@ type StoryArgs = { response: () => Response };
 
 const meta = {
   title: "App/Auth/ForgotPasswordView",
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "36rem" } } },
   args: { response: () => Response.json({}) },
   argTypes: { response: { table: { disable: true } } },
   beforeEach: ({ args }) => {

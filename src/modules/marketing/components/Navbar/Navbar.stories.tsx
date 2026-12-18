@@ -14,6 +14,7 @@ const meta = {
   title: "App/Marketing/Navbar",
   parameters: {
     layout: "fullscreen",
+    docs: { story: { inline: false, height: "6rem" } },
     trpc: { "viewer.profile.get": () => ({ slug: "ana-silva", displayName: "Ana Silva" }) },
   },
   args: { session: "signed-out" },

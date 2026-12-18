@@ -16,6 +16,7 @@ function DayNavigationStory({ days }: StoryArgs) {
 const meta = {
   title: "App/Planner/DayNavigation",
   component: DayNavigationStory,
+  parameters: { docs: { story: { inline: false, height: "6rem" } } },
   args: { days: lisbonDays },
 } satisfies Meta<typeof DayNavigationStory>;
 
