@@ -9,7 +9,7 @@ import { useController, useForm } from "react-hook-form";
 import { tripNameSuggestion } from "@/features/plan/lib/tripNameSuggestion";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.schema";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker, FieldErrorMessage, Form, InputField } from "@/ui/components/inputs";

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { BudgetQueryResult, Entry } from "@/features/budget/types";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 
 export type ExpenseInput = Omit<Entry, "id"> & { id?: string };
 

@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   setLocale: vi.fn(),
 }));
 
-vi.mock("@/trpc/react", () => ({
+vi.mock("@/trpc/client", () => ({
   trpc: {
     viewer: {
       profile: {

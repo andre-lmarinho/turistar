@@ -31,7 +31,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@/trpc/react", async () => {
+vi.mock("@/trpc/client", async () => {
   const { useQuery, useMutation, useQueryClient } = await import("@tanstack/react-query");
   const key = ["members"];
   return {

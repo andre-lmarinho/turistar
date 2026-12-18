@@ -9,7 +9,7 @@ import superjson from "superjson";
 
 import { daysWithBudget, entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
 import type { Entry } from "@/features/budget/types";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 
 import { BudgetView } from "./BudgetView";
 

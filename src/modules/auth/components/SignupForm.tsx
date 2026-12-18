@@ -16,7 +16,7 @@ import { validEmail } from "@/features/auth/utils/validEmail";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/utils/validPassword";
 import { demoSignIn } from "@/features/demo/lib/demoSignIn";
 import { normalizeUsername, validUsername } from "@/features/profile/utils/validUsername";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { Logo } from "@/ui/components/display";
 import { EmailField, Form, InputError, InputField, PasswordField } from "@/ui/components/inputs";

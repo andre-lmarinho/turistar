@@ -9,7 +9,7 @@ import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
 
 const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
-vi.mock("@/trpc/react", () => ({
+vi.mock("@/trpc/client", () => ({
   trpc: {
     viewer: {
       plan: { create: { useMutation: () => useMutation({ mutationFn: mocks.mutateAsync }) } },

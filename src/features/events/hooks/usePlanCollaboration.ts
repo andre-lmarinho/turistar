@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { DayPlan } from "@/features/activity/types";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 import {
   acknowledgeEvents,
   buildLocalOperations,

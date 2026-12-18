@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/demo/lib/demoSignIn", () => ({ demoSignIn: mocks.demoSignIn }));
 vi.mock("@/features/auth/handlers/registerWithPassword", () => ({ registerWithPassword: mocks.register }));
-vi.mock("@/trpc/react", () => ({
+vi.mock("@/trpc/client", () => ({
   trpc: { useUtils: () => ({ public: { profile: { availability: { fetch: mocks.available } } } }) },
 }));
 

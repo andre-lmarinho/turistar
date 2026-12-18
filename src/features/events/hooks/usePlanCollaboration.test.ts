@@ -32,7 +32,7 @@ const mocks = vi.hoisted(() => {
     mutation: { mutateAsync: appendEvents },
   };
 });
-vi.mock("@/trpc/react", () => ({
+vi.mock("@/trpc/client", () => ({
   trpc: {
     useUtils: () => mocks.utils,
     viewer: { events: { append: { useMutation: () => mocks.mutation } } },

@@ -59,7 +59,7 @@ vi.mock("@/ui/components/inputs", async (importOriginal) => ({
   ),
 }));
 
-vi.mock("@/trpc/react", async () => {
+vi.mock("@/trpc/client", async () => {
   const { useMutation } = await import("@tanstack/react-query");
   return {
     trpc: {

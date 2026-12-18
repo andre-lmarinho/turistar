@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { supabase } from "@/supabase/client";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
 

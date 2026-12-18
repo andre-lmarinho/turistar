@@ -8,7 +8,7 @@ import { startTransition, useCallback, useOptimistic, useRef, useState } from "r
 
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 import type { ButtonProps } from "@/ui/components/button";
 import { Button, IconButton } from "@/ui/components/button";
 import { Spinner, surfaceStyles } from "@/ui/components/display";

@@ -2,9 +2,8 @@
 
 import { ThemeProvider } from "next-themes";
 import { PostHogProvider } from "@/lib/analytics/PostHogProvider";
+import { TRPCProvider } from "@/trpc/client";
 import { Toaster } from "@/ui/components/overlays";
-
-import { TRPCProvider } from "./_trpc/trpc-provider";
 
 export function ClientProviders({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
   return (

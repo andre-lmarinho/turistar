@@ -7,7 +7,7 @@ import { expect, screen, userEvent, within } from "storybook/test";
 import superjson from "superjson";
 
 import messages from "@/i18n/locales/en.json";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 
 import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
 

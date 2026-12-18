@@ -13,7 +13,7 @@ import {
   validUsername,
 } from "@/features/profile/utils/validUsername";
 import { isRecord } from "@/lib/typeGuards";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { Form, InputField } from "@/ui/components/inputs";
 import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";

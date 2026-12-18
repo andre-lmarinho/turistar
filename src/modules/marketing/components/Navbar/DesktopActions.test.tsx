@@ -21,7 +21,7 @@ vi.mock("@/supabase/client", () => ({
     },
   },
 }));
-vi.mock("@/trpc/react", () => {
+vi.mock("@/trpc/client", () => {
   const utils = { client: { viewer: { profile: { get: { query: mocks.fetchProfile } } } } };
   return { trpc: { useUtils: () => utils } };
 });

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 
 /**
  * Member roster query plus the optimistic add/update/remove/leave coordination.
