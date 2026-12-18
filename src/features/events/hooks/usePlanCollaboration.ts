@@ -53,7 +53,6 @@ function createSession(planId: string, enabled: boolean, initialDays: DayPlan[])
 
 type Session = ReturnType<typeof createSession>;
 
-/** Delegates the ordered confirmation path to the pure engine and writes the result back. */
 function applyAcknowledgement(session: Session, events: EventRecord[]) {
   const queue: CollaborationQueue = {
     planId: session.planId,
