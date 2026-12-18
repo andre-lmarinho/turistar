@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
-import { AccountSettingsDialog } from "@/modules/layout/AccountSettingsDialog";
+import { AccountSettingsDialog } from "@/modules/layout/AccountSettingsDialog/AccountSettingsDialog";
 import { supabase } from "@/supabase/client";
 import { Button } from "@/ui/components/button";
 import { Avatar } from "@/ui/components/display";
