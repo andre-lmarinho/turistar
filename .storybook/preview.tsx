@@ -4,8 +4,8 @@ import type { Preview } from "@storybook/nextjs-vite";
 import { NextIntlClientProvider } from "next-intl";
 import { ThemeProvider } from "next-themes";
 import messages from "../src/i18n/locales/en.json";
-import { TRPCReactProvider } from "../src/trpc/client";
 import { Toaster } from "../src/ui/components/overlays";
+import { withTRPC } from "./trpc";
 
 import "../src/ui/theme.css";
 import "leaflet/dist/leaflet.css";
@@ -39,14 +39,13 @@ const preview: Preview = {
     theme: "light",
   },
   decorators: [
+    withTRPC,
     (Story, { globals }) => (
       <ThemeProvider attribute="class" forcedTheme={globals.theme} enableSystem={false}>
-        <TRPCReactProvider>
-          <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-            <Story />
-            <Toaster />
-          </NextIntlClientProvider>
-        </TRPCReactProvider>
+        <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+          <Story />
+          <Toaster />
+        </NextIntlClientProvider>
       </ThemeProvider>
     ),
   ],

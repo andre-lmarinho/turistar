@@ -1,40 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createTRPCClient, httpLink } from "@trpc/client";
-import type { ReactNode } from "react";
-import { useState } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
-import superjson from "superjson";
 
 import { descriptionLimit } from "@/features/plan/lib/tripSettings";
 import messages from "@/i18n/locales/en.json";
-import { TRPCProvider } from "@/trpc/client";
-import type { AppRouter } from "@/trpc/server/routers/_app";
 import { TripSettingsDialog } from "./TripSettingsDialog";
-
-function StoryProviders({ children }: { children: ReactNode }) {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
-  const [client] = useState(() =>
-    createTRPCClient<AppRouter>({
-      links: [
-        httpLink({
-          url: "/storybook",
-          transformer: superjson,
-          fetch: async () => {
-            throw new Error("Storybook simulated mutation failure.");
-          },
-        }),
-      ],
-    })
-  );
-  return (
-    <QueryClientProvider client={queryClient}>
-      <TRPCProvider trpcClient={client} queryClient={queryClient}>
-        {children}
-      </TRPCProvider>
-    </QueryClientProvider>
-  );
-}
 
 async function findDialog() {
   return within(await within(document.body).findByRole("dialog", { name: "Trip settings" }));
@@ -61,11 +30,6 @@ const meta = {
     onClose: () => {},
     onRangeChange: (range) => Boolean(range.from && range.to),
   },
-  render: (args) => (
-    <StoryProviders>
-      <TripSettingsDialog {...args} />
-    </StoryProviders>
-  ),
 } satisfies Meta<typeof TripSettingsDialog>;
 
 export default meta;

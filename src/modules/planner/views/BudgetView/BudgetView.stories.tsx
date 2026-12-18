@@ -1,15 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent } from "@testing-library/react";
-import { createTRPCClient, httpLink } from "@trpc/client";
-import type { ComponentProps, ReactNode } from "react";
-import { useState } from "react";
+import type { ComponentProps } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
-import superjson from "superjson";
 import type { Entry } from "@/features/budget/types";
 import { daysWithBudget, entriesByCategory } from "@/modules/planner/views/BudgetView/stories.fixtures";
-import { TRPCProvider } from "@/trpc/client";
-import type { AppRouter } from "@/trpc/server/routers/_app";
 
 import { BudgetView } from "./BudgetView";
 
@@ -19,109 +13,36 @@ type StoryArgs = ComponentProps<typeof BudgetView> & {
   failCreate?: boolean;
 };
 
-type StoryState = {
-  entries: Entry[];
-  loadCalls: number;
-};
-
-function response(data: unknown) {
-  return Response.json({ result: { data: superjson.serialize(data) } });
-}
-
-function failure(path: string): never {
-  throw new Error(`Storybook simulated tRPC failure for ${path}.`);
-}
-
-function parseInput(url: URL, init?: RequestInit) {
-  const raw =
-    init?.method === "GET" || init?.body == null
-      ? url.searchParams.get("input")
-      : typeof init.body === "string"
-        ? init.body
-        : null;
-  if (!raw) return undefined;
-  const parsed: unknown = JSON.parse(raw);
-  return superjson.deserialize(parsed as Parameters<typeof superjson.deserialize>[0]);
-}
-
-function createStoryClient(loadMode: LoadMode, failCreate: boolean, state: StoryState) {
-  return createTRPCClient<AppRouter>({
-    links: [
-      httpLink({
-        url: "/storybook",
-        transformer: superjson,
-        fetch: async (input, init) => {
-          const url = new URL(String(input), window.location.origin);
-          const path = url.pathname.split("/").at(-1) ?? "";
-          const payload = parseInput(url, init) as
-            | { planId?: string; entryId?: string; payload?: Omit<Entry, "id">; entry?: Entry }
-            | undefined;
-
-          if (path === "viewer.budget.get") {
-            state.loadCalls += 1;
-            if (loadMode === "error-once" && state.loadCalls === 1) return failure(path);
-            return response({ budget: 0, entries: state.entries });
-          }
-
-          if (path === "viewer.budget.createEntry") {
-            if (failCreate) return failure(path);
-            const id = `storybook-${Date.now()}`;
-            if (payload?.payload) state.entries = [...state.entries, { ...payload.payload, id }];
-            return response(id);
-          }
-
-          if (path === "viewer.budget.updateEntry") {
-            if (payload?.entry) {
-              state.entries = state.entries.map((entry) =>
-                entry.id === payload.entry?.id ? payload.entry : entry
-              );
-            }
-            return response(null);
-          }
-
-          if (path === "viewer.budget.deleteEntry") {
-            state.entries = state.entries.filter((entry) => entry.id !== payload?.entryId);
-            return response(null);
-          }
-
-          return failure(path);
-        },
-      }),
-    ],
-  });
-}
-
-function BudgetViewProviders({
-  children,
-  loadMode,
-  failCreate,
-  initialEntries,
-}: {
-  children: ReactNode;
-  loadMode: LoadMode;
-  failCreate: boolean;
-  initialEntries?: Entry[];
-}) {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
-  const [state] = useState<StoryState>(() => ({
-    entries: initialEntries ?? [],
-    loadCalls: 0,
-  }));
-  const [client] = useState(() => createStoryClient(loadMode, failCreate, state));
-
-  return (
-    <QueryClientProvider client={queryClient}>
-      <TRPCProvider trpcClient={client} queryClient={queryClient}>
-        {children}
-      </TRPCProvider>
-    </QueryClientProvider>
-  );
+function budgetHandlers({ loadMode = "ready", failCreate = false, initialEntries }: StoryArgs) {
+  let entries = initialEntries ?? [];
+  let loadCalls = 0;
+  return {
+    "viewer.budget.get": () => {
+      loadCalls += 1;
+      if (loadMode === "error-once" && loadCalls === 1) throw new Error("Storybook simulated load failure.");
+      return { budget: 0, entries };
+    },
+    "viewer.budget.createEntry": ({ payload }: { payload: Omit<Entry, "id"> }) => {
+      if (failCreate) throw new Error("Storybook simulated create failure.");
+      const id = `storybook-${Date.now()}`;
+      entries = [...entries, { ...payload, id }];
+      return id;
+    },
+    "viewer.budget.updateEntry": ({ entry }: { entry: Entry }) => {
+      entries = entries.map((current) => (current.id === entry.id ? entry : current));
+      return null;
+    },
+    "viewer.budget.deleteEntry": ({ entryId }: { entryId: string }) => {
+      entries = entries.filter((entry) => entry.id !== entryId);
+      return null;
+    },
+  };
 }
 
 const meta = {
   title: "App/Planner/BudgetView",
   component: BudgetView,
-  parameters: { docs: { story: { inline: false, height: "46rem" } } },
+  parameters: { docs: { story: { inline: false, height: "46rem" } }, trpc: budgetHandlers },
   args: {
     planId: "storybook-budget",
     days: daysWithBudget,
@@ -129,42 +50,15 @@ const meta = {
     loadMode: "ready",
     failCreate: false,
   },
-  render: ({ days, initialEntries, loadMode = "ready", failCreate = false, active = true }) => (
-    <BudgetViewStory
-      key={`${loadMode}-${failCreate}-${initialEntries?.length ?? 0}-${active}`}
-      days={days}
-      initialEntries={initialEntries}
-      loadMode={loadMode}
-      failCreate={failCreate}
-      active={active}
-    />
+  render: ({ days, initialEntries, active = true }) => (
+    <div className="h-168 overflow-hidden rounded-xl border">
+      <BudgetView planId="storybook-budget" days={days} initialEntries={initialEntries} active={active} />
+    </div>
   ),
 } satisfies Meta<StoryArgs>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-function BudgetViewStory({
-  days,
-  initialEntries,
-  loadMode,
-  failCreate,
-  active,
-}: {
-  days: StoryArgs["days"];
-  initialEntries?: Entry[];
-  loadMode: LoadMode;
-  failCreate: boolean;
-  active: boolean;
-}) {
-  return (
-    <BudgetViewProviders loadMode={loadMode} failCreate={failCreate} initialEntries={initialEntries}>
-      <div className="h-168 overflow-hidden rounded-xl border">
-        <BudgetView planId="storybook-budget" days={days} initialEntries={initialEntries} active={active} />
-      </div>
-    </BudgetViewProviders>
-  );
-}
 
 async function openCreateDialog(canvasElement: HTMLElement) {
   await userEvent.click(within(canvasElement).getByRole("button", { name: "Add expense" }));
