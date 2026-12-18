@@ -1,8 +1,9 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { BudgetQueryResult, Entry } from "@/features/budget/types";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
 
 export type ExpenseInput = Omit<Entry, "id"> & { id?: string };
 
@@ -22,16 +23,17 @@ export interface BudgetLedger {
 const EMPTY_ENTRIES: Entry[] = [];
 
 export function useBudgetLedger(planId: string, initialEntries?: Entry[]): BudgetLedger {
-  const utils = trpc.useUtils();
-  const cache = utils.viewer.budget.get;
-  const query = trpc.viewer.budget.get.useQuery(
-    { planId },
-    initialEntries ? { initialData: { budget: 0, entries: initialEntries } } : undefined
-  );
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const budgetKey = trpc.viewer.budget.get.queryKey({ planId });
+  const query = useQuery({
+    ...trpc.viewer.budget.get.queryOptions({ planId }),
+    ...(initialEntries && { initialData: { budget: 0, entries: initialEntries } }),
+  });
 
-  const createMutation = trpc.viewer.budget.createEntry.useMutation();
-  const updateMutation = trpc.viewer.budget.updateEntry.useMutation();
-  const deleteMutation = trpc.viewer.budget.deleteEntry.useMutation();
+  const createMutation = useMutation(trpc.viewer.budget.createEntry.mutationOptions());
+  const updateMutation = useMutation(trpc.viewer.budget.updateEntry.mutationOptions());
+  const deleteMutation = useMutation(trpc.viewer.budget.deleteEntry.mutationOptions());
 
   const [isWriting, setIsWriting] = useState(false);
   const inFlight = useRef(false);
@@ -55,18 +57,18 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
 
     let snapshot: BudgetQueryResult | undefined;
     try {
-      await cache.cancel({ planId });
-      snapshot = cache.getData({ planId });
+      await queryClient.cancelQueries({ queryKey: budgetKey });
+      snapshot = queryClient.getQueryData(budgetKey);
       apply();
       await persist();
       return true;
     } catch {
-      if (snapshot) cache.setData({ planId }, snapshot);
+      if (snapshot) queryClient.setQueryData(budgetKey, snapshot);
       return false;
     } finally {
       inFlight.current = false;
       setIsWriting(false);
-      void cache.invalidate({ planId });
+      void queryClient.invalidateQueries({ queryKey: budgetKey });
     }
   }
 
@@ -75,8 +77,8 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
       const id = entry.id;
       return optimisticWrite(
         () =>
-          cache.setData(
-            { planId },
+          queryClient.setQueryData(
+            budgetKey,
             (current) =>
               current && {
                 ...current,
@@ -93,8 +95,8 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
       () => undefined,
       async () => {
         const id = await createMutation.mutateAsync({ planId, payload: entry });
-        cache.setData(
-          { planId },
+        queryClient.setQueryData(
+          budgetKey,
           (current) => current && { ...current, entries: [...current.entries, { ...entry, id }] }
         );
       }
@@ -104,8 +106,8 @@ export function useBudgetLedger(planId: string, initialEntries?: Entry[]): Budge
   function removeEntry(entryId: string): Promise<boolean> {
     return optimisticWrite(
       () =>
-        cache.setData(
-          { planId },
+        queryClient.setQueryData(
+          budgetKey,
           (current) =>
             current && {
               ...current,

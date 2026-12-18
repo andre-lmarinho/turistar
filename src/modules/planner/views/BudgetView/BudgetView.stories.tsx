@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent } from "@testing-library/react";
-import { httpLink } from "@trpc/client";
+import { createTRPCClient, httpLink } from "@trpc/client";
 import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
@@ -9,7 +9,8 @@ import superjson from "superjson";
 
 import { daysWithBudget, entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
 import type { Entry } from "@/features/budget/types";
-import { trpc } from "@/trpc/client";
+import { TRPCProvider } from "@/trpc/client";
+import type { AppRouter } from "@/trpc/server/routers/_app";
 
 import { BudgetView } from "./BudgetView";
 
@@ -45,7 +46,7 @@ function parseInput(url: URL, init?: RequestInit) {
 }
 
 function createStoryClient(loadMode: LoadMode, failCreate: boolean, state: StoryState) {
-  return trpc.createClient({
+  return createTRPCClient<AppRouter>({
     links: [
       httpLink({
         url: "/storybook",
@@ -110,9 +111,11 @@ function BudgetViewProviders({
   const [client] = useState(() => createStoryClient(loadMode, failCreate, state));
 
   return (
-    <trpc.Provider client={client} queryClient={queryClient}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </trpc.Provider>
+    <QueryClientProvider client={queryClient}>
+      <TRPCProvider trpcClient={client} queryClient={queryClient}>
+        {children}
+      </TRPCProvider>
+    </QueryClientProvider>
   );
 }
 

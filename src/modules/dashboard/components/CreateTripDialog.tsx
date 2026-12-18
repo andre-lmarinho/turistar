@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { addDays, differenceInCalendarDays, format } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -9,7 +10,7 @@ import { useController, useForm } from "react-hook-form";
 import { tripNameSuggestion } from "@/features/plan/lib/tripNameSuggestion";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
 import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.schema";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker, FieldErrorMessage, Form, InputField } from "@/ui/components/inputs";
@@ -26,7 +27,8 @@ export const { handle: createTripDialogHandle, Trigger: CreateTripDialogTrigger 
 export function CreateTripDialog() {
   const router = useRouter();
   const t = useTranslations();
-  const { mutateAsync, isPending } = trpc.viewer.plan.create.useMutation();
+  const trpc = useTRPC();
+  const { mutateAsync, isPending } = useMutation(trpc.viewer.plan.create.mutationOptions());
 
   async function createTrip(input: CreatePlanInput) {
     const { planId } = await mutateAsync(input);

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { supabase } from "@/supabase/client";
-import { trpc } from "@/trpc/client";
+import { useTRPCClient } from "@/trpc/client";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
 
@@ -60,12 +60,12 @@ export function DesktopActions() {
   const [store] = useState(createSessionStore);
   const session = useSyncExternalStore(store.subscribe, store.getSnapshot, () => LOADING);
   const userId = session.status === "ready" ? session.userId : null;
-  const profileUtils = trpc.useUtils();
+  const trpcClient = useTRPCClient();
   const { data: profile, ...profileQuery } = useQuery({
     queryKey: ["navbar-profile", userId],
     enabled: userId !== null,
     retry: false,
-    queryFn: () => profileUtils.client.viewer.profile.get.query({}),
+    queryFn: () => trpcClient.viewer.profile.get.query({}),
   });
   const loading = session.status === "loading" || (userId !== null && !profile && profileQuery.isFetching);
   const failed = session.status === "failed" || profileQuery.isError;

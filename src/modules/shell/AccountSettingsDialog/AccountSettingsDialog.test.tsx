@@ -1,11 +1,9 @@
-import { useMutation } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { mockTRPC } from "@tests/utils/trpc";
 import { ThemeProvider } from "next-themes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import { DEMO_EMAIL } from "@/features/demo/lib/demo";
 import { toast } from "@/ui/components/overlays";
-
 import { AccountSettingsDialog } from "./AccountSettingsDialog";
 
 const mocks = vi.hoisted(() => ({
@@ -18,17 +16,6 @@ const mocks = vi.hoisted(() => ({
   setLocale: vi.fn(),
 }));
 
-vi.mock("@/trpc/client", () => ({
-  trpc: {
-    viewer: {
-      profile: {
-        update: {
-          useMutation: () => useMutation({ mutationFn: (profile) => mocks.mutateAsync(profile) }),
-        },
-      },
-    },
-  },
-}));
 vi.mock("next/navigation", () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
@@ -56,6 +43,7 @@ function editProfile() {
 }
 
 beforeEach(() => {
+  mockTRPC({ "viewer.profile.update": mocks.mutateAsync });
   vi.clearAllMocks();
   mocks.pathname = "/u/traveler";
   mocks.mutateAsync.mockResolvedValue({});

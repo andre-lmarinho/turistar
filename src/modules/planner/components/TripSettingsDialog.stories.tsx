@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { httpLink } from "@trpc/client";
+import { createTRPCClient, httpLink } from "@trpc/client";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
@@ -8,13 +8,14 @@ import superjson from "superjson";
 
 import { descriptionLimit } from "@/features/plan/lib/tripSettings";
 import messages from "@/i18n/locales/en.json";
-import { trpc } from "@/trpc/client";
+import { TRPCProvider } from "@/trpc/client";
+import type { AppRouter } from "@/trpc/server/routers/_app";
 import { TripSettingsDialog } from "./TripSettingsDialog";
 
 function StoryProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   const [client] = useState(() =>
-    trpc.createClient({
+    createTRPCClient<AppRouter>({
       links: [
         httpLink({
           url: "/storybook",
@@ -27,9 +28,11 @@ function StoryProviders({ children }: { children: ReactNode }) {
     })
   );
   return (
-    <trpc.Provider client={client} queryClient={queryClient}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </trpc.Provider>
+    <QueryClientProvider client={queryClient}>
+      <TRPCProvider trpcClient={client} queryClient={queryClient}>
+        {children}
+      </TRPCProvider>
+    </QueryClientProvider>
   );
 }
 

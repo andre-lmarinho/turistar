@@ -1,21 +1,13 @@
-import { useMutation } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { mockTRPC } from "@tests/utils/trpc";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DateRangePicker } from "@/ui/components/inputs";
 import { toast } from "@/ui/components/overlays";
-
 import { CreateTripDialog, CreateTripDialogTrigger } from "./CreateTripDialog";
 
 const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
-vi.mock("@/trpc/client", () => ({
-  trpc: {
-    viewer: {
-      plan: { create: { useMutation: () => useMutation({ mutationFn: mocks.mutateAsync }) } },
-    },
-  },
-}));
 vi.mock("@/ui/components/inputs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/ui/components/inputs")>()),
   DateRangePicker: ({
@@ -67,6 +59,7 @@ vi.mock("@/features/search/components/PlaceSearchInput", () => ({
 }));
 
 beforeEach(() => {
+  mockTRPC({ "viewer.plan.create": mocks.mutateAsync });
   vi.clearAllMocks();
 
   mocks.mutateAsync.mockResolvedValue({ planId: "plan-1" });
@@ -140,15 +133,12 @@ describe("CreateTripDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(mocks.push).toHaveBeenCalledWith("/p/plan-1");
-    expect(mocks.mutateAsync).toHaveBeenLastCalledWith(
-      {
-        title: "8 days in Lisbon",
-        destination: { name: "Lisbon" },
-        startDate: expect.any(String),
-        endDate: expect.any(String),
-      },
-      expect.anything()
-    );
+    expect(mocks.mutateAsync).toHaveBeenLastCalledWith({
+      title: "8 days in Lisbon",
+      destination: { name: "Lisbon" },
+      startDate: expect.any(String),
+      endDate: expect.any(String),
+    });
     consoleError.mockRestore();
   });
 
@@ -203,8 +193,7 @@ describe("CreateTripDialog", () => {
             country: "IT",
             placeId: undefined,
           },
-        }),
-        expect.anything()
+        })
       )
     );
   });

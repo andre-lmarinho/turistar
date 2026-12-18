@@ -8,6 +8,9 @@ import { NextIntlClientProvider } from "next-intl";
 import type React from "react";
 import { createElement } from "react";
 import messages from "./src/i18n/locales/en.json";
+import { resetTRPCMocks } from "./tests/utils/trpc";
+
+afterEach(resetTRPCMocks);
 
 function createSupabaseClientMock() {
   const channel = {
@@ -116,12 +119,16 @@ vi.mock("@testing-library/react", async () => {
   const actual: typeof import("@testing-library/react") = await vi.importActual("@testing-library/react");
   const { QueryClient, QueryClientProvider } =
     await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
+  const { TRPCTestProvider } =
+    await vi.importActual<typeof import("./tests/utils/trpc")>("./tests/utils/trpc");
 
   function WithClient({ children }: { children: React.ReactNode }) {
     const client = new QueryClient();
     return (
       <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <QueryClientProvider client={client}>
+          <TRPCTestProvider queryClient={client}>{children}</TRPCTestProvider>
+        </QueryClientProvider>
       </NextIntlClientProvider>
     );
   }

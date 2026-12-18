@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { useState } from "react";
+import { mockTRPC } from "@tests/utils/trpc";
 import { afterEach, beforeEach, vi } from "vitest";
-
 import { formatDay } from "@/features/activity/lib/dayOperations";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
@@ -30,37 +29,6 @@ const experience = {
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-}));
-
-vi.mock("@/trpc/client", () => ({
-  trpc: {
-    viewer: {
-      plan: {
-        update: {
-          useMutation: () => {
-            const [state, setState] = useState<{ isPending: boolean; error: Error | null }>({
-              isPending: false,
-              error: null,
-            });
-            return {
-              ...state,
-              reset: () => setState({ isPending: false, error: null }),
-              mutateAsync: async (...args: Parameters<typeof updatePlanMock>) => {
-                setState({ isPending: true, error: null });
-                try {
-                  await updatePlanMock(...args);
-                  setState({ isPending: false, error: null });
-                } catch (error) {
-                  setState({ isPending: false, error: error as Error });
-                  throw error;
-                }
-              },
-            };
-          },
-        },
-      },
-    },
-  },
 }));
 
 vi.mock("@/modules/planner/hooks/usePlannerDocument", () => ({
@@ -106,6 +74,7 @@ async function chooseSelectOption(trigger: HTMLElement, label: string) {
 }
 
 beforeEach(() => {
+  mockTRPC({ "viewer.plan.update": updatePlanMock });
   vi.clearAllMocks();
   createActivityMock.mockImplementation((_dayId: string, activity: Activity) =>
     Boolean(activity.title.trim())
@@ -245,7 +214,7 @@ describe("PlannerView", () => {
     input.focus();
     fireEvent.keyDown(input, { key: "Enter" });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(input).toHaveAttribute("readonly");
+    await waitFor(() => expect(input).toHaveAttribute("readonly"));
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute("aria-busy", "true");
     expect(updatePlanMock).toHaveBeenCalledOnce();

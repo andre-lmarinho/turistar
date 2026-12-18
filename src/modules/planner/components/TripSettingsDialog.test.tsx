@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { mockTRPC } from "@tests/utils/trpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import type { TripUpdate } from "@/features/plan/types";
 import { toast } from "@/ui/components/overlays";
-
 import { TripSettingsDialog } from "./TripSettingsDialog";
 
 const shared = vi.hoisted(() => ({
@@ -59,25 +59,6 @@ vi.mock("@/ui/components/inputs", async (importOriginal) => ({
   ),
 }));
 
-vi.mock("@/trpc/client", async () => {
-  const { useMutation } = await import("@tanstack/react-query");
-  return {
-    trpc: {
-      viewer: {
-        plan: {
-          update: {
-            useMutation: () => useMutation({ mutationFn: (input: TripUpdate) => shared.updatePlan(input) }),
-          },
-          delete: {
-            useMutation: () =>
-              useMutation({ mutationFn: (input: { planId: string }) => shared.deletePlan(input) }),
-          },
-        },
-      },
-    },
-  };
-});
-
 const baseTrip: PlannerExperience = {
   planId: "plan-1",
   destination: "Lisbon",
@@ -107,6 +88,7 @@ function renderSettings(overrides: Partial<SettingsProps> = {}) {
 }
 
 beforeEach(() => {
+  mockTRPC({ "viewer.plan.update": shared.updatePlan, "viewer.plan.delete": shared.deletePlan });
   shared.updatePlan.mockReset().mockResolvedValue(undefined);
   shared.deletePlan.mockReset().mockResolvedValue("/");
   shared.push.mockClear();

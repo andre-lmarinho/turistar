@@ -1,5 +1,5 @@
-import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createTRPCWrapper, mockTRPC } from "@tests/utils/trpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AddMemberResult, ShareMembersData, ShareTier } from "@/features/members/types";
 import { toast } from "@/ui/components/overlays";
@@ -9,16 +9,15 @@ import { ShareDialog } from "./ShareDialog";
 type AddInput = { planId: string; email: string; tier: ShareTier };
 type UpdateInput = { planId: string; userId: string; tier: ShareTier };
 type RemoveInput = { planId: string; userId: string };
-type Snapshot = { previous?: ShareMembersData };
 
 const shared = vi.hoisted(() => ({
-  client: null as QueryClient | null,
+  cached: (() => undefined) as () => ShareMembersData | undefined,
+  observers: (() => 0) as () => number,
   data: { ownerId: "owner", members: [] } as ShareMembersData,
   add: vi.fn<(input: AddInput) => Promise<AddMemberResult>>(),
   update: vi.fn<(input: UpdateInput) => Promise<void>>(),
   remove: vi.fn<(input: RemoveInput) => Promise<void>>(),
   leave: vi.fn<(input: { planId: string }) => Promise<string>>(),
-  queryEnabled: false,
   membersError: false,
   membersFetches: 0,
   push: vi.fn(),
@@ -31,73 +30,6 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@/trpc/client", async () => {
-  const { useQuery, useMutation, useQueryClient } = await import("@tanstack/react-query");
-  const key = ["members"];
-  return {
-    trpc: {
-      useUtils: () => {
-        const client = useQueryClient();
-        shared.client = client;
-        return {
-          viewer: {
-            members: {
-              get: {
-                cancel: () => client.cancelQueries({ queryKey: key }),
-                getData: () => client.getQueryData<ShareMembersData>(key),
-                setData: (
-                  _input: unknown,
-                  data:
-                    | ShareMembersData
-                    | ((current: ShareMembersData | undefined) => ShareMembersData | undefined)
-                ) => client.setQueryData<ShareMembersData>(key, data),
-                invalidate: vi.fn(),
-                reset: vi.fn(),
-              },
-            },
-          },
-        };
-      },
-      viewer: {
-        members: {
-          get: {
-            useQuery: (_input: unknown, options: { enabled: boolean }) => {
-              shared.queryEnabled = options.enabled;
-              return useQuery({
-                queryKey: key,
-                queryFn: async () => {
-                  shared.membersFetches += 1;
-                  if (shared.membersError) throw new Error("offline");
-                  return shared.data;
-                },
-                initialData: shared.data,
-                enabled: options.enabled,
-                retry: false,
-              });
-            },
-          },
-          add: {
-            useMutation: (options: UseMutationOptions<AddMemberResult, Error, AddInput>) =>
-              useMutation({ ...options, mutationFn: (input) => shared.add(input), retry: false }),
-          },
-          update: {
-            useMutation: (options: UseMutationOptions<void, Error, UpdateInput, Snapshot>) =>
-              useMutation({ ...options, mutationFn: (input) => shared.update(input), retry: false }),
-          },
-          remove: {
-            useMutation: (options: UseMutationOptions<void, Error, RemoveInput, Snapshot>) =>
-              useMutation({ ...options, mutationFn: (input) => shared.remove(input), retry: false }),
-          },
-          leave: {
-            useMutation: (options: UseMutationOptions<string, Error, { planId: string }>) =>
-              useMutation({ ...options, mutationFn: (input) => shared.leave(input), retry: false }),
-          },
-        },
-      },
-    },
-  };
-});
-
 function renderSharing({
   canManageMembers = true,
   viewerUserId = "owner",
@@ -108,8 +40,15 @@ function renderSharing({
   isDemo?: boolean;
 } = {}) {
   const onClose = vi.fn();
+  const { wrapper, queryClient, trpc } = createTRPCWrapper();
+  const membersKey = trpc.viewer.members.get.queryKey({ planId: "plan-1" });
+  queryClient.setQueryData(membersKey, shared.data);
+  shared.cached = () => queryClient.getQueryData<ShareMembersData>(membersKey);
+  shared.observers = () =>
+    queryClient.getQueryCache().find({ queryKey: membersKey })?.getObserversCount() ?? 0;
   render(
-    <ShareDialog trip={{ planId: "plan-1", canManageMembers, viewerUserId, isDemo }} onClose={onClose} />
+    <ShareDialog trip={{ planId: "plan-1", canManageMembers, viewerUserId, isDemo }} onClose={onClose} />,
+    { wrapper }
   );
   return { onClose };
 }
@@ -131,9 +70,24 @@ beforeEach(() => {
   shared.update.mockReset().mockResolvedValue(undefined);
   shared.remove.mockReset().mockResolvedValue(undefined);
   shared.leave.mockReset().mockResolvedValue("/");
-  shared.queryEnabled = false;
   shared.membersError = false;
   shared.membersFetches = 0;
+  mockTRPC({
+    "viewer.members.get": async () => {
+      shared.membersFetches += 1;
+      if (shared.membersError) throw new Error("offline");
+      return shared.data;
+    },
+    "viewer.members.add": async (input: AddInput) => {
+      const result = await shared.add(input);
+      const added = { ...result, slug: null, displayName: null, avatarUrl: null };
+      shared.data = { ...shared.data, members: [...shared.data.members, added] };
+      return result;
+    },
+    "viewer.members.update": shared.update,
+    "viewer.members.remove": shared.remove,
+    "viewer.members.leave": shared.leave,
+  });
   shared.push.mockClear();
   shared.refresh.mockClear();
 });
@@ -141,12 +95,7 @@ beforeEach(() => {
 describe("ShareDialog", () => {
   it("shares one query observer across invite and list", () => {
     renderSharing();
-    expect(
-      shared.client
-        ?.getQueryCache()
-        .find({ queryKey: ["members"] })
-        ?.getObserversCount()
-    ).toBe(1);
+    expect(shared.observers()).toBe(1);
   });
 
   it("retries loading members after a failure", async () => {
@@ -166,7 +115,7 @@ describe("ShareDialog", () => {
     renderSharing({ isDemo: true });
     expect(screen.queryByLabelText("Email address…")).not.toBeInTheDocument();
     expect(screen.getByText("Unavailable in demo mode")).toBeInTheDocument();
-    expect(shared.queryEnabled).toBe(false);
+    expect(shared.membersFetches).toBe(0);
     expect(screen.queryByRole("combobox", { name: "Role for Owner" })).not.toBeInTheDocument();
   });
 
@@ -206,7 +155,7 @@ describe("ShareDialog", () => {
       })
     );
     expect(await screen.findByText("Member added.")).toBeInTheDocument();
-    expect(shared.client?.getQueryData<ShareMembersData>(["members"])?.members).toHaveLength(3);
+    expect(shared.cached()?.members).toHaveLength(3);
   });
 
   it("validates the invite email before calling the mutation", async () => {
@@ -333,6 +282,6 @@ describe("ShareDialog", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Remove member" }));
     await waitFor(() => expect(shared.remove).toHaveBeenCalledOnce());
     expect(await screen.findByRole("alertdialog", { name: "Remove member" })).toBeInTheDocument();
-    expect(shared.client?.getQueryData<ShareMembersData>(["members"])?.members).toHaveLength(2);
+    expect(shared.cached()?.members).toHaveLength(2);
   });
 });
