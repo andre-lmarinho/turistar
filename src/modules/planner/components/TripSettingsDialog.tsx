@@ -9,7 +9,7 @@ import { descriptionLimit } from "@/features/plan/lib/tripSettings";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker, FieldErrorMessage, Form, inputStyles, Label } from "@/ui/components/inputs";
 import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";

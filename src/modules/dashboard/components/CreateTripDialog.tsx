@@ -1,0 +1,212 @@
+"use client";
+
+import { addDays, differenceInCalendarDays, format } from "date-fns";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import type { DateRange } from "react-day-picker";
+import { useController, useForm } from "react-hook-form";
+
+import { tripNameSuggestion } from "@/features/plan/lib/tripNameSuggestion";
+import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
+import type { AutocompletePlace } from "@/features/search/types";
+import { trpc } from "@/trpc/client";
+import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.schema";
+import { Button } from "@/ui/components/button";
+import { DateRangePicker, FieldErrorMessage, Form, InputField } from "@/ui/components/inputs";
+import { createDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
+
+type InitialCountry = {
+  name: string;
+  countryCode: string;
+};
+
+export const { handle: createTripDialogHandle, Trigger: CreateTripDialogTrigger } =
+  createDialog<InitialCountry>();
+
+export function CreateTripDialog() {
+  const router = useRouter();
+  const t = useTranslations();
+  const { mutateAsync, isPending } = trpc.viewer.plan.create.useMutation();
+
+  async function createTrip(input: CreatePlanInput) {
+    const { planId } = await mutateAsync(input);
+    createTripDialogHandle.close();
+    router.push(`/p/${planId}`);
+  }
+
+  return (
+    <Dialog
+      handle={createTripDialogHandle}
+      onOpenChange={(open, details) => {
+        if (!open && isPending && details.reason !== "imperative-action") details.cancel();
+      }}>
+      {({ payload }) => (
+        <DialogContent className="w-[calc(100%-2rem)] max-w-lg">
+          <DialogHeader
+            title={t("createTrip")}
+            description={t("createTripDescription")}
+            closeDisabled={isPending}
+          />
+          <TripCreationForm
+            key={payload?.countryCode}
+            initialCountry={payload}
+            createTrip={createTrip}
+            loading={isPending}
+          />
+        </DialogContent>
+      )}
+    </Dialog>
+  );
+}
+
+type TripCreationValues = {
+  destination: Pick<AutocompletePlace, "name"> & Partial<AutocompletePlace>;
+  range: DateRange | null;
+  titleOverride: string | null;
+};
+
+function shortName(name: string) {
+  return name.split(",")[0].trim();
+}
+
+function TripCreationForm({
+  initialCountry,
+  createTrip,
+  loading,
+}: {
+  initialCountry?: InitialCountry;
+  createTrip: (input: CreatePlanInput) => Promise<void>;
+  loading: boolean;
+}) {
+  const t = useTranslations();
+  const today = new Date();
+  const form = useForm<TripCreationValues>({
+    defaultValues: {
+      destination: initialCountry ?? { name: "" },
+      range: { from: today, to: addDays(today, 7) },
+      titleOverride: null,
+    },
+  });
+  const { control } = form;
+  const destination = useController({
+    control,
+    name: "destination",
+    rules: {
+      validate: (place) => Boolean(shortName(place.name)) || "chooseDestination",
+    },
+  });
+  const title = useController({
+    control,
+    name: "titleOverride",
+    rules: {
+      validate: (value) => value === null || Boolean(value.trim()) || "chooseTripName",
+    },
+  });
+  const dates = useController({
+    control,
+    name: "range",
+    rules: {
+      validate: (range) => Boolean(range?.from && range.to) || "selectTravelDates",
+    },
+  });
+  const { from, to } = dates.field.value ?? {};
+  const place = destination.field.value;
+
+  const name = shortName(place.name);
+  const suggestion = from && to ? tripNameSuggestion(from, to) : null;
+  const suggestedTitle =
+    name && suggestion
+      ? suggestion.type === "weekend"
+        ? t("tripNameWeekendSuggestion", { destination: name })
+        : t("tripNameDurationSuggestion", { count: suggestion.days, destination: name })
+      : "";
+  const tripTitle = title.field.value ?? suggestedTitle;
+
+  async function submit() {
+    if (!from || !to) return;
+    try {
+      await createTrip({
+        title: tripTitle.trim(),
+        destination: {
+          name: place.name.trim(),
+          latitude: place.latitude,
+          longitude: place.longitude,
+          country: place.countryCode ?? place.country,
+          placeId: place.placeId,
+        },
+        startDate: format(from, "yyyy-MM-dd"),
+        endDate: format(to, "yyyy-MM-dd"),
+      });
+    } catch (err) {
+      console.error("Failed to create plan", {
+        destination: name,
+        message: err instanceof Error ? err.message : "Unknown error",
+      });
+      toast.error(t("createPlanFailed"));
+    }
+  }
+
+  return (
+    <Form form={form} onSubmit={submit} noValidate className="grid gap-5 p-4 sm:p-5">
+      <div className="grid gap-2">
+        <label htmlFor="dest-input" className="text-sm font-medium">
+          {t("destinationLabel")}
+        </label>
+        <PlaceSearchInput
+          {...destination.field}
+          id="dest-input"
+          source="city-country"
+          value={place.name}
+          onChange={(value) =>
+            destination.field.onChange(typeof value === "string" ? { name: value } : value)
+          }
+          placeholder={t("destinationLabel")}
+          disabled={loading}
+          aria-invalid={destination.fieldState.invalid}
+          aria-describedby={destination.fieldState.invalid ? "destination-error" : undefined}
+        />
+        <FieldErrorMessage fieldName="destination" id="destination-error" />
+      </div>
+      <InputField
+        {...title.field}
+        id="trip-name"
+        label={t("tripNameLabel")}
+        value={tripTitle}
+        disabled={loading}
+      />
+      <div className="grid gap-2">
+        <label id="daterange-label" htmlFor="travel-dates" className="text-sm font-medium">
+          {t("travelDatesLabel")}
+        </label>
+        <DateRangePicker
+          {...dates.field}
+          id="travel-dates"
+          value={dates.field.value ?? undefined}
+          onChange={(value) => dates.field.onChange(value ?? null)}
+          resetOnSelect
+          disabled={loading}
+          aria-labelledby="daterange-label travel-dates"
+          aria-describedby={dates.fieldState.invalid ? "dates-error" : undefined}
+          aria-invalid={dates.fieldState.invalid}
+        />
+        {from && to && (
+          <p className="text-xs text-muted-foreground">
+            {t("dayCount", { count: differenceInCalendarDays(to, from) + 1 })}
+          </p>
+        )}
+        <FieldErrorMessage fieldName="range" id="dates-error" />
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button variant="ghost" disabled={loading} onClick={() => createTripDialogHandle.close()}>
+          {t("cancel")}
+        </Button>
+        <Button data-testid="create-trip-submit" type="submit" aria-disabled={loading} loading={loading}>
+          {t("createTrip")}
+        </Button>
+      </div>
+      <p role="status" className="sr-only">
+        {loading ? t("creatingPlan") : ""}
+      </p>
+    </Form>
+  );
+}

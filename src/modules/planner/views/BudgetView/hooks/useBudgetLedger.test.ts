@@ -27,7 +27,7 @@ const mutations = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 
-vi.mock("@/trpc/react", () => ({
+vi.mock("@/trpc/client", () => ({
   trpc: {
     useUtils: () => ({ viewer: { budget: { get: cache } } }),
     viewer: {

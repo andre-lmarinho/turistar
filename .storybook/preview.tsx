@@ -3,8 +3,8 @@
 import type { Preview } from "@storybook/nextjs-vite";
 import { NextIntlClientProvider } from "next-intl";
 import { ThemeProvider } from "next-themes";
-import { TRPCProvider } from "../src/app/_trpc/trpc-provider";
 import messages from "../src/i18n/locales/en.json";
+import { TRPCProvider } from "../src/trpc/client";
 import { Toaster } from "../src/ui/components/overlays";
 
 import "../src/ui/theme.css";

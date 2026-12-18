@@ -26,7 +26,7 @@ An entry without a day covers the whole trip. When the trip dates change, a data
 | Location                       | Responsibility                                                         |
 | ------------------------------ | ---------------------------------------------------------------------- |
 | [`src/app`](src/app)           | Pages, layouts, server actions, and HTTP route handlers.               |
-| [`src/modules`](src/modules)   | Auth, planner, dashboard, layout, and marketing compositions.          |
+| [`src/modules`](src/modules)   | Auth, planner, dashboard, shell, and marketing compositions.           |
 | [`src/features`](src/features) | Domain types, operations, hooks, services, and repositories.           |
 | [`src/trpc`](src/trpc)         | API context, validation, procedures, and handlers.                     |
 | [`src/supabase`](src/supabase) | Browser, server, and privileged clients plus generated database types. |
@@ -41,11 +41,11 @@ Server pages can call services directly. The browser sends domain requests throu
 
 ## Loading a plan
 
-1. The [planner page](src/app/%28webapp%29/p/%5BplanId%5D/page.tsx) resolves the viewer and calls
+1. The [planner page](src/app/%28app%29/p/%5BplanId%5D/page.tsx) resolves the viewer and calls
    [`PlanService.getPlannerExperience`](src/features/plan/services/PlanService.ts).
 2. The service finds the plan by UUID or slug. It checks ownership or membership before it loads the snapshot and budget entries.
    If the snapshot has no days, the service builds days from the plan dates.
-3. [`PlanIdView`](src/modules/planner/planid-view.tsx) receives the initial data and composes the board,
+3. [`PlannerView`](src/modules/planner/planner-view.tsx) receives the initial data and composes the board,
    trip, map, budget, and editing dialogs.
 4. [`usePlannerDocument`](src/modules/planner/hooks/usePlannerDocument.ts) connects itinerary actions to
    the collaboration hook, which loads current state and subscribes to new events.
@@ -102,7 +102,7 @@ exception: a server-only helper uses the privileged client and returns a boolean
 
 - **Search:** Browser hooks call `/api/places/*`. Server handlers call Geoapify. Plan cover lookup can also request an image from Wikidata.
 - **Maps:** Leaflet shows the activities. `/api/tiles/*` requests CARTO tiles with a server-side key.
-- **Analytics:** the optional [PostHog provider](src/lib/analytics/PostHogProvider.tsx) records page views,
+- **Analytics:** the optional [PostHog provider](src/app/PostHogProvider.tsx) records page views,
   duration, and signed-in account IDs. Configuration is listed in [Contributing](CONTRIBUTING.md#configuration).
 - **Demo:** [`src/features/demo`](src/features/demo) signs visitors into a shared account. The seed
   creates curated trips and stores a baseline. On demo dashboard entry, `maybe_reset_demo` restores it

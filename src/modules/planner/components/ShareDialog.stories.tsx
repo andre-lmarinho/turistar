@@ -8,7 +8,7 @@ import superjson from "superjson";
 
 import type { ShareMembersData } from "@/features/members/types";
 import messages from "@/i18n/locales/en.json";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 import { ShareDialog } from "./ShareDialog";
 
 type MembersState = "ready" | "loading" | "error";

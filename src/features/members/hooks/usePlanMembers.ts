@@ -2,13 +2,9 @@
 
 import { useRouter } from "next/navigation";
 
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 
-/**
- * Member roster query plus the optimistic add/update/remove/leave coordination.
- * Leaves redirect to the returned dashboard path; leave cache is reset instead of
- * invalidated because the viewer no longer has access to the plan.
- */
+// Leaving resets the cache instead of invalidating it: the viewer no longer has access to the plan.
 export function usePlanMembers(planId: string, enabled: boolean) {
   const router = useRouter();
   const utils = trpc.useUtils();

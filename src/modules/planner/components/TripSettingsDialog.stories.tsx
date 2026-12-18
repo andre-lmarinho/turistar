@@ -8,7 +8,7 @@ import superjson from "superjson";
 
 import { descriptionLimit } from "@/features/plan/lib/tripSettings";
 import messages from "@/i18n/locales/en.json";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 import { TripSettingsDialog } from "./TripSettingsDialog";
 
 function StoryProviders({ children }: { children: ReactNode }) {

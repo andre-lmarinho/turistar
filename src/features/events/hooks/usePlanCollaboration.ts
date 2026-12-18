@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { DayPlan } from "@/features/activity/types";
-import { trpc } from "@/trpc/react";
+import { trpc } from "@/trpc/client";
 import {
   acknowledgeEvents,
   buildLocalOperations,
@@ -53,7 +53,6 @@ function createSession(planId: string, enabled: boolean, initialDays: DayPlan[])
 
 type Session = ReturnType<typeof createSession>;
 
-/** Delegates the ordered confirmation path to the pure engine and writes the result back. */
 function applyAcknowledgement(session: Session, events: EventRecord[]) {
   const queue: CollaborationQueue = {
     planId: session.planId,

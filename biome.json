@@ -111,7 +111,10 @@
       }
     },
     {
-      "includes": ["src/shared/**/*.{ts,tsx,js,jsx,mts,mjs,cjs,cts}"],
+      "includes": [
+        "src/{i18n,lib,supabase,types,ui}/**/*.{ts,tsx,js,jsx,mts,mjs,cjs,cts}",
+        "!**/*.test.{ts,tsx}"
+      ],
       "linter": {
         "rules": {
           "style": {
