@@ -99,6 +99,10 @@ Use `pnpm exec vitest run <path>` for file selection. Unit and component tests l
 sets the enforced thresholds. The [CI workflow](.github/workflows/ci.yml) runs lint, types, unit tests,
 a production build, and browser tests.
 
+Shared helpers live in `tests/utils`. `supabase.ts` mocks the Supabase client for repository tests.
+`trpc.tsx` answers tRPC calls in component tests: `mockTRPC({ "viewer.plan.update": fn })` registers one
+procedure, and `createTRPCWrapper()` gives a test its own query cache to seed or read.
+
 ### Integration tests
 
 ```sh
