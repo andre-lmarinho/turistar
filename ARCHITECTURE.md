@@ -36,7 +36,20 @@ An entry without a day covers the whole trip. When the trip dates change, a data
 | [`supabase`](supabase)         | Migrations, local configuration, and demo seed data.                   |
 
 Modules can use multiple features. [Biome rules](biome.json) prevent features from importing modules or routes.
-Services apply domain rules. Repositories query tables or call database functions.
+
+Each feature uses the same folders, and only the ones it needs:
+
+| Folder          | Holds                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `types.ts`      | The feature's domain types.                                                                      |
+| `lib/`          | Helpers that are neither a service nor a repository: validation, ordering, session and redirect. |
+| `repositories/` | The only code that queries tables or calls database functions.                                   |
+| `services/`     | Domain rules on top of repositories, and calls to Supabase Auth or external APIs.                |
+| `hooks/`        | Browser state for the feature, such as the itinerary queue or place search.                      |
+| `components/`   | A domain widget that several modules share. Today only `PlaceSearchInput`.                       |
+
+A component used by one module lives in that module.
+
 Server pages can call services directly. The browser sends domain requests through tRPC and uses Supabase Auth to sign in.
 
 ## Loading a plan
