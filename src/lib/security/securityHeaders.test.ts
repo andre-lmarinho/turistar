@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCsp, getSecurityHeaders } from "../../../securityHeaders";
+import { buildCsp, getSecurityHeaders } from "./securityHeaders";
 
 describe("security headers", () => {
   it("includes core hardening headers", () => {

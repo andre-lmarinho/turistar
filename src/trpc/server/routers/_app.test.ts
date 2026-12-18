@@ -1,4 +1,4 @@
-import { createMockSupabaseClient } from "@tests/utils/mocks";
+import { createMockSupabaseClient } from "@tests/utils/supabase";
 import { describe, expect, it } from "vitest";
 
 import { createTRPCInnerContext } from "../createContext";
