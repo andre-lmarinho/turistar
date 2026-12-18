@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Section } from "@/modules/marketing/ui/wrapper/Section";
+import { Section } from "@/modules/marketing/ui/Section/Section";
 
 interface LegalArticleProps {
   children: ReactNode;
