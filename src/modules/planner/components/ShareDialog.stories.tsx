@@ -1,21 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createTRPCClient, httpLink } from "@trpc/client";
-import type { ComponentProps, ReactNode } from "react";
-import { useState } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
-import superjson from "superjson";
 
 import type { ShareMembersData } from "@/features/members/types";
 import messages from "@/i18n/locales/en.json";
-import { TRPCProvider } from "@/trpc/client";
-import type { AppRouter } from "@/trpc/server/routers/_app";
 import { ShareDialog } from "./ShareDialog";
-
-type MembersState = "ready" | "loading" | "error";
-type StoryArgs = ComponentProps<typeof ShareDialog> & {
-  membersState?: MembersState;
-};
 
 const roster: ShareMembersData = {
   ownerId: "owner",
@@ -24,35 +12,6 @@ const roster: ShareMembersData = {
     { userId: "member", displayName: "Alex Morgan", tier: "member", slug: null, avatarUrl: null },
   ],
 };
-
-function StoryProviders({ children, membersState }: { children: ReactNode; membersState: MembersState }) {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
-  const [client] = useState(() =>
-    createTRPCClient<AppRouter>({
-      links: [
-        httpLink({
-          url: "/storybook",
-          transformer: superjson,
-          fetch: async (url) => {
-            if (!String(url).includes("/viewer.members.get?")) {
-              throw new Error("Storybook simulated mutation failure.");
-            }
-            if (membersState === "loading") return new Promise<Response>(() => {});
-            if (membersState === "error") throw new Error("Storybook simulated members query failure.");
-            return Response.json({ result: { data: superjson.serialize(roster) } });
-          },
-        }),
-      ],
-    })
-  );
-  return (
-    <QueryClientProvider client={queryClient}>
-      <TRPCProvider trpcClient={client} queryClient={queryClient}>
-        {children}
-      </TRPCProvider>
-    </QueryClientProvider>
-  );
-}
 
 async function findDialog() {
   return within(await within(document.body).findByRole("dialog", { name: "Share planner" }));
@@ -74,18 +33,15 @@ const trip = {
 const meta = {
   title: "App/Planner/ShareDialog",
   component: ShareDialog,
-  parameters: { docs: { story: { inline: false, height: "36rem" } } },
+  parameters: {
+    docs: { story: { inline: false, height: "36rem" } },
+    trpc: { "viewer.members.get": () => roster },
+  },
   args: {
     trip,
     onClose: () => {},
-    membersState: "ready",
   },
-  render: ({ membersState = "ready", ...args }) => (
-    <StoryProviders membersState={membersState}>
-      <ShareDialog {...args} />
-    </StoryProviders>
-  ),
-} satisfies Meta<StoryArgs>;
+} satisfies Meta<typeof ShareDialog>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -123,7 +79,7 @@ export const SharingInDemo: Story = {
 };
 
 export const MembersLoading: Story = {
-  args: { membersState: "loading" },
+  parameters: { trpc: { "viewer.members.get": () => new Promise(() => {}) } },
   play: async () => {
     const dialog = await findDialog();
     await expect(dialog.findByText(messages.loadingMembers)).resolves.toBeInTheDocument();
@@ -131,7 +87,13 @@ export const MembersLoading: Story = {
 };
 
 export const MembersLoadFailure: Story = {
-  args: { membersState: "error" },
+  parameters: {
+    trpc: {
+      "viewer.members.get": () => {
+        throw new Error("Storybook simulated members query failure.");
+      },
+    },
+  },
   play: async () => {
     const dialog = await findDialog();
     await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(messages.unableToLoadMembers);
