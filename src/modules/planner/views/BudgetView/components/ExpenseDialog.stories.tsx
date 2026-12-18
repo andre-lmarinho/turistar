@@ -2,9 +2,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fireEvent } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
-
-import { daysWithBudget, entriesByCategory } from "@/features/budget/fixtures/budget.fixtures";
 import type { Entry } from "@/features/budget/types";
+import { daysWithBudget, entriesByCategory } from "@/modules/planner/views/BudgetView/stories.fixtures";
 import { Button } from "@/ui/components/button";
 
 import { ExpenseDialog, ExpenseDialogTrigger, expenseDialogHandle } from "./ExpenseDialog";
