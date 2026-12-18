@@ -9,7 +9,7 @@ import alps from "./media/alps.webp";
 import paris from "./media/paris.webp";
 import venice from "./media/venice.webp";
 
-import styles from "./styles.module.css";
+import styles from "./SignupShowcase.module.css";
 
 const DESTINATIONS = [
   {

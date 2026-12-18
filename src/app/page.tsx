@@ -9,7 +9,7 @@ import { ApplicationError } from "@/lib/errors";
 import { SITE_URL } from "@/lib/urls/siteUrl";
 
 import { SignupForm } from "@/modules/auth/components/SignupForm";
-import { SignupShowcase } from "@/modules/auth/components/SignupShowcase";
+import { SignupShowcase } from "@/modules/auth/components/SignupShowcase/SignupShowcase";
 import SeoJsonLd from "@/modules/marketing/seo/SeoJsonLd";
 
 import { createSupabaseServerClient } from "@/supabase/server";
