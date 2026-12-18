@@ -278,6 +278,8 @@ describe("AccountSettingsDialog", () => {
   it("changes the password without saving the profile and confirms it", async () => {
     mocks.changePassword.mockResolvedValue("changed");
     render(dialog());
+    // The dialog focuses its first control a frame after it opens. A person cannot act sooner.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Close" })).toHaveFocus());
     fillPasswords("old-secret", "new-secret");
 
     expect(await screen.findByText("Password changed.")).toBeVisible();

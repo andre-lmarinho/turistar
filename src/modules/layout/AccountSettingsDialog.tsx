@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useForm } from "react-hook-form";
 
 import { isDemoUser } from "@/features/demo/lib/demo";
@@ -18,7 +19,7 @@ import { Form, InputField } from "@/ui/components/inputs";
 import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
 
 import { AccountPreferences } from "./AccountPreferences";
-import { ChangePassword } from "./ChangePassword";
+import { ChangePassword, CURRENT_PASSWORD_ID } from "./ChangePassword";
 
 type AccountSettingsDialogProps = {
   open: boolean;
@@ -29,6 +30,8 @@ type AccountSettingsDialogProps = {
 };
 
 type Section = "profile" | "password";
+
+const focusElement = (element: HTMLElement | null) => element?.focus();
 
 export function AccountSettingsDialog({
   open,
@@ -54,13 +57,13 @@ export function AccountSettingsDialog({
   } = form;
   const busy = isSaving || changingPassword;
 
-  useEffect(() => {
-    if (editing === "profile") setFocus("displayName");
-  }, [editing, setFocus]);
-
   function edit(section: Section) {
-    setLastEdited(null);
-    setEditing(section);
+    flushSync(() => {
+      setLastEdited(null);
+      setEditing(section);
+    });
+    if (section === "profile") setFocus("displayName");
+    else document.getElementById(CURRENT_PASSWORD_ID)?.focus();
   }
 
   function finish(section: Section, saved: boolean) {
@@ -234,20 +237,18 @@ type SettingRowProps = {
 };
 
 function SettingRow({ label, value, action, disabled, focusOnMount, onEdit }: SettingRowProps) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const initialFocus = useRef(focusOnMount);
-
-  useEffect(() => {
-    if (initialFocus.current) ref.current?.focus();
-  }, []);
-
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0 text-sm/5">
         <p className="font-medium text-foreground">{label}</p>
         {value ? <p className="truncate text-muted-foreground">{value}</p> : null}
       </div>
-      <Button ref={ref} variant="accent" className="shrink-0" disabled={disabled} onClick={onEdit}>
+      <Button
+        ref={focusOnMount ? focusElement : undefined}
+        variant="accent"
+        className="shrink-0"
+        disabled={disabled}
+        onClick={onEdit}>
         {action}
       </Button>
     </div>
