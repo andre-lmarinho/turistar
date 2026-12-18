@@ -5,7 +5,7 @@ import { getViewer } from "@/features/auth/lib/session";
 import { createPlanService } from "@/features/plan/services/createPlanService";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import { ApplicationError } from "@/lib/errors";
-import { PlanIdView } from "@/modules/planner/planid-view";
+import { PlannerView } from "@/modules/planner/planner-view";
 
 export const dynamic = "force-dynamic";
 
@@ -40,5 +40,5 @@ export default async function PlannerPlanPage({ params, searchParams }: PageProp
 
   if (experience.slug && Object.keys(query).length > 0) redirect(`/p/${experience.slug}`);
 
-  return <PlanIdView experience={experience} />;
+  return <PlannerView experience={experience} />;
 }

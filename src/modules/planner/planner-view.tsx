@@ -341,7 +341,7 @@ function PlannerContent({
   );
 }
 
-export function PlanIdView({ experience }: { experience: PlannerExperience }) {
+export function PlannerView({ experience }: { experience: PlannerExperience }) {
   const title =
     experience.title?.trim() && experience.title.trim() !== experience.slug?.trim()
       ? experience.title

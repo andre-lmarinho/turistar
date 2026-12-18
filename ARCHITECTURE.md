@@ -45,7 +45,7 @@ Server pages can call services directly. The browser sends domain requests throu
    [`PlanService.getPlannerExperience`](src/features/plan/services/PlanService.ts).
 2. The service finds the plan by UUID or slug. It checks ownership or membership before it loads the snapshot and budget entries.
    If the snapshot has no days, the service builds days from the plan dates.
-3. [`PlanIdView`](src/modules/planner/planid-view.tsx) receives the initial data and composes the board,
+3. [`PlannerView`](src/modules/planner/planner-view.tsx) receives the initial data and composes the board,
    trip, map, budget, and editing dialogs.
 4. [`usePlannerDocument`](src/modules/planner/hooks/usePlannerDocument.ts) connects itinerary actions to
    the collaboration hook, which loads current state and subscribes to new events.

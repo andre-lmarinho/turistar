@@ -18,7 +18,7 @@ vi.mock("@/features/auth/lib/session", () => ({ getViewer: mockGetViewer }));
 vi.mock("@/features/plan/services/createPlanService", () => ({
   createPlanService: () => ({ getPlannerExperience: mockGetPlannerExperience }),
 }));
-vi.mock("@/modules/planner/planid-view", () => ({ PlanIdView: () => null }));
+vi.mock("@/modules/planner/planner-view", () => ({ PlannerView: () => null }));
 
 const props = {
   params: Promise.resolve({ planId: "plan-1" }),

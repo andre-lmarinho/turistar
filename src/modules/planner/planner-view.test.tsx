@@ -6,7 +6,7 @@ import { formatDay } from "@/features/activity/lib/dayOperations";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/services/PlanService";
 import { toast } from "@/ui/components/overlays";
-import { PlanIdView } from "./planid-view";
+import { PlannerView } from "./planner-view";
 
 const { updatePlanMock, createActivityMock, discardPendingMock, documentState, actions } = vi.hoisted(() => ({
   createActivityMock: vi.fn(),
@@ -124,7 +124,7 @@ it("keeps the selected itinerary day across view changes when opening a marker f
     { id: "2026-12-03", label: "", activities: [{ id: "a", title: "Train" }] },
     { id: "2026-12-04", label: "", activities: [] },
   ];
-  render(<PlanIdView experience={experience} />);
+  render(<PlannerView experience={experience} />);
   expect(screen.getByTestId("planner-mode-kanban")).toBeInTheDocument();
   expect(screen.getByTestId("planner-mode-map")).toBeInTheDocument();
   expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
@@ -147,7 +147,7 @@ it("opens on the current day during the trip until another day is chosen", () =>
     { id: "2020-01-01", label: "", activities: [{ id: "a", title: "Train" }] },
     { id: today, label: "", activities: [{ id: "b", title: "Museum" }] },
   ];
-  render(<PlanIdView experience={experience} />);
+  render(<PlannerView experience={experience} />);
   expect(screen.getByRole("button", { name: /^Today,/ })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByText("Museum")).toBeInTheDocument();
   expect(screen.queryByText("Train")).not.toBeInTheDocument();
@@ -160,7 +160,7 @@ it.each(["add", "move"])("shows the new day after the dialog puts an activity th
     { id: "2020-01-01", label: "", activities: [{ id: "a", title: "Train" }] },
     { id: "2020-01-02", label: "", activities: [] },
   ];
-  render(<PlanIdView experience={experience} />);
+  render(<PlannerView experience={experience} />);
   fireEvent.click(screen.getByRole("button", { name: "Day 1, Jan 1" }));
   fireEvent.click(
     action === "add" ? screen.getByTestId("add-activity") : screen.getByRole("button", { name: "Train" })
@@ -180,9 +180,9 @@ it.each(["add", "move"])("shows the new day after the dialog puts an activity th
   );
 });
 
-describe("PlanIdView", () => {
+describe("PlannerView", () => {
   it("restores the initial title when blurred empty", async () => {
-    render(<PlanIdView experience={experience} />);
+    render(<PlannerView experience={experience} />);
 
     const input = screen.getByLabelText("Planner title");
     fireEvent.change(input, { target: { value: "" } });
@@ -193,7 +193,7 @@ describe("PlanIdView", () => {
   });
 
   it("persists the title on blur when editable", async () => {
-    render(<PlanIdView experience={experience} />);
+    render(<PlannerView experience={experience} />);
 
     const input = screen.getByLabelText("Planner title");
     fireEvent.change(input, { target: { value: "New Title" } });
@@ -203,7 +203,7 @@ describe("PlanIdView", () => {
   });
 
   it("does not write an unchanged title and restores the last saved title after an empty edit", async () => {
-    render(<PlanIdView experience={experience} />);
+    render(<PlannerView experience={experience} />);
     const input = screen.getByLabelText("Planner title");
     fireEvent.blur(input);
     expect(updatePlanMock).not.toHaveBeenCalled();
@@ -219,7 +219,7 @@ describe("PlanIdView", () => {
   it("keeps a failed title edit and saves it on the next blur", async () => {
     const toastError = vi.spyOn(toast, "error");
     updatePlanMock.mockRejectedValueOnce(new Error("offline"));
-    render(<PlanIdView experience={experience} />);
+    render(<PlannerView experience={experience} />);
     const input = screen.getByLabelText("Planner title");
     fireEvent.change(input, { target: { value: "Retry this title" } });
     fireEvent.blur(input);
@@ -239,7 +239,7 @@ describe("PlanIdView", () => {
           resolve = done;
         })
     );
-    render(<PlanIdView experience={experience} />);
+    render(<PlannerView experience={experience} />);
     const input = screen.getByLabelText("Planner title");
     fireEvent.change(input, { target: { value: "Save once" } });
     input.focus();
@@ -256,7 +256,7 @@ describe("PlanIdView", () => {
 
 it("keeps the draft after rejection and returns focus to Add after a successful retry", async () => {
   createActivityMock.mockReturnValueOnce(false);
-  render(<PlanIdView experience={experience} />);
+  render(<PlannerView experience={experience} />);
   const trigger = screen.getByTestId("add-activity");
   trigger.focus();
   fireEvent.click(trigger);
@@ -278,7 +278,7 @@ it("keeps the draft after rejection and returns focus to Add after a successful 
 it.each([true, false])("discards unsynced changes only after confirmation (%s)", (confirmed) => {
   documentState.error = new Error("Failed to sync");
   documentState.hasPendingChanges = true;
-  render(<PlanIdView experience={experience} />);
+  render(<PlannerView experience={experience} />);
   fireEvent.click(screen.getByRole("button", { name: "Discard unsynced changes" }));
   const dialog = screen.getByRole("alertdialog", { name: "Discard unsynced changes" });
   fireEvent.click(within(dialog).getByRole("button", { name: confirmed ? "Discard" : "Cancel" }));
@@ -287,7 +287,7 @@ it.each([true, false])("discards unsynced changes only after confirmation (%s)",
 
 it("offers retry without discard when initial synchronization fails", () => {
   documentState.error = new Error("Offline");
-  render(<PlanIdView experience={experience} />);
+  render(<PlannerView experience={experience} />);
   expect(screen.getByRole("alert")).toHaveTextContent("The planner could not be synced.");
   expect(screen.queryByRole("button", { name: "Discard unsynced changes" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
