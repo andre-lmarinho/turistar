@@ -29,7 +29,6 @@ export default defineConfig({
       reporter: ["text", "lcov"],
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.d.ts", "src/**/*.test.{ts,tsx}", "src/**/*.integration-test.ts"],
-      // Just under the measured coverage (71/76/67/71), so it can only rise.
       thresholds: {
         statements: 70,
         branches: 75,
