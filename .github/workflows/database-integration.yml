@@ -38,7 +38,7 @@ jobs:
         run: pnpm exec supabase db reset
 
       - name: Check database for schema errors
-        run: pnpm exec supabase db lint --fail-on=error
+        run: pnpm exec supabase db lint --schema public --fail-on=error
 
       - name: Run integration tests
         run: pnpm test:integration
