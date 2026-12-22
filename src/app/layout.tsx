@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Inter, Manrope } from "next/font/google";
 import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
@@ -18,6 +19,11 @@ const manrope = Manrope({
   subsets: ["latin"],
   variable: "--font-manrope",
 });
+
+export const metadata: Metadata = {
+  authors: [{ name: "André Marinho", url: "https://andremarinho.me" }],
+  creator: "André Marinho",
+};
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
