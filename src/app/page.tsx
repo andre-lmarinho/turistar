@@ -25,8 +25,6 @@ export const metadata: Metadata = {
   applicationName: "Turistar",
   keywords: ["travel planner", "trip planner", "itinerary", "budget travel", "map", "vacation planner"],
   category: "travel",
-  authors: [{ name: "Turistar" }],
-  creator: "Turistar",
   publisher: "Turistar",
   openGraph: {
     type: "website",
