@@ -15,7 +15,7 @@ describe("usePlaceSelection", () => {
     { rawAddress: "", expected: selection.name },
     { rawAddress: "Raw address", expected: "Raw address" },
   ])("uses '$expected' when the formatted selection address is empty", async ({ rawAddress, expected }) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('{"details":{"formatted":""}}')));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('{"address":""}')));
     const { result } = renderHook(() => usePlaceSelection());
     const place = await result.current.selectPlace({
       ...selection,
@@ -28,8 +28,9 @@ describe("usePlaceSelection", () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
-          details: { formatted: "Full address", description: "Details" },
-          wikidataImageUrl: "photo.jpg",
+          address: "Full address",
+          description: "Details",
+          imageUrl: "photo.jpg",
         })
       )
     );
@@ -54,7 +55,7 @@ describe("usePlaceSelection", () => {
     if (failure === "network") fetch.mockRejectedValue(new Error("offline"));
     else
       fetch.mockResolvedValue(
-        new Response(failure === "http" ? '{"details":{}}' : "invalid json", {
+        new Response(failure === "http" ? "{}" : "invalid json", {
           status: failure === "http" ? 500 : 200,
         })
       );

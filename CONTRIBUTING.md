@@ -233,4 +233,3 @@ CI does not deploy migrations, and the repository does not define a hosted migra
 For another domain, review the URL helper and the fixed SEO origin in [Configuration](#configuration).
 
 A push to `main` runs the [release workflow](.github/workflows/release.yml), which creates a GitHub release when the version in `package.json` is new.
-`GET /health` reports the app status and version. It does not check Supabase or other providers.

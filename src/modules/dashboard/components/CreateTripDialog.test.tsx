@@ -49,7 +49,7 @@ vi.mock("@/features/search/components/PlaceSearchInput", () => ({
             name: "Rome, Lazio, Italy",
             latitude: 41.9,
             longitude: 12.5,
-            countryCode: "IT",
+            country: "IT",
           })
         }>
         Pick city

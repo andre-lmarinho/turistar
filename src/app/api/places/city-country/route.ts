@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
+
 import { suggestionsResponse } from "@/features/search/lib/suggestionsResponse";
-import { fetchGeoapifyAutocomplete } from "@/features/search/services/GeoapifyService";
+import { searchDestinations } from "@/features/search/services/GeoapifyService";
 
 export const dynamic = "force-dynamic";
-export const GET = (req: NextRequest) => suggestionsResponse(req, "text", fetchGeoapifyAutocomplete);
+export const GET = (request: NextRequest) => suggestionsResponse(request, searchDestinations);

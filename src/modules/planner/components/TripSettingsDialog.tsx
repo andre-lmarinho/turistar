@@ -65,23 +65,19 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
   async function saveDetails({ destination: nextDestination, description }: SettingsValues) {
     const saved = form.formState.defaultValues;
     const name = nextDestination.name.trim();
-    const { latitude, longitude, countryCode } = nextDestination;
-    const country = countryCode ?? nextDestination.country;
+    const { latitude, longitude, country } = nextDestination;
     const destinationChanged =
       name !== saved?.destination?.name ||
       latitude !== saved.destination.latitude ||
       longitude !== saved.destination.longitude ||
-      nextDestination.country !== saved.destination.country ||
-      countryCode !== saved.destination.countryCode;
+      country !== saved.destination.country;
     const descriptionChanged = description !== saved?.description;
     const nextDescription = description.trim() || null;
     if (!destinationChanged && !descriptionChanged) return;
 
     await update.mutateAsync({
       planId: trip.planId,
-      destination: destinationChanged
-        ? { ...nextDestination, name, ...(country !== undefined && { country }) }
-        : undefined,
+      destination: destinationChanged ? { ...nextDestination, name } : undefined,
       description: descriptionChanged ? nextDescription : undefined,
     });
     onSaved({

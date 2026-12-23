@@ -41,7 +41,7 @@ vi.mock("@/features/search/components/PlaceSearchInput", () => ({
             name: "Porto, Norte, Portugal",
             latitude: 41.15,
             longitude: -8.61,
-            countryCode: "PT",
+            country: "PT",
           })
         }>
         Pick suggestion
@@ -140,7 +140,6 @@ describe("TripSettingsDialog general", () => {
           latitude: 41.15,
           longitude: -8.61,
           country: "PT",
-          countryCode: "PT",
         },
         description: undefined,
       })

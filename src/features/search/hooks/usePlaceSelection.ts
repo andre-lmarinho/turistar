@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { AutocompletePlace } from "../types";
+import type { AutocompletePlace, PlaceDetails } from "../types";
 
 export function getPlaceSelectionValues(selection: AutocompletePlace) {
   const name = selection.name.trim();
@@ -36,14 +36,13 @@ export function usePlaceSelection() {
         signal: controller.signal,
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const body: { details?: { formatted?: string; description?: string }; wikidataImageUrl?: string } =
-        await response.json();
+      const details: PlaceDetails = await response.json();
       if (controller.signal.aborted) return null;
       return {
         ...fallback,
-        address: body.details?.formatted || fallback.address,
-        description: body.details?.description || fallback.description,
-        imageUrl: body.wikidataImageUrl,
+        address: details.address || fallback.address,
+        description: details.description || fallback.description,
+        imageUrl: details.imageUrl,
       };
     } catch (error) {
       if (controller.signal.aborted) return null;

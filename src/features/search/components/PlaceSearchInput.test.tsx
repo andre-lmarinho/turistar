@@ -21,7 +21,7 @@ function Field({ select }: { select: (place: AutocompletePlace) => void }) {
   );
 }
 it("searches the settled text and returns the original place, including its country", async () => {
-  const place = { name: "Paris, France", latitude: 48.86, longitude: 2.35, countryCode: "fr", placeId: "p1" };
+  const place = { name: "Paris, France", latitude: 48.86, longitude: 2.35, country: "fr", placeId: "p1" };
   const fetch = vi.fn().mockResolvedValue(Response.json({ results: [place] }));
   vi.stubGlobal("fetch", fetch);
   const select = vi.fn();

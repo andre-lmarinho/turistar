@@ -17,16 +17,13 @@ type WikidataEntityResponse = {
   >;
 };
 
-export async function fetchWikidataImage(
-  entityId: string,
-  signal?: AbortSignal
-): Promise<string | undefined> {
+export async function fetchWikidataImage(entityId: string): Promise<string | undefined> {
   if (!/^Q\d+$/.test(entityId)) return undefined;
 
   const url = `https://www.wikidata.org/wiki/Special:EntityData/${entityId}.json`;
 
   try {
-    const res = await fetch(url, { signal });
+    const res = await fetch(url);
     if (!res.ok) {
       return undefined;
     }
