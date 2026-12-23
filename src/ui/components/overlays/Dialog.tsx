@@ -3,12 +3,11 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useTranslations } from "next-intl";
 import * as React from "react";
-import { IconButton } from "@/ui/components/button";
-import { backdropStyles, popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import { IconButton } from "../button/IconButton";
+import { backdropStyles, popupStyles } from "./overlayStyles";
 
 const Dialog = DialogPrimitive.Root;
-const createDialogHandle = DialogPrimitive.createHandle;
 
 type DialogHeaderProps = {
   title: string;
@@ -16,7 +15,6 @@ type DialogHeaderProps = {
   children?: React.ReactNode;
   visuallyHidden?: boolean;
   titleVisuallyHidden?: boolean;
-  closeLabel?: string;
   closeDisabled?: boolean;
 };
 
@@ -26,7 +24,6 @@ function DialogHeader({
   children,
   visuallyHidden = false,
   titleVisuallyHidden = false,
-  closeLabel,
   closeDisabled = false,
 }: DialogHeaderProps) {
   const t = useTranslations();
@@ -54,7 +51,7 @@ function DialogHeader({
             render={<DialogPrimitive.Close />}
             disabled={closeDisabled}
             className="shrink-0 text-muted-foreground"
-            label={closeLabel ?? t("close")}
+            label={t("close")}
           />
         </div>
       )}
@@ -80,24 +77,15 @@ function DialogContent({ className, children, ...props }: DialogContentProps) {
   );
 }
 
-function DialogTriggerButton<Payload = unknown>({
-  type = "button",
-  ...props
-}: DialogPrimitive.Trigger.Props<Payload>) {
-  return <DialogPrimitive.Trigger type={type} {...props} />;
-}
-
-type DialogTriggerProps<Payload> = Omit<React.ComponentProps<typeof DialogTriggerButton<Payload>>, "handle">;
-
 function createDialog<Payload>() {
-  const handle = createDialogHandle<Payload>();
+  const handle = DialogPrimitive.createHandle<Payload>();
 
   // biome-ignore lint/correctness/noComponentHookFactories: the factory runs once at module scope, so Trigger keeps its identity.
-  function Trigger(props: DialogTriggerProps<Payload>) {
-    return <DialogTriggerButton {...props} handle={handle} />;
+  function Trigger(props: Omit<DialogPrimitive.Trigger.Props<Payload>, "handle">) {
+    return <DialogPrimitive.Trigger type="button" {...props} handle={handle} />;
   }
 
   return { handle, Trigger };
 }
 
-export { createDialog, createDialogHandle, Dialog, DialogContent, DialogHeader, DialogTriggerButton };
+export { createDialog, Dialog, DialogContent, DialogHeader };

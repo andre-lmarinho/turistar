@@ -27,7 +27,7 @@ describe("interface locale", () => {
     expect(resolveLocale(cookie, header)).toBe(expected);
   });
   it("ships the same nonempty message keys in both catalogs", () => {
-    expect(Object.keys(pt)).toEqual(Object.keys(en));
+    expect(Object.keys(pt).sort()).toEqual(Object.keys(en).sort());
     for (const catalog of [en, pt]) {
       expect(Object.values(catalog).every((message) => message.trim().length > 0)).toBe(true);
     }

@@ -3,8 +3,8 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import type * as React from "react";
 import { ChevronDown } from "@/ui/components/display";
-import { popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import { popupStyles } from "../overlays/overlayStyles";
 import { inputStyles } from "./inputStyles";
 import { Label } from "./Label";
 
@@ -15,7 +15,6 @@ type SelectProps = Omit<BaseSelect.Root.Props<string>, "children" | "items"> & {
   label?: React.ReactNode;
   "aria-label"?: string;
   className?: string;
-  triggerVariant?: "input" | "button";
   leadingIcon?: React.ReactNode;
   endAdornment?: React.ReactNode;
   valueLang?: string;
@@ -28,7 +27,6 @@ export function Select({
   label,
   "aria-label": ariaLabel,
   className,
-  triggerVariant = "input",
   leadingIcon,
   endAdornment,
   valueLang,
@@ -44,12 +42,8 @@ export function Select({
       <BaseSelect.Trigger
         {...triggerProps}
         className={cn(
-          triggerVariant === "input"
-            ? cn(
-                inputStyles(),
-                "group flex min-w-0 cursor-pointer items-center justify-between gap-2 text-start [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground disabled:opacity-60 data-popup-open:border-ring"
-              )
-            : "group flex items-center justify-between gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+          inputStyles,
+          "group flex min-w-0 cursor-pointer items-center justify-between gap-2 text-start [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground disabled:opacity-60 data-popup-open:border-ring",
           className
         )}
         aria-label={triggerProps?.["aria-label"] ?? ariaLabel}>

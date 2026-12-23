@@ -58,7 +58,7 @@ export function PlaceSearchInput({
         {...inputProps}
         autoComplete="off"
         aria-busy={busy}
-        className={cn(inputStyles(), className)}
+        className={cn(inputStyles, className)}
       />
       <Autocomplete.Portal>
         <Autocomplete.Positioner sideOffset={4} className="z-60 w-(--anchor-width) max-w-(--available-width)">

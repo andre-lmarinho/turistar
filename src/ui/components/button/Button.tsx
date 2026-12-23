@@ -1,9 +1,9 @@
 "use client";
 
 import { Button as BaseButton } from "@base-ui/react/button";
-import * as icons from "@/ui/components/display";
-import { Spinner } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
+import * as icons from "../display/lucide-icons";
+import { Spinner } from "../display/Spinner";
 import { buttonStyles } from "./buttonStyles";
 import type { ButtonProps } from "./types";
 
@@ -25,7 +25,8 @@ export function Button({
       data-slot="button"
       {...props}
       type={type}
-      aria-busy={props["aria-busy"] ?? loading}
+      aria-busy={loading}
+      aria-disabled={props["aria-disabled"] ?? (loading || undefined)}
       className={cn(buttonStyles({ variant: variant ?? "primary", typography }), className)}>
       {loading ? (
         <Spinner className="size-4" />

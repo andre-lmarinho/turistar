@@ -12,7 +12,14 @@ import { isRecord } from "@/lib/typeGuards";
 import { Button } from "@/ui/components/button";
 import { Avatar, Spinner } from "@/ui/components/display";
 import { EmailField, Form, InputError, Select } from "@/ui/components/inputs";
-import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
+import {
+  ConfirmationDialog,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DiscardChangesDialog,
+  toast,
+} from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 type InviteFormValues = { email: string; tier: ShareTier };
@@ -68,12 +75,10 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
           )}
         </div>
       </DialogContent>
-      <ConfirmationDialog
+      <DiscardChangesDialog
         open={discardOpen}
         onOpenChange={setDiscardOpen}
-        title={t("discardSettingsTitle")}
         description={t("discardInvite")}
-        confirmLabel={t("discardAction")}
         onConfirm={onClose}
       />
     </Dialog>
@@ -247,8 +252,6 @@ function ShareMemberRow({
             : t("removeMemberConfirm", { name: displayName })
         }
         confirmLabel={t(confirmation === "leave" ? "leavePlanner" : "removeMember")}
-        cancelLabel={t("cancel")}
-        closeLabel={t("close")}
         errorMessage={t("unableToUpdateMembers")}
         isPending={isMutating}
         onConfirm={async () => {

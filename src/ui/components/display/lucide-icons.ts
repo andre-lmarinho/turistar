@@ -1,7 +1,6 @@
 export type { LucideIcon } from "lucide-react";
 
 export {
-  AlignLeft,
   ArrowRight,
   Bus,
   Calendar,
@@ -9,7 +8,6 @@ export {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   DollarSign,
   Eye,
   EyeOff,
@@ -17,8 +15,6 @@ export {
   Globe2,
   GripVertical,
   Hotel,
-  Hourglass,
-  ImageIcon,
   Info,
   Kanban,
   LandPlot,
@@ -28,7 +24,6 @@ export {
   Map,
   MapPin,
   Minus,
-  Pencil,
   Plane,
   Plus,
   RotateCcw,

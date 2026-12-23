@@ -13,7 +13,7 @@ import { isRecord } from "@/lib/typeGuards";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { Form, InputField } from "@/ui/components/inputs";
-import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
+import { Dialog, DialogContent, DialogHeader, DiscardChangesDialog, toast } from "@/ui/components/overlays";
 
 import { AccountPreferences } from "./AccountPreferences";
 import { ChangePassword, CURRENT_PASSWORD_ID } from "./ChangePassword";
@@ -212,12 +212,10 @@ export function AccountSettingsDialog({
           ) : null}
         </div>
       </DialogContent>
-      <ConfirmationDialog
+      <DiscardChangesDialog
         open={discardOpen}
         onOpenChange={setDiscardOpen}
-        title={t("discardSettingsTitle")}
         description={t("discardAccountSettings")}
-        confirmLabel={t("discardAction")}
         onConfirm={close}
       />
     </Dialog>
