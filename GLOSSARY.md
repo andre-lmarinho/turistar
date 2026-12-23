@@ -12,13 +12,13 @@ the code differ, the entry says both.
 | **Operation**       | One itinerary change, such as `activity.updated`, before the server stores it.                                 | `PlanOperation`                              |
 | **Event**           | An operation the server stored, with a version.                                                                | `plan_events`, `EventRecord`                 |
 | **Version**         | The count of events stored for a plan. Each event gets the next one.                                           | `version`, `baseVersion`                     |
-| **Snapshot**        | The days and activities as of one version, so a reader need not replay every event.                            | `plan_snapshots`, `features/snapshots`       |
+| **Snapshot**        | The days and activities as of one version, so a reader need not replay every event.                            | `plan_snapshots`, `Snapshot`                 |
 | **Confirmed state** | The days as the server last confirmed them.                                                                    | `confirmed` in `usePlanCollaboration`        |
 | **Pending edit**    | An operation the browser shows but the server has not confirmed yet. It lives in memory.                       | `pending` in `usePlanCollaboration`          |
 | **Expense**         | A cost that is not an activity, for one day or the whole trip. The budget adds activity costs to expenses.     | `budget_entries`, `Entry`, `features/budget` |
 | **Member**          | A person a plan is shared with.                                                                                | `plan_members`, `features/members`           |
 | **Tier**            | A member's role: `admin` manages members, `member` edits the trip.                                             | `ShareTier`                                  |
-| **Owner**           | The person who created the plan. Only the owner deletes it.                                                    | `plans.user_id`                              |
+| **Owner**           | The creator of the plan, or whoever it passed to when they left. Only the owner deletes it.                    | `plans.user_id`                              |
 | **Viewer**          | The signed-in person making a request.                                                                         | `getViewer`, the `viewer` tRPC router        |
 | **Profile**         | A person's display name, avatar, and username.                                                                 | `profiles`, `features/profile`               |
 | **Slug**            | A URL name. A profile's slug is its username and dashboard address. A plan's slug names it in a URL.           | `profiles.slug`, `plans.public_slug`         |

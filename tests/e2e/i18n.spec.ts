@@ -34,7 +34,6 @@ test("language persists without changing the URL or another visitor's preference
     await b.goto("/u/e2e-owner");
     await expect(a.locator("html")).toHaveAttribute("lang", "pt-BR");
     await expect(b.locator("html")).toHaveAttribute("lang", "en");
-    await a.screenshot({ path: "/tmp/turistar-i18n.png", fullPage: true });
   } finally {
     await first.close();
     await second.close();

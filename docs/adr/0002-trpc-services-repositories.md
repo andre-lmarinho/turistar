@@ -18,8 +18,9 @@ procedure (trpc/server/routers)  validates input with a schema and checks the vi
        └─ repository (features/*/repositories)  is the only code that queries tables or calls RPCs
 ```
 
-- Each procedure is a `*.handler.ts` with a `*.schema.ts` beside it, grouped by router: `public` for
-  anonymous calls, `viewer` for signed-in calls.
+- Each feature has one router file, grouped under `public` for anonymous calls and `viewer` for signed-in
+  calls. The input schemas live in the feature's `types.ts`, and its types are inferred from them.
+- A service exists only where there are domain rules. Other procedures call the repository directly.
 - The error formatter sends only the error code, so IDs and database details stay on the server.
 - Server pages call services directly. They need no HTTP round trip.
 - The browser uses `@trpc/tanstack-react-query`, so queries and mutations share the TanStack Query cache.
@@ -31,4 +32,4 @@ Supabase Realtime stays a browser concern.
 
 - Server and browser share types inferred from the router, without code generation.
 - Biome forbids `features/` from importing `modules/` or `app/`, so the domain layer cannot depend on screens.
-- A new domain request needs a schema, a handler, and a router entry, more files than a direct query.
+- A new domain request needs a procedure in the router of its feature, and a schema for its input.

@@ -26,13 +26,13 @@ An entry without a day covers the whole trip. When the trip dates change, a data
 
 | Location                       | Responsibility                                                         |
 | ------------------------------ | ---------------------------------------------------------------------- |
-| [`src/app`](src/app)           | Pages, layouts, server actions, and HTTP route handlers.               |
+| [`src/app`](src/app)           | Pages, layouts, and HTTP route handlers.                               |
 | [`src/modules`](src/modules)   | Auth, planner, dashboard, shell, and marketing compositions.           |
 | [`src/features`](src/features) | Domain types, operations, hooks, services, and repositories.           |
-| [`src/trpc`](src/trpc)         | API context, validation, procedures, and handlers.                     |
+| [`src/trpc`](src/trpc)         | API context, routers, and procedures.                                  |
 | [`src/supabase`](src/supabase) | Browser, server, and privileged clients plus generated database types. |
 | [`src/ui`](src/ui)             | Reusable UI components, styling, and media.                            |
-| [`src/lib`](src/lib)           | Shared errors, environment configuration, URLs, and analytics.         |
+| [`src/lib`](src/lib)           | Shared errors, environment configuration, paths, and security headers. |
 | [`src/i18n`](src/i18n)         | Locale resolution and translation catalogs.                            |
 | [`supabase`](supabase)         | Migrations, local configuration, and demo seed data.                   |
 
@@ -40,14 +40,14 @@ Modules can use multiple features. [Biome rules](biome.json) prevent features fr
 
 Each feature uses the same folders, and only the ones it needs:
 
-| Folder          | Holds                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| `types.ts`      | The feature's domain types.                                                                      |
-| `lib/`          | Helpers that are neither a service nor a repository: validation, ordering, session and redirect. |
-| `repositories/` | The only code that queries tables or calls database functions.                                   |
-| `services/`     | Domain rules on top of repositories, and calls to Supabase Auth or external APIs.                |
-| `hooks/`        | Browser state for the feature, such as the itinerary queue or place search.                      |
-| `components/`   | A domain widget that several modules share. Today only `PlaceSearchInput`.                       |
+| Folder          | Holds                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------- |
+| `types.ts`      | The feature's schemas, and the domain types inferred from them.                         |
+| `lib/`          | Helpers that are neither a service nor a repository: validation, ordering, and session. |
+| `repositories/` | The only code that queries tables or calls database functions.                          |
+| `services/`     | Domain rules on top of repositories, and calls to Supabase Auth or external APIs.       |
+| `hooks/`        | Browser state for the feature, such as the itinerary queue or place search.             |
+| `components/`   | A domain widget that several modules share. Today only `PlaceSearchInput`.              |
 
 A component used by one module lives in that module.
 
@@ -74,7 +74,7 @@ flowchart TD
     UI[Planner views and dialogs] --> Document[usePlannerDocument]
     Document --> Queue[usePlanCollaboration: confirmed state and pending edits]
     Queue --> API[tRPC viewer.events.append]
-    API --> Service[EventsService]
+    API --> Service[appendEvents]
     Service --> Repository[EventsRepository]
     Repository --> RPC[append_plan_events RPC]
     RPC --> DB[(plan_events and plan_snapshots)]
