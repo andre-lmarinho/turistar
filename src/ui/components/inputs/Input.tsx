@@ -10,29 +10,15 @@ import { inputStyles } from "./inputStyles";
 import { Label } from "./Label";
 import type { InputFieldProps, InputProps } from "./types";
 
-export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { size = "md", className, ...props },
-  ref
-) {
-  return <input {...props} ref={ref} data-slot="input" className={cn(inputStyles({ size }), className)} />;
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ className, ...props }, ref) {
+  return <input {...props} ref={ref} data-slot="input" className={cn(inputStyles, className)} />;
 });
 
 export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function InputField(props, ref) {
   const generatedId = useId();
   const form = useFormContext();
-  const {
-    id,
-    name,
-    label,
-    className,
-    addOnSuffix,
-    size = "md",
-    type = "text",
-    readOnly,
-    ...passThrough
-  } = props;
+  const { id, name, label, className, addOnSuffix, type = "text", readOnly, ...passThrough } = props;
   const fieldName = name ?? "";
-  const resolvedLabel = label ?? fieldName;
 
   const inputId = typeof id === "string" && id.trim().length > 0 ? id : generatedId;
   const error = fieldName ? form?.getFieldState(fieldName, form.formState).error : undefined;
@@ -48,18 +34,12 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
     "aria-invalid": error ? true : passThrough["aria-invalid"],
     "aria-describedby": describedBy,
   };
-  const shouldRenderLabel = Boolean(resolvedLabel);
 
   return (
     <div>
-      {shouldRenderLabel ? <Label htmlFor={inputId}>{resolvedLabel}</Label> : null}
+      {label ? <Label htmlFor={inputId}>{label}</Label> : null}
       <div className="relative">
-        <Input
-          {...sharedInputProps}
-          ref={ref}
-          size={size}
-          className={cn(addOnSuffix && "pe-12", className)}
-        />
+        <Input {...sharedInputProps} ref={ref} className={cn(addOnSuffix && "pe-12", className)} />
         {addOnSuffix ? (
           <div className="absolute inset-y-0 inset-e-2 flex items-center">{addOnSuffix}</div>
         ) : null}

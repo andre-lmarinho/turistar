@@ -6,31 +6,32 @@ import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import type { DateRange } from "react-day-picker";
 
-import { IconButton } from "@/ui/components/button";
 import { Calendar as CalendarIcon } from "@/ui/components/display";
-import { Popover, PopoverContent, PopoverTriggerButton } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import { Popover, PopoverContent, PopoverTriggerButton } from "../overlays/Popover";
 import { Calendar } from "./Calendar";
 import { inputStyles } from "./inputStyles";
+
+const DATE_FORMATS = {
+  en: { locale: enUS, datePattern: "LLL dd", dateWithYearPattern: "LLL dd, y" },
+  "pt-BR": { locale: ptBR, datePattern: "dd LLL", dateWithYearPattern: "dd LLL y" },
+};
 
 interface Props extends Omit<React.ComponentPropsWithoutRef<"button">, "value" | "onChange" | "children"> {
   className?: string;
   value: DateRange | undefined;
   onChange: (range: DateRange | undefined) => void;
   disabled?: boolean;
-  iconOnly?: boolean;
   resetOnSelect?: boolean;
 }
 
 export const DateRangePicker = React.forwardRef<HTMLButtonElement, Props>(function DateRangePicker(
-  { className, value, onChange, disabled = false, iconOnly = false, resetOnSelect = false, ...props },
+  { className, value, onChange, disabled = false, resetOnSelect = false, ...props },
   ref
 ) {
   const [open, setOpen] = React.useState(false);
   const t = useTranslations();
-  const locale = useLocale() === "pt-BR" ? ptBR : enUS;
-  const datePattern = locale === ptBR ? "dd LLL" : "LLL dd";
-  const dateWithYearPattern = locale === ptBR ? "dd LLL y" : "LLL dd, y";
+  const { locale, datePattern, dateWithYearPattern } = DATE_FORMATS[useLocale()];
 
   const label = value?.from
     ? value.to
@@ -40,34 +41,20 @@ export const DateRangePicker = React.forwardRef<HTMLButtonElement, Props>(functi
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      {iconOnly ? (
-        <IconButton
-          icon="Calendar"
-          {...props}
-          ref={ref}
-          render={<PopoverTriggerButton />}
-          label={props["aria-label"] ?? label}
-          tooltip={label}
-          data-testid="date-picker"
-          className={className}
-          disabled={disabled}
-        />
-      ) : (
-        <PopoverTriggerButton
-          {...props}
-          ref={ref}
-          aria-label={props["aria-label"] ?? label}
-          className={cn(
-            inputStyles(),
-            "inline-flex cursor-pointer items-center justify-between gap-4 text-sm font-normal",
-            !value?.from && "text-muted-foreground",
-            className
-          )}
-          disabled={disabled}>
-          <span className="min-w-0 flex-1 truncate text-start">{label}</span>
-          <CalendarIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-        </PopoverTriggerButton>
-      )}
+      <PopoverTriggerButton
+        {...props}
+        ref={ref}
+        aria-label={props["aria-label"] ?? label}
+        className={cn(
+          inputStyles,
+          "inline-flex cursor-pointer items-center justify-between gap-4 text-sm font-normal",
+          !value?.from && "text-muted-foreground",
+          className
+        )}
+        disabled={disabled}>
+        <span className="min-w-0 flex-1 truncate text-start">{label}</span>
+        <CalendarIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+      </PopoverTriggerButton>
       <PopoverContent aria-label={t("pickDateRange")} align="start" side="bottom" sideOffset={8}>
         <Calendar
           locale={locale}

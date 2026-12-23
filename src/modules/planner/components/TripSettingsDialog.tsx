@@ -13,7 +13,15 @@ import type { AutocompletePlace } from "@/features/search/types";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker, FieldErrorMessage, Form, inputStyles, Label } from "@/ui/components/inputs";
-import { ConfirmationDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
+import {
+  ConfirmationDialog,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DiscardChangesDialog,
+  toast,
+} from "@/ui/components/overlays";
+import { cn } from "@/ui/utils/cn";
 
 type DestinationValue = { name: string } & Partial<Omit<AutocompletePlace, "name">>;
 type SettingsValues = { destination: DestinationValue; description: string };
@@ -152,7 +160,7 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
             <Label htmlFor="trip-description">{t("descriptionLabel")}</Label>
             <textarea
               id="trip-description"
-              className={`${inputStyles()} min-h-20 py-2`}
+              className={cn(inputStyles, "min-h-20 py-2")}
               maxLength={descriptionLimit}
               disabled={busy}
               {...form.register("description")}
@@ -192,12 +200,10 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
           </div>
         </Form>
       </DialogContent>
-      <ConfirmationDialog
+      <DiscardChangesDialog
         open={discardOpen}
         onOpenChange={setDiscardOpen}
-        title={t("discardSettingsTitle")}
         description={t("discardSettings")}
-        confirmLabel={t("discardAction")}
         onConfirm={onClose}
       />
     </Dialog>

@@ -6,7 +6,7 @@ import { Tooltip } from "@/ui/components/overlays";
 describe("Tooltip", () => {
   it("renders content when the trigger receives focus", async () => {
     render(
-      <Tooltip content="Toggle visibility" delayDuration={0} position="bottom">
+      <Tooltip content="Toggle visibility" position="bottom">
         <button type="button">Show password</button>
       </Tooltip>
     );

@@ -5,9 +5,10 @@ import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
 import { useRef, useState } from "react";
 
-import { Button, IconButton } from "@/ui/components/button";
-import { InputError } from "@/ui/components/inputs";
-import { backdropStyles, popupStyles } from "@/ui/components/overlays";
+import { Button } from "../button/Button";
+import { IconButton } from "../button/IconButton";
+import { InputError } from "../inputs/InputError";
+import { backdropStyles, popupStyles } from "./overlayStyles";
 
 type ConfirmationDialogProps = {
   trigger?: ReactElement;
@@ -18,8 +19,6 @@ type ConfirmationDialogProps = {
   isPending?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  cancelLabel?: string;
-  closeLabel?: string;
   pendingLabel?: string;
   errorMessage?: string;
 };
@@ -33,8 +32,6 @@ function ConfirmationDialog({
   isPending = false,
   open: controlledOpen,
   onOpenChange,
-  cancelLabel,
-  closeLabel,
   pendingLabel,
   errorMessage,
 }: ConfirmationDialogProps) {
@@ -95,7 +92,7 @@ function ConfirmationDialog({
               render={<AlertDialog.Close />}
               disabled={busy}
               className="shrink-0 text-muted-foreground"
-              label={closeLabel ?? t("close")}
+              label={t("close")}
             />
           </div>
           <AlertDialog.Description className="mt-3 text-pretty text-sm/6 text-muted-foreground">
@@ -104,9 +101,9 @@ function ConfirmationDialog({
           {failed ? <InputError message={errorMessage ?? t("unexpectedError")} /> : null}
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <AlertDialog.Close render={<Button variant="ghost" />} ref={cancelRef} disabled={busy}>
-              {cancelLabel ?? t("cancel")}
+              {t("cancel")}
             </AlertDialog.Close>
-            <Button variant="destructive" onClick={handleConfirm} aria-disabled={busy} loading={busy}>
+            <Button variant="destructive" onClick={handleConfirm} loading={busy}>
               {confirmLabel}
             </Button>
           </div>

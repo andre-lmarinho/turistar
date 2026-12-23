@@ -427,7 +427,7 @@ function ActivityEditor({
             onBlur={() => !isNew && commit()}
             placeholder={t("addNotesPlaceholder")}
             rows={3}
-            className={cn(inputStyles(), "min-h-20 resize-y py-2")}
+            className={cn(inputStyles, "min-h-20 resize-y py-2")}
           />
         </section>
       </div>
@@ -443,8 +443,6 @@ function ActivityEditor({
             title={t("delete")}
             description={t("deleteActivityConfirm")}
             confirmLabel={t("deleteAction")}
-            cancelLabel={t("cancel")}
-            closeLabel={t("close")}
             errorMessage={t("activitySaveFailed")}
             onConfirm={() => deleteActivity(activity.id)}
             trigger={

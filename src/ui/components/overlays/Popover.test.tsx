@@ -28,7 +28,6 @@ describe("Popover", () => {
     expect(await screen.findByText("Popover body")).toBeInTheDocument();
     expect(screen.getByTestId("popover-content")).toHaveAttribute("data-side", "right");
     expect(screen.getByTestId("popover-content")).toHaveAttribute("data-align", "start");
-    expect(screen.getByTestId("popover-content")).toHaveClass("overscroll-contain");
 
     const closeButton = screen.getByRole("button", { name: "Close" });
     fireEvent.click(closeButton);

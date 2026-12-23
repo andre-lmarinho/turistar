@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -10,22 +10,14 @@ describe("DateRangePicker", () => {
   it.each([
     { to: undefined, label: "12 mai 2026" },
     { to: new Date(2026, 4, 19), label: "12 mai - 19 mai 2026" },
-  ])("uses day-first labels in pt-BR: $label", async ({ to, label }) => {
+  ])("uses day-first labels in pt-BR: $label", ({ to, label }) => {
     const value = { from: new Date(2026, 4, 12), to };
-    const { rerender } = render(
+    render(
       <NextIntlClientProvider locale="pt-BR" messages={pt}>
         <DateRangePicker value={value} onChange={vi.fn()} />
       </NextIntlClientProvider>
     );
     expect(screen.getByRole("button", { name: label })).toHaveTextContent(label);
-
-    rerender(
-      <NextIntlClientProvider locale="pt-BR" messages={pt}>
-        <DateRangePicker iconOnly value={value} onChange={vi.fn()} />
-      </NextIntlClientProvider>
-    );
-    act(() => screen.getByRole("button", { name: label }).focus());
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
   });
 
   it("returns Date values with unchanged ISO serialization when picking in pt-BR", async () => {
@@ -66,19 +58,6 @@ describe("DateRangePicker", () => {
     );
 
     expect(screen.getByRole("button", { name: "May 12 - May 19, 2026" })).toBeInTheDocument();
-  });
-
-  it("exposes the e2e testid and tooltip only in iconOnly mode", async () => {
-    const { rerender } = render(<DateRangePicker iconOnly value={undefined} onChange={vi.fn()} />);
-
-    const iconTrigger = screen.getByTestId("date-picker");
-    act(() => iconTrigger.focus());
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Pick a date range");
-    expect(iconTrigger).toHaveAttribute("aria-label", "Pick a date range");
-
-    rerender(<DateRangePicker value={undefined} onChange={vi.fn()} />);
-
-    expect(screen.queryByTestId("date-picker")).toBeNull();
   });
 
   it("reports the picked range through onChange", async () => {
@@ -127,7 +106,7 @@ describe("DateRangePicker", () => {
 
     fireEvent.click(trigger);
 
-    await waitFor(() => expect(screen.queryByRole("button", { name: /12th May 2026/ })).toBeNull());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
   });
 });

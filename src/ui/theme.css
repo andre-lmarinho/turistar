@@ -12,11 +12,9 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-interactive-hover: var(--interactive-hover);
-  --color-interactive-active: var(--interactive-active);
   --color-selection: var(--selection);
   --color-selection-hover: var(--selection-hover);
   --color-selection-foreground: var(--selection-foreground);
-  --color-map-unvisited-hover: var(--map-unvisited-hover);
   --color-chart-6: var(--chart-6);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
@@ -32,11 +30,7 @@
   --color-destructive-hover: var(--destructive-hover);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-text: var(--destructive-text);
-  --color-success: var(--success);
   --color-success-text: var(--success-text);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
   --color-primary-foreground: var(--primary-foreground);
@@ -87,10 +81,6 @@
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
 
-  --accent: var(--interactive-hover);
-  --accent-hover: var(--interactive-active);
-  --accent-foreground: var(--foreground);
-
   --muted: #ececec;
   --muted-foreground: #5f5f5f;
   --interactive-hover: #e3e3e3;
@@ -100,18 +90,16 @@
   --selection-hover: var(--interactive-active);
   --selection-foreground: var(--foreground);
 
-  /* Red 11 / 12 keeps white button text legible; Green 9 / 12 for toast feedback. */
+  /* Red 11 / 12 keeps white button text legible. */
   --destructive: #ce2c31;
   --destructive-hover: #641723;
   --destructive-foreground: #ffffff;
   --destructive-text: #b4232c;
-  --success: #30a46c;
   --success-text: #193b2d;
 
   --border: #d6d6d6;
   --input: #888;
   --ring: var(--primary);
-  --map-unvisited-hover: var(--input);
   --backdrop: rgb(0 0 0 / 60%);
 
   /* Distinct category colors, each with at least 3:1 against the muted chart track. */

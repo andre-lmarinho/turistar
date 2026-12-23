@@ -3,15 +3,13 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 import { setLocale } from "@/i18n/actions";
-import { isLocale } from "@/i18n/config";
+import { isLocale, localeLabels, locales } from "@/i18n/config";
 import { Globe2, Spinner } from "@/ui/components/display";
-import { InputError, Select } from "@/ui/components/inputs";
 import { cn } from "@/ui/utils/cn";
+import { InputError } from "./InputError";
+import { Select } from "./Select";
 
-export const languages = [
-  { value: "en", label: "English", lang: "en" },
-  { value: "pt-BR", label: "Português (Brasil)", lang: "pt-BR" },
-];
+export const languages = locales.map((value) => ({ value, label: localeLabels[value], lang: value }));
 
 export function useLanguage() {
   const locale = useLocale();

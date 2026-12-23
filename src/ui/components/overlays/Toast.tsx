@@ -3,12 +3,11 @@
 import { Toast as BaseToast } from "@base-ui/react/toast";
 
 import { useTranslations } from "next-intl";
-
-import { IconButton } from "@/ui/components/button";
-import { popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import { IconButton } from "../button/IconButton";
+import { popupStyles } from "./overlayStyles";
 
-export const toastManager = BaseToast.createToastManager();
+const toastManager = BaseToast.createToastManager();
 
 export const toast = {
   // The id makes a repeated message replace itself.

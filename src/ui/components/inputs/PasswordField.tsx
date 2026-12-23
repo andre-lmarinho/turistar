@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { forwardRef, useState } from "react";
 import { Eye, EyeOff } from "@/ui/components/display/lucide-icons";
-import { Tooltip } from "@/ui/components/overlays";
+import { Tooltip } from "../overlays/Tooltip";
 
 import { InputField } from "./Input";
 import type { InputFieldProps } from "./types";

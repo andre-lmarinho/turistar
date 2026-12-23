@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "@/ui/components/button";
-import { Dialog, DialogContent, DialogHeader, DialogTriggerButton } from "./Dialog";
+import { createDialog, Dialog, DialogContent, DialogHeader } from "./Dialog";
+
+const renameDialog = createDialog();
 
 type StoryArgs = { title: string; description: string; titleVisuallyHidden: boolean };
 
@@ -15,8 +17,8 @@ const meta = {
     titleVisuallyHidden: false,
   },
   render: ({ title, description, titleVisuallyHidden }) => (
-    <Dialog>
-      <DialogTriggerButton render={<Button variant="ghost" />}>Open dialog</DialogTriggerButton>
+    <Dialog handle={renameDialog.handle}>
+      <renameDialog.Trigger render={<Button variant="ghost" />}>Open dialog</renameDialog.Trigger>
       <DialogContent className="max-w-md">
         <DialogHeader title={title} description={description} titleVisuallyHidden={titleVisuallyHidden} />
         <p className="px-5 pb-5 text-sm text-muted-foreground">{description}</p>

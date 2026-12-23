@@ -36,10 +36,6 @@ export const Disabled: Story = {
   args: { disabled: true },
 };
 
-export const IconOnly: Story = {
-  args: { iconOnly: true, className: undefined },
-};
-
 export const Open: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Sep 05 - Sep 09, 2026" }));

@@ -3,9 +3,9 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useTranslations } from "next-intl";
 import * as React from "react";
-import { IconButton } from "@/ui/components/button";
-import { popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import { IconButton } from "../button/IconButton";
+import { popupStyles } from "./overlayStyles";
 
 const Popover = PopoverPrimitive.Root;
 const PopoverClose = PopoverPrimitive.Close;
