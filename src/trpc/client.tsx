@@ -10,7 +10,7 @@ import superjson from "superjson";
 import { createQueryClient } from "./query-client";
 import type { AppRouter } from "./server/routers/_app";
 
-export const { TRPCProvider, useTRPC, useTRPCClient } = createTRPCContext<AppRouter>();
+export const { TRPCProvider, useTRPC } = createTRPCContext<AppRouter>();
 
 export function TRPCReactProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);

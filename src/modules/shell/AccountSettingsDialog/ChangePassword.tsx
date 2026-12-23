@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { buildResetPasswordRedirectUrl } from "@/features/auth/lib/redirect";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPassword";
 import { changePassword } from "@/features/auth/services/changePassword";
 import { sendResetPasswordEmail } from "@/features/auth/services/sendResetPasswordEmail";
@@ -33,8 +32,7 @@ export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: 
     if (resetLink === "sending") return;
     setResetLink("sending");
     try {
-      const redirectTo = buildResetPasswordRedirectUrl(null, window.location.origin);
-      await sendResetPasswordEmail({ email, redirectTo });
+      await sendResetPasswordEmail(email);
       setResetLink("sent");
     } catch {
       setResetLink("failed");
@@ -53,8 +51,7 @@ export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: 
         try {
           const result = await changePassword({ email, ...passwords });
           if (result === "changed") onChanged();
-          else if (result === "wrongPassword") setError("currentPassword", { message: "passwordIncorrect" });
-          else setError("root.submit", { message: "passwordChangeFailed" });
+          else setError("currentPassword", { message: "passwordIncorrect" });
         } catch {
           setError("root.submit", { message: "passwordChangeFailed" });
         } finally {
@@ -104,7 +101,7 @@ export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: 
         <Button type="button" variant="ghost" disabled={isSubmitting} onClick={onCancel}>
           {t("cancel")}
         </Button>
-        <Button type="submit" aria-disabled={isSubmitting} loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting}>
           {t("updatePassword")}
         </Button>
       </div>

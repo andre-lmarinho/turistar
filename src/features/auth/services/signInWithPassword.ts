@@ -1,39 +1,12 @@
-import type { AuthResponse } from "@supabase/auth-js";
-import type { Session } from "@supabase/supabase-js";
-
 import { supabase } from "@/supabase/client";
 
-type SignInWithPasswordInput = {
-  email: string;
-  password: string;
-  resolveProfile: () => Promise<string>;
-};
-
-type SignInWithPasswordResult = {
-  slug: string;
-};
-
-export async function signInWithPassword({
-  email,
-  password,
-  resolveProfile,
-}: SignInWithPasswordInput): Promise<SignInWithPasswordResult> {
-  const trimmedEmail = email.trim();
-
-  const { data, error } = (await supabase.auth.signInWithPassword({
-    email: trimmedEmail,
-    password,
-  })) as AuthResponse;
+export async function signInWithPassword(credentials: { email: string; password: string }): Promise<void> {
+  const { error } = await supabase.auth.signInWithPassword({
+    email: credentials.email.trim(),
+    password: credentials.password,
+  });
 
   if (error) {
-    throw new Error(`signIn failed: message=${error.message}`);
+    throw new Error("signInWithPassword failed.", { cause: error });
   }
-
-  const session: Session | null = data.session ?? null;
-
-  if (!session) {
-    throw new Error(`signIn failed: reason=no_session`);
-  }
-
-  return { slug: await resolveProfile() };
 }

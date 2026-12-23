@@ -1,4 +1,4 @@
-export type ResetPasswordParams = {
+type ResetPasswordParams = {
   code: string | null;
   error: string | null;
 };

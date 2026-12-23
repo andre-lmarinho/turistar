@@ -1,11 +1,9 @@
 import { supabase } from "@/supabase/client";
 
-export type UpdatePasswordResult = { ok: true } | { ok: false; error: unknown };
-
-export async function updatePassword(password: string): Promise<UpdatePasswordResult> {
+export async function updatePassword(password: string): Promise<void> {
   const { error } = await supabase.auth.updateUser({ password });
+
   if (error) {
-    return { ok: false, error };
+    throw new Error("updatePassword failed.", { cause: error });
   }
-  return { ok: true };
 }

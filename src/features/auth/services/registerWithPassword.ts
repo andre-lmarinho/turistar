@@ -1,60 +1,31 @@
-import type { AuthResponse } from "@supabase/auth-js";
-import type { Session } from "@supabase/supabase-js";
-
-import { normalizeUsername, validUsername } from "@/features/profile/lib/validUsername";
 import { supabase } from "@/supabase/client";
 
-type RegisterWithPasswordInput = {
+type Registration = {
   username: string;
   email: string;
   password: string;
-  finalizeProfile: () => Promise<string>;
-  emailRedirectTo?: string;
+  nextPath: string | null;
 };
 
-type RegisterWithPasswordResult =
-  | {
-      status: "needs-confirmation";
-    }
-  | {
-      status: "signed-in";
-      slug: string;
-    };
-
+/** Creates the account. The person may have to confirm their email address before they are signed in. */
 export async function registerWithPassword({
   username,
   email,
   password,
-  finalizeProfile,
-  emailRedirectTo,
-}: RegisterWithPasswordInput): Promise<RegisterWithPasswordResult> {
-  const normalizedUsername = normalizeUsername(username);
-  if (!validUsername(normalizedUsername)) {
-    throw new Error("Invalid username format");
-  }
-
-  const normalizedEmail = email.trim();
-  const options = emailRedirectTo
-    ? { emailRedirectTo, data: { username: normalizedUsername } }
-    : { data: { username: normalizedUsername } };
-
-  const { data, error } = (await supabase.auth.signUp({
-    email: normalizedEmail,
+  nextPath,
+}: Registration): Promise<"needs-confirmation" | "signed-in"> {
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
     password,
-    options,
-  })) as AuthResponse;
+    options: {
+      data: { username },
+      emailRedirectTo: nextPath ? `${window.location.origin}${nextPath}` : undefined,
+    },
+  });
 
   if (error) {
-    throw new Error(`registerWithPassword failed: message=${error.message}`);
+    throw new Error("registerWithPassword failed.", { cause: error });
   }
 
-  const session: Session | null = data.session ?? null;
-
-  if (!session) {
-    return { status: "needs-confirmation" };
-  }
-
-  const slug = await finalizeProfile();
-
-  return { status: "signed-in", slug };
+  return data.session ? "signed-in" : "needs-confirmation";
 }

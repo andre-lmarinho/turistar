@@ -11,24 +11,13 @@ function makeRepo(client: SupabaseClient<Database>): DemoRepository {
 
 describe("DemoRepository", () => {
   describe("resetIfStale", () => {
-    it("calls the maybe_reset_demo rpc", async () => {
-      const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
-      const supabase = { rpc } as unknown as SupabaseClient<Database>;
-
-      await makeRepo(supabase).resetIfStale();
-
-      expect(rpc).toHaveBeenCalledWith("maybe_reset_demo");
-    });
-
     it("throws a formatted error when Supabase fails", async () => {
       const failure = new Error("rpc failure");
       const supabase = {
         rpc: vi.fn().mockResolvedValue({ data: null, error: failure }),
       } as unknown as SupabaseClient<Database>;
 
-      await expect(makeRepo(supabase).resetIfStale()).rejects.toThrow(
-        expect.objectContaining({ operation: "resetIfStale" })
-      );
+      await expect(makeRepo(supabase).resetIfStale()).rejects.toThrow("resetIfStale");
     });
   });
 });

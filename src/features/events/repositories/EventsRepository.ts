@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { EventInsert } from "@/features/events/types";
 import type { PersistedSnapshotState } from "@/features/snapshots/types";
-import { formatSupabaseError } from "@/lib/errors";
+import { SupabaseError } from "@/lib/errors";
 import type { Database, Json } from "@/supabase/types";
 
 export type EventRow = Database["public"]["Tables"]["plan_events"]["Row"];
@@ -32,7 +32,7 @@ export class EventsRepository {
       .order("version", { ascending: true });
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "fetchEvents",
         identifiers: { planId, sinceVersion },
         error,
@@ -58,7 +58,7 @@ export class EventsRepository {
     const { data, error } = await this.client.rpc("append_plan_events", args);
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "appendEvents",
         identifiers: { planId, baseVersion, eventCount: events.length },
         error,

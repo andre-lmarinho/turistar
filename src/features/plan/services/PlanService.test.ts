@@ -8,7 +8,7 @@ import type { SnapshotsService } from "@/features/snapshots/services/SnapshotsSe
 import type { PlanRepository } from "../repositories/PlanRepository";
 import { PlanService } from "./PlanService";
 
-const { fetchProfileSlugByUserId } = vi.hoisted(() => ({ fetchProfileSlugByUserId: vi.fn() }));
+const { fetchProfile } = vi.hoisted(() => ({ fetchProfile: vi.fn() }));
 vi.mock("@/features/search/services/GeoapifyService", () => ({
   fetchGeoapifyPlaceDetails: vi.fn(),
 }));
@@ -30,11 +30,11 @@ const OWNED_PLAN = {
   endDate: null,
 };
 
-function makeService(repo: Partial<PlanRepository>, viewer: Viewer | null = { id: "owner-1" }) {
+function makeService(repo: Partial<PlanRepository>, viewer: Viewer | null = { id: "owner-1", email: null }) {
   const budgetRepo = {
     fetchPlanBudgetEntries: vi.fn().mockResolvedValue([]),
   } as unknown as BudgetRepository;
-  const profileRepo = { fetchProfileSlugByUserId } as unknown as ProfileRepository;
+  const profileRepo = { fetchProfile } as unknown as ProfileRepository;
   const snapshots = {
     fetchSnapshot: vi.fn().mockResolvedValue({ version: 0, days: [], updatedAt: new Date(0).toISOString() }),
   } as unknown as SnapshotsService;
@@ -44,7 +44,7 @@ function makeService(repo: Partial<PlanRepository>, viewer: Viewer | null = { id
 describe("PlanService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(fetchProfileSlugByUserId).mockResolvedValue(null);
+    vi.mocked(fetchProfile).mockResolvedValue(null);
   });
 
   describe("getPlannerExperience — membership-only access", () => {
@@ -61,7 +61,7 @@ describe("PlanService", () => {
     it("throws FORBIDDEN for a non-member", async () => {
       const service = makeService(
         { fetchPlanBySlug: vi.fn().mockResolvedValue({ ...OWNED_PLAN, members: [] }) },
-        { id: "stranger" }
+        { id: "stranger", email: null }
       );
 
       await expect(service.getPlannerExperience({ identifier: SLUG })).rejects.toMatchObject({
@@ -87,14 +87,14 @@ describe("PlanService", () => {
     it("throws FORBIDDEN for a non-owner", async () => {
       const service = makeService(
         { fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(OWNED_PLAN) },
-        { id: "other" }
+        { id: "other", email: null }
       );
 
       await expect(service.deletePlan("plan-1")).rejects.toMatchObject({ code: "FORBIDDEN" });
     });
 
     it("deletes the plan and resolves a redirect to the user's public page", async () => {
-      vi.mocked(fetchProfileSlugByUserId).mockResolvedValue("owner-slug");
+      vi.mocked(fetchProfile).mockResolvedValue({ slug: "owner-slug", displayName: null });
       const deleteFn = vi.fn().mockResolvedValue(undefined);
       const service = makeService({
         fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(OWNED_PLAN),

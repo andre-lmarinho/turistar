@@ -1,87 +1,56 @@
 import "server-only";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { isAuthError, isAuthSessionMissingError, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
+import { HOME_PATH } from "@/lib/urls/paths";
+import { isE2E } from "@/supabase/e2e";
 import { createSupabaseServerClient } from "@/supabase/server";
 import type { Database } from "@/supabase/types";
 
 export type Viewer = {
   id: string;
-  email?: string | null;
-  user_metadata?: Record<string, unknown> | null;
+  email: string | null;
 };
 
-const isE2E = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_E2E === "1";
 const E2E_USER_ID_COOKIE = "e2e-user-id";
 
-async function getE2EUserFromCookies(): Promise<Viewer | null> {
-  if (!isE2E) {
-    return null;
-  }
-
-  try {
-    const cookieStore = await cookies();
-    const userId = cookieStore.get(E2E_USER_ID_COOKIE)?.value?.trim();
-
-    if (!userId) {
-      return null;
-    }
-
-    return {
-      id: userId,
-      email: `${userId}@e2e.test`,
-    };
-  } catch {
-    return null;
-  }
+async function getE2EViewer(): Promise<Viewer | null> {
+  const userId = (await cookies()).get(E2E_USER_ID_COOKIE)?.value.trim();
+  return userId ? { id: userId, email: `${userId}@e2e.test` } : null;
 }
 
-export function isAuthSessionMissingError(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
+const DEAD_SESSION_CODES = [
+  "refresh_token_not_found",
+  "refresh_token_already_used",
+  "session_expired",
+  "user_banned",
+  "user_not_found",
+];
 
-  const maybeError = error as { code?: string; message?: string; status?: number };
-  // A token can outlive its user, for example after the account is deleted.
-  if (maybeError.code === "user_not_found") return true;
-
-  const message = maybeError.message?.toLowerCase() ?? "";
+function isSignedOut(error: unknown): boolean {
   return (
-    maybeError.status === 400 &&
-    (message.includes("auth session missing") ||
-      message.includes("invalid refresh token") ||
-      maybeError.code === "refresh_token_not_found")
+    isAuthSessionMissingError(error) ||
+    (isAuthError(error) && DEAD_SESSION_CODES.some((code) => code === error.code))
   );
 }
 
 export async function getViewer(
   supabase: SupabaseClient<Database> = createSupabaseServerClient()
 ): Promise<Viewer | null> {
-  const e2eUser = await getE2EUserFromCookies();
-  if (e2eUser) {
-    return e2eUser;
+  const e2eViewer = isE2E ? await getE2EViewer() : null;
+  if (e2eViewer) return e2eViewer;
+
+  const { data, error } = await supabase.auth.getUser();
+  if (error) {
+    if (isSignedOut(error)) return null;
+    throw error;
   }
 
-  try {
-    const { data, error } = await supabase.auth.getUser();
-    if (error) {
-      if (isAuthSessionMissingError(error)) return null;
-      throw error;
-    }
+  return { id: data.user.id, email: data.user.email ?? null };
+}
 
-    return data.user
-      ? {
-          id: data.user.id,
-          email: data.user.email,
-          user_metadata: data.user.user_metadata,
-        }
-      : null;
-  } catch (error) {
-    if (!isAuthSessionMissingError(error)) {
-      throw error;
-    }
-  }
-
-  return null;
+export async function redirectIfAuthenticated(nextPath: string | null): Promise<void> {
+  if (await getViewer()) redirect(nextPath ?? HOME_PATH);
 }

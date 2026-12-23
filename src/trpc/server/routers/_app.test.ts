@@ -1,9 +1,12 @@
 import { createMockSupabaseClient } from "@tests/utils/supabase";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTRPCInnerContext } from "../createContext";
 import { createCallerFactory } from "../trpc";
 import { appRouter } from "./_app";
+
+const { serviceRoleClient } = vi.hoisted(() => ({ serviceRoleClient: vi.fn() }));
+vi.mock("@/supabase/serviceRole", () => ({ createSupabaseServiceRoleClient: serviceRoleClient }));
 
 const USER_ID = "00000000-0000-4000-8000-000000000001";
 
@@ -27,13 +30,6 @@ describe("appRouter", () => {
   it("returns the authenticated landing route after leaving a plan", async () => {
     await expect(createCaller().viewer.members.leave({ planId: "plan-1" })).resolves.toBe("/");
   });
-  it("reads the viewer profile through ProfileService and ProfileRepository", async () => {
-    await expect(createCaller().viewer.profile.get({})).resolves.toMatchObject({
-      slug: "ada",
-      userId: USER_ID,
-    });
-  });
-
   it("reads the plan budget through BudgetService and BudgetRepository", async () => {
     await expect(createCaller().viewer.budget.get({ planId: "plan-1" })).resolves.toEqual({
       budget: 500,
@@ -48,5 +44,24 @@ describe("appRouter", () => {
       code: "BAD_REQUEST",
       message: "Budget cannot be negative",
     });
+  });
+});
+
+describe("public.profile.availability", () => {
+  beforeEach(() => {
+    serviceRoleClient.mockReset().mockReturnValue(createMockSupabaseClient());
+  });
+
+  it("tells a visitor whether a username is free", async () => {
+    await expect(createCaller().public.profile.availability({ username: "alice" })).resolves.toEqual({
+      available: true,
+    });
+  });
+
+  it("rejects an empty username before it opens the privileged client", async () => {
+    await expect(createCaller().public.profile.availability({ username: " " })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(serviceRoleClient).not.toHaveBeenCalled();
   });
 });

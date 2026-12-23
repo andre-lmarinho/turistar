@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PlanRepository } from "@/features/plan/repositories/PlanRepository";
 import type { ProfileRepository } from "@/features/profile/repositories/ProfileRepository";
-import type { ProfileSummary } from "@/features/profile/types";
+import type { Profile } from "@/features/profile/types";
 
 import type { MembersRepository } from "../repositories/MembersRepository";
 import type { ShareMember } from "../types";
@@ -13,7 +13,7 @@ const planRepositoryMocks = vi.hoisted(() => ({
 }));
 
 const profileRepositoryMocks = vi.hoisted(() => ({
-  fetchProfileByUserId: vi.fn(),
+  fetchProfile: vi.fn(),
 }));
 
 function makeService(
@@ -28,7 +28,7 @@ function makeService(
       ...partialPlanRepo,
     } as PlanRepository,
     {
-      fetchProfileByUserId: profileRepositoryMocks.fetchProfileByUserId,
+      fetchProfile: profileRepositoryMocks.fetchProfile,
       ...partialProfileRepo,
     } as ProfileRepository
   );
@@ -37,7 +37,7 @@ function makeService(
 describe("MembersService", () => {
   beforeEach(() => {
     planRepositoryMocks.fetchPlanIdentityById.mockReset();
-    profileRepositoryMocks.fetchProfileByUserId.mockReset();
+    profileRepositoryMocks.fetchProfile.mockReset();
   });
 
   it.each([
@@ -93,12 +93,10 @@ describe("MembersService", () => {
       },
     ];
     planRepositoryMocks.fetchPlanIdentityById.mockResolvedValue({ id: "plan-1", ownerId: "owner-1" });
-    profileRepositoryMocks.fetchProfileByUserId.mockResolvedValue({
-      userId: "owner-1",
+    profileRepositoryMocks.fetchProfile.mockResolvedValue({
       slug: "owner-slug",
       displayName: "Owner",
-      avatarUrl: null,
-    } satisfies ProfileSummary);
+    } satisfies Profile);
 
     const service = makeService({
       fetchMembers: vi.fn().mockResolvedValue(members),
@@ -136,6 +134,6 @@ describe("MembersService", () => {
 
     expect(result.ownerId).toBeNull();
     expect(result.members.map((member) => member.userId)).toEqual(["admin-1"]);
-    expect(profileRepositoryMocks.fetchProfileByUserId).not.toHaveBeenCalled();
+    expect(profileRepositoryMocks.fetchProfile).not.toHaveBeenCalled();
   });
 });

@@ -4,34 +4,28 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { buildLoginHref, buildResetPasswordRedirectUrl, resolveNextPath } from "@/features/auth/lib/redirect";
 import { validEmail } from "@/features/auth/lib/validEmail";
 import { sendResetPasswordEmail } from "@/features/auth/services/sendResetPasswordEmail";
+import { buildLoginHref } from "@/lib/urls/paths";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button";
 import { EmailField, Form, InputError } from "@/ui/components/inputs";
 
-export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
+export function ForgotPasswordView({ nextPath }: { nextPath: string | null }) {
   const t = useTranslations();
-  const safeNextPath = resolveNextPath(nextPath);
-  const loginHref = buildLoginHref(safeNextPath);
-  const [formError, setFormError] = useState<"resetEmailError" | null>(null);
-  const [emailSent, setEmailSent] = useState(false);
+  const [result, setResult] = useState<"sent" | "failed" | null>(null);
 
   const formMethods = useForm<{ email: string }>({
     defaultValues: { email: "" },
   });
   const { register, formState } = formMethods;
   const handleSubmit = async ({ email }: { email: string }) => {
-    setFormError(null);
-    setEmailSent(false);
-
+    setResult(null);
     try {
-      const redirectTo = buildResetPasswordRedirectUrl(safeNextPath, window.location.origin);
-      await sendResetPasswordEmail({ email, redirectTo });
-      setEmailSent(true);
+      await sendResetPasswordEmail(email, nextPath);
+      setResult("sent");
     } catch {
-      setFormError("resetEmailError");
+      setResult("failed");
     }
   };
 
@@ -39,7 +33,9 @@ export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
     <AccessShell
       title={t("forgotPasswordTitle")}
       footer={
-        <Link href={loginHref} className="text-foreground font-medium hover:underline underline-offset-4">
+        <Link
+          href={buildLoginHref(nextPath)}
+          className="text-foreground font-medium hover:underline underline-offset-4">
           {t("backToLogin")}
         </Link>
       }>
@@ -57,11 +53,11 @@ export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
           required
           {...register("email", {
             required: "emailRequired",
-            validate: (value) => (validEmail(value) ? true : "emailInvalid"),
+            validate: (value) => validEmail(value) || "emailInvalid",
           })}
         />
-        {formError ? <InputError message={t(formError)} /> : null}
-        {emailSent ? (
+        {result === "failed" ? <InputError message={t("resetEmailError")} /> : null}
+        {result === "sent" ? (
           <output className="text-muted-foreground text-sm" aria-live="polite">
             {t("resetEmailSent")}
           </output>
@@ -69,7 +65,6 @@ export function ForgotPasswordView({ nextPath }: { nextPath?: string | null }) {
         <Button
           type="submit"
           disabled={formState.isSubmitting}
-          aria-busy={formState.isSubmitting}
           loading={formState.isSubmitting}
           typography="prominent">
           {t("sendResetLink")}

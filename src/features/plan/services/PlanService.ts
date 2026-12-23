@@ -11,6 +11,7 @@ import { fetchGeoapifyPlaceDetails } from "@/features/search/services/GeoapifySe
 import { fetchWikidataImage } from "@/features/search/services/WikidataService";
 import type { SnapshotsService } from "@/features/snapshots/services/SnapshotsService";
 import { ApplicationError } from "@/lib/errors";
+import { dashboardPath } from "@/lib/urls/paths";
 import { isUuid } from "@/lib/uuid";
 import { buildDaysFromRange } from "../lib/buildDaysFromRange";
 import type {
@@ -239,8 +240,8 @@ export class PlanService {
 
   private async resolvePlannerRedirect(userId: string): Promise<string> {
     try {
-      const slug = await this.profileRepo.fetchProfileSlugByUserId(userId);
-      return slug ? `/u/${slug}` : "/";
+      const profile = await this.profileRepo.fetchProfile(userId);
+      return profile ? dashboardPath(profile.slug) : "/";
     } catch (error) {
       console.error("resolvePlannerRedirect failed", {
         userId,

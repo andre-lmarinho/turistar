@@ -8,8 +8,7 @@ const meta = {
   title: "App/Auth/LoginView",
   component: LoginView,
   parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "44rem" } } },
-  args: { resolveProfile: async () => "ana-silva" },
-  argTypes: { resolveProfile: { table: { disable: true } } },
+  args: { nextPath: null },
 } satisfies Meta<typeof LoginView>;
 
 export default meta;

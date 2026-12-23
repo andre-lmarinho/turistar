@@ -9,7 +9,7 @@ import {
 } from "@tests/integration/supabase";
 import { afterEach, expect, it } from "vitest";
 import { ProfileRepository } from "../repositories/ProfileRepository";
-import { ProfileService } from "./ProfileService";
+import { createProfileService } from "./ProfileService";
 
 afterEach(cleanupFixtures);
 
@@ -20,35 +20,23 @@ it("creates the requested profile before signup returns", async () => {
   expect(data.session !== null).toBe(true);
   const id = data.user?.id;
   if (!id) throw new Error("Signup returned no Auth user.");
-  const service = new ProfileService(new ProfileRepository(client));
-  expect(await service.ensureProfile({ id })).toBe(username);
+  const service = createProfileService(client);
+  expect(await service.getProfile(id)).toMatchObject({ slug: username });
 });
 
-it("preserves account edits when the application resolves the profile after login", async () => {
+it("keeps account edits across a new login", async () => {
   const { client, data, error, email, password } = await signup(`profile-${randomUUID().slice(0, 8)}`);
   expect(error).toBeNull();
   const id = data.user?.id;
   if (!id) throw new Error("Signup returned no Auth user.");
-  const service = new ProfileService(new ProfileRepository(client));
+  const service = createProfileService(client);
   const slug = `edited-${id.slice(0, 8)}`;
-  await service.updateViewerProfile(id, { slug, displayName: "Custom name" });
-  const { error: avatarError } = await client
-    .from("profiles")
-    .update({ avatar_url: "custom-avatar" })
-    .eq("id", id);
-  expect(avatarError).toBeNull();
+  await service.updateProfile(id, { slug, displayName: "Custom name" });
   const { error: signOutError } = await client.auth.signOut();
   expect(signOutError).toBeNull();
-  const { data: login, error: loginError } = await client.auth.signInWithPassword({ email, password });
+  const { error: loginError } = await client.auth.signInWithPassword({ email, password });
   expect(loginError).toBeNull();
-  if (!login.user) throw new Error("Login returned no Auth user.");
-  // This is the application call that previously upserted stale Auth metadata.
-  expect(await service.ensureProfile(login.user)).toBe(slug);
-  expect(await service.getViewerProfile(id)).toMatchObject({
-    slug,
-    displayName: "Custom name",
-    avatarUrl: "custom-avatar",
-  });
+  expect(await service.getProfile(id)).toEqual({ slug, displayName: "Custom name" });
 });
 
 it("rejects a duplicate username without creating another account or renaming the profile", async () => {
@@ -94,16 +82,16 @@ it("enforces profile ownership, shared-plan visibility, and Auth-owned creation/
   if (!owner.data.user || !member.data.user || !outsider.data.user) throw new Error("Fixture signup failed.");
   const id = member.data.user.id;
   const profile = new ProfileRepository(owner.client);
-  expect(await profile.fetchProfileByUserId(id)).toBeNull();
+  expect(await profile.fetchProfile(id)).toBeNull();
   const planId = await createPlan(owner.client);
   const { error: inviteError } = await owner.client.rpc("add_plan_member_by_email", {
     _plan_id: planId,
     _email: member.email,
   });
   expect(inviteError).toBeNull();
-  expect(await profile.fetchProfileByUserId(id)).toMatchObject({ userId: id });
-  expect(await new ProfileRepository(outsider.client).fetchProfileByUserId(id)).toBeNull();
-  const before = await new ProfileRepository(member.client).fetchProfileByUserId(id);
+  expect(await profile.fetchProfile(id)).not.toBeNull();
+  expect(await new ProfileRepository(outsider.client).fetchProfile(id)).toBeNull();
+  const before = await new ProfileRepository(member.client).fetchProfile(id);
   const denied = await owner.client
     .from("profiles")
     .update({ display_name: "Stolen name" })
@@ -111,7 +99,7 @@ it("enforces profile ownership, shared-plan visibility, and Auth-owned creation/
     .select("id");
   expect(denied.error).toBeNull();
   expect(denied.data).toEqual([]);
-  expect(await new ProfileRepository(member.client).fetchProfileByUserId(id)).toEqual(before);
+  expect(await new ProfileRepository(member.client).fetchProfile(id)).toEqual(before);
   const insert = await owner.client
     .from("profiles")
     .insert({ id: owner.data.user.id, slug: "manual-profile" });

@@ -1,105 +1,51 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
-import { supabase } from "@/supabase/client";
-import { useTRPCClient } from "@/trpc/client";
-import { Button, buttonStyles } from "@/ui/components/button";
-import { cn } from "@/ui/utils/cn";
 
-type Session = { status: "loading" } | { status: "failed" } | { status: "ready"; userId: string | null };
+import { buildLoginHref, buildSignupHref, HOME_PATH } from "@/lib/urls/paths";
+import { supabase } from "@/supabase/client";
+import { buttonStyles } from "@/ui/components/button";
+
+type SessionState = "loading" | "signed-in" | "signed-out";
 
 function createSessionStore() {
-  let session: Session = { status: "loading" };
-  let request = 0;
-  let notify = () => {};
-  const set = (next: Session) => {
-    session = next;
-    notify();
-  };
-  const read = () => {
-    const current = ++request;
-    if (session.status === "failed") set({ status: "loading" });
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (current === request) set({ status: "ready", userId: data.session?.user?.id ?? null });
-      })
-      .catch(() => {
-        if (current === request) set({ status: "failed" });
-      });
-  };
+  let state: SessionState = "loading";
   return {
-    getSnapshot: () => session,
-    retry: read,
-    subscribe(listener: () => void) {
-      notify = listener;
-      const {
-        data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event, next) => {
-        // An auth change supersedes a session snapshot that is still loading.
-        request += 1;
-        set({ status: "ready", userId: next?.user?.id ?? null });
+    getSnapshot: () => state,
+    subscribe(notify: () => void) {
+      // The first event reports the stored session.
+      const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+        state = session ? "signed-in" : "signed-out";
+        notify();
       });
-      read();
-      return () => {
-        request += 1;
-        notify = () => {};
-        subscription.unsubscribe();
-      };
+      return () => data.subscription.unsubscribe();
     },
   };
 }
 
-const LOADING: Session = { status: "loading" };
-
 export function DesktopActions() {
   const t = useTranslations();
   const [store] = useState(createSessionStore);
-  const session = useSyncExternalStore(store.subscribe, store.getSnapshot, () => LOADING);
-  const userId = session.status === "ready" ? session.userId : null;
-  const trpcClient = useTRPCClient();
-  const { data: profile, ...profileQuery } = useQuery({
-    queryKey: ["navbar-profile", userId],
-    enabled: userId !== null,
-    retry: false,
-    queryFn: () => trpcClient.viewer.profile.get.query({}),
-  });
-  const loading = session.status === "loading" || (userId !== null && !profile && profileQuery.isFetching);
-  const failed = session.status === "failed" || profileQuery.isError;
-
-  const destination = profile?.slug ? `/u/${profile.slug}` : null;
+  const session = useSyncExternalStore<SessionState>(store.subscribe, store.getSnapshot, () => "loading");
 
   return (
     <div className="ms-auto flex flex-wrap items-center justify-end gap-1 sm:gap-3">
-      {loading ? (
+      {session === "loading" ? (
         <div role="status" className="h-9 w-40 rounded-md bg-muted motion-safe:animate-pulse">
           <span className="sr-only">{t("loadingDefault")}</span>
         </div>
-      ) : destination ? (
-        <Link href={destination} className={cn(buttonStyles({ variant: "accent" }))}>
+      ) : session === "signed-in" ? (
+        <Link href={HOME_PATH} className={buttonStyles({ variant: "accent" })}>
           {t("goToPlanner")}
         </Link>
-      ) : failed ? (
-        <div>
-          <p role="alert" className="sr-only">
-            {t("profileLoadFailed")}
-          </p>
-          <Button
-            variant="ghost"
-            title={t("profileLoadFailed")}
-            onClick={() => (session.status === "failed" ? store.retry() : void profileQuery.refetch())}>
-            {t("retry")}
-          </Button>
-        </div>
       ) : (
         <>
-          <Link href="/login" className={cn(buttonStyles({ variant: "ghost" }))}>
+          <Link href={buildLoginHref()} className={buttonStyles({ variant: "ghost" })}>
             {t("logIn")}
           </Link>
-          <Link href="/" className={cn(buttonStyles())}>
+          <Link href={buildSignupHref()} className={buttonStyles()}>
             {t("getStarted")}
           </Link>
         </>

@@ -8,7 +8,7 @@ import pt from "@/i18n/locales/pt-BR.json";
 import { SignupForm } from "./SignupForm";
 
 const mocks = vi.hoisted(() => ({
-  demoSignIn: vi.fn(),
+  signIn: vi.fn(),
   register: vi.fn(),
   available: vi.fn(),
   push: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
 }));
 vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
-vi.mock("@/features/demo/lib/demoSignIn", () => ({ demoSignIn: mocks.demoSignIn }));
+vi.mock("@/features/auth/services/signInWithPassword", () => ({ signInWithPassword: mocks.signIn }));
 vi.mock("@/features/auth/services/registerWithPassword", () => ({ registerWithPassword: mocks.register }));
 
 function localized(children: ReactNode, locale: "en" | "pt-BR" = "en") {
@@ -31,7 +31,7 @@ function localized(children: ReactNode, locale: "en" | "pt-BR" = "en") {
 }
 
 function renderSignup(locale: "en" | "pt-BR" = "en") {
-  return render(localized(<SignupForm finalizeProfile={vi.fn(async () => "profile")} />, locale));
+  return render(localized(<SignupForm nextPath={null} />, locale));
 }
 
 function fillSignup(locale: typeof en | typeof pt = en) {
@@ -49,13 +49,12 @@ beforeEach(() => {
   mockTRPC({ "public.profile.availability": mocks.available });
   vi.resetAllMocks();
   mocks.available.mockResolvedValue({ available: true });
-  mocks.register.mockResolvedValue({ status: "signed-in", slug: "profile" });
-  mocks.demoSignIn.mockResolvedValue("demo");
+  mocks.register.mockResolvedValue("signed-in");
 });
 
 describe("SignupForm", () => {
   it("shows confirmation and preserves the terms links after registration", async () => {
-    mocks.register.mockResolvedValue({ status: "needs-confirmation" });
+    mocks.register.mockResolvedValue("needs-confirmation");
     renderSignup();
     fillSignup();
     fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
@@ -78,9 +77,9 @@ describe("SignupForm", () => {
   });
 
   it("starts one demo sign-in and keeps both choices pending until navigation", async () => {
-    let resolveSignIn: (slug: string) => void = () => {};
-    mocks.demoSignIn.mockReturnValue(
-      new Promise<string>((resolve) => {
+    let resolveSignIn: () => void = () => {};
+    mocks.signIn.mockReturnValue(
+      new Promise<void>((resolve) => {
         resolveSignIn = resolve;
       })
     );
@@ -90,18 +89,18 @@ describe("SignupForm", () => {
     fireEvent.click(demoButton);
     fireEvent.click(demoButton);
 
-    expect(mocks.demoSignIn).toHaveBeenCalledTimes(1);
+    expect(mocks.signIn).toHaveBeenCalledTimes(1);
     expect(demoButton).toHaveAttribute("aria-disabled", "true");
     expect(demoButton).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("button", { name: en.createAccount })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(en.openingDemo)).toBeInTheDocument();
 
-    resolveSignIn("demo");
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u/demo"));
+    resolveSignIn();
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u"));
   });
 
   it("restores the demo button and reports a translated error when sign-in fails", async () => {
-    mocks.demoSignIn.mockRejectedValue(new Error("demo sign-in failed"));
+    mocks.signIn.mockRejectedValue(new Error("demo sign-in failed"));
     renderSignup();
 
     fireEvent.click(screen.getByRole("button", { name: en.exploreDemo }));
@@ -113,7 +112,7 @@ describe("SignupForm", () => {
 
   it("lets users correct a taken username before submitting", async () => {
     mocks.available.mockResolvedValueOnce({ available: false });
-    mocks.register.mockResolvedValue({ status: "needs-confirmation" });
+    mocks.register.mockResolvedValue("needs-confirmation");
     renderSignup();
     fillSignup();
 
@@ -131,7 +130,7 @@ describe("SignupForm", () => {
 
   it("retries a failed username check without losing valid input", async () => {
     mocks.available.mockRejectedValueOnce(new Error("Availability request failed"));
-    mocks.register.mockResolvedValue({ status: "needs-confirmation" });
+    mocks.register.mockResolvedValue("needs-confirmation");
     renderSignup();
     fillSignup();
 
@@ -180,7 +179,7 @@ describe("SignupForm", () => {
   });
 
   it("keeps signup pending through navigation", async () => {
-    let finish: (result: { slug: string; status: "signed-in" }) => void = () => {};
+    let finish: (result: "signed-in") => void = () => {};
     mocks.register.mockReturnValue(
       new Promise((resolve) => {
         finish = resolve;
@@ -195,8 +194,8 @@ describe("SignupForm", () => {
     expect(submitButton).toHaveAttribute("aria-busy", "true");
     expect(screen.queryByRole("button", { name: en.exploreDemo })).not.toBeInTheDocument();
 
-    finish({ slug: "profile", status: "signed-in" });
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u/profile"));
+    finish("signed-in");
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u"));
   });
 
   it("allows retry after signup fails", async () => {

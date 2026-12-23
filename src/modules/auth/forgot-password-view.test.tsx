@@ -7,7 +7,7 @@ import en from "@/i18n/locales/en.json";
 import { ForgotPasswordView } from "./forgot-password-view";
 
 const mocks = vi.hoisted(() => ({
-  send: vi.fn<(input: { email: string; redirectTo?: string }) => Promise<void>>(),
+  send: vi.fn(),
 }));
 
 vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
@@ -22,7 +22,7 @@ describe("ForgotPasswordView", () => {
   it("validates the email and confirms when a reset link is sent", async () => {
     render(
       <NextIntlClientProvider locale="en" messages={en}>
-        <ForgotPasswordView />
+        <ForgotPasswordView nextPath={null} />
       </NextIntlClientProvider>
     );
 
@@ -32,14 +32,14 @@ describe("ForgotPasswordView", () => {
     fireEvent.click(screen.getByRole("button", { name: en.sendResetLink }));
     expect(await screen.findByText(en.resetEmailSent)).toBeVisible();
 
-    expect(mocks.send).toHaveBeenCalledTimes(1);
+    expect(mocks.send).toHaveBeenCalledExactlyOnceWith("test@example.com", null);
   });
 
   it("shows a translated error instead of a raw service message", async () => {
     mocks.send.mockRejectedValue(new Error("Internal service error"));
     render(
       <NextIntlClientProvider locale="en" messages={en}>
-        <ForgotPasswordView />
+        <ForgotPasswordView nextPath={null} />
       </NextIntlClientProvider>
     );
 
@@ -50,7 +50,7 @@ describe("ForgotPasswordView", () => {
     expect(screen.queryByText("Internal service error")).not.toBeInTheDocument();
   });
 
-  it("includes the safe next path in the reset email redirect", async () => {
+  it("passes the next page on to the reset email", async () => {
     render(
       <NextIntlClientProvider locale="en" messages={en}>
         <ForgotPasswordView nextPath="/p/plan-1?mode=map" />
@@ -61,12 +61,6 @@ describe("ForgotPasswordView", () => {
     fireEvent.click(screen.getByRole("button", { name: en.sendResetLink }));
 
     await screen.findByText(en.resetEmailSent);
-
-    const [{ redirectTo }] = mocks.send.mock.calls[0];
-    expect(redirectTo).toBeDefined();
-    if (!redirectTo) throw new Error("Expected reset email redirect URL");
-    const redirectUrl = new URL(redirectTo);
-    expect(redirectUrl.pathname).toBe("/forgot-password/reset");
-    expect(redirectUrl.searchParams.get("next")).toBe("/p/plan-1?mode=map");
+    expect(mocks.send).toHaveBeenCalledWith("test@example.com", "/p/plan-1?mode=map");
   });
 });

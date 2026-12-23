@@ -9,11 +9,14 @@ import { useForm } from "react-hook-form";
 
 import { isDemoUser } from "@/features/demo/lib/demo";
 import { MAX_USERNAME_LENGTH, normalizeUsername, validUsername } from "@/features/profile/lib/validUsername";
-import { isRecord } from "@/lib/typeGuards";
+import { MAX_DISPLAY_NAME_LENGTH } from "@/features/profile/types";
+import { dashboardPath } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
+import { getErrorCode } from "@/trpc/errorCode";
 import { Button } from "@/ui/components/button";
 import { Form, InputField } from "@/ui/components/inputs";
 import { Dialog, DialogContent, DialogHeader, DiscardChangesDialog, toast } from "@/ui/components/overlays";
+import { focusElement } from "@/ui/utils/focusElement";
 
 import { AccountPreferences } from "./AccountPreferences";
 import { ChangePassword, CURRENT_PASSWORD_ID } from "./ChangePassword";
@@ -22,13 +25,11 @@ type AccountSettingsDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   displayName: string | null;
-  slug: string | null;
+  slug: string;
   email: string | null;
 };
 
 type Section = "profile" | "password";
-
-const focusElement = (element: HTMLElement | null) => element?.focus();
 
 export function AccountSettingsDialog({
   open,
@@ -46,7 +47,7 @@ export function AccountSettingsDialog({
   const [lastEdited, setLastEdited] = useState<{ section: Section; saved: boolean } | null>(null);
   const [changingPassword, setChangingPassword] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
-  const form = useForm({ values: { displayName: displayName ?? "", slug: slug ?? "" } });
+  const form = useForm({ values: { displayName: displayName ?? "", slug } });
   const {
     register,
     setError,
@@ -106,7 +107,7 @@ export function AccountSettingsDialog({
                   try {
                     await updateProfile.mutateAsync(profile);
                   } catch (error) {
-                    if (isRecord(error) && isRecord(error.data) && error.data.code === "CONFLICT") {
+                    if (getErrorCode(error) === "CONFLICT") {
                       setError("slug", { message: "usernameTaken" });
                     } else {
                       toast.error(t("settingsSaveFailed"));
@@ -116,7 +117,7 @@ export function AccountSettingsDialog({
                   form.reset(profile);
                   finish("profile", true);
                   // The username is part of the dashboard address. Other pages, such as a trip, stay open.
-                  if (pathname.startsWith("/u/")) router.replace(`/u/${profile.slug}`);
+                  if (pathname === dashboardPath(slug)) router.replace(dashboardPath(profile.slug));
                   router.refresh();
                 }}>
                 <InputField
@@ -124,7 +125,7 @@ export function AccountSettingsDialog({
                   label={t("nameLabel")}
                   autoComplete="name"
                   placeholder={t("namePlaceholder")}
-                  maxLength={80}
+                  maxLength={MAX_DISPLAY_NAME_LENGTH}
                   readOnly={isSaving}
                   required
                   {...register("displayName", {
@@ -163,7 +164,7 @@ export function AccountSettingsDialog({
                     }}>
                     {t("cancel")}
                   </Button>
-                  <Button type="submit" disabled={!isDirty} aria-disabled={isSaving} loading={isSaving}>
+                  <Button type="submit" disabled={!isDirty} loading={isSaving}>
                     {t("saveChanges")}
                   </Button>
                 </div>

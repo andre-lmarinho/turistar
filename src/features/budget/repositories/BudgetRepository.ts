@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { formatSupabaseError } from "@/lib/errors";
+import { SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
 import type { CategoryKey, Entry } from "../types";
@@ -34,7 +34,7 @@ export class BudgetRepository {
     const { data, error } = await this.client.from("plans").select("budget").eq("id", planId).single();
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "fetchPlanBudgetRow",
         identifiers: { planId },
         error,
@@ -42,7 +42,7 @@ export class BudgetRepository {
     }
 
     if (!data) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "fetchPlanBudgetRow:missing-row",
         identifiers: { planId },
       });
@@ -58,7 +58,7 @@ export class BudgetRepository {
       .eq("plan_id", planId);
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "fetchPlanBudgetEntries",
         identifiers: { planId },
         error,
@@ -77,7 +77,7 @@ export class BudgetRepository {
       .single();
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "updatePlanBudget",
         identifiers: { planId },
         error,
@@ -85,7 +85,7 @@ export class BudgetRepository {
     }
 
     if (!data) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "updatePlanBudget:missing-row",
         identifiers: { planId },
       });
@@ -108,7 +108,7 @@ export class BudgetRepository {
       .single();
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "createBudgetEntry",
         identifiers: { planId },
         error,
@@ -116,7 +116,7 @@ export class BudgetRepository {
     }
 
     if (!data) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "createBudgetEntry:missing-row",
         identifiers: { planId },
       });
@@ -139,7 +139,7 @@ export class BudgetRepository {
       .single();
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "updateBudgetEntry",
         identifiers: { entryId },
         error,
@@ -147,7 +147,7 @@ export class BudgetRepository {
     }
 
     if (!data) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "updateBudgetEntry:missing-row",
         identifiers: { entryId },
       });
@@ -165,7 +165,7 @@ export class BudgetRepository {
       .single();
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "deleteBudgetEntry",
         identifiers: { entryId },
         error,
@@ -173,7 +173,7 @@ export class BudgetRepository {
     }
 
     if (!data) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "deleteBudgetEntry:missing-row",
         identifiers: { entryId },
       });

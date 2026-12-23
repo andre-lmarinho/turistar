@@ -8,9 +8,9 @@ import { useRef, useState } from "react";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { buildSignupHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { validEmail } from "@/features/auth/lib/validEmail";
 import { signInWithPassword } from "@/features/auth/services/signInWithPassword";
+import { buildForgotPasswordHref, buildSignupHref, HOME_PATH } from "@/lib/urls/paths";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button";
 import { EmailField, Form, InputError, Label, PasswordField } from "@/ui/components/inputs";
@@ -20,28 +20,18 @@ const loginSchema = z.object({
   password: z.string().min(1, "passwordRequired"),
 });
 
-type LoginValues = { email: string; password: string };
+type LoginValues = z.infer<typeof loginSchema>;
 
 const DEFAULT_VALUES: LoginValues = {
   email: "",
   password: "",
 };
 
-type LoginViewProps = {
-  resolveProfile: () => Promise<string>;
-  nextPath?: string | null;
-};
-
-export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
+export function LoginView({ nextPath }: { nextPath: string | null }) {
   const t = useTranslations();
 
   const router = useRouter();
-  const safeNextPath = resolveNextPath(nextPath);
-  const signupHref = buildSignupHref(safeNextPath);
-  const forgotPasswordHref = safeNextPath
-    ? `/forgot-password?next=${encodeURIComponent(safeNextPath)}`
-    : "/forgot-password";
-  const [formError, setFormError] = useState<"signInError" | null>(null);
+  const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const authPendingRef = useRef(false);
 
@@ -54,21 +44,16 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
     if (authPendingRef.current) return;
     authPendingRef.current = true;
     setPending(true);
-    setFormError(null);
+    setFailed(false);
 
     try {
-      const { slug } = await signInWithPassword({
-        email: values.email,
-        password: values.password,
-        resolveProfile,
-      });
-
-      router.push(safeNextPath ?? `/u/${slug}`);
+      await signInWithPassword(values);
+      router.push(nextPath ?? HOME_PATH);
       router.refresh();
     } catch {
       authPendingRef.current = false;
       setPending(false);
-      setFormError("signInError");
+      setFailed(true);
     }
   };
 
@@ -78,7 +63,9 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
     <AccessShell
       title={t("welcomeBack")}
       footer={
-        <Link href={signupHref} className="text-foreground font-medium hover:underline underline-offset-4">
+        <Link
+          href={buildSignupHref(nextPath)}
+          className="text-foreground font-medium hover:underline underline-offset-4">
           {t("createAccount")}
         </Link>
       }>
@@ -102,14 +89,13 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
               {t("password")}
             </Label>
             <Link
-              href={forgotPasswordHref}
+              href={buildForgotPasswordHref(nextPath)}
               className="text-muted-foreground inline-flex min-h-6 items-center text-sm hover:text-foreground hover:underline underline-offset-4">
               {t("forgotPassword")}
             </Link>
           </div>
           <PasswordField
             id="login-password"
-            label=""
             placeholder={t("passwordPlaceholder")}
             autoComplete="current-password"
             readOnly={isPending}
@@ -117,14 +103,8 @@ export function LoginView({ resolveProfile, nextPath }: LoginViewProps) {
             {...register("password")}
           />
         </div>
-        {formError ? <InputError message={t(formError)} /> : null}
-        <Button
-          type="submit"
-          disabled={isPending}
-          aria-disabled={isPending}
-          aria-busy={isPending}
-          loading={isPending}
-          typography="prominent">
+        {failed ? <InputError message={t("signInError")} /> : null}
+        <Button type="submit" disabled={isPending} loading={isPending} typography="prominent">
           {t("signIn")}
         </Button>
       </Form>

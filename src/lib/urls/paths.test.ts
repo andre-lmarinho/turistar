@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveNextPath } from "./redirect";
+import { resolveNextPath } from "./paths";
 
 describe("resolveNextPath", () => {
   it.each(["/p/plan-1", "/p/plan-1?mode=map", "/u/andre#trips"])(

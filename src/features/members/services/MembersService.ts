@@ -36,13 +36,13 @@ export class MembersService {
     const ownerId = plan.ownerId;
 
     if (ownerId && !members.some((member) => member.userId === ownerId)) {
-      const ownerProfile = await this.profileRepo.fetchProfileByUserId(ownerId);
+      const ownerProfile = await this.profileRepo.fetchProfile(ownerId);
       members.unshift({
         userId: ownerId,
         tier: "admin",
         slug: ownerProfile?.slug ?? null,
         displayName: ownerProfile?.displayName ?? null,
-        avatarUrl: ownerProfile?.avatarUrl ?? null,
+        avatarUrl: null,
       });
     }
 

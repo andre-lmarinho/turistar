@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { ApplicationError, formatSupabaseError } from "@/lib/errors";
+import { ApplicationError, SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
 import type { AddMemberResult, ShareMember, ShareTier } from "../types";
@@ -54,7 +54,7 @@ export class MembersRepository {
       .order("created_at")) as { data: MemberWithProfileRow[] | null; error: unknown };
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "fetchMembers",
         identifiers: { planId },
         error,
@@ -77,7 +77,7 @@ export class MembersRepository {
       throw new ApplicationError("PRECONDITION_FAILED", "addMemberByEmail: user not registered");
     }
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "addMemberByEmail",
         identifiers: { planId, tier },
         error,
@@ -103,7 +103,7 @@ export class MembersRepository {
     });
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "updateMemberTier",
         identifiers: { planId, userId, tier },
         error,
@@ -118,7 +118,7 @@ export class MembersRepository {
     });
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "removeMember",
         identifiers: { planId, userId },
         error,
@@ -132,7 +132,7 @@ export class MembersRepository {
     });
 
     if (error) {
-      throw formatSupabaseError({
+      throw new SupabaseError({
         operation: "leavePlan",
         identifiers: { planId },
         error,

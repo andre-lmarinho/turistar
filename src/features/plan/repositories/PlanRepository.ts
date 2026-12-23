@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { formatSupabaseError } from "@/lib/errors";
+import { SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
 import type { TripUpdate } from "../types";
@@ -153,7 +153,7 @@ export class PlanRepository {
       .maybeSingle();
 
     if (error) {
-      throw formatSupabaseError({ operation: "fetchPlanIdentityById", identifiers: { planId }, error });
+      throw new SupabaseError({ operation: "fetchPlanIdentityById", identifiers: { planId }, error });
     }
 
     return data ? { id: data.id, ownerId: data.user_id } : null;
@@ -167,7 +167,7 @@ export class PlanRepository {
       .maybeSingle();
 
     if (error) {
-      throw formatSupabaseError({ operation: "fetchPlanIdentityBySlug", identifiers: { slug }, error });
+      throw new SupabaseError({ operation: "fetchPlanIdentityBySlug", identifiers: { slug }, error });
     }
 
     return data ? { id: data.id, ownerId: data.user_id } : null;
@@ -183,7 +183,7 @@ export class PlanRepository {
       .maybeSingle();
 
     if (error) {
-      throw formatSupabaseError({ operation: "fetchPlanByIdWithMembers", identifiers: { planId }, error });
+      throw new SupabaseError({ operation: "fetchPlanByIdWithMembers", identifiers: { planId }, error });
     }
 
     return data ? { ...mapPlanRow(data), members: mapMembers(data.plan_members) } : null;
@@ -199,7 +199,7 @@ export class PlanRepository {
       .maybeSingle();
 
     if (error) {
-      throw formatSupabaseError({ operation: "fetchPlanBySlug", identifiers: { slug }, error });
+      throw new SupabaseError({ operation: "fetchPlanBySlug", identifiers: { slug }, error });
     }
 
     return data ? { ...mapPlanRow(data), members: mapMembers(data.plan_members) } : null;
@@ -221,13 +221,13 @@ export class PlanRepository {
       .eq("id", planId)
       .select("id")
       .single();
-    if (error) throw formatSupabaseError({ operation: "updatePlan", identifiers: { planId }, error });
+    if (error) throw new SupabaseError({ operation: "updatePlan", identifiers: { planId }, error });
   }
 
   async fetchUserPlanSummaries(): Promise<UserPlanSummaryRecord[]> {
     const { data, error } = await this.client.rpc("get_user_plan_summaries");
     if (error) {
-      throw formatSupabaseError({ operation: "fetchUserPlanSummaries", error });
+      throw new SupabaseError({ operation: "fetchUserPlanSummaries", error });
     }
     return (data ?? []).map(mapUserPlanSummaryRow);
   }
@@ -236,7 +236,7 @@ export class PlanRepository {
     const { error } = await this.client.from("plans").delete().eq("id", planId);
 
     if (error) {
-      throw formatSupabaseError({ operation: "deletePlan", identifiers: { planId }, error });
+      throw new SupabaseError({ operation: "deletePlan", identifiers: { planId }, error });
     }
   }
 

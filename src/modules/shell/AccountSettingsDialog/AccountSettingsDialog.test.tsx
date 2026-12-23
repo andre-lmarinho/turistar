@@ -250,10 +250,7 @@ describe("AccountSettingsDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Forgot your password?" }));
 
     expect(await screen.findByText("Check your email for a reset link.")).toBeVisible();
-    expect(mocks.sendResetPasswordEmail).toHaveBeenLastCalledWith({
-      email: "traveler@example.test",
-      redirectTo: `${window.location.origin}/forgot-password/reset`,
-    });
+    expect(mocks.sendResetPasswordEmail).toHaveBeenLastCalledWith("traveler@example.test");
   });
 
   function fillPasswords(current: string, next: string) {
@@ -309,10 +306,10 @@ describe("AccountSettingsDialog", () => {
   });
 
   it("stays open while the password changes", async () => {
-    let resolve: (result: string) => void = () => {};
+    let fail: (error: Error) => void = () => {};
     mocks.changePassword.mockReturnValue(
-      new Promise((resolvePromise) => {
-        resolve = resolvePromise;
+      new Promise((_resolve, reject) => {
+        fail = reject;
       })
     );
     const onOpenChange = vi.fn();
@@ -322,7 +319,7 @@ describe("AccountSettingsDialog", () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(onOpenChange).not.toHaveBeenCalled();
 
-    await act(async () => resolve("failed"));
+    await act(async () => fail(new Error("offline")));
     expect(await screen.findByRole("alert")).toHaveTextContent("Unable to change your password. Try again.");
   });
 

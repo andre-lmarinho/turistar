@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 
 import { isDemoUser } from "@/features/demo/lib/demo";
-import { createSupabaseBrowserClient } from "@/supabase/client";
+import { supabase } from "@/supabase/client";
 
 const PROJECT_TOKEN = process.env.NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN;
 const API_HOST = process.env.NEXT_PUBLIC_POSTHUG_HOST;
@@ -24,7 +24,7 @@ function isAnalyticsDisabled(): boolean {
   return window.localStorage.getItem("turistar.analytics.disabled") === "1";
 }
 
-// Child effects run before parent effects, so every effect initializes the SDK before it uses it.
+// Any of the effects below can be the first to need the SDK, so each one initializes it.
 function ensureAnalytics(): boolean {
   if (!PROJECT_TOKEN || isAnalyticsDisabled()) return false;
   if (posthog.__loaded) return true;
@@ -72,24 +72,13 @@ function AccountAnalytics() {
   // biome-ignore lint/plugin/no-use-effect: follows the auth client to identify the account in PostHog.
   useEffect(() => {
     if (!ensureAnalytics()) return;
-    const supabase = createSupabaseBrowserClient();
-
-    const syncAccount = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        // reset() starts a new session, so anonymous visits skip it to keep the landing pageview in the recording.
-        if (posthog.get_property("$user_state") === "identified") posthog.reset();
-        return;
-      }
-      posthog.identify(user.id, { is_demo: isDemoUser(user.email) });
-    };
-
-    void syncAccount();
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => void syncAccount());
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) posthog.identify(session.user.id, { is_demo: isDemoUser(session.user.email) });
+      // reset() starts a new session, so anonymous visits skip it to keep the landing pageview in the recording.
+      else if (posthog.get_property("$user_state") === "identified") posthog.reset();
+    });
     return () => subscription.unsubscribe();
   }, []);
 
@@ -104,9 +93,4 @@ export function PostHogProvider({ children }: { children: ReactNode }) {
       <AccountAnalytics />
     </>
   );
-}
-
-export function disableAnalytics(): void {
-  window.localStorage.setItem("turistar.analytics.disabled", "1");
-  posthog.opt_out_capturing();
 }
