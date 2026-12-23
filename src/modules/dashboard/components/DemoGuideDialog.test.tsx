@@ -4,23 +4,17 @@ import { describe, expect, it } from "vitest";
 import { DemoGuideDialog } from "./DemoGuideDialog";
 
 describe("DemoGuideDialog", () => {
-  it("renders nothing when not in demo mode", () => {
-    const { container } = render(<DemoGuideDialog isDemo={false} />);
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("explains the hourly reset without promising a time", () => {
-    render(<DemoGuideDialog isDemo />);
+  it("explains the hourly reset", () => {
+    render(<DemoGuideDialog />);
 
     expect(
       screen.getByText("You can view, edit and create trips. All changes are automatically reset every hour.")
     ).toBeInTheDocument();
-    expect(screen.queryByText(/resets in/i)).toBeNull();
     expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
   });
 
   it("dismisses when the user clicks Got it", () => {
-    render(<DemoGuideDialog isDemo />);
+    render(<DemoGuideDialog />);
 
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
 

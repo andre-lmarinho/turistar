@@ -3,10 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { TravelMapSvg } from "./TravelMapSvg";
 
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
-}));
-
 describe("TravelMapSvg", () => {
   it("opens country details on keyboard activation rather than on focus", () => {
     const onCountrySelect = vi.fn();

@@ -5,17 +5,18 @@ import { DemoGuideDialog } from "@/modules/dashboard/components/DemoGuideDialog"
 import { HighlightedTrip } from "@/modules/dashboard/components/HighlightedTrip";
 import { TravelMap } from "@/modules/dashboard/components/TravelMap/TravelMap";
 import { TripsSection } from "@/modules/dashboard/components/TripsSection";
-import { getHighlightedPlan } from "@/modules/dashboard/lib/dashboardModel";
+import { arrangeTrips } from "@/modules/dashboard/lib/dashboardModel";
 import { Button } from "@/ui/components/button";
 
 interface DashboardViewProps {
   plans: UserPlannerSummary[];
   destinations: UserDestination[];
-  isDemo?: boolean;
+  isDemo: boolean;
 }
 
-export async function DashboardView({ plans, destinations, isDemo = false }: DashboardViewProps) {
+export async function DashboardView({ plans, destinations, isDemo }: DashboardViewProps) {
   const t = await getTranslations();
+  const { highlighted, next, previous } = arrangeTrips(plans);
 
   return (
     <main
@@ -24,12 +25,13 @@ export async function DashboardView({ plans, destinations, isDemo = false }: Das
       className="outline-none mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 pt-8 pb-24 sm:px-8 sm:pt-10">
       <h1 className="sr-only">{t("dashboardHeading")}</h1>
 
-      <HighlightedTrip plans={plans} />
-      <TripsSection plans={plans} />
+      <HighlightedTrip trip={highlighted} />
+      <TripsSection id="next-trips" title={t("nextTrips")} trips={next} />
+      <TripsSection id="previous-trips" title={t("previousTrips")} trips={previous} />
       <TravelMap destinations={destinations} />
 
       {/* Without a highlighted trip, the first card already offers this action. */}
-      {getHighlightedPlan(plans) ? (
+      {highlighted ? (
         <CreateTripDialogTrigger
           render={<Button icon="Plus" />}
           id="create-trip-floating-trigger"
@@ -40,7 +42,7 @@ export async function DashboardView({ plans, destinations, isDemo = false }: Das
       ) : null}
 
       <CreateTripDialog />
-      <DemoGuideDialog isDemo={isDemo} />
+      {isDemo ? <DemoGuideDialog /> : null}
     </main>
   );
 }

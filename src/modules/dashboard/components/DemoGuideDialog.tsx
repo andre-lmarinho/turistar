@@ -7,27 +7,13 @@ import { Button } from "@/ui/components/button";
 import { Link2, Map as MapIcon, Upload } from "@/ui/components/display";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
-type DemoGuideDialogProps = {
-  isDemo: boolean;
-};
-
-// Explains the shared demo account on first visit. Everything a visitor does is
-// wiped back to the curated baseline when the dashboard opens at least an hour
-// after the last reset (see maybe_reset_demo). Dismissing it is per page
-// visit so it doesn't nag, but still shows up before a stunned visitor guesses
-// the wrong thing.
-export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
+/** Tells visitors of the shared demo account that the database resets what they change. */
+export function DemoGuideDialog() {
   const t = useTranslations();
-  const [dismissed, setDismissed] = useState(false);
-
-  if (!isDemo || dismissed) {
-    return null;
-  }
-
-  const handleClose = () => setDismissed(true);
+  const [open, setOpen] = useState(true);
 
   return (
-    <Dialog open onOpenChange={(open) => !open && handleClose()}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="w-[min(92vw,30rem)] max-h-[min(90vh,40rem)] overflow-y-auto p-6 sm:p-7">
         <DialogHeader visuallyHidden title={t("demoTitle")} description={t("demoDescription")} />
 
@@ -59,7 +45,7 @@ export function DemoGuideDialog({ isDemo }: DemoGuideDialogProps) {
           </ul>
         </section>
 
-        <Button onClick={handleClose} typography="prominent" className="mt-7 w-full">
+        <Button onClick={() => setOpen(false)} typography="prominent" className="mt-7 w-full">
           {t("demoGotIt")}
         </Button>
       </DialogContent>

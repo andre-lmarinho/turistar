@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { UserDestination } from "@/features/plan/types";
+import { planPath } from "@/lib/urls/paths";
 import { CreateTripDialogTrigger } from "@/modules/dashboard/components/CreateTripDialog";
 import { buildCountrySummaries } from "@/modules/dashboard/lib/dashboardModel";
 import { Button, buttonStyles } from "@/ui/components/button";
@@ -136,7 +137,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                           <dt className="text-xs text-muted-foreground">{t("mapTripsLabel")}</dt>
 
                           <dd className="text-xl font-semibold tabular-nums">
-                            {format.number(selectedSummary.tripCount)}
+                            {format.number(selectedSummary.trips.length)}
                           </dd>
                         </div>
 
@@ -153,7 +154,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                         {selectedSummary.trips.map((trip) => (
                           <li key={trip.id}>
                             <Link
-                              href={`/p/${trip.id}`}
+                              href={planPath(trip.id)}
                               className={cn(buttonStyles({ variant: "ghost" }), "w-full justify-between")}>
                               {trip.title}
 

@@ -1,48 +1,34 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import type { UserPlannerSummary } from "@/features/plan/types";
+import { arrangeTrips } from "@/modules/dashboard/lib/dashboardModel";
 import { TripsSection } from "./TripsSection";
 
-const plan: UserPlannerSummary = {
-  id: "lisbon",
-  title: "Lisbon escape",
-  destination: "Lisbon",
-  startDate: "2026-09-05",
-  endDate: "2026-09-09",
+const plan = (destination: string, startDate: string, endDate: string): UserPlannerSummary => ({
+  id: destination,
+  title: `${destination} escape`,
+  destination,
+  startDate,
+  endDate,
   coverImage: null,
-};
+});
 
-const upcoming: UserPlannerSummary = {
-  ...plan,
-  id: "paris",
-  title: "Paris escape",
-  destination: "Paris",
-  startDate: "2026-09-15",
-  endDate: "2026-09-20",
-};
-
-const past: UserPlannerSummary = {
-  ...plan,
-  id: "rome",
-  title: "A 4 day trip to Rome",
-  destination: "Rome",
-  startDate: "2026-06-10",
-  endDate: "2026-06-13",
-};
+const today = new Date(2026, 8, 6);
+const highlighted = plan("Lisbon", "2026-09-05", "2026-09-09");
+const nextTrips = (...plans: UserPlannerSummary[]) => arrangeTrips([highlighted, ...plans], today).next;
 
 const meta = {
   title: "App/Dashboard/TripsSection",
   component: TripsSection,
   args: {
-    plans: [plan, upcoming, past],
-    today: new Date(2026, 8, 6),
+    id: "next-trips",
+    title: "Next trips",
+    trips: nextTrips(
+      plan("Porto", "2026-09-06", "2026-09-10"),
+      plan("Paris", "2026-09-15", "2026-09-20"),
+      plan("Santiago de Compostela", "2026-10-10", "2026-10-13")
+    ),
   },
-  loaders: [
-    async ({ args }) => ({
-      element: await TripsSection(args),
-    }),
-  ],
-  render: (_, { loaded }) => loaded.element,
 } satisfies Meta<typeof TripsSection>;
 
 export default meta;
@@ -51,50 +37,20 @@ type Story = StoryObj<typeof meta>;
 
 export const MultipleTrips: Story = {};
 
-export const PastTripsOnly: Story = {
+export const PreviousTrips: Story = {
   args: {
-    today: new Date(2026, 11, 1),
-  },
-};
-
-export const LongDestinationName: Story = {
-  args: {
-    plans: [
-      {
-        ...plan,
-        destination: "San Cristóbal de las Casas",
-      },
-      {
-        ...upcoming,
-        destination: "Santiago de Compostela",
-      },
-      past,
-    ],
+    id: "previous-trips",
+    title: "Previous trips",
+    trips: arrangeTrips([plan("Rome", "2026-06-10", "2026-06-13")], today).previous,
   },
 };
 
 export const ManyTrips: Story = {
   args: {
-    plans: [
-      plan,
-      upcoming,
-      past,
-      ...[
-        "London",
-        "Barcelona",
-        "Amsterdam",
-        "Berlin",
-        "Vienna",
-        "Prague",
-        "Athens",
-        "Copenhagen",
-        "Stockholm",
-      ].map((destination, index) => ({
-        ...past,
-        id: `trip-${index}`,
-        title: destination,
-        destination,
-      })),
-    ],
+    trips: nextTrips(
+      ...["London", "Barcelona", "Amsterdam", "Berlin", "Vienna", "Prague", "Athens", "Stockholm"].map(
+        (destination) => plan(destination, "2026-11-10", "2026-11-13")
+      )
+    ),
   },
 };
