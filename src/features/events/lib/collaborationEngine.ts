@@ -1,7 +1,6 @@
-import { POSITION_SCALE } from "@/features/activity/lib/gapOrdering";
 import type { DayPlan } from "@/features/activity/types";
-import type { EventInsert, EventRecord, EventState, PlanOperation } from "../types";
-import { applyEvent } from "./eventReducer";
+import type { EventInsert, EventRecord, PlanOperation, Snapshot } from "../types";
+import { applyEvent, reduceEvents } from "./eventReducer";
 
 /**
  * Transport-independent collaboration decisions.
@@ -10,9 +9,8 @@ import { applyEvent } from "./eventReducer";
  * ordered confirmation path so it can be tested without rendering.
  */
 export type CollaborationQueue = {
-  planId: string;
   loaded: boolean;
-  confirmed: EventState;
+  confirmed: Snapshot;
   pending: EventInsert[];
   received: Map<number, EventRecord>;
 };
@@ -25,15 +23,14 @@ export type CollaborationQueue = {
  * the gap fills. Confirmed events remove matching pending edits by ID, so the same event
  * delivered twice (realtime + HTTP) acknowledges once.
  */
-export function acknowledgeEvents(queue: CollaborationQueue, events: EventRecord[]): CollaborationQueue {
-  const received = new Map(queue.received);
-  for (const event of events) {
-    if (event.planId === queue.planId) received.set(event.version, event);
-  }
-  if (!queue.loaded) return { ...queue, received };
+export function acknowledgeEvents(
+  { loaded, confirmed, pending, received: held }: CollaborationQueue,
+  events: EventRecord[]
+): CollaborationQueue {
+  const received = new Map(held);
+  for (const event of events) received.set(event.version, event);
+  if (!loaded) return { loaded, confirmed, pending, received };
 
-  let confirmed = queue.confirmed;
-  let pending = queue.pending;
   for (const event of [...received.values()].sort((a, b) => a.version - b.version)) {
     if (event.version > confirmed.version + 1) break;
     if (event.version > confirmed.version) {
@@ -42,41 +39,21 @@ export function acknowledgeEvents(queue: CollaborationQueue, events: EventRecord
     pending = pending.filter((pendingEvent) => pendingEvent.id !== event.id);
     received.delete(event.version);
   }
-  return { ...queue, received, confirmed, pending };
+  return { loaded, confirmed, pending, received };
+}
+
+/** Brings a snapshot up to date with later events. Returns null when an event in between is missing. */
+export function catchUp(snapshot: Snapshot, events: EventRecord[]): Snapshot | null {
+  const later = events.filter((event) => event.version > snapshot.version);
+  if (later.some((event, index) => event.version !== snapshot.version + index + 1)) return null;
+  return { version: snapshot.version + later.length, days: reduceEvents(snapshot.days, later) };
 }
 
 /** Confirmed days with pending local edits applied, for rendering. */
-export function projectPendingDays(confirmed: EventState, pending: EventInsert[]): DayPlan[] {
+export function projectPendingDays(confirmed: Snapshot, pending: EventInsert[]): DayPlan[] {
   return pending.reduce(applyEvent, confirmed.days);
 }
 
-/** Day-created inserts are the only operation seed persistence emits. */
-export function buildSeedEvents(
-  seed: DayPlan[],
-  planId: string,
-  actorId: string | null | undefined
-): Extract<EventInsert, { type: "day.created" }>[] {
-  return seed.map((day, index) => ({
-    id: crypto.randomUUID(),
-    planId,
-    actorId,
-    type: "day.created",
-    payload: { day: { ...day, position: day.position ?? String((index + 1) * POSITION_SCALE) } },
-  }));
-}
-
-/** Wraps local intent operations as inserts for the append transport. */
-export function buildLocalOperations(
-  operations: PlanOperation[],
-  planId: string,
-  actorId: string | null | undefined
-): EventInsert[] {
-  return operations.map(
-    (operation): EventInsert => ({
-      ...operation,
-      id: crypto.randomUUID(),
-      planId,
-      actorId,
-    })
-  );
+export function toEventInserts(operations: PlanOperation[]): EventInsert[] {
+  return operations.map((operation) => ({ ...operation, id: crypto.randomUUID() }));
 }

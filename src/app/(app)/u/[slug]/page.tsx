@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { getViewer } from "@/features/auth/lib/session";
 import { isDemoUser } from "@/features/demo/lib/demo";
 import { resetDemoIfStale } from "@/features/demo/services/resetDemoIfStale";
-import { createPlanService } from "@/features/plan/services/createPlanService";
+import { createPlanService } from "@/features/plan/services/PlanService";
 import { createProfileService } from "@/features/profile/services/ProfileService";
 import { buildLoginHref, dashboardPath } from "@/lib/urls/paths";
 import { DashboardView } from "@/modules/dashboard/dashboard-view";
@@ -28,7 +28,7 @@ export default async function UserDashboardPage({ params }: { params: Promise<{ 
   const isDemo = isDemoUser(viewer.email);
   if (isDemo) await resetDemoIfStale();
 
-  const { plans, destinations } = await createPlanService(viewer, client).getUserDashboard();
+  const { plans, destinations } = await createPlanService(client, viewer).getUserDashboard();
 
   return <DashboardView plans={plans} destinations={destinations} isDemo={isDemo} />;
 }

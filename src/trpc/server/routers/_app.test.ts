@@ -1,49 +1,60 @@
-import { createMockSupabaseClient } from "@tests/utils/supabase";
+import { createMockSupabaseClient, createQueryChain, SUPABASE_ERRORS } from "@tests/utils/supabase";
+import { TRPCError } from "@trpc/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createTRPCInnerContext } from "../createContext";
+import type { Viewer } from "@/features/auth/lib/session";
+
+import type { TRPCContext } from "../createContext";
 import { createCallerFactory } from "../trpc";
 import { appRouter } from "./_app";
 
 const { serviceRoleClient } = vi.hoisted(() => ({ serviceRoleClient: vi.fn() }));
 vi.mock("@/supabase/serviceRole", () => ({ createSupabaseServiceRoleClient: serviceRoleClient }));
 
-const USER_ID = "00000000-0000-4000-8000-000000000001";
+const viewer: Viewer = { id: "00000000-0000-4000-8000-000000000001", email: "user@example.com" };
 
-function createCaller() {
-  return createCallerFactory(appRouter)(
-    createTRPCInnerContext({
-      viewer: { email: "user@example.com", id: USER_ID },
-      requestMeta: { ip: null, requestId: "test", userAgent: null },
-      supabase: createMockSupabaseClient({
-        fromData: {
-          budget_entries: [{ amount: 120, category: "food", description: "Lunch", id: "entry-1" }],
-          plans: { id: "plan-1", user_id: USER_ID, budget: 500 },
-          profiles: { avatar_url: null, display_name: "Ada", id: USER_ID, slug: "ada" },
-        },
-      }),
-    })
-  );
+function callerFor(context: Partial<TRPCContext>) {
+  return createCallerFactory(appRouter)({
+    requestId: "test",
+    supabase: createMockSupabaseClient(),
+    viewer: null,
+    ...context,
+  });
 }
 
-describe("appRouter", () => {
-  it("returns the authenticated landing route after leaving a plan", async () => {
-    await expect(createCaller().viewer.members.leave({ planId: "plan-1" })).resolves.toBe("/");
+describe("viewer procedures", () => {
+  const visitor = callerFor({});
+
+  it.each([
+    ["profile", () => visitor.viewer.profile.update({ displayName: "Ada", slug: "ada" })],
+    ["budget", () => visitor.viewer.budget.entries({ planId: "plan-1" })],
+    ["events", () => visitor.viewer.events.list({ planId: "plan-1", sinceVersion: 0 })],
+    ["members", () => visitor.viewer.members.get({ planId: "plan-1" })],
+    ["plan", () => visitor.viewer.plan.update({ planId: "plan-1", title: "Trip" })],
+  ])("require a signed-in viewer for %s", async (_domain, call) => {
+    await expect(call()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
-  it("reads the plan budget through BudgetService and BudgetRepository", async () => {
-    await expect(createCaller().viewer.budget.get({ planId: "plan-1" })).resolves.toEqual({
-      budget: 500,
-      entries: [{ amount: 120, category: "food", description: "Lunch", id: "entry-1" }],
+
+  it("read the expenses of a plan from the database", async () => {
+    const entry = { id: "entry-1", amount: 120, category: "food", description: "Lunch", day: null };
+    const supabase = createMockSupabaseClient({ fromData: { budget_entries: [entry] } });
+    await expect(
+      callerFor({ supabase, viewer }).viewer.budget.entries({ planId: "plan-1" })
+    ).resolves.toEqual([entry]);
+  });
+
+  it("reject a plan update that changes nothing", async () => {
+    await expect(callerFor({ viewer }).viewer.plan.update({ planId: "plan-1" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
     });
   });
 
-  it("converts a budget validation failure into a BAD_REQUEST transport error", async () => {
-    await expect(
-      createCaller().viewer.budget.updatePlan({ budget: -1, planId: "plan-1" })
-    ).rejects.toMatchObject({
-      code: "BAD_REQUEST",
-      message: "Budget cannot be negative",
-    });
+  it("answer an application error with its own code", async () => {
+    const supabase = createMockSupabaseClient();
+    vi.mocked(supabase.from).mockReturnValue(createQueryChain(null, SUPABASE_ERRORS.CONFLICT) as never);
+    const call = callerFor({ supabase, viewer }).viewer.profile.update({ displayName: "Ada", slug: "ada" });
+    await expect(call).rejects.toBeInstanceOf(TRPCError);
+    await expect(call).rejects.toMatchObject({ code: "CONFLICT" });
   });
 });
 
@@ -53,13 +64,13 @@ describe("public.profile.availability", () => {
   });
 
   it("tells a visitor whether a username is free", async () => {
-    await expect(createCaller().public.profile.availability({ username: "alice" })).resolves.toEqual({
+    await expect(callerFor({}).public.profile.availability({ username: "alice" })).resolves.toEqual({
       available: true,
     });
   });
 
   it("rejects an empty username before it opens the privileged client", async () => {
-    await expect(createCaller().public.profile.availability({ username: " " })).rejects.toMatchObject({
+    await expect(callerFor({}).public.profile.availability({ username: " " })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
     expect(serviceRoleClient).not.toHaveBeenCalled();

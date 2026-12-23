@@ -6,9 +6,9 @@ import { type UseFormReturn, useController, useForm, useWatch } from "react-hook
 import { validEmail } from "@/features/auth/lib/validEmail";
 import { usePlanMembers } from "@/features/members/hooks/usePlanMembers";
 import { type MemberRowPolicyInput, resolveMemberRowPolicy } from "@/features/members/lib/memberPolicy";
-import { SHARE_TIER_OPTIONS, type ShareTier } from "@/features/members/types";
-import type { PlannerExperience } from "@/features/plan/services/PlanService";
-import { isRecord } from "@/lib/typeGuards";
+import { type ShareTier, ShareTierSchema } from "@/features/members/types";
+import type { PlannerExperience } from "@/features/plan/types";
+import { getErrorCode } from "@/trpc/errorCode";
 import { Button } from "@/ui/components/button";
 import { Avatar, Spinner } from "@/ui/components/display";
 import { EmailField, Form, InputError, Select } from "@/ui/components/inputs";
@@ -21,6 +21,13 @@ import {
   toast,
 } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+
+const MEMBER_ACTION_LABELS = {
+  admin: "roleAdmin",
+  member: "roleMember",
+  leave: "leavePlanner",
+  remove: "removeMember",
+} as const;
 
 type InviteFormValues = { email: string; tier: ShareTier };
 
@@ -58,12 +65,7 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
               {t(isDemo ? "demoActionUnavailable" : "onlyAdminsInvite")}
             </p>
           ) : (
-            <InviteForm
-              planId={planId}
-              canManageMembers={canManageMembers}
-              members={members}
-              form={inviteForm}
-            />
+            <InviteForm planId={planId} members={members} form={inviteForm} />
           )}
           {!isDemo && (
             <MembersSection
@@ -87,12 +89,10 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
 
 function InviteForm({
   planId,
-  canManageMembers,
   members,
   form,
 }: {
   planId: string;
-  canManageMembers: boolean;
   members: ReturnType<typeof usePlanMembers>;
   form: UseFormReturn<InviteFormValues>;
 }) {
@@ -107,8 +107,11 @@ function InviteForm({
   } = form;
   const tierField = useController({ control: form.control, name: "tier" });
   const busy = addMember.isPending || isSubmitting;
-  const disabled = !canManageMembers || isLoading || isMutating || busy;
-  const tierOptions = SHARE_TIER_OPTIONS.map(({ value, label }) => ({ value, label: t(label) }));
+  const disabled = isLoading || isMutating || busy;
+  const tierOptions = ShareTierSchema.options.map((value) => ({
+    value,
+    label: t(MEMBER_ACTION_LABELS[value]),
+  }));
 
   const onSubmit = async ({ email, tier }: InviteFormValues) => {
     if (disabled) return;
@@ -116,7 +119,7 @@ function InviteForm({
       await addMember.mutateAsync({ planId, email: email.trim(), tier });
       resetField("email");
     } catch (error) {
-      if (isRecord(error) && isRecord(error.data) && error.data.code === "PRECONDITION_FAILED") {
+      if (getErrorCode(error) === "PRECONDITION_FAILED") {
         setError("email", { message: "userNotRegistered" });
       } else {
         toast.error(t("addMemberFailed"));
@@ -135,7 +138,6 @@ function InviteForm({
         <div className="col-span-2 min-w-0 sm:col-span-1">
           <EmailField
             id={emailId}
-            label=""
             aria-label={t("emailAddressPlaceholder")}
             required
             spellCheck={false}
@@ -174,15 +176,6 @@ function InviteForm({
   );
 }
 
-const LEAVE_OPTION = {
-  value: "leave",
-  label: "leavePlanner",
-} as const;
-const REMOVE_OPTION = {
-  value: "remove",
-  label: "removeMember",
-} as const;
-
 type ShareMemberRowProps = MemberRowPolicyInput & {
   planId: string;
   mutations: ReturnType<typeof usePlanMembers>;
@@ -201,15 +194,15 @@ function ShareMemberRow({
   const { isMutating } = mutations;
   const policy = resolveMemberRowPolicy({ member, ownerId, adminCount, viewerUserId, canManageMembers });
   const { canRemove, canSelfLeave, canSelect, canManageMember, tierOptions } = policy;
-  const menuOptions = [
+  const actions = [
     ...tierOptions,
-    ...(canSelfLeave ? [LEAVE_OPTION] : []),
-    ...(canRemove ? [REMOVE_OPTION] : []),
+    ...(canSelfLeave ? (["leave"] as const) : []),
+    ...(canRemove ? (["remove"] as const) : []),
   ];
   const displayName = member.displayName ?? (policy.isOwner ? t("ownerFallback") : t("userFallback"));
   const displayLabel = policy.isOwner ? `${displayName} ${t("ownerSuffix")}` : displayName;
   const [confirmation, setConfirmation] = useState<"leave" | "remove" | null>(null);
-  const selectItems = menuOptions.map(({ value, label }) => ({ value, label: t(label) }));
+  const selectItems = actions.map((value) => ({ value, label: t(MEMBER_ACTION_LABELS[value]) }));
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-md py-2">
@@ -225,14 +218,10 @@ function ShareMemberRow({
           value={member.tier}
           disabled={!canSelect || isMutating}
           onValueChange={(value) => {
-            if (value === null) return;
-            if (!canSelect || isMutating) return;
-            const option = menuOptions.find((item) => item.value === value);
-            if (!option) return;
-            if (option.value === "leave" || option.value === "remove") setConfirmation(option.value);
-            else if (canManageMember)
+            if (value === "leave" || value === "remove") setConfirmation(value);
+            else if (value !== null && canManageMember)
               mutations.updateTier.mutate(
-                { planId, userId: member.userId, tier: option.value },
+                { planId, userId: member.userId, tier: ShareTierSchema.parse(value) },
                 { onError: () => toast.error(t("unableToUpdateMembers")) }
               );
           }}
@@ -271,7 +260,7 @@ function MembersSection({
 }: {
   planId: string;
   canManageMembers: boolean;
-  viewerUserId: string | null;
+  viewerUserId: string;
   members: ReturnType<typeof usePlanMembers>;
 }) {
   const t = useTranslations();

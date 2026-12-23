@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildDaysFromRange } from "./buildDaysFromRange";
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
 
 describe("buildDaysFromRange", () => {
   it.each(["America/Sao_Paulo", "UTC", "Europe/Berlin"])(
@@ -23,7 +26,12 @@ describe("buildDaysFromRange", () => {
     ["2026-12-16", null],
     ["invalid", "2026-12-18"],
     ["2026-12-18", "2026-12-16"],
-  ])("returns no days for the range %s to %s", (start, end) => {
-    expect(buildDaysFromRange(start, end)).toBeUndefined();
+  ])("plans three days from today for the range %s to %s", (start, end) => {
+    vi.useFakeTimers({ now: new Date(2026, 8, 29, 23) });
+    expect(buildDaysFromRange(start, end).map(({ id }) => id)).toEqual([
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-01",
+    ]);
   });
 });

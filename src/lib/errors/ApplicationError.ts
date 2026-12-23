@@ -1,11 +1,5 @@
 type ApplicationErrorCode =
-  | "BAD_REQUEST"
-  | "UNAUTHORIZED"
-  | "FORBIDDEN"
-  | "NOT_FOUND"
-  | "CONFLICT"
-  | "PRECONDITION_FAILED"
-  | "INTERNAL_SERVER_ERROR";
+  "BAD_REQUEST" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "PRECONDITION_FAILED" | "INTERNAL_SERVER_ERROR";
 
 /** An error that features raise without knowing about tRPC, which turns its code into a response. */
 export class ApplicationError extends Error {

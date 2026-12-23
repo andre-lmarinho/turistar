@@ -13,7 +13,7 @@ import { useToday } from "../hooks/useToday";
 
 interface BoardProps {
   days: DayPlan[];
-  onActivityMove?: (activityId: string, destination: ActivityDestination) => void;
+  onActivityMove: (activityId: string, destination: ActivityDestination) => void;
 }
 
 const isInteractiveElement = (el: EventTarget | null): boolean =>

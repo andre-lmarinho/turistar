@@ -2,25 +2,23 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 
-import { CATEGORY_KEYS, type CategoryTotals } from "@/features/budget/types";
-import { cn } from "@/ui/utils/cn";
+import { CATEGORY_KEYS } from "@/features/budget/types";
+import { CURRENCY_SYMBOL } from "../../../lib/currency";
 import { CATEGORY_META } from "../lib/categoryPresentation";
+import { type CategoryTotals, formatAmount } from "../lib/money";
 
 interface Props {
-  className?: string;
   totals: CategoryTotals;
   total: number;
 }
 
-const amountFormat = { minimumFractionDigits: 2, maximumFractionDigits: 2 } as const;
-
-export function CategoryBreakdown({ className, totals, total }: Props) {
+export function CategoryBreakdown({ totals, total }: Props) {
   const t = useTranslations();
   const format = useFormatter();
   const sorted = CATEGORY_KEYS.toSorted((a, b) => totals[b] - totals[a]);
 
   return (
-    <section className={cn("min-w-0", className)} aria-labelledby="budget-categories-heading">
+    <section className="min-w-0" aria-labelledby="budget-categories-heading">
       <h3 id="budget-categories-heading" className="mb-4 text-base/6 font-semibold">
         {t("categories")}
       </h3>
@@ -39,7 +37,8 @@ export function CategoryBreakdown({ className, totals, total }: Props) {
                 <span className="wrap-anywhere text-sm">{label}</span>
               </span>
               <span className="wrap-anywhere text-sm font-medium tabular-nums">
-                ${format.number(value, amountFormat)}
+                {CURRENCY_SYMBOL}
+                {formatAmount(format, value)}
               </span>
             </div>
             <div

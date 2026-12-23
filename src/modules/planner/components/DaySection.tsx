@@ -6,6 +6,7 @@ import type { DayPlan } from "@/features/activity/types";
 import { surfaceStyles } from "@/ui/components/display";
 
 import { useToday } from "../hooks/useToday";
+import { formatTripDay } from "../lib/tripDay";
 import { ActivityList } from "./ActivityDrag";
 
 type DaySectionProps = {
@@ -20,12 +21,7 @@ export function DaySection({ day, dayNumber, single = false }: DaySectionProps) 
   const t = useTranslations();
   const format = useFormatter();
   const today = useToday();
-  const date = format.dateTime(new Date(day.id), {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
+  const date = formatTripDay(format, day.id, { weekday: "short", day: "numeric", month: "short" });
 
   return (
     <section className={surfaceStyles({ className: "overflow-hidden" })}>

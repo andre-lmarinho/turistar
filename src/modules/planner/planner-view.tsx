@@ -1,24 +1,22 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { FocusEvent } from "react";
-import { startTransition, useCallback, useOptimistic, useRef, useState } from "react";
+import { startTransition, useCallback, useOptimistic, useState } from "react";
 
-import type { PlannerExperience } from "@/features/plan/services/PlanService";
-
-import { useTRPC } from "@/trpc/client";
+import type { PlannerExperience } from "@/features/plan/types";
+import { useDestinationCoordinates } from "@/features/search/hooks/useDestinationCoordinates";
 import type { ButtonProps } from "@/ui/components/button";
 import { Button, IconButton } from "@/ui/components/button";
 import { Spinner, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
-import { ConfirmationDialog, Tooltip, toast } from "@/ui/components/overlays";
+import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
 import { DayNavigation } from "./components/DayNavigation";
+import { PlannerTitle } from "./components/PlannerTitle";
 import { ShareDialog } from "./components/ShareDialog";
 import { TripSettingsDialog } from "./components/TripSettingsDialog";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
@@ -28,7 +26,7 @@ import { BoardView } from "./views/BoardView";
 import { BudgetView } from "./views/BudgetView/BudgetView";
 import { ITINERARY_PANEL_ID, TripView } from "./views/TripView";
 
-const MapView = dynamic(() => import("@/modules/planner/views/MapView"), {
+const MapView = dynamic(() => import("./views/MapView").then(({ MapView }) => MapView), {
   ssr: false,
   loading: MapLoading,
 });
@@ -42,21 +40,21 @@ const MODE_CONFIG = {
   budget: { labelKey: "modeBudget", icon: "DollarSign" },
 } as const satisfies Record<PlannerMode, { labelKey: string; icon: NonNullable<ButtonProps["icon"]> }>;
 
+const MODES = Object.keys(MODE_CONFIG) as PlannerMode[];
+
 function PlannerNavigation({
   value,
   onChange,
-  modes,
 }: {
   value: PlannerMode;
   onChange: (mode: PlannerMode) => void;
-  modes: readonly PlannerMode[];
 }) {
   const t = useTranslations();
   return (
     <nav
       aria-label={t("plannerViews")}
       className="mx-auto flex w-full max-w-xs gap-1 rounded-full border bg-popover p-1 shadow-sm md:mx-0 md:w-auto md:max-w-none md:flex-col md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
-      {modes.map((mode) => {
+      {MODES.map((mode) => {
         const { icon, labelKey } = MODE_CONFIG[mode];
         return (
           <Button
@@ -69,8 +67,7 @@ function PlannerNavigation({
             data-mode-option={mode}
             onClick={() => onChange(mode)}
             className={cn(
-              "min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-selection aria-pressed:text-selection-foreground aria-pressed:hover:bg-selection-hover md:flex-none md:rounded-md md:py-2",
-              "md:px-1",
+              "min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-selection aria-pressed:text-selection-foreground aria-pressed:hover:bg-selection-hover md:flex-none md:rounded-md md:px-1 md:py-2",
               mode === "kanban" && "max-md:hidden",
               mode === "map" && "md:hidden"
             )}>
@@ -92,14 +89,8 @@ function MapLoading() {
   );
 }
 
-function PlannerContent({
-  experience,
-  title: initialTitle,
-}: {
-  experience: PlannerExperience;
-  title: string;
-}) {
-  const { initialDays, planId, viewerUserId, initialEntries } = experience;
+export function PlannerView({ experience }: { experience: PlannerExperience }) {
+  const { planId } = experience;
   const [trip, applyMetadata] = useOptimistic(experience, (current, patch: Partial<PlannerExperience>) => ({
     ...current,
     ...patch,
@@ -112,7 +103,6 @@ function PlannerContent({
   const [chosenDayId, setChosenDayId] = useState<string | null>();
   const t = useTranslations();
   const {
-    planId: documentPlanId,
     days,
     createActivity,
     updateActivity,
@@ -124,16 +114,12 @@ function PlannerContent({
     hasPendingChanges,
     isPending,
     isLoading,
-    currentRange,
-    handleRangeChange,
-    destCoords,
-  } = usePlannerDocument({
-    initialDays,
-    planId,
-    dest: trip.destination,
-    coordinates: trip.coordinates,
-    viewerUserId,
-  });
+    range,
+    changeRange,
+  } = usePlannerDocument(planId, experience.initialDays);
+  const syncing = isPending || isLoading;
+  const destinationCoordinates = useDestinationCoordinates(trip.coordinates ? undefined : trip.destination);
+  const destCoords = trip.coordinates ?? destinationCoordinates;
   const dayId = chosenDayId === undefined ? today : chosenDayId;
   const selectedDayId = days.some((day) => day.id === dayId) ? dayId : null;
   // A single-day view follows an activity to its new day. Otherwise it would disappear.
@@ -143,68 +129,14 @@ function PlannerContent({
     },
     [selectedDayId]
   );
-  const [title, setTitle] = useState(initialTitle);
-  const savedTitle = useRef(initialTitle);
-  const titleRequestPending = useRef(false);
-  const trpc = useTRPC();
-  const updatePlanMutation = useMutation(trpc.viewer.plan.update.mutationOptions());
-  const titleSaving = updatePlanMutation.isPending;
-
-  const saveTitle = async () => {
-    if (titleRequestPending.current) return;
-    const nextTitle = title.trim();
-    if (!nextTitle) {
-      setTitle(savedTitle.current);
-      return;
-    }
-    if (nextTitle === savedTitle.current) {
-      setTitle(nextTitle);
-      return;
-    }
-    titleRequestPending.current = true;
-    try {
-      await updatePlanMutation.mutateAsync({ planId: documentPlanId, title: nextTitle });
-      setTitle(nextTitle);
-      savedTitle.current = nextTitle;
-      router.refresh();
-    } catch {
-      toast.error(t("plannerTitleSaveFailed"));
-    } finally {
-      titleRequestPending.current = false;
-    }
-  };
 
   return (
     <main
       id="main-content"
       tabIndex={-1}
       className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background outline-none">
-      <title>{`${title}${t("turistarAppSuffix")}`}</title>
       <div className="mx-2 mb-2 flex min-w-0 shrink-0 items-center gap-2 px-1 pt-1 md:mx-3 md:px-2">
-        <div className="min-w-0 flex-1">
-          <h1 className="sr-only">{title.trim() || initialTitle || t("plannerTitleLabel")}</h1>
-          <input
-            id="planner-title"
-            name="title"
-            aria-label={t("plannerTitleLabel")}
-            type="text"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            onBlur={() => void saveTitle()}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) void saveTitle();
-              if (event.key === "Escape") {
-                event.preventDefault();
-                setTitle(savedTitle.current);
-                updatePlanMutation.reset();
-              }
-            }}
-            readOnly={titleSaving}
-            aria-busy={titleSaving}
-            onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
-            className="heading-compact field-sizing-content cursor-text max-w-full truncate rounded-md bg-transparent px-2 py-1 md:text-xl/7 motion-safe:transition-colors hover:bg-interactive-hover focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring read-only:cursor-wait"
-          />
-        </div>
+        <PlannerTitle planId={planId} initialTitle={experience.title} />
         <div className="flex shrink-0 items-center gap-1">
           <Tooltip content={t("sharePlanner")} className="md:hidden">
             <Button
@@ -225,9 +157,9 @@ function PlannerContent({
           {openDialog === "settings" ? (
             <TripSettingsDialog
               trip={trip}
-              range={currentRange}
-              datesBusy={isPending || isLoading || hasPendingChanges || !!syncError}
-              onRangeChange={handleRangeChange}
+              range={range}
+              datesBusy={syncing || hasPendingChanges || !!syncError}
+              onRangeChange={changeRange}
               onSaved={(patch) => {
                 startTransition(() => {
                   applyMetadata(patch);
@@ -241,24 +173,21 @@ function PlannerContent({
         </div>
       </div>
 
-      {titleSaving ? <output className="sr-only">{t("savingChanges")}</output> : null}
-
       {syncError ? (
         <div className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm md:px-5">
           <InputError message={hasPendingChanges ? t("unsyncedChanges") : t("syncFailed")} />
           <Button
             type="button"
             variant="ghost"
-            disabled={isPending || isLoading}
-            aria-busy={isPending || isLoading}
-            loading={isPending || isLoading}
+            disabled={syncing}
+            loading={syncing}
             onClick={() => void retryPending()}>
             {t("retry")}
           </Button>
           {hasPendingChanges ? (
             <ConfirmationDialog
               trigger={
-                <Button type="button" variant="ghost" disabled={isPending || isLoading} className="underline">
+                <Button type="button" variant="ghost" disabled={syncing} className="underline">
                   {t("discardUnsynced")}
                 </Button>
               }
@@ -280,11 +209,7 @@ function PlannerContent({
             "relative isolate mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:mx-3 md:mb-3 md:flex-row md:[--itinerary-width:clamp(18rem,28vw,27rem)]",
         })}>
         <div className="order-last shrink-0 px-3 pt-2 pb-[max(.75rem,env(safe-area-inset-bottom))] md:order-0 md:border-e md:bg-muted md:p-1.5">
-          <PlannerNavigation
-            value={mode}
-            modes={["overview", "kanban", "map", "budget"]}
-            onChange={setMode}
-          />
+          <PlannerNavigation value={mode} onChange={setMode} />
         </div>
         <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           {mode === "overview" ? (
@@ -321,9 +246,9 @@ function PlannerContent({
           <div className={mode === "budget" ? "min-h-0 min-w-0 flex-1" : "hidden"}>
             <BudgetView
               active={mode === "budget"}
-              planId={documentPlanId}
+              planId={planId}
               days={days}
-              initialEntries={initialEntries}
+              initialEntries={experience.initialEntries}
               hasPendingChanges={hasPendingChanges}
             />
           </div>
@@ -341,13 +266,4 @@ function PlannerContent({
       />
     </main>
   );
-}
-
-export function PlannerView({ experience }: { experience: PlannerExperience }) {
-  const title =
-    experience.title?.trim() && experience.title.trim() !== experience.slug?.trim()
-      ? experience.title
-      : experience.destination;
-
-  return <PlannerContent key={experience.planId} experience={experience} title={title} />;
 }

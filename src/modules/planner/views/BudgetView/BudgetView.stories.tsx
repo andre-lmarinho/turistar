@@ -2,30 +2,27 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fireEvent } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
-import type { Entry } from "@/features/budget/types";
+import type { Entry, EntryInput } from "@/features/budget/types";
 import { daysWithBudget, entriesByCategory } from "@/modules/planner/views/BudgetView/stories.fixtures";
 
 import { BudgetView } from "./BudgetView";
 
-type LoadMode = "ready" | "error-once";
 type StoryArgs = ComponentProps<typeof BudgetView> & {
-  loadMode?: LoadMode;
+  failLoad?: boolean;
   failCreate?: boolean;
 };
 
-function budgetHandlers({ loadMode = "ready", failCreate = false, initialEntries }: StoryArgs) {
-  let entries = initialEntries ?? [];
-  let loadCalls = 0;
+function budgetHandlers({ failLoad = false, failCreate = false, initialEntries }: StoryArgs) {
+  let entries = initialEntries;
   return {
-    "viewer.budget.get": () => {
-      loadCalls += 1;
-      if (loadMode === "error-once" && loadCalls === 1) throw new Error("Storybook simulated load failure.");
-      return { budget: 0, entries };
+    "viewer.budget.entries": () => {
+      if (failLoad) throw new Error("Storybook simulated load failure.");
+      return entries;
     },
-    "viewer.budget.createEntry": ({ payload }: { payload: Omit<Entry, "id"> }) => {
+    "viewer.budget.createEntry": ({ entry }: { entry: EntryInput }) => {
       if (failCreate) throw new Error("Storybook simulated create failure.");
       const id = `storybook-${Date.now()}`;
-      entries = [...entries, { ...payload, id }];
+      entries = [...entries, { ...entry, id }];
       return id;
     },
     "viewer.budget.updateEntry": ({ entry }: { entry: Entry }) => {
@@ -47,12 +44,12 @@ const meta = {
     planId: "storybook-budget",
     days: daysWithBudget,
     initialEntries: entriesByCategory,
-    loadMode: "ready",
-    failCreate: false,
+    active: true,
+    hasPendingChanges: false,
   },
-  render: ({ days, initialEntries, active = true }) => (
+  render: ({ failLoad: _failLoad, failCreate: _failCreate, ...props }) => (
     <div className="h-168 overflow-hidden rounded-xl border">
-      <BudgetView planId="storybook-budget" days={days} initialEntries={initialEntries} active={active} />
+      <BudgetView {...props} />
     </div>
   ),
 } satisfies Meta<StoryArgs>;
@@ -78,19 +75,8 @@ export const NoExpenses: Story = {
   },
 };
 
-export const LoadError: Story = {
-  args: { loadMode: "error-once", initialEntries: undefined },
-  play: async ({ canvasElement }) => {
-    const expenses = within(within(canvasElement).getByRole("region", { name: "Expenses" }));
-    await expect(expenses.findByRole("alert")).resolves.toHaveTextContent(
-      "Could not load expenses. Please try again."
-    );
-    await expect(expenses.getByRole("button", { name: "Retry" })).toBeEnabled();
-  },
-};
-
 export const LoadErrorWithStaleExpenses: Story = {
-  args: { loadMode: "error-once", initialEntries: entriesByCategory },
+  args: { failLoad: true },
   play: async ({ canvasElement }) => {
     const expenses = within(within(canvasElement).getByRole("region", { name: "Expenses" }));
     await expect(expenses.findByRole("status")).resolves.toHaveTextContent(

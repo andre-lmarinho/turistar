@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useMemo, useRef, useState } from "react";
 
-import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
+import type { UserDestination } from "@/features/plan/types";
 import { CreateTripDialogTrigger } from "@/modules/dashboard/components/CreateTripDialog";
 import { buildCountrySummaries } from "@/modules/dashboard/lib/dashboardModel";
 import { Button, buttonStyles } from "@/ui/components/button";

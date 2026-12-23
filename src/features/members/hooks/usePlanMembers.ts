@@ -3,9 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { HOME_PATH } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 
-// Leaving resets the cache instead of invalidating it: the viewer no longer has access to the plan.
 export function usePlanMembers(planId: string, enabled: boolean) {
   const router = useRouter();
   const trpc = useTRPC();
@@ -20,16 +20,7 @@ export function usePlanMembers(planId: string, enabled: boolean) {
           if (!current || current.members.some((member) => member.userId === result.userId)) return current;
           return {
             ...current,
-            members: [
-              ...current.members,
-              {
-                userId: result.userId,
-                tier: result.tier,
-                slug: null,
-                displayName: null,
-                avatarUrl: null,
-              },
-            ],
+            members: [...current.members, { ...result, displayName: null }],
           };
         });
       },
@@ -77,10 +68,9 @@ export function usePlanMembers(planId: string, enabled: boolean) {
 
   const leaveMutation = useMutation(
     trpc.viewer.members.leave.mutationOptions({
-      onSuccess: (redirectTo) => {
-        router.push(redirectTo);
+      onSuccess: () => {
+        router.push(HOME_PATH);
         router.refresh();
-        void queryClient.resetQueries({ queryKey: membersKey });
       },
     })
   );

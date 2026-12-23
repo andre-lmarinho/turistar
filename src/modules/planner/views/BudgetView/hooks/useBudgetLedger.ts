@@ -2,126 +2,78 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import type { BudgetQueryResult, Entry } from "@/features/budget/types";
+
+import type { Entry, EntryInput } from "@/features/budget/types";
 import { useTRPC } from "@/trpc/client";
 
-export type ExpenseInput = Omit<Entry, "id"> & { id?: string };
+/** An expense from the form. Without an ID, it is a new one. */
+export type ExpenseInput = EntryInput & { id?: string };
 
-export type LoadStatus = "loading" | "ready" | "error-empty" | "error-stale";
+export type BudgetLedger = ReturnType<typeof useBudgetLedger>;
 
-export interface BudgetLedger {
-  entries: Entry[];
-  loadStatus: LoadStatus;
-  loadError: unknown;
-  isFetching: boolean;
-  isBusy: boolean;
-  refetch: () => Promise<unknown>;
-  saveEntry: (entry: ExpenseInput) => Promise<boolean>;
-  removeEntry: (entryId: string) => Promise<boolean>;
-}
-
-const EMPTY_ENTRIES: Entry[] = [];
-
-export function useBudgetLedger(planId: string, initialEntries?: Entry[]): BudgetLedger {
+export function useBudgetLedger(planId: string, initialEntries: Entry[]) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const budgetKey = trpc.viewer.budget.get.queryKey({ planId });
-  const query = useQuery({
-    ...trpc.viewer.budget.get.queryOptions({ planId }),
-    ...(initialEntries && { initialData: { budget: 0, entries: initialEntries } }),
-  });
+  const entriesKey = trpc.viewer.budget.entries.queryKey({ planId });
+  const query = useQuery(
+    trpc.viewer.budget.entries.queryOptions({ planId }, { initialData: initialEntries })
+  );
 
-  const createMutation = useMutation(trpc.viewer.budget.createEntry.mutationOptions());
-  const updateMutation = useMutation(trpc.viewer.budget.updateEntry.mutationOptions());
-  const deleteMutation = useMutation(trpc.viewer.budget.deleteEntry.mutationOptions());
+  const createEntry = useMutation(trpc.viewer.budget.createEntry.mutationOptions());
+  const updateEntry = useMutation(trpc.viewer.budget.updateEntry.mutationOptions());
+  const deleteEntry = useMutation(trpc.viewer.budget.deleteEntry.mutationOptions());
 
-  const [isWriting, setIsWriting] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
   const inFlight = useRef(false);
 
-  const hasData = query.data !== undefined;
-  const loadStatus: LoadStatus = query.isError
-    ? hasData
-      ? "error-stale"
-      : "error-empty"
-    : hasData
-      ? "ready"
-      : "loading";
+  const setEntries = (change: (entries: Entry[]) => Entry[]) =>
+    queryClient.setQueryData(entriesKey, (current) => current && change(current));
 
-  const isBusy =
-    isWriting || createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
-
-  async function optimisticWrite(apply: () => void, persist: () => Promise<void>): Promise<boolean> {
+  /** Runs one write at a time. Returns whether it was saved, and restores the entries if it was not. */
+  async function write(persist: () => Promise<void>): Promise<boolean> {
     if (inFlight.current) return false;
     inFlight.current = true;
-    setIsWriting(true);
+    setIsBusy(true);
 
-    let snapshot: BudgetQueryResult | undefined;
+    await queryClient.cancelQueries({ queryKey: entriesKey });
+    const previous = queryClient.getQueryData(entriesKey);
     try {
-      await queryClient.cancelQueries({ queryKey: budgetKey });
-      snapshot = queryClient.getQueryData(budgetKey);
-      apply();
       await persist();
       return true;
     } catch {
-      if (snapshot) queryClient.setQueryData(budgetKey, snapshot);
+      queryClient.setQueryData(entriesKey, previous);
       return false;
     } finally {
       inFlight.current = false;
-      setIsWriting(false);
-      void queryClient.invalidateQueries({ queryKey: budgetKey });
+      setIsBusy(false);
+      void queryClient.invalidateQueries({ queryKey: entriesKey });
     }
   }
 
-  function saveEntry(entry: ExpenseInput): Promise<boolean> {
-    if (entry.id) {
-      const id = entry.id;
-      return optimisticWrite(
-        () =>
-          queryClient.setQueryData(
-            budgetKey,
-            (current) =>
-              current && {
-                ...current,
-                entries: current.entries.map((item) => (item.id === id ? { ...entry, id } : item)),
-              }
-          ),
-        async () => {
-          await updateMutation.mutateAsync({ entry: { ...entry, id } });
-        }
-      );
-    }
-
-    return optimisticWrite(
-      () => undefined,
-      async () => {
-        const id = await createMutation.mutateAsync({ planId, payload: entry });
-        queryClient.setQueryData(
-          budgetKey,
-          (current) => current && { ...current, entries: [...current.entries, { ...entry, id }] }
-        );
+  function saveEntry({ id, ...input }: ExpenseInput): Promise<boolean> {
+    return write(async () => {
+      if (id === undefined) {
+        const createdId = await createEntry.mutateAsync({ planId, entry: input });
+        setEntries((entries) => [...entries, { ...input, id: createdId }]);
+        return;
       }
-    );
+      const entry = { ...input, id };
+      setEntries((entries) => entries.map((item) => (item.id === id ? entry : item)));
+      await updateEntry.mutateAsync({ entry });
+    });
   }
 
   function removeEntry(entryId: string): Promise<boolean> {
-    return optimisticWrite(
-      () =>
-        queryClient.setQueryData(
-          budgetKey,
-          (current) =>
-            current && {
-              ...current,
-              entries: current.entries.filter((item) => item.id !== entryId),
-            }
-        ),
-      () => deleteMutation.mutateAsync({ entryId }).then(() => undefined)
-    );
+    return write(async () => {
+      setEntries((entries) => entries.filter((item) => item.id !== entryId));
+      await deleteEntry.mutateAsync({ entryId });
+    });
   }
 
   return {
-    entries: query.data?.entries ?? EMPTY_ENTRIES,
-    loadStatus,
-    loadError: query.error,
+    entries: query.data,
+    /** The last read failed, so the entries may be out of date. */
+    isStale: query.isError,
     isFetching: query.isFetching,
     isBusy,
     refetch: query.refetch,

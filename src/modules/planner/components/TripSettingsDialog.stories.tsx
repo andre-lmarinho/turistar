@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, within } from "storybook/test";
 
-import { descriptionLimit } from "@/features/plan/lib/tripSettings";
+import { MAX_DESCRIPTION_LENGTH, type PlannerExperience } from "@/features/plan/types";
 import messages from "@/i18n/locales/en.json";
 import { TripSettingsDialog } from "./TripSettingsDialog";
 
@@ -9,13 +9,18 @@ async function findDialog() {
   return within(await within(document.body).findByRole("dialog", { name: "Trip settings" }));
 }
 
-const trip = {
+const trip: PlannerExperience = {
   planId: "storybook",
   canManageMembers: true,
   viewerUserId: "owner",
   isOwner: true,
   isDemo: false,
+  title: "Rome with friends",
   destination: "Rome",
+  description: null,
+  coordinates: null,
+  initialDays: [],
+  initialEntries: [],
 };
 
 const meta = {
@@ -90,11 +95,11 @@ export const TravelDatesRejected: Story = {
 };
 
 export const DescriptionAtLimit: Story = {
-  args: { trip: { ...trip, description: "x".repeat(descriptionLimit) } },
+  args: { trip: { ...trip, description: "x".repeat(MAX_DESCRIPTION_LENGTH) } },
   play: async () => {
     const dialog = await findDialog();
     await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveValue(
-      "x".repeat(descriptionLimit)
+      "x".repeat(MAX_DESCRIPTION_LENGTH)
     );
   },
 };

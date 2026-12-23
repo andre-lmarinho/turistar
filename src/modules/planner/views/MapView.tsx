@@ -209,7 +209,3 @@ export const MapView = React.memo(function MapView({
     </section>
   );
 });
-
-MapView.displayName = "MapView";
-
-export default MapView;

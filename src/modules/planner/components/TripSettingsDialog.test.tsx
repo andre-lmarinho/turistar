@@ -1,14 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { mockTRPC } from "@tests/utils/trpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlannerExperience } from "@/features/plan/services/PlanService";
-import type { TripUpdate } from "@/features/plan/types";
+import type { PlannerExperience, TripChanges } from "@/features/plan/types";
 import { toast } from "@/ui/components/overlays";
 import { TripSettingsDialog } from "./TripSettingsDialog";
 
 const shared = vi.hoisted(() => ({
-  updatePlan: vi.fn<(input: TripUpdate) => Promise<void>>(),
-  deletePlan: vi.fn<(input: { planId: string }) => Promise<string>>(),
+  updatePlan: vi.fn<(input: TripChanges & { planId: string }) => Promise<void>>(),
+  deletePlan: vi.fn<(input: { planId: string }) => Promise<void>>(),
   push: vi.fn(),
   refresh: vi.fn(),
 }));
@@ -64,12 +63,13 @@ const baseTrip: PlannerExperience = {
   destination: "Lisbon",
   title: "Trip",
   description: "Notes",
-  coverImage: null,
   coordinates: { lat: 38.7, lng: -9.1 },
   viewerUserId: "owner",
   isDemo: false,
   isOwner: true,
   canManageMembers: true,
+  initialDays: [],
+  initialEntries: [],
 };
 
 type SettingsProps = Parameters<typeof TripSettingsDialog>[0];
@@ -90,7 +90,7 @@ function renderSettings(overrides: Partial<SettingsProps> = {}) {
 beforeEach(() => {
   mockTRPC({ "viewer.plan.update": shared.updatePlan, "viewer.plan.delete": shared.deletePlan });
   shared.updatePlan.mockReset().mockResolvedValue(undefined);
-  shared.deletePlan.mockReset().mockResolvedValue("/");
+  shared.deletePlan.mockReset().mockResolvedValue(undefined);
   shared.push.mockClear();
   shared.refresh.mockClear();
 });
@@ -124,7 +124,7 @@ describe("TripSettingsDialog general", () => {
         description: undefined,
       })
     );
-    expect(props.onSaved).toHaveBeenCalledWith({ destination: "Porto", coordinates: undefined });
+    expect(props.onSaved).toHaveBeenCalledWith({ destination: "Porto", coordinates: null });
   });
 
   it("keeps the exact place data when a suggestion is selected", async () => {
@@ -261,7 +261,7 @@ describe("TripSettingsDialog closing and deletion", () => {
     fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(shared.deletePlan).toHaveBeenCalledWith({ planId: "plan-1" }));
-    await waitFor(() => expect(shared.push).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(shared.push).toHaveBeenCalledWith("/u"));
     expect(shared.refresh).toHaveBeenCalledOnce();
   });
 

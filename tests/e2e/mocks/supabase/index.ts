@@ -57,14 +57,6 @@ type ProfileRow = {
   avatar_url: string | null;
 };
 
-type PlanShareLinkRow = {
-  plan_id: string;
-  token: string;
-  created_at: string;
-  created_by: string;
-  revoked_at: string | null;
-};
-
 type BudgetEntryRow = {
   id: string;
   plan_id: string;
@@ -103,31 +95,10 @@ type RpcParams = {
     events?: EventInput[];
     snapshot_state?: SnapshotRow["state"] | null;
   };
-  create_plan_share_link: {
-    _plan_id: string;
-  };
-  revoke_plan_share_link: {
-    _plan_id: string;
-  };
-  accept_plan_share_link: {
-    _token: string;
-  };
   add_plan_member_by_email: {
     _plan_id: string;
     _email: string;
     _tier: PlanMemberTier;
-  };
-  update_plan_member_tier: {
-    _plan_id: string;
-    _user_id: string;
-    _tier: PlanMemberTier;
-  };
-  remove_plan_member: {
-    _plan_id: string;
-    _user_id: string;
-  };
-  leave_plan: {
-    _plan_id: string;
   };
   get_user_plan_summaries: Record<string, never>;
 };
@@ -185,21 +156,12 @@ class MockRealtimeChannel {
   }
 }
 
-type TableName =
-  | "plan_snapshots"
-  | "plan_events"
-  | "plans"
-  | "plan_members"
-  | "profiles"
-  | "plan_share_links"
-  | "budget_entries";
+type TableName = "plan_snapshots" | "plan_events" | "plans" | "plan_members" | "profiles" | "budget_entries";
 
 class MockQueryBuilder<TTable extends TableName> {
   private eqFilters: EqFilters = {};
   private gtFilters: GtFilters = {};
-  private notNullColumns: string[] = [];
   private orderFilters: OrderFilter[] = [];
-  private limitCount: number | null = null;
   private insertData: Record<string, unknown> | Record<string, unknown>[] | null = null;
   private updateData: Record<string, unknown> | null = null;
   private deleteRequested = false;
@@ -233,19 +195,8 @@ class MockQueryBuilder<TTable extends TableName> {
     return this;
   }
 
-  // Only the `.not(col, "is", null)` shape the app uses is supported.
-  not(column: string, _operator: "is", _value: null) {
-    this.notNullColumns.push(column);
-    return this;
-  }
-
   gt(column: string, value: number) {
     this.gtFilters[column] = value;
-    return this;
-  }
-
-  limit(count: number) {
-    this.limitCount = count;
     return this;
   }
 
@@ -316,17 +267,10 @@ class MockQueryBuilder<TTable extends TableName> {
   }
 
   private async fetchRows() {
-    let rows = (await this.client.queryTable(this.table, this.eqFilters, this.gtFilters)) as Array<
+    const rows = (await this.client.queryTable(this.table, this.eqFilters, this.gtFilters)) as Array<
       Record<string, unknown>
     >;
-    if (this.notNullColumns.length) {
-      rows = rows.filter((row) => this.notNullColumns.every((column) => row[column] != null));
-    }
-    const orderedRows = this.applyOrderFilters(rows);
-    if (this.limitCount != null) {
-      return orderedRows.slice(0, this.limitCount);
-    }
-    return orderedRows;
+    return this.applyOrderFilters(rows);
   }
 
   private async runMutation() {
@@ -371,7 +315,6 @@ class MockSupabaseClientImpl {
   private plans: PlanRow[] = [];
   private profiles: ProfileRow[] = [];
   private planMembers: PlanMemberRow[] = [];
-  private planShareLinks: PlanShareLinkRow[] = [];
   private budgetEntries: BudgetEntryRow[] = [];
 
   auth = {
@@ -437,7 +380,6 @@ class MockSupabaseClientImpl {
         created_at: "2024-01-02T00:00:00.000Z",
       },
     ];
-    this.planShareLinks = [];
     this.budgetEntries = [];
   }
 
@@ -501,7 +443,17 @@ class MockSupabaseClientImpl {
     return { data: deletedRows.map((row) => ({ ...row })), error: null };
   }
 
-  async rpc<TName extends keyof RpcParams>(
+  rpc<TName extends keyof RpcParams>(name: TName, params: RpcParams[TName]) {
+    const result = this.runRpc(name, params);
+    return Object.assign(result, {
+      single: async () => {
+        const { data, error } = await result;
+        return { data: Array.isArray(data) ? data[0] : data, error };
+      },
+    });
+  }
+
+  private async runRpc<TName extends keyof RpcParams>(
     name: TName,
     params: RpcParams[TName]
   ): Promise<{ data: unknown; error: Error | null }> {
@@ -579,43 +531,6 @@ class MockSupabaseClientImpl {
           error: null,
         };
       }
-      case "create_plan_share_link": {
-        const rpcParams = params as RpcParams["create_plan_share_link"];
-        const planId = rpcParams._plan_id;
-        const existing = this.planShareLinks.find((link) => link.plan_id === planId && !link.revoked_at);
-        if (existing) {
-          return { data: existing.token, error: null };
-        }
-        const token = `share-${planId}`;
-        this.planShareLinks.push({
-          plan_id: planId,
-          token,
-          created_at: new Date().toISOString(),
-          created_by: DEFAULT_OWNER_ID,
-          revoked_at: null,
-        });
-        return { data: token, error: null };
-      }
-      case "revoke_plan_share_link": {
-        const rpcParams = params as RpcParams["revoke_plan_share_link"];
-        const planId = rpcParams._plan_id;
-        const link = this.planShareLinks.find((entry) => entry.plan_id === planId && !entry.revoked_at);
-        if (link) {
-          link.revoked_at = new Date().toISOString();
-          return { data: true, error: null };
-        }
-        return { data: false, error: null };
-      }
-      case "accept_plan_share_link": {
-        const rpcParams = params as RpcParams["accept_plan_share_link"];
-        const link = this.planShareLinks.find(
-          (entry) => entry.token === rpcParams._token && !entry.revoked_at
-        );
-        if (!link) {
-          return { data: null, error: new Error("Invalid share link") };
-        }
-        return { data: link.plan_id, error: null };
-      }
       case "add_plan_member_by_email": {
         const rpcParams = params as RpcParams["add_plan_member_by_email"];
         const trimmedEmail = rpcParams._email.trim();
@@ -645,33 +560,6 @@ class MockSupabaseClientImpl {
           });
         }
         return { data: [{ user_id: userId, tier: rpcParams._tier }], error: null };
-      }
-      case "update_plan_member_tier": {
-        const rpcParams = params as RpcParams["update_plan_member_tier"];
-        const target = this.planMembers.find(
-          (member) => member.plan_id === rpcParams._plan_id && member.user_id === rpcParams._user_id
-        );
-        if (target) {
-          target.tier = rpcParams._tier;
-        } else {
-          this.planMembers.push({
-            plan_id: rpcParams._plan_id,
-            user_id: rpcParams._user_id,
-            tier: rpcParams._tier,
-            created_at: new Date().toISOString(),
-          });
-        }
-        return { data: null, error: null };
-      }
-      case "remove_plan_member": {
-        const rpcParams = params as RpcParams["remove_plan_member"];
-        this.planMembers = this.planMembers.filter(
-          (member) => !(member.plan_id === rpcParams._plan_id && member.user_id === rpcParams._user_id)
-        );
-        return { data: null, error: null };
-      }
-      case "leave_plan": {
-        return { data: true, error: null };
       }
       case "get_user_plan_summaries": {
         const userId = DEFAULT_OWNER_ID;
@@ -733,7 +621,10 @@ class MockSupabaseClientImpl {
       }
       case "plans": {
         const rows = applyEqFilters(this.plans, eq);
-        return rows.map((row) => ({ ...row }));
+        return rows.map((row) => ({
+          ...row,
+          plan_members: this.planMembers.filter((member) => member.plan_id === row.id),
+        }));
       }
       case "plan_members": {
         const rows = applyEqFilters(this.planMembers, eq);
@@ -744,10 +635,6 @@ class MockSupabaseClientImpl {
       }
       case "profiles": {
         const rows = applyEqFilters(this.profiles, eq);
-        return rows.map((row) => ({ ...row }));
-      }
-      case "plan_share_links": {
-        const rows = applyEqFilters(this.planShareLinks, eq);
         return rows.map((row) => ({ ...row }));
       }
       case "budget_entries": {

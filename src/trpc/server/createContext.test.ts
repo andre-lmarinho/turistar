@@ -1,29 +1,34 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
-import { createRequestMeta } from "./createContext";
+import { createTRPCContext } from "./createContext";
 
-describe("createRequestMeta", () => {
-  it("generates a requestId when no inbound header is present", () => {
-    const { requestId } = createRequestMeta(new Request("https://turistar.me/api/trpc"));
+const { getViewer } = vi.hoisted(() => ({ getViewer: vi.fn() }));
+vi.mock("@/features/auth/lib/session", () => ({ getViewer }));
+vi.mock("@/supabase/server", () => ({ createSupabaseServerClient: () => ({}) }));
 
-    expect(requestId).toBeDefined();
-    expect(requestId.length).toBeGreaterThan(0);
-  });
+const contextFor = (headers: Record<string, string>) =>
+  createTRPCContext({
+    req: new Request("https://turistar.me/api/trpc/viewer.plan.update?input=secret", { headers }),
+  } as Parameters<typeof createTRPCContext>[0]);
 
-  it("carries through an inbound x-request-id header", () => {
-    const headers = new Headers({ "x-request-id": "  trace-123  " });
+beforeEach(() => {
+  getViewer.mockReset().mockResolvedValue(null);
+});
 
-    expect(createRequestMeta(new Request("https://turistar.me/api/trpc", { headers })).requestId).toBe(
-      "trace-123"
-    );
-  });
+it("keeps the request ID that a proxy assigned", async () => {
+  expect((await contextFor({ "x-request-id": "  trace-123  " })).requestId).toBe("trace-123");
+});
 
-  it("ignores a blank inbound header and generates its own", () => {
-    const headers = new Headers({ "x-request-id": "   " });
+it.each<Record<string, string>>([{}, { "x-request-id": "   " }])(
+  "creates a request ID for the headers %j",
+  async (headers) => {
+    expect((await contextFor(headers)).requestId).toMatch(/^[\da-f-]{36}$/);
+  }
+);
 
-    const { requestId } = createRequestMeta(new Request("https://turistar.me/api/trpc", { headers }));
-
-    expect(requestId.length).toBeGreaterThan(0);
-    expect(requestId.trim()).not.toBe("");
-  });
+it("names the request when the session cannot be read, without its input", async () => {
+  getViewer.mockRejectedValue(new Error("Auth unavailable"));
+  await expect(contextFor({})).rejects.toThrow(
+    /^createTRPCContext failed: method=GET path=\/api\/trpc\/viewer\.plan\.update$/
+  );
 });

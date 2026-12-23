@@ -1,15 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 
 import { CategoryBreakdown } from "./CategoryBreakdown";
-
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
-  useFormatter: () => ({
-    number: (value: number, options?: Intl.NumberFormatOptions) =>
-      new Intl.NumberFormat("en-US", options).format(value),
-  }),
-}));
 
 it("shows categories in descending spend order with accessible usage", () => {
   render(
@@ -20,12 +12,12 @@ it("shows categories in descending spend order with accessible usage", () => {
   );
 
   expect(screen.getAllByRole("progressbar").map((bar) => bar.getAttribute("aria-label"))).toEqual([
-    "categoryActivities",
-    "categoryFood",
-    "categoryTransport",
-    "categoryLodging",
-    "categoryShopping",
-    "categoryDocuments",
+    "Tours & Activities",
+    "Food",
+    "Transportation",
+    "Lodging",
+    "Shopping & Extras",
+    "Documents & Fees",
   ]);
 });
 
@@ -37,7 +29,7 @@ it("shows empty category bars when there is no spend", () => {
     />
   );
 
-  expect(screen.queryByText("noExpensesYet")).not.toBeInTheDocument();
+  expect(screen.queryByText("No expenses yet")).not.toBeInTheDocument();
   expect(screen.getAllByRole("progressbar")).toHaveLength(6);
   expect(screen.getAllByRole("progressbar").every((bar) => bar.getAttribute("aria-valuenow") === "0")).toBe(
     true

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import type { ButtonHTMLAttributes } from "react";
 import { expect, it, vi } from "vitest";
-import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
+import type { UserPlannerSummary } from "@/features/plan/types";
 import { HighlightedTrip } from "./HighlightedTrip";
 
 vi.mock("next-intl/server", async () => {
@@ -29,7 +29,6 @@ const plan: UserPlannerSummary = {
   destination: "Lisbon",
   startDate: "2026-09-05",
   endDate: "2026-09-09",
-  updatedAt: null,
   coverImage: null,
 };
 

@@ -1,21 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { Entry } from "@/features/budget/types";
+import en from "@/i18n/locales/en.json";
 import { toast } from "@/ui/components/overlays";
 
 import { ExpenseDialog, ExpenseDialogTrigger, expenseDialogHandle } from "./ExpenseDialog";
-
-const intl = vi.hoisted(() => ({ locale: "en-US" }));
-
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
-  useFormatter: () => ({
-    number: (value: number, options?: Intl.NumberFormatOptions) =>
-      new Intl.NumberFormat(intl.locale, options).format(value),
-    dateTime: (value: Date) => value.toISOString().slice(0, 10),
-  }),
-}));
 
 const entry: Entry = {
   id: "entry-1",
@@ -58,7 +49,6 @@ function Harness({
 }
 
 afterEach(() => {
-  intl.locale = "en-US";
   cleanup();
   act(() => expenseDialogHandle.close());
 });
@@ -68,11 +58,11 @@ it("opens a blank form, validates required fields, and does not save invalid val
   render(<Harness ledger={ledger} />);
   fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
 
-  expect(screen.getByRole("heading", { name: "addExpense" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+  expect(screen.getByRole("heading", { name: "Add expense" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
 
-  await waitFor(() => expect(screen.getByText("expenseDescriptionRequired")).toBeInTheDocument());
-  expect(screen.getByText("expenseAmountInvalid")).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText("Enter an expense description.")).toBeInTheDocument());
+  expect(screen.getByText("Enter a valid amount greater than zero.")).toBeInTheDocument();
   expect(ledger.saveEntry).not.toHaveBeenCalled();
 });
 
@@ -81,11 +71,11 @@ it("trims the description, parses the amount, and closes after a successful save
   render(<Harness ledger={ledger} />);
   fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
 
-  fireEvent.change(screen.getByLabelText("descriptionLabel"), { target: { value: "  Lunch  " } });
-  fireEvent.change(screen.getByLabelText("amountLabel"), { target: { value: "12.50" } });
-  fireEvent.click(screen.getByRole("combobox", { name: "categoryLabel" }));
-  fireEvent.keyDown(await screen.findByRole("option", { name: "categoryFood" }), { key: "Enter" });
-  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "  Lunch  " } });
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "12.50" } });
+  fireEvent.click(screen.getByRole("combobox", { name: "Category" }));
+  fireEvent.keyDown(await screen.findByRole("option", { name: "Food" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
 
   await waitFor(() =>
     expect(ledger.saveEntry).toHaveBeenCalledWith({
@@ -104,14 +94,16 @@ it("keeps the dialog and entered values when saving fails", async () => {
   render(<Harness ledger={ledger} />);
   fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
 
-  fireEvent.change(screen.getByLabelText("descriptionLabel"), { target: { value: "Lunch" } });
-  fireEvent.change(screen.getByLabelText("amountLabel"), { target: { value: "12" } });
-  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Lunch" } });
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "12" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
 
-  await waitFor(() => expect(toastError).toHaveBeenCalledWith("budgetSaveFailed"));
+  await waitFor(() =>
+    expect(toastError).toHaveBeenCalledWith("Could not save the expense. Please try again.")
+  );
   expect(screen.getByRole("dialog")).toBeInTheDocument();
-  expect(screen.getByLabelText("descriptionLabel")).toHaveValue("Lunch");
-  expect(screen.getByLabelText("amountLabel")).toHaveValue("12");
+  expect(screen.getByLabelText("Description")).toHaveValue("Lunch");
+  expect(screen.getByLabelText("Amount")).toHaveValue("12");
 });
 
 it("loads an entry into the edit form when its payload opens the dialog", async () => {
@@ -119,12 +111,12 @@ it("loads an entry into the edit form when its payload opens the dialog", async 
   render(<Harness ledger={ledger} payload={entry} triggerLabel="Edit expense" />);
   fireEvent.click(screen.getByRole("button", { name: "Edit expense" }));
 
-  expect(await screen.findByRole("heading", { name: "editEntry" })).toBeInTheDocument();
-  expect(screen.getByLabelText("descriptionLabel")).toHaveValue(entry.description);
-  expect(screen.getByLabelText("amountLabel")).toHaveValue("25");
+  expect(await screen.findByRole("heading", { name: "Edit entry" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Description")).toHaveValue(entry.description);
+  expect(screen.getByLabelText("Amount")).toHaveValue("25");
 
-  fireEvent.change(screen.getByLabelText("amountLabel"), { target: { value: "30" } });
-  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "30" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
 
   await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...entry, amount: 30, day: null }));
 });
@@ -132,18 +124,21 @@ it("loads an entry into the edit form when its payload opens the dialog", async 
 it.each([
   ["pt-BR", 12.5, "12,5"],
   ["pt-BR", 1234.56, "1234,56"],
-  ["en-US", 12.5, "12.5"],
-  ["en-US", 1234.56, "1234.56"],
-])("saves an untouched %s amount of %s without changing it", async (locale, amount, shown) => {
-  intl.locale = locale;
+  ["en", 12.5, "12.5"],
+  ["en", 1234.56, "1234.56"],
+] as const)("saves an untouched %s amount of %s without changing it", async (locale, amount, shown) => {
   const storedEntry = { ...entry, amount };
   const ledger = createLedger();
-  render(<Harness ledger={ledger} payload={storedEntry} triggerLabel="Edit expense" />);
+  render(
+    <NextIntlClientProvider locale={locale} messages={en}>
+      <Harness ledger={ledger} payload={storedEntry} triggerLabel="Edit expense" />
+    </NextIntlClientProvider>
+  );
   fireEvent.click(screen.getByRole("button", { name: "Edit expense" }));
 
-  expect(await screen.findByRole("heading", { name: "editEntry" })).toBeInTheDocument();
-  expect(screen.getByLabelText("amountLabel")).toHaveValue(shown);
-  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+  expect(await screen.findByRole("heading", { name: "Edit entry" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Amount")).toHaveValue(shown);
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
 
   await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...storedEntry, day: null }));
 });
@@ -152,14 +147,14 @@ it("moves an expense from a day to the whole trip and back to a day", async () =
   const ledger = createLedger();
   render(<Harness ledger={ledger} payload={{ ...entry, day: "2026-12-07" }} triggerLabel="Edit expense" />);
   for (const [option, day] of [
-    ["wholeTrip", null],
-    ["2026-12-08", "2026-12-08"],
+    ["Whole trip", null],
+    ["Tue, Dec 08", "2026-12-08"],
   ] as const) {
     fireEvent.click(screen.getByRole("button", { name: "Edit expense" }));
-    expect(await screen.findByRole("combobox", { name: "day" })).toHaveTextContent("2026-12-07");
-    fireEvent.click(screen.getByRole("combobox", { name: "day" }));
+    expect(await screen.findByRole("combobox", { name: "Day" })).toHaveTextContent("Mon, Dec 07");
+    fireEvent.click(screen.getByRole("combobox", { name: "Day" }));
     fireEvent.keyDown(await screen.findByRole("option", { name: option }), { key: "Enter" });
-    fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     await waitFor(() => expect(ledger.saveEntry).toHaveBeenLastCalledWith({ ...entry, day }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   }
@@ -170,28 +165,31 @@ it("keeps a day that is no longer in the trip when another field changes", async
   const outside = { ...entry, day: "2026-12-20" };
   render(<Harness ledger={ledger} payload={outside} triggerLabel="Edit expense" />);
   fireEvent.click(screen.getByRole("button", { name: "Edit expense" }));
-  expect(await screen.findByRole("combobox", { name: "day" })).toHaveTextContent("2026-12-20");
-  fireEvent.change(screen.getByLabelText("amountLabel"), { target: { value: "30" } });
-  fireEvent.click(screen.getByRole("button", { name: "saveEntry" }));
+  expect(await screen.findByRole("combobox", { name: "Day" })).toHaveTextContent("Sun, Dec 20");
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "30" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
   await waitFor(() => expect(ledger.saveEntry).toHaveBeenCalledWith({ ...outside, amount: 30 }));
 });
 
 it("offers no delete action for a new expense", () => {
   render(<Harness ledger={createLedger()} />);
   fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
-  expect(screen.queryByRole("button", { name: "deleteAction" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
 });
 
 it.each([true, false])("confirms before deleting an expense (deleted: %s)", async (deleted) => {
   const ledger = createLedger({ removeEntry: () => Promise.resolve(deleted) });
   render(<Harness ledger={ledger} payload={entry} triggerLabel="Edit expense" />);
   fireEvent.click(screen.getByRole("button", { name: "Edit expense" }));
-  fireEvent.click(await screen.findByRole("button", { name: "deleteAction" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
   expect(ledger.removeEntry).not.toHaveBeenCalled();
 
   const confirmation = within(await screen.findByRole("alertdialog"));
-  fireEvent.click(confirmation.getByRole("button", { name: "deleteAction" }));
+  fireEvent.click(confirmation.getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(ledger.removeEntry).toHaveBeenCalledWith(entry.id));
   if (deleted) await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  else expect(await confirmation.findByRole("alert")).toHaveTextContent("budgetDeleteFailed");
+  else
+    expect(await confirmation.findByRole("alert")).toHaveTextContent(
+      "Could not delete the expense. Please try again."
+    );
 });

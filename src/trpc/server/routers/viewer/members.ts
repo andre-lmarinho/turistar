@@ -1,0 +1,32 @@
+import { z } from "zod";
+
+import { validEmail } from "@/features/auth/lib/validEmail";
+import { createMembersService } from "@/features/members/services/MembersService";
+import { ShareTierSchema } from "@/features/members/types";
+
+import { planProcedure } from "../../procedures/planProcedure";
+import { router } from "../../trpc";
+
+const memberInput = z.object({ userId: z.string().trim().min(1) });
+
+export const membersRouter = router({
+  get: planProcedure.query(({ ctx, input }) => createMembersService(ctx.supabase).getMembers(input.planId)),
+  add: planProcedure
+    .input(z.object({ email: z.string().trim().refine(validEmail), tier: ShareTierSchema }))
+    .mutation(({ ctx, input }) =>
+      createMembersService(ctx.supabase).addMember(input.planId, input.email, input.tier)
+    ),
+  update: planProcedure
+    .input(memberInput.extend({ tier: ShareTierSchema }))
+    .mutation(({ ctx, input }) =>
+      createMembersService(ctx.supabase).updateMemberTier(input.planId, input.userId, input.tier)
+    ),
+  remove: planProcedure
+    .input(memberInput)
+    .mutation(({ ctx, input }) =>
+      createMembersService(ctx.supabase).removeMember(input.planId, input.userId)
+    ),
+  leave: planProcedure.mutation(({ ctx, input }) =>
+    createMembersService(ctx.supabase).leavePlan(input.planId)
+  ),
+});

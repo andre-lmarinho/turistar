@@ -8,11 +8,10 @@ import type { DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { getActivityDestination } from "../lib/dragUtils";
 
-interface UseDragHandlersOptions {
-  onActivityMove?: (activityId: string, destination: ActivityDestination) => void;
-}
-
-export function useDragHandlers(days: DayPlan[], { onActivityMove }: UseDragHandlersOptions = {}) {
+export function useDragHandlers(
+  days: DayPlan[],
+  onActivityMove: (activityId: string, destination: ActivityDestination) => void
+) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [hover, setHover] = useState<DragOverEvent | null>(null);
   const destination = hover
@@ -42,7 +41,7 @@ export function useDragHandlers(days: DayPlan[], { onActivityMove }: UseDragHand
     handleDragCancel();
     const activityId = String(active.id);
     const target = getActivityDestination(days, activityId, over?.id, activatorEvent.type === "keydown");
-    if (target) onActivityMove?.(activityId, target);
+    if (target) onActivityMove(activityId, target);
   }
 
   return {

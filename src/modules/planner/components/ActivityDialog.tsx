@@ -2,8 +2,6 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { memo, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
-
-import { createBlankActivity } from "@/features/activity/lib/placeholders";
 import { getActivityDuration, getActivityEndTime } from "@/features/activity/lib/schedule";
 import type { Activity } from "@/features/activity/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
@@ -20,8 +18,9 @@ import {
   DialogHeader,
 } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
-
 import type { usePlannerDocument } from "../hooks/usePlannerDocument";
+import { CURRENCY_SYMBOL } from "../lib/currency";
+import { formatTripDay } from "../lib/tripDay";
 
 type ActivityDialogPayload = { activityId: string } | { dayId: string };
 
@@ -32,9 +31,10 @@ type ActivityDialogProps = Pick<
   ReturnType<typeof usePlannerDocument>,
   "days" | "createActivity" | "updateActivity" | "deleteActivity" | "moveActivity"
 > & {
-  destCoords?: { lat: number; lng: number } | null;
+  /** Places near the destination come first in the search. */
+  destCoords: { lat: number; lng: number } | null;
   /** Called with the day that an activity was added or moved to. */
-  onActivityDay?: (dayId: string) => void;
+  onActivityDay: (dayId: string) => void;
 };
 type CloseGuard = (isEscape: boolean) => boolean;
 
@@ -109,7 +109,14 @@ function ActivityEditor({
   guard: Ref<CloseGuard>;
 }) {
   const isNew = "dayId" in payload;
-  const [blank] = useState(() => (isNew ? createBlankActivity() : null));
+  const [blank] = useState<Activity>(() => ({
+    id: `act-${crypto.randomUUID()}`,
+    title: "",
+    description: "",
+    duration: 0,
+    budget: 0,
+    category: "",
+  }));
   const [draftDay, setDraftDay] = useState(isNew ? payload.dayId : "");
   const currentDay = isNew
     ? days.find((day) => day.id === draftDay)
@@ -129,7 +136,6 @@ function ActivityEditor({
   const [draft, setDraft] = useState(() => createDraft(activity, isNew));
   const [saveError, setSaveError] = useState<"title" | "number" | "save" | null>(null);
   const [isSelectingPlace, setIsSelectingPlace] = useState(false);
-  const placeRequest = useRef(0);
   // Text a place filled in. Anything else in those fields was written by the traveler and is kept.
   const placeText = useRef({ title: "", description: "" });
   const lastSubmitted = useRef(draft);
@@ -138,10 +144,12 @@ function ActivityEditor({
   const { selectPlace, cancelSelection } = usePlaceSelection();
 
   const endTime = getActivityEndTime(draft.startTime, draft.duration);
-  const updateDraft = (patch: Partial<ActivityDraft>) => {
+  const stopPlaceSelection = () => {
     cancelSelection();
-    placeRequest.current += 1;
     setIsSelectingPlace(false);
+  };
+  const updateDraft = (patch: Partial<ActivityDraft>) => {
+    stopPlaceSelection();
     setSaveError(null);
     setDraft((previous) => ({ ...previous, ...patch }));
   };
@@ -172,20 +180,22 @@ function ActivityEditor({
       setSaveError("save");
       return false;
     }
-    if (isNew) onActivityDay?.(draftDay);
+    if (isNew) onActivityDay(draftDay);
     else updateActivity(activity.id, patch);
     lastSubmitted.current = values;
     return true;
   };
+  /** An existing activity saves each field when the traveler leaves it. */
+  const autosave = () => {
+    if (!isNew) commit();
+  };
   const commitAndClose = () => {
-    cancelSelection();
+    stopPlaceSelection();
     if (commit()) onClose();
     else if (!draft.title.trim()) titleInputRef.current?.focus();
   };
   const revert = () => {
-    cancelSelection();
-    placeRequest.current += 1;
-    setIsSelectingPlace(false);
+    stopPlaceSelection();
     setSaveError(null);
     setDraft(lastSubmitted.current);
   };
@@ -194,7 +204,6 @@ function ActivityEditor({
       updateDraft({ address: value, latitude: undefined, longitude: undefined, placeId: undefined });
       return;
     }
-    const request = ++placeRequest.current;
     const keepsTitle = draft.title.trim() !== "" && draft.title !== placeText.current.title;
     const keepsNotes = draft.description.trim() !== "" && draft.description !== placeText.current.description;
     const withPlace = (place: ReturnType<typeof getPlaceSelectionValues>): ActivityDraft => {
@@ -212,16 +221,15 @@ function ActivityEditor({
     setSaveError(null);
     setIsSelectingPlace(true);
     const place = await selectPlace(value);
-    if (request !== placeRequest.current) return;
-    setIsSelectingPlace(false);
     if (!place) return;
+    setIsSelectingPlace(false);
     const next = withPlace(place);
     if (isNew) setDraft(next);
     else commit(next);
   };
 
   useImperativeHandle(guard, () => (isEscape) => {
-    cancelSelection();
+    stopPlaceSelection();
     if (isNew) return true;
     if (isEscape) {
       if (JSON.stringify(draft) === JSON.stringify(lastSubmitted.current)) return true;
@@ -235,22 +243,9 @@ function ActivityEditor({
   if (!activity) return null;
 
   const dayLabel = currentDay
-    ? format.dateTime(new Date(currentDay.id), {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        timeZone: "UTC",
-      })
+    ? formatTripDay(format, currentDay.id, { weekday: "long", day: "numeric", month: "long" })
     : t("changeDay");
-  const dayOptions = days.map((day) => ({
-    value: day.id,
-    label: format.dateTime(new Date(day.id), {
-      weekday: "short",
-      day: "2-digit",
-      month: "short",
-      timeZone: "UTC",
-    }),
-  }));
+  const dayOptions = days.map((day) => ({ value: day.id, label: formatTripDay(format, day.id) }));
 
   return (
     <DialogContent
@@ -280,7 +275,7 @@ function ActivityEditor({
           aria-label={t("activityTitle")}
           value={draft.title}
           onChange={(event) => updateDraft({ title: event.target.value })}
-          onBlur={() => !isNew && commit()}
+          onBlur={autosave}
           onKeyDown={(event) => {
             if (isNew || event.nativeEvent.isComposing) return;
             if (event.key === "Enter") {
@@ -319,7 +314,7 @@ function ActivityEditor({
             placeholder={t("activityWherePlaceholder")}
             value={draft.address}
             onChange={handlePlaceChange}
-            onBlur={() => !isNew && !isSelectingPlace && commit()}
+            onBlur={() => !isSelectingPlace && autosave()}
             latitude={destCoords?.lat}
             longitude={destCoords?.lng}
             source="search"
@@ -343,7 +338,7 @@ function ActivityEditor({
                 if (isNew) setDraftDay(dayId);
                 else {
                   moveActivity(activity.id, { toDayId: dayId });
-                  onActivityDay?.(dayId);
+                  onActivityDay(dayId);
                 }
               }}
               aria-label={`${t("changeDay")}: ${dayLabel}`}
@@ -362,7 +357,7 @@ function ActivityEditor({
                   const startTime = event.target.value;
                   updateDraft({ startTime, ...(!startTime ? { duration: "" } : {}) });
                 }}
-                onBlur={() => !isNew && commit()}
+                onBlur={autosave}
                 className="w-auto border-transparent bg-transparent tabular-nums"
               />
               {draft.startTime ? (
@@ -378,7 +373,7 @@ function ActivityEditor({
                     onChange={(event) =>
                       updateDraft({ duration: getActivityDuration(draft.startTime, event.target.value) })
                     }
-                    onBlur={() => !isNew && commit()}
+                    onBlur={autosave}
                     className="w-auto border-transparent bg-transparent tabular-nums"
                   />
                 </>
@@ -393,7 +388,7 @@ function ActivityEditor({
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 inset-s-2 flex items-center text-muted-foreground">
-              $
+              {CURRENCY_SYMBOL}
             </span>
             <Input
               id="budget"
@@ -401,7 +396,7 @@ function ActivityEditor({
               type="number"
               value={draft.budget}
               onChange={(event) => updateDraft({ budget: event.target.value })}
-              onBlur={() => !isNew && commit()}
+              onBlur={autosave}
               aria-label={t("budgetAmount")}
               aria-invalid={saveError === "number" || undefined}
               aria-describedby={saveError === "number" ? "activity-budget-error" : undefined}
@@ -424,7 +419,7 @@ function ActivityEditor({
             name="notes"
             value={draft.description}
             onChange={(event) => updateDraft({ description: event.target.value })}
-            onBlur={() => !isNew && commit()}
+            onBlur={autosave}
             placeholder={t("addNotesPlaceholder")}
             rows={3}
             className={cn(inputStyles, "min-h-20 resize-y py-2")}

@@ -8,10 +8,11 @@ import type { DateRange } from "react-day-picker";
 import { useController, useForm } from "react-hook-form";
 
 import { tripNameSuggestion } from "@/features/plan/lib/tripNameSuggestion";
+import type { NewTrip } from "@/features/plan/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
+import { planPath } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
-import type { CreatePlanInput } from "@/trpc/server/routers/viewer/plan/create.schema";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker, FieldErrorMessage, Form, InputField } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
@@ -30,10 +31,10 @@ export function CreateTripDialog() {
   const trpc = useTRPC();
   const { mutateAsync, isPending } = useMutation(trpc.viewer.plan.create.mutationOptions());
 
-  async function createTrip(input: CreatePlanInput) {
+  async function createTrip(input: NewTrip) {
     const { planId } = await mutateAsync(input);
     createTripDialogHandle.close();
-    router.push(`/p/${planId}`);
+    router.push(planPath(planId));
   }
 
   return (
@@ -77,7 +78,7 @@ function TripCreationForm({
   loading,
 }: {
   initialCountry?: InitialCountry;
-  createTrip: (input: CreatePlanInput) => Promise<void>;
+  createTrip: (input: NewTrip) => Promise<void>;
   loading: boolean;
 }) {
   const t = useTranslations();
@@ -202,7 +203,7 @@ function TripCreationForm({
         <Button variant="ghost" disabled={loading} onClick={() => createTripDialogHandle.close()}>
           {t("cancel")}
         </Button>
-        <Button data-testid="create-trip-submit" type="submit" aria-disabled={loading} loading={loading}>
+        <Button data-testid="create-trip-submit" type="submit" loading={loading}>
           {t("createTrip")}
         </Button>
       </div>

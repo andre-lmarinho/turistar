@@ -6,9 +6,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { buildInitialDays } from "@/features/activity/lib/dayOperations";
 import { changeDateRangeOperations } from "@/features/events/lib/planOperations";
 import { EventsRepository } from "@/features/events/repositories/EventsRepository";
-import { EventsService } from "@/features/events/services/EventsService";
-import { SnapshotsRepository } from "@/features/snapshots/repositories/SnapshotsRepository";
-import { SnapshotsService } from "@/features/snapshots/services/SnapshotsService";
+import { appendEvents } from "@/features/events/services/appendEvents";
 
 import { BudgetRepository } from "./BudgetRepository";
 
@@ -20,24 +18,25 @@ const datesBetween = (start: string, end: string) =>
   eachDayOfInterval({ start: parseISO(start), end: parseISO(end) });
 
 async function setTripDates(start: string, end: string) {
-  const snapshots = new SnapshotsService(new SnapshotsRepository(client));
-  const { days, version } = await snapshots.fetchSnapshot(planId);
+  const events = new EventsRepository(client);
+  const { days, version } = await events.fetchSnapshot(planId);
   const operations = days.length
     ? changeDateRangeOperations(days, datesBetween(start, end))
     : buildInitialDays(datesBetween(start, end)).map((day, index) => ({
         type: "day.created" as const,
         payload: { day: { ...day, position: String((index + 1) * 1024) } },
       }));
-  const result = await new EventsService(new EventsRepository(client), snapshots).appendEvents(
+  const result = await appendEvents(
+    events,
     planId,
     version,
-    operations.map((operation) => ({ ...operation, id: randomUUID(), planId }))
+    operations.map((operation) => ({ ...operation, id: randomUUID() }))
   );
   expect(result.events).toHaveLength(operations.length);
 }
 
 async function expenseDays() {
-  const rows = await budget.fetchPlanBudgetEntries(planId);
+  const rows = await budget.fetchEntries(planId);
   return Object.fromEntries(rows.map((row) => [row.description, row.day]));
 }
 
@@ -54,16 +53,16 @@ beforeEach(async () => {
     ["third", "2026-10-03"],
     ["last", "2026-10-04"],
   ] as const) {
-    await budget.createBudgetEntry(planId, { description, category: "food", amount: 10, day });
+    await budget.createEntry(planId, { description, category: "food", amount: 10, day });
   }
 });
 afterEach(cleanupFixtures);
 
 it("lets a member set and clear the day of an expense", async () => {
-  const [entry] = await budget.fetchPlanBudgetEntries(planId);
+  const [entry] = await budget.fetchEntries(planId);
   for (const day of ["2026-10-02", null]) {
-    await budget.updateBudgetEntry(entry.id, { ...entry, day });
-    expect((await budget.fetchPlanBudgetEntries(planId)).find(({ id }) => id === entry.id)?.day).toBe(day);
+    await budget.updateEntry({ ...entry, day });
+    expect((await budget.fetchEntries(planId)).find(({ id }) => id === entry.id)?.day).toBe(day);
   }
 });
 

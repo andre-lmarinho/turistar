@@ -64,6 +64,7 @@ function StoryHarness({ initialDays, payload, createResult = true }: StoryArgs) 
       <ActivityDialog
         days={days}
         destCoords={null}
+        onActivityDay={() => {}}
         createActivity={(dayId, activity) => {
           if (!createResult) return false;
           setDays((current) => appendActivity(current, dayId, activity));

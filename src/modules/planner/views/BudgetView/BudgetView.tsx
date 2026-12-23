@@ -16,18 +16,14 @@ import { sumCategoryTotals, sumTotal } from "./lib/money";
 interface Props {
   planId: string;
   days: DayPlan[];
-  initialEntries?: Entry[];
-  active?: boolean;
-  hasPendingChanges?: boolean;
+  initialEntries: Entry[];
+  /** While hidden, the view keeps its expenses loaded. */
+  active: boolean;
+  /** The itinerary has edits that the server has not confirmed. */
+  hasPendingChanges: boolean;
 }
 
-export function BudgetView({
-  planId,
-  days,
-  initialEntries,
-  active = true,
-  hasPendingChanges = false,
-}: Props) {
+export function BudgetView({ planId, days, initialEntries, active, hasPendingChanges }: Props) {
   const t = useTranslations();
   const ledger = useBudgetLedger(planId, initialEntries);
 
@@ -45,9 +41,6 @@ export function BudgetView({
   const categoryTotals = useMemo(() => sumCategoryTotals(days, ledger.entries), [days, ledger.entries]);
   const total = useMemo(() => sumTotal(categoryTotals), [categoryTotals]);
 
-  // Without the expenses, the sum would only cover activities.
-  const isTotalKnown = ledger.loadStatus === "ready" || ledger.loadStatus === "error-stale";
-
   if (!active) return null;
 
   return (
@@ -57,11 +50,7 @@ export function BudgetView({
           <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
               <h2 className="text-sm/5 text-muted-foreground">{t("tripTotal")}</h2>
-              {isTotalKnown ? (
-                <AmountDisplay value={total} label={t("tripTotal")} variant="hero" />
-              ) : (
-                <p className="text-3xl/tight font-semibold sm:text-5xl/tight">—</p>
-              )}
+              <AmountDisplay value={total} label={t("tripTotal")} variant="hero" />
             </div>
             <ExpenseDialogTrigger render={<Button icon="Plus" />}>{t("addExpense")}</ExpenseDialogTrigger>
           </header>
@@ -70,8 +59,8 @@ export function BudgetView({
             <ExpenseList
               days={days}
               entries={ledger.entries}
-              disabled={ledger.isBusy || ledger.loadStatus === "error-empty"}
-              loadStatus={ledger.loadStatus}
+              disabled={ledger.isBusy}
+              isStale={ledger.isStale}
               isFetching={ledger.isFetching}
               onRetry={() => void ledger.refetch()}
             />

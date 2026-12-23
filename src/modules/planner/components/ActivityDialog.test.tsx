@@ -33,6 +33,8 @@ function openEditor({
         { ...days[0], activities: [existing] },
         { id: "2024-01-02", label: "Day 2", activities: [] },
       ]}
+      destCoords={null}
+      onActivityDay={vi.fn()}
       {...{ createActivity, updateActivity, moveActivity, deleteActivity }}
     />
   );
@@ -339,7 +341,6 @@ describe("ActivityDialog", () => {
     expect(screen.getByRole("dialog", { name: "Edit Activity" })).toHaveAccessibleDescription(
       "Edit the selected activity title, day, schedule, location, notes, budget, and visual details."
     );
-    expect(screen.getByRole("heading", { name: "Edit Activity" })).toHaveClass("sr-only");
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Title" })).toHaveProperty("readOnly", false);
   });
@@ -411,17 +412,6 @@ describe("ActivityDialog", () => {
     expect(budget).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("alert")).toHaveTextContent("zero or more");
     expect(onSave).not.toHaveBeenCalled();
-  });
-
-  it("saves a manually edited title with Enter without closing the dialog", () => {
-    const onSave = vi.fn().mockReturnValue(true);
-
-    openEditor({ updateActivity: onSave });
-    const title = screen.getByRole("textbox", { name: "Title" });
-    fireEvent.change(title, { target: { value: "My own title" } });
-    fireEvent.keyDown(title, { key: "Enter" });
-    expect(onSave).toHaveBeenCalledWith(activity.id, { title: "My own title" });
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });
 

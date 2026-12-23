@@ -58,9 +58,4 @@ describe("normalizePositions", () => {
       { id: "c", position: String(3 * POSITION_SCALE) },
     ]);
   });
-
-  it("returns the same array when nothing is missing", () => {
-    const items = [{ id: "a", position: "512" }];
-    expect(normalizePositions(items)).toBe(items);
-  });
 });

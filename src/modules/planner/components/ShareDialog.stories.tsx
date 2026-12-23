@@ -8,8 +8,8 @@ import { ShareDialog } from "./ShareDialog";
 const roster: ShareMembersData = {
   ownerId: "owner",
   members: [
-    { userId: "owner", displayName: "Sam Rivera", tier: "admin", slug: null, avatarUrl: null },
-    { userId: "member", displayName: "Alex Morgan", tier: "member", slug: null, avatarUrl: null },
+    { userId: "owner", displayName: "Sam Rivera", tier: "admin" },
+    { userId: "member", displayName: "Alex Morgan", tier: "member" },
   ],
 };
 

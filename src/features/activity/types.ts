@@ -1,32 +1,31 @@
-/**
- * Core activity types for the travel planner.
- */
+import { z } from "zod";
 
-/** A single activity within a day plan */
-export interface Activity {
-  id: string;
-  title: string;
-  position?: string;
-  description?: string;
-  address?: string;
-  duration?: number;
-  startTime?: string;
-  imageUrl?: string;
-  budget?: number;
-  category?: string;
-  latitude?: number;
-  longitude?: number;
-  placeId?: string;
-}
+export const ActivitySchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  /** Gap ordering position; see lib/gapOrdering.ts. */
+  position: z.string().optional(),
+  description: z.string().optional(),
+  address: z.string().optional(),
+  duration: z.number().optional(),
+  startTime: z.string().optional(),
+  imageUrl: z.string().optional(),
+  budget: z.number().optional(),
+  category: z.string().optional(),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
+  placeId: z.string().optional(),
+});
 
-/** A day containing activities */
-export interface DayPlan {
+export type Activity = z.infer<typeof ActivitySchema>;
+
+export const DayPlanSchema = z.object({
   /** ISO date string (YYYY-MM-DD) */
-  id: string;
+  id: z.string(),
   /** Human-readable label, e.g. "Mon, 05 Jul" */
-  label: string;
-  /** Activities for this day */
-  activities: Activity[];
-  /** Gap ordering position, shared with events and snapshots; not a CRDT. */
-  position?: string;
-}
+  label: z.string(),
+  position: z.string().optional(),
+  activities: z.array(ActivitySchema),
+});
+
+export type DayPlan = z.infer<typeof DayPlanSchema>;

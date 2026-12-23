@@ -6,20 +6,14 @@ import type { DayPlan } from "@/features/activity/types";
 import { useTRPC } from "@/trpc/client";
 import {
   acknowledgeEvents,
-  buildLocalOperations,
-  buildSeedEvents,
   type CollaborationQueue,
+  catchUp,
   projectPendingDays,
+  toEventInserts,
 } from "../lib/collaborationEngine";
-import { normalizeDays, reduceEvents } from "../lib/eventReducer";
+import { normalizeDays } from "../lib/eventReducer";
 import { subscribeToEvents } from "../services/eventsRealtimeClient";
-import type { EventInsert, EventRecord, EventState, PlanOperation } from "../types";
-
-interface UsePlanCollaborationOptions {
-  enabled?: boolean;
-  actorId?: string | null;
-  initialDays?: DayPlan[];
-}
+import type { EventRecord, PlanOperation } from "../types";
 
 class VersionGapError extends Error {
   constructor(
@@ -32,16 +26,18 @@ class VersionGapError extends Error {
   }
 }
 
-function createSession(planId: string, enabled: boolean, initialDays: DayPlan[]) {
+function createSession(initialDays: DayPlan[]) {
+  // The first append creates the days, because a new plan has none on the server.
   const seed = normalizeDays(initialDays);
+  const queue: CollaborationQueue = {
+    loaded: false,
+    confirmed: { days: seed, version: 0 },
+    pending: [],
+    received: new Map(),
+  };
   return {
-    planId,
-    enabled,
     seed,
-    confirmed: { days: seed, version: 0 } as EventState,
-    pending: [] as EventInsert[],
-    received: new Map<number, EventRecord>(),
-    loaded: !enabled,
+    queue,
     seedRequired: false,
     seedQueued: false,
     active: true,
@@ -54,42 +50,27 @@ function createSession(planId: string, enabled: boolean, initialDays: DayPlan[])
 
 type Session = ReturnType<typeof createSession>;
 
-function applyAcknowledgement(session: Session, events: EventRecord[]) {
-  const queue: CollaborationQueue = {
-    planId: session.planId,
-    loaded: session.loaded,
-    confirmed: session.confirmed,
-    pending: session.pending,
-    received: session.received,
-  };
-  const next = acknowledgeEvents(queue, events);
-  session.confirmed = next.confirmed;
-  session.pending = next.pending;
-  session.received = next.received;
+function acknowledge(session: Session, events: EventRecord[]) {
+  session.queue = acknowledgeEvents(session.queue, events);
+  const { received, confirmed } = session.queue;
   if (
     session.error instanceof VersionGapError &&
-    session.received.size === 0 &&
-    session.confirmed.version >= session.error.throughVersion
+    received.size === 0 &&
+    confirmed.version >= session.error.throughVersion
   ) {
     session.error = null;
   }
 }
 
-export function usePlanCollaboration(
-  planId: string,
-  { enabled = true, actorId, initialDays = [] }: UsePlanCollaborationOptions = {}
-) {
-  // A different document gets a separate session; old network responses cannot write into it.
-  const [session, setSession] = useState(() => createSession(planId, enabled, initialDays));
-  if (session.planId !== planId || session.enabled !== enabled) {
-    setSession(createSession(planId, enabled, initialDays));
-  }
+/** Synchronizes one plan. To show another plan, remount the component with a `key`. */
+export function usePlanCollaboration(planId: string, initialDays: DayPlan[]) {
+  const [session] = useState(() => createSession(initialDays));
   const [, render] = useReducer((value: number) => value + 1, 0);
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const append = useMutation(trpc.viewer.events.append.mutationOptions());
-  const transport = useRef({ trpc, queryClient, append, actorId });
-  transport.current = { trpc, queryClient, append, actorId };
+  const transport = useRef({ trpc, queryClient, append });
+  transport.current = { trpc, queryClient, append };
 
   const flushRef = useRef(() => Promise.resolve());
   const publish = useCallback(() => {
@@ -100,15 +81,15 @@ export function usePlanCollaboration(
   }, [session]);
 
   const load = useCallback((): Promise<boolean> => {
-    if (!session.active || !session.enabled || !session.planId) return Promise.resolve(false);
+    if (!session.active) return Promise.resolve(false);
     if (session.loading) return session.loading;
     const generation = session.generation;
     const current = () => session.active && session.generation === generation;
-    const sinceVersion = session.confirmed.version;
+    const sinceVersion = session.queue.confirmed.version;
     const request = async () => {
       try {
         const { trpc, queryClient } = transport.current;
-        const snapshot = await queryClient.fetchQuery(trpc.viewer.snapshots.get.queryOptions({ planId }));
+        const snapshot = await queryClient.fetchQuery(trpc.viewer.events.snapshot.queryOptions({ planId }));
         // A snapshot alone cannot acknowledge an append whose response was lost.
         const events = await queryClient.fetchQuery(
           trpc.viewer.events.list.queryOptions({
@@ -117,26 +98,20 @@ export function usePlanCollaboration(
           })
         );
         if (!current()) return false;
-        let expectedVersion = snapshot.version;
-        for (const event of events) {
-          if (event.version <= expectedVersion) continue;
-          if (event.version !== expectedVersion + 1) {
-            throw new Error(
-              `Unable to synchronize planner: planId=${planId}, missing version=${expectedVersion + 1}`
-            );
-          }
-          expectedVersion = event.version;
+        const latest = catchUp(snapshot, events);
+        if (!latest) {
+          throw new Error(
+            `Unable to synchronize planner: planId=${planId}, missing events after version=${snapshot.version}`
+          );
         }
-        const reduced = reduceEvents(snapshot, events);
-        if (reduced.version >= session.confirmed.version) {
-          session.seedRequired = reduced.version === 0 && reduced.days.length === 0;
-          session.confirmed = session.seedRequired ? { version: 0, days: session.seed } : reduced;
+        if (latest.version >= session.queue.confirmed.version) {
+          session.seedRequired = latest.version === 0 && latest.days.length === 0;
+          session.queue.confirmed = session.seedRequired ? { version: 0, days: session.seed } : latest;
         }
-        session.loaded = true;
-        applyAcknowledgement(session, events);
-        if (session.received.size > 0) {
-          throw new VersionGapError(planId, Math.max(...session.received.keys()));
-        }
+        session.queue.loaded = true;
+        acknowledge(session, events);
+        const { received } = session.queue;
+        if (received.size > 0) throw new VersionGapError(planId, Math.max(...received.keys()));
         return true;
       } catch (error) {
         if (
@@ -161,7 +136,8 @@ export function usePlanCollaboration(
 
   const flush = useCallback((): Promise<void> => {
     if (session.sending) return session.sending;
-    if (!session.active || !session.loaded || session.loading || session.error || !session.pending.length) {
+    const { loaded, pending } = session.queue;
+    if (!session.active || !loaded || session.loading || session.error || !pending.length) {
       return Promise.resolve();
     }
     const generation = session.generation;
@@ -169,27 +145,27 @@ export function usePlanCollaboration(
     const send = async () => {
       let conflicts = 0;
       try {
-        while (current() && session.pending.length) {
+        while (current() && session.queue.pending.length) {
           if (session.loading && !(await session.loading)) return;
-          if (!current() || !session.pending.length) return;
+          if (!current() || !session.queue.pending.length) return;
           if (session.seedRequired && !session.seedQueued) {
-            session.pending = [
-              ...buildSeedEvents(session.seed, planId, transport.current.actorId),
-              ...session.pending,
-            ];
+            const createDays = session.seed.map(
+              (day): PlanOperation => ({ type: "day.created", payload: { day } })
+            );
+            session.queue.pending = [...toEventInserts(createDays), ...session.queue.pending];
             session.seedQueued = true;
           }
-          const batch = [...session.pending];
-          const baseVersion = session.confirmed.version;
+          const batch = [...session.queue.pending];
+          const baseVersion = session.queue.confirmed.version;
           const response = await transport.current.append.mutateAsync({ planId, baseVersion, events: batch });
           if (!current()) return;
-          applyAcknowledgement(session, response.events);
+          acknowledge(session, response.events);
           publish();
-          if (response.version > session.confirmed.version || session.received.size > 0) {
+          if (response.version > session.queue.confirmed.version || session.queue.received.size > 0) {
             if (!(await load())) return;
           }
           const unconfirmed = batch.some((event) =>
-            session.pending.some((pending) => pending.id === event.id)
+            session.queue.pending.some((pending) => pending.id === event.id)
           );
           if (unconfirmed) {
             // The RPC reports version conflicts with an empty event list. Catch up before retrying.
@@ -204,8 +180,8 @@ export function usePlanCollaboration(
           }
         }
       } catch (error) {
-        // ponytail: keep the queue in memory. Durable offline storage is a separate feature.
-        if (current() && session.pending.length) session.error = error;
+        // The queue lives in memory only, so closing the tab loses edits that are still unsent.
+        if (current() && session.queue.pending.length) session.error = error;
       } finally {
         if (current()) {
           session.sending = null;
@@ -223,23 +199,20 @@ export function usePlanCollaboration(
   useEffect(() => {
     session.active = true;
     session.generation += 1;
-    if (!enabled || !planId) return;
-    const channel = subscribeToEvents(
-      planId,
-      (event) => {
+    const channel = subscribeToEvents(planId, {
+      onEvent(event) {
         if (!session.active) return;
-        applyAcknowledgement(session, [event]);
+        acknowledge(session, [event]);
         publish();
-        if (session.loaded && session.received.size > 0) void load();
+        if (session.queue.loaded && session.queue.received.size > 0) void load();
       },
-      undefined,
-      () => {
-        // SUBSCRIBED also runs after reconnect, closing the fetch/subscription gap.
+      onReady() {
+        // Events can arrive between a fetch and the subscription, so fetch again.
         const inFlight = session.loading;
         if (inFlight) void inFlight.then(() => session.active && load());
         else void load();
-      }
-    );
+      },
+    });
     void load();
     return () => {
       session.active = false;
@@ -248,19 +221,19 @@ export function usePlanCollaboration(
       session.sending = null;
       void channel.unsubscribe();
     };
-  }, [enabled, load, planId, publish, session]);
+  }, [load, planId, publish, session]);
 
   const dispatch = useCallback(
     (build: (days: DayPlan[]) => PlanOperation[]) => {
-      if (!session.active || !enabled || !planId) return false;
-      const operations = build(projectPendingDays(session.confirmed, session.pending));
+      if (!session.active) return false;
+      const operations = build(projectPendingDays(session.queue.confirmed, session.queue.pending));
       if (operations.length === 0) return false;
-      session.pending.push(...buildLocalOperations(operations, planId, transport.current.actorId));
+      session.queue.pending.push(...toEventInserts(operations));
       // Acceptance means queued locally, not confirmed by the server.
       publish();
       return true;
     },
-    [enabled, planId, publish, session]
+    [publish, session]
   );
 
   const retryPending = useCallback(async () => {
@@ -274,22 +247,22 @@ export function usePlanCollaboration(
 
   const discardPending = useCallback(() => {
     if (session.sending) return;
-    session.pending = [];
+    session.queue.pending = [];
     session.seedQueued = false;
     session.error = null;
     publish();
     void load();
   }, [load, publish, session]);
 
+  const { loaded, confirmed, pending } = session.queue;
   return {
-    data: projectPendingDays(session.confirmed, session.pending),
+    days: projectPendingDays(confirmed, pending),
     dispatch,
     retryPending,
     discardPending,
-    hasPendingChanges: session.pending.length > 0,
+    hasPendingChanges: pending.length > 0,
     isPending: session.sending !== null,
-    isLoading: enabled && (session.loading !== null || (!session.loaded && !session.error)),
+    isLoading: session.loading !== null || (!loaded && !session.error),
     error: session.error,
-    version: session.confirmed.version,
   };
 }

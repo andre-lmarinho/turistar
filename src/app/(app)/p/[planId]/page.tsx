@@ -1,44 +1,26 @@
 import { notFound, redirect } from "next/navigation";
 
 import { getViewer } from "@/features/auth/lib/session";
-
-import { createPlanService } from "@/features/plan/services/createPlanService";
-import type { PlannerExperience } from "@/features/plan/services/PlanService";
+import { createPlanService } from "@/features/plan/services/PlanService";
 import { ApplicationError } from "@/lib/errors";
+import { buildLoginHref, planPath } from "@/lib/urls/paths";
 import { PlannerView } from "@/modules/planner/planner-view";
+import { createSupabaseServerClient } from "@/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-type PageProps = {
-  params: Promise<{ planId: string }>;
-  searchParams: Promise<{ dest?: string; [key: string]: string | string[] | undefined }>;
-};
-
-export default async function PlannerPlanPage({ params, searchParams }: PageProps) {
+/** The address holds the ID of the plan or its public slug. */
+export default async function PlannerPlanPage({ params }: { params: Promise<{ planId: string }> }) {
   const { planId } = await params;
-  const query = await searchParams;
-  const { dest } = query;
+  const viewer = await getViewer();
+  if (!viewer) redirect(buildLoginHref(planPath(planId)));
 
-  let experience: PlannerExperience;
-  try {
-    const viewer = await getViewer();
-    experience = await createPlanService(viewer).getPlannerExperience({
-      identifier: planId,
-      dest,
+  const experience = await createPlanService(createSupabaseServerClient(), viewer)
+    .getPlannerExperience(planId)
+    .catch((error: unknown) => {
+      if (error instanceof ApplicationError && ["NOT_FOUND", "FORBIDDEN"].includes(error.code)) notFound();
+      throw error;
     });
-  } catch (error) {
-    if (error instanceof ApplicationError) {
-      if (error.code === "UNAUTHORIZED") {
-        redirect(`/login?next=${encodeURIComponent(`/p/${planId}`)}`);
-      }
-      if (error.code === "NOT_FOUND" || error.code === "FORBIDDEN") {
-        notFound();
-      }
-    }
-    throw error;
-  }
 
-  if (experience.slug && Object.keys(query).length > 0) redirect(`/p/${experience.slug}`);
-
-  return <PlannerView experience={experience} />;
+  return <PlannerView key={experience.planId} experience={experience} />;
 }
