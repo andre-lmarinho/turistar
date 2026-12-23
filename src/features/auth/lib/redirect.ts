@@ -6,6 +6,8 @@ export function resolveNextPath(next: unknown): string | null {
   try {
     const url = new URL(next, localOrigin);
     if (!next.startsWith("/") || url.origin !== localOrigin) return null;
+    // Browsers read a path that starts with "//" as another host, and "/..//host" resolves to one.
+    if (url.pathname.startsWith("//")) return null;
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return null;

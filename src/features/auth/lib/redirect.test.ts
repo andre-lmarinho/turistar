@@ -16,6 +16,9 @@ describe("resolveNextPath", () => {
     "///evil.example/path",
     "/\\evil.example/path",
     "\\evil.example/path",
+    "/..//evil.example/path",
+    "/.//evil.example/path",
+    "/p/..//evil.example/path",
   ])("rejects cross-origin destination %s", (destination) => {
     expect(resolveNextPath(destination)).toBeNull();
   });
