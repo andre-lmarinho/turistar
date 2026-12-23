@@ -5,16 +5,26 @@ import { getViewer } from "./session";
 
 vi.unmock("@supabase/supabase-js");
 
+function clientAnswering(result: { data: { user: unknown }; error: unknown }) {
+  return { auth: { getUser: async () => result } } as unknown as SupabaseClient<Database>;
+}
+
 function clientFailingWith(error: Error) {
-  return {
-    auth: { getUser: async () => ({ data: { user: null }, error }) },
-  } as unknown as SupabaseClient<Database>;
+  return clientAnswering({ data: { user: null }, error });
 }
 
 describe("getViewer", () => {
+  it("returns the signed-in user", async () => {
+    const client = clientAnswering({ data: { user: { id: "u1", email: "a@example.com" } }, error: null });
+    await expect(getViewer(client)).resolves.toEqual({ id: "u1", email: "a@example.com" });
+  });
+
   it.each([
     new AuthSessionMissingError(),
+    new AuthApiError("Invalid Refresh Token: Refresh Token Not Found", 400, "refresh_token_not_found"),
+    new AuthApiError("Invalid Refresh Token: Already Used", 400, "refresh_token_already_used"),
     new AuthApiError("Invalid Refresh Token: Session Expired", 400, "session_expired"),
+    new AuthApiError("Invalid Refresh Token: User Banned", 400, "user_banned"),
     new AuthApiError("User from sub claim in JWT does not exist", 403, "user_not_found"),
   ])("treats a dead session as signed out: $message", async (error) => {
     await expect(getViewer(clientFailingWith(error))).resolves.toBeNull();

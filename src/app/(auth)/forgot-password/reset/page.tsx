@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { resolveNextPath } from "@/features/auth/lib/redirect";
-import { redirectIfAuthenticated } from "@/features/auth/lib/redirectServer";
+import { redirectIfAuthenticated } from "@/features/auth/lib/session";
+import { resolveNextPath } from "@/lib/urls/paths";
 import { ResetPasswordView } from "@/modules/auth/reset-password-view";
 
 export const metadata: Metadata = {
@@ -11,13 +11,13 @@ export const metadata: Metadata = {
 export default async function ForgotPasswordResetPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ next?: string; code?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; code?: string; error?: string }>;
 }) {
-  const resolvedSearchParams = await searchParams;
-  const nextPath = resolveNextPath(resolvedSearchParams?.next);
+  const { next, code, error } = await searchParams;
+  const nextPath = resolveNextPath(next);
 
   // Account settings send this link to people who are signed in. A failed link returns an error to show.
-  if (!resolvedSearchParams?.code && !resolvedSearchParams?.error) await redirectIfAuthenticated(nextPath);
+  if (!code && !error) await redirectIfAuthenticated(nextPath);
 
   return <ResetPasswordView nextPath={nextPath} />;
 }

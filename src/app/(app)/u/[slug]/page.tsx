@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+
 import { getViewer } from "@/features/auth/lib/session";
 import { isDemoUser } from "@/features/demo/lib/demo";
-import { resetDemoIfStale } from "@/features/demo/lib/resetDemoIfStale";
+import { resetDemoIfStale } from "@/features/demo/services/resetDemoIfStale";
 import { createPlanService } from "@/features/plan/services/createPlanService";
-import { ProfileRepository } from "@/features/profile/repositories/ProfileRepository";
-import { ProfileService } from "@/features/profile/services/ProfileService";
+import { createProfileService } from "@/features/profile/services/ProfileService";
+import { buildLoginHref, dashboardPath } from "@/lib/urls/paths";
 import { DashboardView } from "@/modules/dashboard/dashboard-view";
 import { createSupabaseServerClient } from "@/supabase/server";
 
@@ -15,28 +16,19 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("dashboardTitle") };
 }
 
-interface UserDashboardPageProps {
-  params: Promise<{ slug: string }>;
-}
-
-export default async function UserDashboardPage({ params }: UserDashboardPageProps) {
+export default async function UserDashboardPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(buildLoginHref());
 
-  const profile = await new ProfileService(
-    new ProfileRepository(createSupabaseServerClient())
-  ).getViewerProfile(viewer.id);
-  if (profile.slug !== slug.trim()) redirect(`/u/${profile.slug}`);
+  const client = createSupabaseServerClient();
+  const profile = await createProfileService(client).getProfile(viewer.id);
+  if (profile.slug !== slug) redirect(dashboardPath(profile.slug));
 
-  const user = viewer;
+  const isDemo = isDemoUser(viewer.email);
+  if (isDemo) await resetDemoIfStale();
 
-  const isDemo = isDemoUser(user.email);
-  if (isDemo) {
-    await resetDemoIfStale();
-  }
-
-  const { plans, destinations } = await createPlanService(viewer).getUserDashboard();
+  const { plans, destinations } = await createPlanService(viewer, client).getUserDashboard();
 
   return <DashboardView plans={plans} destinations={destinations} isDemo={isDemo} />;
 }

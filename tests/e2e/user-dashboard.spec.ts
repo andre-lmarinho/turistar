@@ -1,8 +1,15 @@
 import { expect, test } from "@playwright/test";
 
+import { authenticateE2EUser } from "./helpers/auth";
 import { goToUserPlanners, openPlannerCreationPopover } from "./helpers/plannerUi";
 
 test.describe("User dashboard", () => {
+  test("sends a signed-in traveler from the home path to their dashboard", async ({ page }) => {
+    await authenticateE2EUser(page);
+    await page.goto("/u");
+    await expect(page).toHaveURL(/\/u\/e2e-owner$/);
+  });
+
   test("loads planners and creates a new planner", async ({ page }) => {
     await goToUserPlanners(page);
 

@@ -18,10 +18,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/signInWithPassword", () => ({ signInWithPassword: mocks.signIn }));
 
-function renderLogin() {
+function renderLogin(nextPath: string | null = null) {
   return render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <LoginView resolveProfile={vi.fn(async () => "profile")} />
+      <LoginView nextPath={nextPath} />
     </NextIntlClientProvider>
   );
 }
@@ -47,13 +47,13 @@ describe("LoginView", () => {
   });
 
   it("keeps sign-in pending through navigation", async () => {
-    let finish: (result: { slug: string }) => void = () => {};
+    let finish: () => void = () => {};
     mocks.signIn.mockReturnValue(
-      new Promise((resolve) => {
+      new Promise<void>((resolve) => {
         finish = resolve;
       })
     );
-    renderLogin();
+    renderLogin("/p/plan-1");
     fillCredentials();
 
     fireEvent.click(screen.getByRole("button", { name: en.signIn }));
@@ -63,15 +63,13 @@ describe("LoginView", () => {
     expect(submitButton).toHaveAttribute("aria-busy", "true");
     expect(screen.getByText(en.signingIn)).toBeInTheDocument();
 
-    finish({ slug: "profile" });
-    await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u/profile"));
+    finish();
+    await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/p/plan-1"));
     expect(mocks.refresh).toHaveBeenCalled();
   });
 
   it("allows another sign-in attempt after authentication fails", async () => {
-    mocks.signIn
-      .mockRejectedValueOnce(new Error("Authentication failed"))
-      .mockResolvedValue({ slug: "profile" });
+    mocks.signIn.mockRejectedValueOnce(new Error("Authentication failed")).mockResolvedValue(undefined);
     renderLogin();
     fillCredentials();
 
@@ -80,7 +78,7 @@ describe("LoginView", () => {
     expect(screen.getByRole("button", { name: en.signIn })).toBeEnabled();
 
     fireEvent.click(screen.getByRole("button", { name: en.signIn }));
-    await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u/profile"));
+    await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u"));
     expect(mocks.signIn).toHaveBeenCalledTimes(2);
   });
 });

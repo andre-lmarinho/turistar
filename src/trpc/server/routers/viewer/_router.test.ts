@@ -17,8 +17,10 @@ function createUnauthenticatedCaller() {
 
 describe("viewerRouter authentication boundary", () => {
   it.each([
-    ["profile", () => createUnauthenticatedCaller().viewer.profile.get({})],
-    ["profile.ensure", () => createUnauthenticatedCaller().viewer.profile.ensure({})],
+    [
+      "profile",
+      () => createUnauthenticatedCaller().viewer.profile.update({ displayName: "Ada", slug: "ada" }),
+    ],
     ["budget", () => createUnauthenticatedCaller().viewer.budget.get({ planId: "plan-1" })],
     ["events", () => createUnauthenticatedCaller().viewer.events.list({ planId: "plan-1", sinceVersion: 0 })],
     ["snapshots", () => createUnauthenticatedCaller().viewer.snapshots.get({ planId: "plan-1" })],

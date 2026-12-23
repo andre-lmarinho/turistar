@@ -15,7 +15,7 @@ describe("resetDemoIfStale", () => {
     mockedCreateClient.mockReset();
   });
 
-  it("calls maybe_reset_demo when the demo world is stale", async () => {
+  it("asks the database to reset the demo", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
     mockedCreateClient.mockReturnValueOnce({ rpc } as unknown as ReturnType<
       typeof createSupabaseServerClient
@@ -26,11 +26,13 @@ describe("resetDemoIfStale", () => {
     expect(rpc).toHaveBeenCalledWith("maybe_reset_demo");
   });
 
-  it("swallows errors so a failed reset never breaks the page", async () => {
+  it("reports a failed reset without breaking the page", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     mockedCreateClient.mockReturnValueOnce({
       rpc: vi.fn().mockRejectedValue(new Error("db down")),
     } as unknown as ReturnType<typeof createSupabaseServerClient>);
 
     await expect(resetDemoIfStale()).resolves.toBeUndefined();
+    expect(logged).toHaveBeenCalled();
   });
 });

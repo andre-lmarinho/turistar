@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -23,26 +23,22 @@ const mocks = vi.hoisted(() => {
       posthog.userState = "anonymous";
     }),
   };
-  const auth = {
-    user: null as { id: string; email: string } | null,
-    onChange: () => {},
-  };
+  type AuthListener = (event: string, session: { user: { id: string; email: string } } | null) => void;
+  const auth = { onChange: (() => {}) as AuthListener };
   return { auth, calls, posthog, pathname: "/" };
 });
 
 vi.mock("posthog-js", () => ({ default: mocks.posthog }));
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 vi.mock("@/supabase/client", () => ({
-  createSupabaseBrowserClient: () => ({
+  supabase: {
     auth: {
-      getUser: () => Promise.resolve({ data: { user: mocks.auth.user } }),
-      onAuthStateChange: (callback: () => void) => {
-        mocks.auth.onChange = callback;
-        callback();
+      onAuthStateChange: (listener: typeof mocks.auth.onChange) => {
+        mocks.auth.onChange = listener;
         return { data: { subscription: { unsubscribe: vi.fn() } } };
       },
     },
-  }),
+  },
 }));
 
 import { PostHogProvider } from "./PostHogProvider";
@@ -56,7 +52,6 @@ beforeEach(() => {
   mocks.calls.length = 0;
   mocks.posthog.__loaded = false;
   mocks.posthog.userState = "anonymous";
-  mocks.auth.user = null;
   mocks.pathname = "/";
   window.localStorage.clear();
 });
@@ -96,25 +91,21 @@ it("initializes once before any capture in Strict Mode", () => {
   expect(mocks.calls).not.toContain("$pageview:before-init");
 });
 
-it("keeps the anonymous startup session so the recording includes the landing pageview", async () => {
+it("keeps the anonymous startup session so the recording includes the landing pageview", () => {
   render(<PostHogProvider>content</PostHogProvider>);
+  mocks.auth.onChange("INITIAL_SESSION", null);
 
-  await waitFor(() => expect(mocks.posthog.get_property).toHaveBeenCalledWith("$user_state"));
   expect(mocks.posthog.reset).not.toHaveBeenCalled();
   expect(pageviews()).toEqual(["$pageview"]);
 });
 
-it("resets the identity on sign-out", async () => {
-  mocks.auth.user = { id: "user-1", email: "traveler@example.com" };
+it("identifies the account and resets the identity once on sign-out", () => {
   render(<PostHogProvider>content</PostHogProvider>);
-  await waitFor(() => expect(mocks.posthog.identify).toHaveBeenCalled());
+  mocks.auth.onChange("INITIAL_SESSION", { user: { id: "user-1", email: "traveler@example.com" } });
+  expect(mocks.posthog.identify).toHaveBeenCalledWith("user-1", { is_demo: false });
 
-  mocks.auth.user = null;
-  mocks.auth.onChange();
-
-  await waitFor(() => expect(mocks.posthog.reset).toHaveBeenCalledTimes(1));
-  mocks.auth.onChange();
-  await waitFor(() => expect(mocks.posthog.get_property).toHaveBeenCalledTimes(2));
+  mocks.auth.onChange("SIGNED_OUT", null);
+  mocks.auth.onChange("SIGNED_OUT", null);
   expect(mocks.posthog.reset).toHaveBeenCalledTimes(1);
 });
 

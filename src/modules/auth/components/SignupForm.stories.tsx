@@ -13,8 +13,7 @@ const meta = {
     docs: { story: { inline: false, height: "48rem" } },
     trpc: { "public.profile.availability": () => ({ available: true }) },
   },
-  args: { finalizeProfile: async () => "ana-silva" },
-  argTypes: { finalizeProfile: { table: { disable: true } } },
+  args: { nextPath: null },
   render: (args) => (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
       <SignupForm {...args} />

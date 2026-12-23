@@ -61,7 +61,7 @@ describe("PlanRepository", () => {
       const { supabase } = buildTableMock<PlanIdentityRow>("plans", { data: null, error: failure });
 
       await expect(makeRepo(supabase).fetchPlanIdentityById("plan-3")).rejects.toThrow(
-        expect.objectContaining({ operation: "fetchPlanIdentityById" })
+        "fetchPlanIdentityById"
       );
     });
   });
@@ -121,7 +121,7 @@ describe("PlanRepository", () => {
       const { supabase } = buildTableMock<PlanWithMembersRow>("plans", { data: null, error: failure });
 
       await expect(makeRepo(supabase).fetchPlanByIdWithMembers("plan-3")).rejects.toThrow(
-        expect.objectContaining({ operation: "fetchPlanByIdWithMembers" })
+        "fetchPlanByIdWithMembers"
       );
     });
   });
@@ -253,7 +253,7 @@ describe("PlanRepository", () => {
       const rpc = vi.fn().mockResolvedValue({ data: null, error: new Error("Unavailable") });
       await expect(
         makeRepo({ rpc } as unknown as SupabaseClient<Database>).fetchUserPlanSummaries()
-      ).rejects.toThrow(expect.objectContaining({ operation: "fetchUserPlanSummaries" }));
+      ).rejects.toThrow("fetchUserPlanSummaries");
     });
   });
 });

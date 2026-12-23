@@ -15,27 +15,17 @@ const meta = {
   parameters: {
     layout: "fullscreen",
     docs: { story: { inline: false, height: "6rem" } },
-    trpc: { "viewer.profile.get": () => ({ slug: "ana-silva", displayName: "Ana Silva" }) },
   },
   args: { session: "signed-out" },
   argTypes: { session: { control: "inline-radio", options: ["signed-out", "signed-in", "loading"] } },
   beforeEach: ({ args }) => {
-    const getSession = spyOn(supabase.auth, "getSession").mockImplementation(() =>
-      args.session === "loading"
-        ? new Promise(() => {})
-        : Promise.resolve({
-            data: { session: args.session === "signed-in" ? signedIn : null },
-            error: null,
-          } as Awaited<ReturnType<typeof supabase.auth.getSession>>)
-    );
-    // The real listener reports the stored session, which would replace the one above.
-    const onAuthStateChange = spyOn(supabase.auth, "onAuthStateChange").mockReturnValue({
-      data: { subscription: { id: "storybook", callback: () => {}, unsubscribe: () => {} } },
+    const onAuthStateChange = spyOn(supabase.auth, "onAuthStateChange").mockImplementation((listener) => {
+      if (args.session !== "loading") {
+        void listener("INITIAL_SESSION", args.session === "signed-in" ? signedIn : null);
+      }
+      return { data: { subscription: { id: "storybook", callback: () => {}, unsubscribe: () => {} } } };
     });
-    return () => {
-      getSession.mockRestore();
-      onAuthStateChange.mockRestore();
-    };
+    return () => onAuthStateChange.mockRestore();
   },
   render: () => <Navbar />,
 } satisfies Meta<StoryArgs>;
@@ -56,7 +46,7 @@ export const SignedIn: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).findByRole("link", { name: "Go to Planner" })
-    ).resolves.toHaveAttribute("href", "/u/ana-silva");
+    ).resolves.toHaveAttribute("href", "/u");
   },
 };
 

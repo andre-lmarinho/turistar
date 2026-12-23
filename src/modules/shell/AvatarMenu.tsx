@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
+import { buildLoginHref } from "@/lib/urls/paths";
 import { AccountSettingsDialog } from "@/modules/shell/AccountSettingsDialog/AccountSettingsDialog";
 import { supabase } from "@/supabase/client";
 import { Button } from "@/ui/components/button";
@@ -12,7 +13,7 @@ import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/com
 
 type AvatarMenuProps = {
   displayName: string | null;
-  slug: string | null;
+  slug: string;
   email: string | null;
 };
 
@@ -35,7 +36,7 @@ export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
     } catch {
       // If the session survived, /login sends the person back to the dashboard.
     }
-    router.replace("/login");
+    router.replace(buildLoginHref());
     router.refresh();
   }
 
@@ -45,8 +46,6 @@ export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
         <Tooltip content={t("accountMenu")} position="bottom">
           <PopoverTriggerButton
             render={<Button variant="ghost" className="rounded-full p-0" />}
-            aria-haspopup="dialog"
-            aria-expanded={open}
             aria-label={t("accountMenu")}>
             <Avatar displayName={displayName} />
           </PopoverTriggerButton>
@@ -78,7 +77,6 @@ export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
             icon="LogOut"
             variant="ghost"
             loading={signingOut}
-            aria-disabled={signingOut}
             onClick={handleSignOut}
             className="w-full justify-start text-destructive-text hover:bg-destructive/10 hover:text-destructive-text">
             {t("signOut")}

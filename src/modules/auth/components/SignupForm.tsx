@@ -10,12 +10,13 @@ import { flushSync } from "react-dom";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { buildEmailRedirectUrl, buildLoginHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { validEmail } from "@/features/auth/lib/validEmail";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPassword";
 import { registerWithPassword } from "@/features/auth/services/registerWithPassword";
-import { demoSignIn } from "@/features/demo/lib/demoSignIn";
+import { signInWithPassword } from "@/features/auth/services/signInWithPassword";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@/features/demo/lib/demo";
 import { normalizeUsername, validUsername } from "@/features/profile/lib/validUsername";
+import { buildLoginHref, HOME_PATH } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { Logo } from "@/ui/components/display";
@@ -38,17 +39,9 @@ const DEFAULT_VALUES: SignupValues = {
   password: "",
 };
 
-export type SignupFormProps = {
-  finalizeProfile: () => Promise<string>;
-  nextPath?: string | null;
-};
-
-export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
+export function SignupForm({ nextPath }: { nextPath: string | null }) {
   const t = useTranslations();
   const router = useRouter();
-
-  const safeNextPath = resolveNextPath(nextPath);
-  const loginHref = buildLoginHref(safeNextPath);
 
   const [formError, setFormError] = useState<"signupError" | "signInError" | null>(null);
   const [confirmationRequired, setConfirmationRequired] = useState(false);
@@ -146,24 +139,21 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
         return;
       }
 
-      const emailRedirectTo = buildEmailRedirectUrl(safeNextPath, window.location.origin);
-
       const result = await registerWithPassword({
         username: normalizeUsername(values.username),
         email: values.email,
         password: values.password,
-        finalizeProfile,
-        emailRedirectTo,
+        nextPath,
       });
 
-      if (result.status === "needs-confirmation") {
+      if (result === "needs-confirmation") {
         setConfirmationRequired(true);
         authPendingRef.current = false;
         setPendingAction(null);
         return;
       }
 
-      router.push(safeNextPath ?? `/u/${result.slug}`);
+      router.push(nextPath ?? HOME_PATH);
       router.refresh();
     } catch {
       authPendingRef.current = false;
@@ -183,9 +173,9 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
     setPendingAction("demo");
 
     try {
-      const slug = await demoSignIn(finalizeProfile);
+      await signInWithPassword({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
 
-      router.push(`/u/${slug}`);
+      router.push(HOME_PATH);
       router.refresh();
     } catch {
       authPendingRef.current = false;
@@ -214,7 +204,7 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
           {t.rich("existingAccount", {
             login: (chunks) => (
               <Link
-                href={loginHref}
+                href={buildLoginHref(nextPath)}
                 className="ms-1 inline-flex min-h-9 items-center rounded-md border px-3 font-medium text-foreground hover:bg-muted">
                 {chunks}
               </Link>
@@ -303,7 +293,6 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               type="submit"
               disabled={isPending}
               aria-disabled={isPending}
-              aria-busy={pendingAction === "signup"}
               loading={pendingAction === "signup"}
               typography="prominent">
               {t("createAccount")}
@@ -317,7 +306,6 @@ export function SignupForm({ finalizeProfile, nextPath }: SignupFormProps) {
               onClick={handleDemo}
               disabled={isPending}
               aria-disabled={isPending}
-              aria-busy={pendingAction === "demo"}
               loading={pendingAction === "demo"}
               typography="prominent"
               className="bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 disabled:hover:bg-teal-700 aria-disabled:hover:bg-teal-700 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200 dark:disabled:hover:bg-teal-300 dark:aria-disabled:hover:bg-teal-300">

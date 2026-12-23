@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { AuthSessionMissingError } from "@supabase/supabase-js";
 
 import type { Database } from "@/supabase/types";
 
@@ -375,15 +376,15 @@ class MockSupabaseClientImpl {
 
   auth = {
     getSession: async () => ({ data: { session: null }, error: null }),
-    getUser: async () => ({ data: { user: null }, error: null }),
-    exchangeCodeForSession: async () => ({ data: { session: null }, error: null }),
-    onAuthStateChange: () => ({
-      data: {
-        subscription: {
-          unsubscribe: () => undefined,
-        },
-      },
+    getUser: async () => ({ data: { user: null }, error: new AuthSessionMissingError() }),
+    exchangeCodeForSession: async () => ({
+      data: { session: null },
+      error: new AuthSessionMissingError(),
     }),
+    onAuthStateChange: (callback: (event: "INITIAL_SESSION", session: null) => void) => {
+      queueMicrotask(() => callback("INITIAL_SESSION", null));
+      return { data: { subscription: { unsubscribe: () => undefined } } };
+    },
   };
 
   constructor() {

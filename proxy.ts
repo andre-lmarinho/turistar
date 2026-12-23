@@ -2,8 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { clientEnv } from "./src/lib/env/clientEnv";
 import { buildCsp } from "./src/lib/security/securityHeaders";
-
-const isE2E = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_E2E === "1";
+import { isE2E } from "./src/supabase/e2e";
 
 // It exists for the two jobs that cannot live anywhere else: refreshing the
 // Supabase session cookie on navigation (a Server Component cannot write

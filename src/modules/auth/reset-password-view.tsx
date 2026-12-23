@@ -4,32 +4,26 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { readResetPasswordParams } from "@/features/auth/lib/readResetPasswordParams";
-import { buildLoginHref, resolveNextPath } from "@/features/auth/lib/redirect";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPassword";
 import { exchangeResetPasswordSession } from "@/features/auth/services/exchangeResetPasswordSession";
 import { updatePassword } from "@/features/auth/services/updatePassword";
+import { buildForgotPasswordHref, buildLoginHref } from "@/lib/urls/paths";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
 import { Form, InputError, PasswordField } from "@/ui/components/inputs";
-import { cn } from "@/ui/utils/cn";
+import { focusElement } from "@/ui/utils/focusElement";
+import { useBrowserValue } from "@/ui/utils/useBrowserValue";
 
-const subscribeToNothing = () => () => {};
 const readHash = () => window.location.hash.replace(/^#/, "");
-const focusElement = (element: HTMLElement | null) => element?.focus();
 
-export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
+export function ResetPasswordView({ nextPath }: { nextPath: string | null }) {
   const searchParams = useSearchParams();
   const t = useTranslations();
-  const safeNextPath = resolveNextPath(nextPath);
-  const loginHref = buildLoginHref(safeNextPath);
-  const forgotPasswordHref = safeNextPath
-    ? `/forgot-password?next=${encodeURIComponent(safeNextPath)}`
-    : "/forgot-password";
-  const [formError, setFormError] = useState<"invalidResetLink" | "resetPasswordError" | null>(null);
+  const [updateFailed, setUpdateFailed] = useState(false);
   const [passwordUpdated, setPasswordUpdated] = useState(false);
 
   const formMethods = useForm<{ password: string }>({
@@ -37,7 +31,7 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
   });
   const { register, formState } = formMethods;
   // The server never sees the hash, so the link is unknown until the browser renders.
-  const hash = useSyncExternalStore(subscribeToNothing, readHash, () => null);
+  const hash = useBrowserValue(readHash);
   const { code, error } =
     hash === null
       ? { code: null, error: null }
@@ -45,7 +39,10 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
   const exchange = useQuery({
     queryKey: ["reset-password-session", code],
     enabled: !!code && !error,
-    queryFn: () => exchangeResetPasswordSession(code ?? ""),
+    queryFn: async () => {
+      await exchangeResetPasswordSession(code ?? "");
+      return true;
+    },
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
@@ -53,27 +50,17 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
   const exchangeState =
     hash === null || exchange.isFetching
       ? "validating"
-      : error || !code || exchange.isError || exchange.data?.status === "error"
+      : error || !code || exchange.isError
         ? "error"
         : "ready";
 
   const handleSubmit = async ({ password }: { password: string }) => {
-    if (exchangeState !== "ready") {
-      setFormError("invalidResetLink");
-      return;
-    }
-
-    setFormError(null);
-    setPasswordUpdated(false);
-
+    setUpdateFailed(false);
     try {
-      const result = await updatePassword(password);
-      if (!result.ok) {
-        throw result.error;
-      }
+      await updatePassword(password);
       setPasswordUpdated(true);
     } catch {
-      setFormError("resetPasswordError");
+      setUpdateFailed(true);
     }
   };
 
@@ -81,7 +68,7 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
     <AccessShell
       title={t("resetPasswordTitle")}
       footer={
-        <Link href={loginHref} className="text-foreground hover:underline">
+        <Link href={buildLoginHref(nextPath)} className="text-foreground hover:underline">
           {t("backToLogin")}
         </Link>
       }>
@@ -93,7 +80,7 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
       ) : exchangeState === "error" ? (
         <div className="grid gap-6">
           <InputError message={t("invalidResetLink")} />
-          <Link href={forgotPasswordHref} className={cn(buttonStyles())}>
+          <Link href={buildForgotPasswordHref(nextPath)} className={buttonStyles()}>
             {t("requestNewResetLink")}
           </Link>
         </div>
@@ -117,14 +104,13 @@ export function ResetPasswordView({ nextPath }: { nextPath?: string | null }) {
             required
             {...register("password", {
               required: "passwordRequired",
-              validate: (value) => (validPassword(value) ? true : "passwordMinLength"),
+              validate: (value) => validPassword(value) || "passwordMinLength",
             })}
           />
-          {formError ? <InputError message={t(formError)} /> : null}
+          {updateFailed ? <InputError message={t("resetPasswordError")} /> : null}
           <Button
             type="submit"
             disabled={formState.isSubmitting}
-            aria-busy={formState.isSubmitting}
             loading={formState.isSubmitting}
             typography="prominent">
             {t("updatePassword")}

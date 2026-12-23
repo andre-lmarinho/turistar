@@ -2,16 +2,12 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { formatSupabaseError } from "@/lib/errors";
+import { ApplicationError, SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
-import type { ProfileSummary } from "../types";
+import type { Profile, ProfileUpdate } from "../types";
 
-export type ProfileUpdatePayload = {
-  userId: string;
-  slug: string;
-  displayName: string | null;
-};
+const UNIQUE_VIOLATION = "23505";
 
 export class ProfileRepository {
   constructor(private readonly client: SupabaseClient<Database>) {}
@@ -20,65 +16,39 @@ export class ProfileRepository {
     const { data, error } = await this.client.from("profiles").select("id").eq("slug", slug).maybeSingle();
 
     if (error) {
-      throw formatSupabaseError({ operation: "existsBySlug", identifiers: { slug }, error });
+      throw new SupabaseError({ operation: "existsBySlug", identifiers: { slug }, error });
     }
 
-    return data != null;
+    return data !== null;
   }
 
-  async fetchProfileByUserId(userId: string): Promise<ProfileSummary | null> {
+  async fetchProfile(userId: string): Promise<Profile | null> {
     const { data, error } = await this.client
       .from("profiles")
-      .select("id, slug, display_name, avatar_url")
+      .select("slug, display_name")
       .eq("id", userId)
       .maybeSingle();
 
     if (error) {
-      throw formatSupabaseError({ operation: "fetchProfileByUserId", identifiers: { userId }, error });
+      throw new SupabaseError({ operation: "fetchProfile", identifiers: { userId }, error });
     }
 
-    if (!data) {
-      return null;
-    }
-
-    return {
-      userId: data.id,
-      slug: data.slug,
-      displayName: data.display_name,
-      avatarUrl: data.avatar_url,
-    };
+    return data && { slug: data.slug, displayName: data.display_name };
   }
 
-  async fetchProfileSlugByUserId(userId: string): Promise<string | null> {
-    const { data, error } = await this.client.from("profiles").select("slug").eq("id", userId).maybeSingle();
-
-    if (error) {
-      throw formatSupabaseError({
-        operation: "fetchProfileSlugByUserId",
-        identifiers: { userId },
-        error,
-      });
-    }
-
-    return data?.slug ?? null;
-  }
-
-  async updateProfile({ userId, slug, displayName }: ProfileUpdatePayload): Promise<ProfileSummary> {
-    const { data, error } = await this.client
+  async updateProfile(userId: string, { slug, displayName }: ProfileUpdate): Promise<void> {
+    const { error } = await this.client
       .from("profiles")
       .update({ slug, display_name: displayName })
       .eq("id", userId)
-      .select("id, slug, display_name, avatar_url")
+      .select("id")
       .single();
 
+    if (error?.code === UNIQUE_VIOLATION) {
+      throw new ApplicationError("CONFLICT", "Username is already in use.", { cause: error });
+    }
     if (error) {
-      throw formatSupabaseError({ operation: "updateProfile", identifiers: { userId, slug }, error });
+      throw new SupabaseError({ operation: "updateProfile", identifiers: { userId, slug }, error });
     }
-
-    if (!data) {
-      throw formatSupabaseError({ operation: "updateProfile:missing-row", identifiers: { userId, slug } });
-    }
-
-    return { userId: data.id, slug: data.slug, displayName: data.display_name, avatarUrl: data.avatar_url };
   }
 }

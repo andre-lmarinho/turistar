@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { formatSupabaseError } from "@/lib/errors";
+import { SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
 export class DemoRepository {
@@ -12,7 +12,7 @@ export class DemoRepository {
     const { error } = await this.client.rpc("maybe_reset_demo");
 
     if (error) {
-      throw formatSupabaseError({ operation: "resetIfStale", error });
+      throw new SupabaseError({ operation: "resetIfStale", error });
     }
   }
 }

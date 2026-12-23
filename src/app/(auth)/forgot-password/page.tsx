@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { resolveNextPath } from "@/features/auth/lib/redirect";
-import { redirectIfAuthenticated } from "@/features/auth/lib/redirectServer";
+import { redirectIfAuthenticated } from "@/features/auth/lib/session";
+import { resolveNextPath } from "@/lib/urls/paths";
 import { ForgotPasswordView } from "@/modules/auth/forgot-password-view";
 
 export const metadata: Metadata = {
@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 export default async function ForgotPasswordPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string }>;
 }) {
-  const resolvedSearchParams = await searchParams;
-  const nextPath = resolveNextPath(resolvedSearchParams?.next);
+  const { next } = await searchParams;
+  const nextPath = resolveNextPath(next);
 
   await redirectIfAuthenticated(nextPath);
 

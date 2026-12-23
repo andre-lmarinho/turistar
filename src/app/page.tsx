@@ -1,18 +1,12 @@
 import type { Metadata } from "next";
 
-import { resolveNextPath } from "@/features/auth/lib/redirect";
-import { redirectIfAuthenticated } from "@/features/auth/lib/redirectServer";
-import { getViewer } from "@/features/auth/lib/session";
-import { ProfileRepository } from "@/features/profile/repositories/ProfileRepository";
-import { ProfileService } from "@/features/profile/services/ProfileService";
-import { ApplicationError } from "@/lib/errors";
+import { redirectIfAuthenticated } from "@/features/auth/lib/session";
+import { resolveNextPath } from "@/lib/urls/paths";
 import { SITE_URL } from "@/lib/urls/siteUrl";
 
 import { SignupForm } from "@/modules/auth/components/SignupForm";
 import { SignupShowcase } from "@/modules/auth/components/SignupShowcase/SignupShowcase";
 import SeoJsonLd from "@/modules/marketing/components/SeoJsonLd";
-
-import { createSupabaseServerClient } from "@/supabase/server";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -49,20 +43,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function SignupRoute({ searchParams }: { searchParams?: Promise<{ next?: string }> }) {
-  const resolvedSearchParams = await searchParams;
-  const nextPath = resolveNextPath(resolvedSearchParams?.next);
+export default async function SignupRoute({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const { next } = await searchParams;
+  const nextPath = resolveNextPath(next);
 
   await redirectIfAuthenticated(nextPath);
-
-  async function finalizeProfileAction() {
-    "use server";
-    const viewer = await getViewer();
-    if (!viewer) {
-      throw new ApplicationError("UNAUTHORIZED", "Sign in to create a profile.");
-    }
-    return new ProfileService(new ProfileRepository(createSupabaseServerClient())).ensureProfile(viewer);
-  }
 
   return (
     <>
@@ -72,7 +57,7 @@ export default async function SignupRoute({ searchParams }: { searchParams?: Pro
         id="main-content"
         tabIndex={-1}
         className="grid min-h-dvh outline-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
-        <SignupForm finalizeProfile={finalizeProfileAction} nextPath={nextPath} />
+        <SignupForm nextPath={nextPath} />
         <SignupShowcase />
       </main>
     </>

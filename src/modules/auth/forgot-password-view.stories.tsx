@@ -18,7 +18,7 @@ const meta = {
     );
     return () => fetchSpy.mockRestore();
   },
-  render: () => <ForgotPasswordView />,
+  render: () => <ForgotPasswordView nextPath={null} />,
 } satisfies Meta<StoryArgs>;
 
 export default meta;

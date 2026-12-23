@@ -1,5 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
-import { TRPCClientError } from "@trpc/client";
+
+import { getErrorCode } from "./errorCode";
+
+const PERMANENT_ERRORS = ["BAD_REQUEST", "FORBIDDEN", "UNAUTHORIZED"];
 
 export function createQueryClient() {
   return new QueryClient({
@@ -8,13 +11,7 @@ export function createQueryClient() {
       queries: {
         refetchOnWindowFocus: false,
         retry(failureCount, error) {
-          if (
-            error instanceof TRPCClientError &&
-            ["BAD_REQUEST", "FORBIDDEN", "UNAUTHORIZED"].includes(error.data?.code)
-          ) {
-            return false;
-          }
-          return failureCount < 3;
+          return !PERMANENT_ERRORS.includes(getErrorCode(error) ?? "") && failureCount < 3;
         },
         staleTime: 1000,
       },

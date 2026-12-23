@@ -24,16 +24,14 @@ vi.mock("@/features/auth/services/updatePassword", () => ({ updatePassword: mock
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.params = new URLSearchParams("code=test");
-  mocks.exchange.mockResolvedValue({ status: "ready" });
-  mocks.update.mockResolvedValue({ ok: true });
 });
 
 describe("ResetPasswordView", () => {
   it("shows recovery options when the reset link is invalid", async () => {
-    mocks.exchange.mockResolvedValue({ status: "error", error: new Error("Expired") });
+    mocks.exchange.mockRejectedValue(new Error("Expired"));
     render(
       <NextIntlClientProvider locale="en" messages={en}>
-        <ResetPasswordView />
+        <ResetPasswordView nextPath="/u/profile" />
       </NextIntlClientProvider>
     );
 
@@ -43,15 +41,15 @@ describe("ResetPasswordView", () => {
     expect(screen.queryByRole("button", { name: en.updatePassword })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: en.requestNewResetLink })).toHaveAttribute(
       "href",
-      "/forgot-password"
+      "/forgot-password?next=%2Fu%2Fprofile"
     );
   });
 
   it.each([true, false])("shows the correct result after password update (success=%s)", async (ok) => {
-    mocks.update.mockResolvedValue({ ok, error: new Error("Internal update failure") });
+    if (!ok) mocks.update.mockRejectedValue(new Error("Internal update failure"));
     render(
       <NextIntlClientProvider locale="en" messages={en}>
-        <ResetPasswordView />
+        <ResetPasswordView nextPath={null} />
       </NextIntlClientProvider>
     );
 
@@ -60,27 +58,10 @@ describe("ResetPasswordView", () => {
     fireEvent.click(screen.getByRole("button", { name: en.updatePassword }));
     expect(await screen.findByText(ok ? en.passwordUpdated : en.resetPasswordError)).toBeVisible();
 
-    expect(screen.getByText(ok ? en.passwordUpdated : en.resetPasswordError)).toBeVisible();
     expect(mocks.exchange).toHaveBeenCalledTimes(1);
     if (ok) {
       expect(screen.queryByRole("button", { name: en.updatePassword })).not.toBeInTheDocument();
       await waitFor(() => expect(screen.getByText(en.passwordUpdated)).toHaveFocus());
     }
-  });
-
-  it("offers a new reset link when session exchange rejects", async () => {
-    mocks.exchange.mockRejectedValue(new Error("Network unavailable"));
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <ResetPasswordView nextPath="/u/profile" />
-      </NextIntlClientProvider>
-    );
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(en.invalidResetLink);
-    expect(screen.getByRole("link", { name: en.requestNewResetLink })).toHaveAttribute(
-      "href",
-      "/forgot-password?next=%2Fu%2Fprofile"
-    );
-    expect(screen.queryByLabelText(en.newPassword)).not.toBeInTheDocument();
   });
 });
