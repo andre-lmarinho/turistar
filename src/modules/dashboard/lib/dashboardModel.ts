@@ -1,64 +1,84 @@
-import { isValid, parseISO, startOfToday } from "date-fns";
+import { differenceInCalendarDays, isValid, parseISO, startOfToday } from "date-fns";
 
 import type { UserDestination, UserPlannerSummary } from "@/features/plan/types";
 
-export type TravelCountry = {
+export type DashboardTrip = {
+  plan: UserPlannerSummary;
+  /** Null when the trip has no valid start. */
+  start: Date | null;
+  /** Null when the trip has no valid end. */
+  end: Date | null;
+  /** Null when the dates do not form a range. */
+  dayCount: number | null;
+  /** Which day of the trip is today. Zero or less before the trip, and null without a start. */
+  currentDay: number | null;
+  inProgress: boolean;
+};
+
+type DashboardTrips = {
+  highlighted: DashboardTrip | null;
+  next: DashboardTrip[];
+  previous: DashboardTrip[];
+};
+
+function parseDay(day: string | null): Date | null {
+  const date = parseISO(day ?? "");
+  return isValid(date) ? date : null;
+}
+
+function toDashboardTrip(plan: UserPlannerSummary, today: Date): DashboardTrip {
+  const start = parseDay(plan.startDate);
+  const end = parseDay(plan.endDate);
+  const isRange = start !== null && end !== null && start <= end;
+  return {
+    plan,
+    start,
+    end,
+    dayCount: isRange ? differenceInCalendarDays(end, start) + 1 : null,
+    currentDay: start && differenceInCalendarDays(today, start) + 1,
+    inProgress: isRange && start <= today && today <= end,
+  };
+}
+
+const startTime = ({ start }: DashboardTrip) => start?.getTime() ?? Infinity;
+
+/** Puts each trip in one place: the highlighted card, the next trips or the previous trips. */
+export function arrangeTrips(plans: UserPlannerSummary[], today = startOfToday()): DashboardTrips {
+  const trips = plans.map((plan) => toDashboardTrip(plan, today));
+  const [highlighted = null] = trips
+    .filter(({ start, inProgress }) => start !== null && (start >= today || inProgress))
+    .sort((a, b) => startTime(a) - startTime(b));
+
+  const rest = trips.filter((trip) => trip !== highlighted);
+  const isPrevious = ({ end, dayCount }: DashboardTrip) => dayCount !== null && end !== null && end < today;
+  // Trips without valid dates are still to be planned, so they go after the dated ones.
+  const dated = rest.filter((trip) => trip.dayCount !== null && !isPrevious(trip));
+  const undated = rest.filter((trip) => trip.dayCount === null);
+
+  return {
+    highlighted,
+    next: [...dated.sort((a, b) => startTime(a) - startTime(b)), ...undated],
+    previous: rest.filter(isPrevious).sort((a, b) => Number(b.end) - Number(a.end)),
+  };
+}
+
+type TravelCountry = {
   code: string;
-  tripCount: number;
   activityCount: number;
   trips: { id: string; title: string }[];
 };
 
-export function isPlanInProgress(start: Date, end: Date, today: Date): boolean {
-  return start <= today && today <= end;
-}
-
-export function getHighlightedPlan(
-  plans: UserPlannerSummary[],
-  today = startOfToday()
-): UserPlannerSummary | null {
-  let highlighted: UserPlannerSummary | null = null;
-  let earliestStart = Infinity;
-
-  for (const plan of plans) {
-    const start = parseISO(plan.startDate ?? "");
-    if (!isValid(start)) continue;
-    const end = parseISO(plan.endDate ?? "");
-    if (start < today && !isPlanInProgress(start, end, today)) continue;
-    if (start.getTime() >= earliestStart) continue;
-    highlighted = plan;
-    earliestStart = start.getTime();
-  }
-
-  return highlighted;
-}
-
 export function buildCountrySummaries(destinations: UserDestination[]): TravelCountry[] {
-  const summaries = new Map<
-    string,
-    {
-      activityCount: number;
-      trips: Map<string, { id: string; title: string }>;
-    }
-  >();
+  const countries = new Map<string, TravelCountry>();
 
-  for (const destination of destinations) {
-    const code = destination.country?.trim();
+  for (const { country, planId, planTitle, activityCount } of destinations) {
+    const code = country?.trim().toLowerCase();
     if (!code) continue;
-    const key = code.toLowerCase();
-    const summary = summaries.get(key) ?? {
-      activityCount: 0,
-      trips: new Map<string, { id: string; title: string }>(),
-    };
-    summary.activityCount += destination.activityCount;
-    summary.trips.set(destination.planId, { id: destination.planId, title: destination.planTitle });
-    summaries.set(key, summary);
+    const summary = countries.get(code) ?? { code, activityCount: 0, trips: [] };
+    summary.activityCount += activityCount;
+    if (!summary.trips.some(({ id }) => id === planId)) summary.trips.push({ id: planId, title: planTitle });
+    countries.set(code, summary);
   }
 
-  return Array.from(summaries, ([code, summary]) => ({
-    code,
-    tripCount: summary.trips.size,
-    activityCount: summary.activityCount,
-    trips: Array.from(summary.trips.values()),
-  }));
+  return [...countries.values()];
 }

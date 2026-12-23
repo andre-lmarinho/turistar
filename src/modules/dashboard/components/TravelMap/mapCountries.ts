@@ -1,4 +1,4 @@
-export type MapCountry = {
+type MapCountry = {
   code: string;
   name: string;
   path: string;

@@ -1,29 +1,21 @@
-import { differenceInCalendarDays, isValid, parseISO, startOfToday } from "date-fns";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/lib/coverImage";
-import type { UserPlannerSummary } from "@/features/plan/types";
-import { getHighlightedPlan, isPlanInProgress } from "@/modules/dashboard/lib/dashboardModel";
+import { planPath } from "@/lib/urls/paths";
+import type { DashboardTrip } from "@/modules/dashboard/lib/dashboardModel";
 import { Button } from "@/ui/components/button";
 import { Calendar, ChevronRight, surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 
 import { CreateTripDialogTrigger } from "./CreateTripDialog";
+import { TripCover } from "./TripCover";
 
-type Translator = Awaited<ReturnType<typeof getTranslations>>;
+export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
+  const t = useTranslations();
+  const format = useFormatter();
 
-interface HighlightedTripProps {
-  plans: UserPlannerSummary[];
-  today?: Date;
-}
-
-export async function HighlightedTrip({ plans, today = startOfToday() }: HighlightedTripProps) {
-  const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
-  const plan = getHighlightedPlan(plans, today);
-
-  if (!plan) {
+  if (!trip) {
     return (
       <section
         aria-labelledby="highlighted-trip-heading"
@@ -50,31 +42,20 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
     );
   }
 
-  const start = parseISO(plan.startDate ?? "");
-  const end = parseISO(plan.endDate ?? "");
-  const inProgress = isPlanInProgress(start, end, today);
-  const totalDays = end >= start ? differenceInCalendarDays(end, start) + 1 : null;
-
-  const dateLabel = (date: Date) =>
-    isValid(date) ? format.dateTime(date, { month: "short", day: "numeric" }) : t("tbd");
-
-  const coverImage = plan.coverImage ?? DEFAULT_PLAN_COVER_IMAGE;
-  const backgroundImage = `url("${coverImage.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}")`;
+  const { plan, start, end, dayCount, currentDay, inProgress } = trip;
+  const dateLabel = (date: Date | null) =>
+    date ? format.dateTime(date, { month: "short", day: "numeric" }) : t("tbd");
 
   return (
     <section aria-labelledby="highlighted-trip-heading">
       <Link
-        href={`/p/${plan.id}`}
+        href={planPath(plan.id)}
         className={surfaceStyles({
           interactive: true,
           className: "group grid overflow-hidden md:grid-cols-2",
         })}>
         <div className="relative aspect-16/10 overflow-hidden bg-muted md:aspect-auto md:min-h-72">
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-cover bg-center motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
-            style={{ backgroundImage }}
-          />
+          <TripCover image={plan.coverImage} />
 
           <p className="absolute inset-s-4 top-4 flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-full bg-backdrop px-3 py-1.5 text-sm font-medium text-white">
             {inProgress ? (
@@ -98,7 +79,7 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
 
               <p className="text-sm text-muted-foreground">
                 {dateLabel(start)} – {dateLabel(end)}
-                {totalDays !== null ? ` · ${t("dayCount", { count: totalDays })}` : null}
+                {dayCount !== null ? ` · ${t("dayCount", { count: dayCount })}` : null}
               </p>
             </div>
 
@@ -110,16 +91,12 @@ export async function HighlightedTrip({ plans, today = startOfToday() }: Highlig
           </div>
 
           <div className="border-t pt-5">
-            {inProgress && totalDays !== null ? (
-              <TripProgress
-                currentDay={differenceInCalendarDays(today, start) + 1}
-                totalDays={totalDays}
-                t={t}
-              />
+            {inProgress && currentDay !== null && dayCount !== null ? (
+              <TripProgress currentDay={currentDay} totalDays={dayCount} />
             ) : (
               <p className="text-2xl font-medium text-muted-foreground tabular-nums">
                 {t.rich("tripCountdownValue", {
-                  count: Math.max(0, differenceInCalendarDays(start, today)),
+                  count: Math.max(0, 1 - (currentDay ?? 1)),
                   number: bigNumber,
                 })}
               </p>
@@ -138,10 +115,11 @@ function bigNumber(chunks: ReactNode) {
 interface TripProgressProps {
   currentDay: number;
   totalDays: number;
-  t: Translator;
 }
 
-function TripProgress({ currentDay, totalDays, t }: TripProgressProps) {
+function TripProgress({ currentDay, totalDays }: TripProgressProps) {
+  const t = useTranslations();
+
   return (
     <div className="space-y-4">
       <p className="text-2xl font-medium text-muted-foreground tabular-nums">

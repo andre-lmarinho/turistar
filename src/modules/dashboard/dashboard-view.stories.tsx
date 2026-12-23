@@ -22,15 +22,12 @@ function trip(destination: string, start: number, end: number): UserPlannerSumma
 
 const plans = [trip("Lisbon", 12, 16), trip("Rome", 40, 45), trip("Tokyo", -60, -50)];
 
-function destination(name: string, country: string): UserDestination {
-  const plan = plans.find((item) => item.destination === name) ?? plans[0];
-  return {
-    planId: plan.id,
-    planTitle: plan.title,
-    country,
-    activityCount: 8,
-  };
-}
+const visited = (country: string, plan: UserPlannerSummary): UserDestination => ({
+  planId: plan.id,
+  planTitle: plan.title,
+  country,
+  activityCount: 8,
+});
 
 const meta = {
   title: "App/Dashboard/DashboardView",
@@ -38,7 +35,8 @@ const meta = {
   parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "52rem" } } },
   args: {
     plans,
-    destinations: [destination("Lisbon", "PT"), destination("Rome", "IT"), destination("Tokyo", "JP")],
+    destinations: [visited("PT", plans[0]), visited("IT", plans[1]), visited("JP", plans[2])],
+    isDemo: false,
   },
   render: (args) => (
     <Suspense>
@@ -63,7 +61,7 @@ export const CurrentTrip: Story = {
 };
 
 export const PastTripsOnly: Story = {
-  args: { plans: plans.slice(2), destinations: [destination("Tokyo", "JP")] },
+  args: { plans: plans.slice(2), destinations: [visited("JP", plans[2])] },
 };
 
 export const NoTrips: Story = {
