@@ -18,32 +18,10 @@ describe("buildInitialDays", () => {
 
     const result = buildInitialDays(dates);
 
-    expect(result).toHaveLength(3);
-    expect(result[0].id).toBe("2024-01-01");
-    expect(result[1].id).toBe("2024-01-02");
-    expect(result[2].id).toBe("2024-01-03");
-  });
-
-  it("each day has empty activities array", () => {
-    const dates = [new Date("2024-01-01")];
-
-    const result = buildInitialDays(dates);
-
-    expect(result[0].activities).toEqual([]);
-  });
-
-  it("handles single day", () => {
-    const dates = [new Date("2024-03-15")];
-
-    const result = buildInitialDays(dates);
-
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe("2024-03-15");
-  });
-
-  it("handles empty array", () => {
-    const result = buildInitialDays([]);
-
-    expect(result).toEqual([]);
+    expect(result).toMatchObject([
+      { id: "2024-01-01", activities: [] },
+      { id: "2024-01-02", activities: [] },
+      { id: "2024-01-03", activities: [] },
+    ]);
   });
 });

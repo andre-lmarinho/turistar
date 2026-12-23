@@ -27,12 +27,12 @@ export function ActivityDrag({
 }: {
   id: string;
   days: DayPlan[];
-  onActivityMove?: (activityId: string, destination: ActivityDestination) => void;
+  onActivityMove: (activityId: string, destination: ActivityDestination) => void;
   children: ReactNode;
 }) {
   const t = useTranslations();
   const { activeId, destination, sensors, handleDragStart, handleDragOver, handleDragEnd, handleDragCancel } =
-    useDragHandlers(days, { onActivityMove });
+    useDragHandlers(days, onActivityMove);
   const activeActivity = activeId
     ? days.flatMap((day) => day.activities).find((activity) => activity.id === activeId)
     : undefined;
@@ -109,7 +109,6 @@ function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBe
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useSortable({
     id: activity.id,
   });
-  const { ...keyboardListeners } = listeners ?? {};
 
   return (
     <article
@@ -133,7 +132,7 @@ function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBe
         label={`${reorder}: ${title}`}
         ref={setActivatorNodeRef}
         {...attributes}
-        onKeyDown={(event) => keyboardListeners.onKeyDown?.(event)}
+        onKeyDown={(event) => listeners?.onKeyDown?.(event)}
         data-testid="activity-drag-handle"
         className="size-4 min-h-8 min-w-8 cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
       />

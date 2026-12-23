@@ -6,7 +6,7 @@ import { useController, useForm } from "react-hook-form";
 import type { DayPlan } from "@/features/activity/types";
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
-import { FieldErrorMessage, Form, InputField, Select } from "@/ui/components/inputs";
+import { Form, InputField, Select } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   createDialog,
@@ -15,15 +15,15 @@ import {
   DialogHeader,
   toast,
 } from "@/ui/components/overlays";
-
+import { CURRENCY_SYMBOL } from "../../../lib/currency";
+import { formatTripDay } from "../../../lib/tripDay";
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
-import { isValidAmount, parseAmount } from "../lib/money";
-import { formatTripDay } from "../lib/tripDay";
+import { parseAmount } from "../lib/money";
 
 type DialogLedger = Pick<BudgetLedger, "saveEntry" | "removeEntry" | "isBusy">;
 
-export interface ExpenseDraft {
+interface ExpenseDraft {
   id?: string;
   description: string;
   category: CategoryKey;
@@ -32,7 +32,7 @@ export interface ExpenseDraft {
   day: string;
 }
 
-export const EMPTY_DRAFT: ExpenseDraft = {
+const EMPTY_DRAFT: ExpenseDraft = {
   description: "",
   category: "transport",
   amount: "",
@@ -120,7 +120,6 @@ function ExpenseFormBody({
   const categoryField = useController({
     control,
     name: "category",
-    rules: { validate: (value) => CATEGORY_KEYS.includes(value) || "categoryRequired" },
   });
 
   const dayField = useController({ control, name: "day" });
@@ -181,14 +180,12 @@ function ExpenseFormBody({
               id: `category-${idSuffix}`,
               ref: categoryField.field.ref,
               onBlur: categoryField.field.onBlur,
-              "aria-invalid": categoryField.fieldState.invalid,
             }}
           />
-          <FieldErrorMessage fieldName="category" />
         </div>
         <div className="relative">
           <span className="text-muted-foreground pointer-events-none absolute top-7 inset-s-3 z-10 flex h-8.5 items-center">
-            $
+            {CURRENCY_SYMBOL}
           </span>
           <InputField
             id={`amount-${idSuffix}`}
@@ -199,7 +196,7 @@ function ExpenseFormBody({
             className="ps-8 text-end font-semibold tabular-nums"
             readOnly={isLocked}
             {...register("amount", {
-              validate: (value) => isValidAmount(parseAmount(value)) || "expenseAmountInvalid",
+              validate: (value) => parseAmount(value) > 0 || "expenseAmountInvalid",
             })}
           />
         </div>
@@ -245,7 +242,7 @@ function ExpenseFormBody({
           <Button type="button" variant="ghost" disabled={isLocked} onClick={onCancel}>
             {t("cancel")}
           </Button>
-          <Button type="submit" disabled={isLocked} aria-disabled={isLocked} loading={isLocked}>
+          <Button type="submit" disabled={isLocked} loading={isLocked}>
             {t("saveEntry")}
           </Button>
         </div>

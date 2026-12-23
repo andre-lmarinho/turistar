@@ -3,7 +3,7 @@ import { mockTRPC } from "@tests/utils/trpc";
 import { afterEach, beforeEach, vi } from "vitest";
 import { formatDay } from "@/features/activity/lib/dayOperations";
 import type { Activity, DayPlan } from "@/features/activity/types";
-import type { PlannerExperience } from "@/features/plan/services/PlanService";
+import type { PlannerExperience } from "@/features/plan/types";
 import { toast } from "@/ui/components/overlays";
 import { PlannerView } from "./planner-view";
 
@@ -17,8 +17,11 @@ const { updatePlanMock, createActivityMock, discardPendingMock, documentState, a
 
 const experience = {
   planId: "p1",
-  destination: "Trip",
-  viewerUserId: null,
+  title: "Trip",
+  destination: "Lisbon",
+  description: null,
+  coordinates: { lat: 38.7, lng: -9.1 },
+  viewerUserId: "user-1",
   isDemo: false,
   isOwner: false,
   canManageMembers: false,
@@ -33,7 +36,6 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/modules/planner/hooks/usePlannerDocument", () => ({
   usePlannerDocument: () => ({
-    planId: "p1",
     ...documentState,
     discardPending: discardPendingMock,
     createActivity: createActivityMock,
@@ -41,10 +43,8 @@ vi.mock("@/modules/planner/hooks/usePlannerDocument", () => ({
     deleteActivity: actions.remove,
     moveActivity: actions.move,
     retryPending: actions.retry,
-    dest: "Trip",
-    destCoords: null,
-    currentRange: undefined,
-    handleRangeChange: vi.fn(),
+    range: undefined,
+    changeRange: vi.fn(),
   }),
 }));
 
@@ -55,7 +55,7 @@ vi.mock("@/modules/planner/views/BudgetView/BudgetView", () => ({
 vi.mock("@/modules/planner/views/MapView", async () => {
   const { activityDialogHandle } = await import("./components/ActivityDialog");
   return {
-    default: () => (
+    MapView: () => (
       <button type="button" onClick={() => activityDialogHandle.openWithPayload({ activityId: "a" })}>
         Map marker
       </button>

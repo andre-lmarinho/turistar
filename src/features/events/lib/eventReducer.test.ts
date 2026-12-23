@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DayPlan } from "@/features/activity/types";
 
 import { applyEvent, reduceEvents } from "../lib/eventReducer";
-import type { EventRecord, PlanOperation } from "../types";
+import type { PlanOperation } from "../types";
 
 const baseDay: DayPlan = {
   id: "day-1",
@@ -17,12 +17,8 @@ const baseDay: DayPlan = {
 
 describe("eventReducer", () => {
   it("inserts created activities at the correct ordered position", () => {
-    const createdEvent: EventRecord = {
-      id: "evt-1",
-      planId: "plan-1",
-      version: 2,
+    const createdEvent: PlanOperation = {
       type: "activity.created",
-      createdAt: new Date().toISOString(),
       payload: {
         dayId: "day-1",
         position: "2048",
@@ -45,12 +41,8 @@ describe("eventReducer", () => {
       { id: "day-late", label: "Departure", position: "2048", activities: [] },
     ];
 
-    const createdDayEvent: EventRecord = {
-      id: "evt-2",
-      planId: "plan-1",
-      version: 3,
+    const createdDayEvent: PlanOperation = {
       type: "day.created",
-      createdAt: new Date().toISOString(),
       payload: {
         day: {
           id: "day-mid",
@@ -73,12 +65,8 @@ describe("eventReducer", () => {
       { id: "day-c", label: "Departure", position: "2048", activities: [] },
     ];
 
-    const reorderEvent: EventRecord = {
-      id: "evt-3",
-      planId: "plan-1",
-      version: 4,
+    const reorderEvent: PlanOperation = {
       type: "day.reordered",
-      createdAt: new Date().toISOString(),
       payload: {
         dayId: "day-b",
         position: "64",
@@ -91,7 +79,7 @@ describe("eventReducer", () => {
   });
 });
 
-it("replays the same transitions locally and from history without mutating the input", () => {
+it("replays a history without mutating the input, even when a move names a stale source", () => {
   const original = structuredClone(baseDay);
   const operations: PlanOperation[] = [
     {
@@ -111,20 +99,7 @@ it("replays the same transitions locally and from history without mutating the i
     { type: "activity.deleted", payload: { activityId: "a-3" } },
   ];
   const local = operations.reduce(applyEvent, [baseDay]);
-  const history = operations.map(
-    (operation, index): EventRecord => ({
-      ...operation,
-      id: `e${index}`,
-      planId: "p1",
-      version: index + 1,
-      createdAt: new Date(0).toISOString(),
-    })
-  );
-  const confirmed = reduceEvents(
-    { days: [baseDay], version: 0, updatedAt: new Date(0).toISOString() },
-    history
-  );
-  expect(confirmed.days).toEqual(local);
+  expect(reduceEvents([baseDay], operations)).toEqual(local);
   expect(local[0].activities).toHaveLength(1);
   expect(local[0].activities[0]).toMatchObject({ id: "a-1", description: "Local note" });
   expect(local[1].activities).toEqual([]);

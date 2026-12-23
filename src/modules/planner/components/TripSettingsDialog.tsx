@@ -6,10 +6,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { useController, useForm } from "react-hook-form";
-import { descriptionLimit } from "@/features/plan/lib/tripSettings";
-import type { PlannerExperience } from "@/features/plan/services/PlanService";
+import { MAX_DESCRIPTION_LENGTH, type PlannerExperience } from "@/features/plan/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { AutocompletePlace } from "@/features/search/types";
+import { HOME_PATH } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker, FieldErrorMessage, Form, inputStyles, Label } from "@/ui/components/inputs";
@@ -85,7 +85,7 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
       ...(destinationChanged && {
         destination: name,
         coordinates:
-          latitude !== undefined && longitude !== undefined ? { lat: latitude, lng: longitude } : undefined,
+          latitude !== undefined && longitude !== undefined ? { lat: latitude, lng: longitude } : null,
       }),
     });
     // The dialog stays open if the dates fail next, so do not send these values again.
@@ -157,7 +157,7 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
             <textarea
               id="trip-description"
               className={cn(inputStyles, "min-h-20 py-2")}
-              maxLength={descriptionLimit}
+              maxLength={MAX_DESCRIPTION_LENGTH}
               disabled={busy}
               {...form.register("description")}
             />
@@ -181,7 +181,8 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
                 pendingLabel={t("deleting")}
                 isPending={remove.isPending}
                 onConfirm={async () => {
-                  router.push(await remove.mutateAsync({ planId: trip.planId }));
+                  await remove.mutateAsync({ planId: trip.planId });
+                  router.push(HOME_PATH);
                   router.refresh();
                 }}
               />

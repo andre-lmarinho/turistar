@@ -1,365 +1,193 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Viewer } from "@/features/auth/lib/session";
+
 import type { BudgetRepository } from "@/features/budget/repositories/BudgetRepository";
-import type { ProfileRepository } from "@/features/profile/repositories/ProfileRepository";
-import { fetchGeoapifyPlaceDetails } from "@/features/search/services/GeoapifyService";
-import { fetchWikidataImage } from "@/features/search/services/WikidataService";
-import type { SnapshotsService } from "@/features/snapshots/services/SnapshotsService";
+import type { EventsRepository } from "@/features/events/repositories/EventsRepository";
+import { fetchPlaceDetails } from "@/features/search/services/fetchPlaceDetails";
+
 import type { PlanRepository } from "../repositories/PlanRepository";
 import { PlanService } from "./PlanService";
 
-const { fetchProfile } = vi.hoisted(() => ({ fetchProfile: vi.fn() }));
-vi.mock("@/features/search/services/GeoapifyService", () => ({
-  fetchGeoapifyPlaceDetails: vi.fn(),
-}));
-vi.mock("@/features/search/services/WikidataService", () => ({
-  fetchWikidataImage: vi.fn(),
-}));
+vi.mock("@/features/search/services/fetchPlaceDetails", () => ({ fetchPlaceDetails: vi.fn() }));
 
-const SLUG = "abc123slug";
-
-// Private plan where the only member is the owner.
-const OWNED_PLAN = {
-  id: "plan-1",
-  ownerId: "owner-1",
-  members: [{ userId: "owner-1", tier: "admin" }],
-  destinationName: "Rome",
+const PLAN_ID = "123e4567-e89b-42d3-a456-426614174000";
+const plan = {
+  id: PLAN_ID,
+  ownerId: "owner",
   title: "Trip",
-  budget: null,
-  startDate: null,
-  endDate: null,
+  destination: "Rome",
+  description: null,
+  startDate: "2026-09-10",
+  endDate: "2026-09-11",
+  latitude: 0,
+  longitude: 0,
+  members: [
+    { userId: "admin", tier: "admin" },
+    { userId: "member", tier: "member" },
+  ],
 };
+const repo = {
+  fetchPlan: vi.fn(),
+  fetchPlanSummaries: vi.fn(),
+  createPlan: vi.fn(),
+  updatePlan: vi.fn(),
+  deletePlan: vi.fn(),
+};
+const fetchSnapshot = vi.fn();
+const fetchEntries = vi.fn();
 
-function makeService(repo: Partial<PlanRepository>, viewer: Viewer | null = { id: "owner-1", email: null }) {
-  const budgetRepo = {
-    fetchPlanBudgetEntries: vi.fn().mockResolvedValue([]),
-  } as unknown as BudgetRepository;
-  const profileRepo = { fetchProfile } as unknown as ProfileRepository;
-  const snapshots = {
-    fetchSnapshot: vi.fn().mockResolvedValue({ version: 0, days: [], updatedAt: new Date(0).toISOString() }),
-  } as unknown as SnapshotsService;
-  return new PlanService(repo as PlanRepository, budgetRepo, profileRepo, snapshots, viewer);
+function serviceFor(userId: string) {
+  return new PlanService(
+    repo as unknown as PlanRepository,
+    { fetchEntries } as unknown as BudgetRepository,
+    { fetchSnapshot } as unknown as EventsRepository,
+    { id: userId, email: null }
+  );
 }
 
-describe("PlanService", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(fetchProfile).mockResolvedValue(null);
-  });
-
-  describe("getPlannerExperience — membership-only access", () => {
-    it("throws NOT_FOUND when the plan does not exist", async () => {
-      const service = makeService({
-        fetchPlanBySlug: vi.fn().mockResolvedValue(null),
-      });
-
-      await expect(service.getPlannerExperience({ identifier: SLUG })).rejects.toMatchObject({
-        code: "NOT_FOUND",
-      });
-    });
-
-    it("throws FORBIDDEN for a non-member", async () => {
-      const service = makeService(
-        { fetchPlanBySlug: vi.fn().mockResolvedValue({ ...OWNED_PLAN, members: [] }) },
-        { id: "stranger", email: null }
-      );
-
-      await expect(service.getPlannerExperience({ identifier: SLUG })).rejects.toMatchObject({
-        code: "FORBIDDEN",
-      });
-    });
-  });
-
-  describe("deletePlan", () => {
-    it("throws BAD_REQUEST for an empty id", async () => {
-      const service = makeService({}, null);
-      await expect(service.deletePlan("   ")).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    });
-
-    it("throws NOT_FOUND when the plan does not exist", async () => {
-      const service = makeService({
-        fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(null),
-      });
-
-      await expect(service.deletePlan("plan-1")).rejects.toMatchObject({ code: "NOT_FOUND" });
-    });
-
-    it("throws FORBIDDEN for a non-owner", async () => {
-      const service = makeService(
-        { fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(OWNED_PLAN) },
-        { id: "other", email: null }
-      );
-
-      await expect(service.deletePlan("plan-1")).rejects.toMatchObject({ code: "FORBIDDEN" });
-    });
-
-    it("deletes the plan and resolves a redirect to the user's public page", async () => {
-      vi.mocked(fetchProfile).mockResolvedValue({ slug: "owner-slug", displayName: null });
-      const deleteFn = vi.fn().mockResolvedValue(undefined);
-      const service = makeService({
-        fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(OWNED_PLAN),
-        delete: deleteFn,
-      });
-
-      await expect(service.deletePlan("plan-1")).resolves.toBe("/u/owner-slug");
-
-      expect(deleteFn).toHaveBeenCalledWith("plan-1");
-    });
-  });
-
-  describe("member mutations", () => {
-    it("throws UNAUTHORIZED for an anonymous update caller without hitting the repo", async () => {
-      const service = makeService({}, null);
-      await expect(service.update({ planId: "plan-1", title: "New" })).rejects.toMatchObject({
-        code: "UNAUTHORIZED",
-      });
-    });
-
-    it("updates title and metadata through one authorized operation", async () => {
-      const update = vi.fn().mockResolvedValue(undefined);
-      const service = makeService({
-        fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(OWNED_PLAN),
-        update,
-      });
-
-      await service.update({
-        planId: "plan-1",
-        title: "New title",
-        description: "Travel notes",
-      });
-
-      expect(update).toHaveBeenCalledWith({
-        planId: "plan-1",
-        title: "New title",
-        description: "Travel notes",
-      });
-    });
-
-    it("allows demo users to update title and metadata", async () => {
-      const update = vi.fn().mockResolvedValue(undefined);
-      const service = makeService(
-        {
-          fetchPlanByIdWithMembers: vi.fn().mockResolvedValue(OWNED_PLAN),
-          update,
-        },
-        { id: "owner-1", email: "demo@turistar.me" }
-      );
-
-      await service.update({ planId: "plan-1", title: "Demo title", description: "Notes" });
-      expect(update).toHaveBeenCalledWith({
-        planId: "plan-1",
-        title: "Demo title",
-        description: "Notes",
-      });
-    });
-  });
-
-  describe("createUserPlan", () => {
-    it("rejects a reversed date range before looking up a cover or writing", async () => {
-      const createPlan = vi.fn();
-      const service = makeService({ createPlan });
-
-      await expect(
-        service.createUserPlan({
-          title: "Paris trip",
-          destination: { name: "Paris", placeId: "place-123" },
-          startDate: "2024-01-15",
-          endDate: "2024-01-10",
-        })
-      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-
-      expect(fetchGeoapifyPlaceDetails).not.toHaveBeenCalled();
-      expect(createPlan).not.toHaveBeenCalled();
-    });
-
-    it("requires a user and delegates to the repo, returning formatted output", async () => {
-      const createPlan = vi.fn().mockResolvedValue({ id: "plan-123" });
-      const service = makeService({ createPlan });
-
-      const result = await service.createUserPlan({
-        title: "Paris trip",
-        destination: { name: "Paris", country: "FR" },
-        startDate: "2024-01-10",
-        endDate: "2024-01-15",
-      });
-
-      expect(result).toEqual({ planId: "plan-123" });
-      expect(createPlan).toHaveBeenCalledWith({
-        title: "Paris trip",
-        destName: "Paris",
-        destLat: undefined,
-        destLong: undefined,
-        destCountry: "FR",
-        startDate: "2024-01-10",
-        endDate: "2024-01-15",
-        userId: "owner-1",
-        coverImage: undefined,
-      });
-    });
-
-    it("creates the plan with its resolved cover image", async () => {
-      vi.mocked(fetchGeoapifyPlaceDetails).mockResolvedValue({
-        formatted: "Paris, France",
-        description: undefined,
-        wikidataId: "Q90",
-      });
-      vi.mocked(fetchWikidataImage).mockResolvedValue("https://wikimedia.org/image.jpg");
-      const createPlan = vi.fn().mockResolvedValue({ id: "plan-123" });
-      const service = makeService({ createPlan });
-
-      await service.createUserPlan({
-        title: "Paris trip",
-        destination: { name: "Paris", placeId: "place-123" },
-        startDate: "2024-01-10",
-        endDate: "2024-01-15",
-      });
-
-      expect(createPlan).toHaveBeenCalledWith(
-        expect.objectContaining({ coverImage: "https://wikimedia.org/image.jpg" })
-      );
-    });
-
-    it("creates the plan without a cover when image lookup fails", async () => {
-      const error = new Error("provider unavailable");
-      vi.mocked(fetchGeoapifyPlaceDetails).mockRejectedValue(error);
-      const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const createPlan = vi.fn().mockResolvedValue({ id: "plan-123" });
-      const service = makeService({ createPlan });
-
-      await service.createUserPlan({
-        title: "Paris trip",
-        destination: { name: "Paris", placeId: "place-123" },
-        startDate: "2024-01-10",
-        endDate: "2024-01-15",
-      });
-
-      expect(createPlan).toHaveBeenCalledWith(expect.objectContaining({ coverImage: undefined }));
-      expect(consoleSpy).toHaveBeenCalledWith("Failed to fetch cover image metadata", {
-        placeId: "place-123",
-        error,
-      });
-      consoleSpy.mockRestore();
-    });
-  });
+beforeEach(() => {
+  vi.resetAllMocks();
+  repo.fetchPlan.mockResolvedValue(plan);
+  repo.createPlan.mockResolvedValue(PLAN_ID);
+  fetchSnapshot.mockResolvedValue({ version: 0, days: [] });
+  fetchEntries.mockResolvedValue([]);
 });
 
-describe("dashboard projection", () => {
-  const summary = {
-    id: "plan-1",
-    title: "Trip",
-    destination: " Lisbon ",
-    country: "PT",
-    latitude: null,
-    longitude: null,
-    startDate: null,
-    endDate: null,
-    updatedAt: null,
-    coverImage: null,
-    activityCount: 2,
-  };
-
-  it("limits cards to 50 without truncating the map, preserving query order", async () => {
-    const rows = Array.from({ length: 55 }, (_, i) => ({ ...summary, id: `plan-${i}` }));
-    const fetchUserPlanSummaries = vi.fn().mockResolvedValue(rows);
-    const result = await makeService({ fetchUserPlanSummaries }).getUserDashboard();
-    expect(result.plans.map((p) => p.id)).toEqual(rows.slice(0, 50).map((p) => p.id));
-    expect(result.plans[0]).toEqual({
-      id: "plan-0",
-      title: "Trip",
-      destination: " Lisbon ",
-      startDate: null,
-      endDate: null,
-      updatedAt: null,
-      coverImage: null,
+describe("access to a plan", () => {
+  it("reports a plan that does not exist", async () => {
+    repo.fetchPlan.mockResolvedValue(null);
+    await expect(serviceFor("owner").getPlannerExperience("slug")).rejects.toMatchObject({
+      code: "NOT_FOUND",
     });
-    expect(result.destinations).toHaveLength(55);
-    expect(result.destinations.at(-1)).toEqual({
-      planId: "plan-54",
-      planTitle: "Trip",
-      startDate: null,
-      endDate: null,
-      name: "Lisbon",
-      country: "PT",
-      lat: null,
-      lng: null,
-      activityCount: 2,
-    });
-    expect(fetchUserPlanSummaries).toHaveBeenCalledOnce();
   });
 
-  it("keeps destination-less cards but excludes them from the map", async () => {
-    const fetchUserPlanSummaries = vi.fn().mockResolvedValue([
-      { ...summary, destination: null },
-      { ...summary, id: "blank", destination: "  " },
-    ]);
-    const result = await makeService({ fetchUserPlanSummaries }).getUserDashboard();
-    expect(result.plans).toHaveLength(2);
-    expect(result.destinations).toEqual([]);
-  });
-
-  it("returns an empty dashboard when the user has no plans", async () => {
-    const fetchUserPlanSummaries = vi.fn().mockResolvedValue([]);
-    expect(await makeService({ fetchUserPlanSummaries }).getUserDashboard()).toEqual({
-      plans: [],
-      destinations: [],
-    });
+  it("refuses everything to a stranger", async () => {
+    const service = serviceFor("stranger");
+    const forbidden = { code: "FORBIDDEN" };
+    await expect(service.getPlannerExperience(PLAN_ID)).rejects.toMatchObject(forbidden);
+    await expect(service.updatePlan(PLAN_ID, { title: "Mine" })).rejects.toMatchObject(forbidden);
+    await expect(service.deletePlan(PLAN_ID)).rejects.toMatchObject(forbidden);
+    expect(repo.updatePlan).not.toHaveBeenCalled();
+    expect(repo.deletePlan).not.toHaveBeenCalled();
   });
 
   it.each([
-    [null, "Lisbon", "Lisbon", "Untitled trip"],
-    [null, null, "Untitled plan", undefined],
-    ["  ", "Lisbon", "  ", "Untitled trip"],
-    [" Trip ", "Lisbon", " Trip ", "Trip"],
-  ])(
-    "uses the expected titles for %j and destination %j",
-    async (title, destination, cardTitle, mapTitle) => {
-      const fetchUserPlanSummaries = vi.fn().mockResolvedValue([{ ...summary, title, destination }]);
-      const result = await makeService({ fetchUserPlanSummaries }).getUserDashboard();
-      expect(result.plans[0].title).toBe(cardTitle);
-      expect(result.destinations[0]?.planTitle).toBe(mapTitle);
-    }
-  );
+    ["owner", { isOwner: true, canManageMembers: true }],
+    ["admin", { isOwner: false, canManageMembers: true }],
+    ["member", { isOwner: false, canManageMembers: false }],
+  ])("opens the planner for the %s with matching rights", async (userId, rights) => {
+    await expect(serviceFor(userId).getPlannerExperience(PLAN_ID)).resolves.toMatchObject(rights);
+  });
 
-  it("preserves dates, coordinates, cover and zero activity counts", async () => {
-    const fetchUserPlanSummaries = vi.fn().mockResolvedValue([
-      {
-        ...summary,
-        startDate: "2026-09-01",
-        endDate: "2026-09-03",
-        updatedAt: "2026-09-01T12:00:00Z",
-        coverImage: "https://example.com/cover.jpg",
-        latitude: 0,
-        longitude: 0,
-        activityCount: 0,
-      },
-    ]);
-    const result = await makeService({ fetchUserPlanSummaries }).getUserDashboard();
-    expect(result.plans[0]).toMatchObject({
-      startDate: "2026-09-01",
-      endDate: "2026-09-03",
-      updatedAt: "2026-09-01T12:00:00Z",
-      coverImage: "https://example.com/cover.jpg",
+  it("lets a member rename the plan, and only the owner delete it", async () => {
+    await serviceFor("member").updatePlan(PLAN_ID, { title: "New title" });
+    expect(repo.updatePlan).toHaveBeenCalledWith(PLAN_ID, { title: "New title" });
+
+    await expect(serviceFor("admin").deletePlan(PLAN_ID)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(repo.deletePlan).not.toHaveBeenCalled();
+    await serviceFor("owner").deletePlan(PLAN_ID);
+    expect(repo.deletePlan).toHaveBeenCalledWith(PLAN_ID);
+  });
+});
+
+describe("getPlannerExperience", () => {
+  it.each([
+    [PLAN_ID, "id"],
+    ["rome-2026", "public_slug"],
+  ])("looks up %s by %s", async (identifier, column) => {
+    await serviceFor("owner").getPlannerExperience(identifier);
+    expect(repo.fetchPlan).toHaveBeenCalledWith(column, identifier);
+  });
+
+  it("starts a new plan with its trip dates and keeps coordinates at zero", async () => {
+    const experience = await serviceFor("owner").getPlannerExperience(PLAN_ID);
+    expect(experience.initialDays.map(({ id }) => id)).toEqual(["2026-09-10", "2026-09-11"]);
+    expect(experience.coordinates).toEqual({ lat: 0, lng: 0 });
+  });
+
+  it("opens the saved itinerary of a plan that has one", async () => {
+    const days = [{ id: "2026-10-01", label: "Day 1", position: "1024", activities: [] }];
+    fetchSnapshot.mockResolvedValue({ version: 3, days });
+    const experience = await serviceFor("owner").getPlannerExperience(PLAN_ID);
+    expect(experience.initialDays).toEqual(days);
+  });
+});
+
+describe("createPlan", () => {
+  const trip = {
+    title: "Paris trip",
+    destination: { name: "Paris", placeId: "place-123" },
+    startDate: "2024-01-10",
+    endDate: "2024-01-15",
+  };
+
+  it("rejects a reversed date range before it looks up a cover or writes", async () => {
+    await expect(serviceFor("owner").createPlan({ ...trip, endDate: "2024-01-09" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
     });
-    expect(result.destinations[0]).toMatchObject({
-      startDate: "2026-09-01",
-      endDate: "2026-09-03",
-      lat: 0,
-      lng: 0,
+    expect(fetchPlaceDetails).not.toHaveBeenCalled();
+    expect(repo.createPlan).not.toHaveBeenCalled();
+  });
+
+  it("uses the photo of the destination as the cover", async () => {
+    vi.mocked(fetchPlaceDetails).mockResolvedValue({
+      address: "Paris, France",
+      imageUrl: "https://upload.wikimedia.org/image.jpg",
+    });
+    await expect(serviceFor("owner").createPlan(trip)).resolves.toEqual({ planId: PLAN_ID });
+    expect(repo.createPlan).toHaveBeenCalledWith("owner", trip, "https://upload.wikimedia.org/image.jpg");
+  });
+
+  it("creates the plan without a cover when the lookup fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(fetchPlaceDetails).mockRejectedValue(new Error("provider unavailable"));
+    await expect(serviceFor("owner").createPlan(trip)).resolves.toEqual({ planId: PLAN_ID });
+    expect(repo.createPlan).toHaveBeenCalledWith("owner", trip, undefined);
+  });
+});
+
+describe("getUserDashboard", () => {
+  const summary = {
+    id: "plan-1",
+    title: "Trip",
+    destination: "Lisbon",
+    country: "PT",
+    startDate: "2026-09-01",
+    endDate: "2026-09-03",
+    coverImage: "https://example.com/cover.jpg",
+    activityCount: 0,
+  };
+
+  it("limits the cards to 50 without truncating the map", async () => {
+    const rows = Array.from({ length: 55 }, (_, index) => ({ ...summary, id: `plan-${index}` }));
+    repo.fetchPlanSummaries.mockResolvedValue(rows);
+    const { plans, destinations } = await serviceFor("owner").getUserDashboard();
+    expect(plans.map(({ id }) => id)).toEqual(rows.slice(0, 50).map(({ id }) => id));
+    expect(destinations).toHaveLength(55);
+    expect(destinations.at(-1)).toEqual({
+      planId: "plan-54",
+      planTitle: "Trip",
+      country: "PT",
       activityCount: 0,
     });
   });
 
-  it("propagates read failures instead of returning an empty dashboard", async () => {
-    const error = new Error("Dashboard unavailable");
-    const fetchUserPlanSummaries = vi.fn().mockRejectedValue(error);
-    await expect(makeService({ fetchUserPlanSummaries }).getUserDashboard()).rejects.toBe(error);
+  it("keeps cards without a destination but leaves them off the map", async () => {
+    repo.fetchPlanSummaries.mockResolvedValue([
+      { ...summary, destination: null },
+      { ...summary, id: "blank", destination: "  " },
+    ]);
+    const { plans, destinations } = await serviceFor("owner").getUserDashboard();
+    expect(plans).toHaveLength(2);
+    expect(destinations).toEqual([]);
   });
 
-  it("requires authentication before querying", async () => {
-    const fetchUserPlanSummaries = vi.fn();
-    await expect(makeService({ fetchUserPlanSummaries }, null).getUserDashboard()).rejects.toMatchObject({
-      code: "UNAUTHORIZED",
-    });
-    expect(fetchUserPlanSummaries).not.toHaveBeenCalled();
+  it.each([
+    [" Trip ", "Lisbon", "Trip"],
+    ["  ", "Lisbon", "Lisbon"],
+    [null, null, "Untitled plan"],
+  ])("names a plan with title %j and destination %j %j", async (title, destination, expected) => {
+    repo.fetchPlanSummaries.mockResolvedValue([{ ...summary, title, destination }]);
+    const { plans } = await serviceFor("owner").getUserDashboard();
+    expect(plans[0].title).toBe(expected);
   });
 });

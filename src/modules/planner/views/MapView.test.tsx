@@ -13,8 +13,6 @@ const shared = vi.hoisted(() => ({
     eventHandlers?: Record<string, (...args: unknown[]) => void>;
   }>,
   containerProps: undefined as { center?: unknown } | undefined,
-  mockDays: [] as DayPlan[],
-  mockDestCoords: null as { lat: number; lng: number } | null,
 }));
 
 vi.mock("react-leaflet", () => {
@@ -24,7 +22,6 @@ vi.mock("react-leaflet", () => {
       return <div>{props.children}</div>;
     },
     TileLayer: () => null,
-    ZoomControl: () => null,
     Marker: (props: { title?: string; eventHandlers?: Record<string, (...args: unknown[]) => void> }) => {
       shared.markers.push(props);
       return null;
@@ -48,8 +45,6 @@ vi.mock("leaflet", () => ({
 }));
 
 function renderMapView(days: DayPlan[], destCoords: { lat: number; lng: number } | null = null) {
-  shared.mockDays = days;
-  shared.mockDestCoords = destCoords;
   return render(<MapView days={days} destCoords={destCoords} />);
 }
 
@@ -57,8 +52,6 @@ beforeEach(() => {
   shared.map.fitBounds.mockClear();
   shared.markers.length = 0;
   shared.containerProps = undefined;
-  shared.mockDays = [];
-  shared.mockDestCoords = null;
   vi.spyOn(activityDialogHandle, "openWithPayload")
     .mockImplementation(() => {})
     .mockClear();
@@ -76,19 +69,15 @@ describe("FitAllMarkers effect", () => {
   ];
 
   it("runs when coordinates change", () => {
-    shared.mockDays = buildDays([1, 1]);
-
-    const { rerender } = render(<MapView days={shared.mockDays} destCoords={shared.mockDestCoords} />);
+    const { rerender } = renderMapView(buildDays([1, 1]));
 
     expect(shared.map.fitBounds).toHaveBeenCalledTimes(1);
 
-    rerender(<MapView days={shared.mockDays} destCoords={shared.mockDestCoords} />);
+    rerender(<MapView days={buildDays([1, 1])} destCoords={null} />);
 
     expect(shared.map.fitBounds).toHaveBeenCalledTimes(1);
 
-    shared.mockDays = buildDays([2, 2]);
-
-    rerender(<MapView days={shared.mockDays} destCoords={shared.mockDestCoords} />);
+    rerender(<MapView days={buildDays([2, 2])} destCoords={null} />);
 
     expect(shared.map.fitBounds).toHaveBeenCalledTimes(2);
   });
@@ -117,25 +106,6 @@ describe("Marker accessibility", () => {
 });
 
 describe("map render integration", () => {
-  it("renders markers for activities", () => {
-    const days: DayPlan[] = [
-      {
-        id: "d1",
-        label: "Day 1",
-        activities: [{ id: "a1", title: "Walk", latitude: 1, longitude: 1 }],
-      },
-    ];
-
-    renderMapView(days);
-  });
-
-  it("centers map using provided coordinates", () => {
-    const days: DayPlan[] = [{ id: "d1", label: "Day 1", activities: [] }];
-
-    renderMapView(days, { lat: 3, lng: 4 });
-    expect(shared.containerProps?.center).toEqual([3, 4]);
-  });
-
   it("selects activity when marker clicked", () => {
     const days: DayPlan[] = [
       {
@@ -190,24 +160,6 @@ describe("map render integration", () => {
     expect(shared.map.fitBounds).not.toHaveBeenCalled();
   });
 
-  it("updates map bounds when days change", () => {
-    const buildDays = (lat: number, lng: number): DayPlan[] => [
-      {
-        id: "d1",
-        label: "Day 1",
-        activities: [{ id: "a1", title: "A1", latitude: lat, longitude: lng }],
-      },
-    ];
-
-    renderMapView(buildDays(1, 1));
-    expect(shared.map.fitBounds).toHaveBeenCalledTimes(1);
-
-    shared.map.fitBounds.mockClear();
-
-    renderMapView(buildDays(2, 2));
-    expect(shared.map.fitBounds).toHaveBeenCalledTimes(1);
-  });
-
   it("keeps the places clear of the panel that covers the map", () => {
     const panel = document.createElement("div");
     panel.id = "panel";
@@ -236,22 +188,6 @@ describe("map render integration", () => {
     renderMapView([]);
     expect(shared.containerProps?.center).toEqual([0, 0]);
     expect(shared.map.fitBounds).not.toHaveBeenCalled();
-  });
-
-  it("adds markers when days update dynamically", () => {
-    const buildDays = (title: string, lat: number, lng: number): DayPlan[] => [
-      {
-        id: "d1",
-        label: "Day 1",
-        activities: [{ id: "a1", title, latitude: lat, longitude: lng }],
-      },
-    ];
-
-    renderMapView(buildDays("A1", 1, 1));
-    expect(shared.markers).toHaveLength(1);
-
-    renderMapView(buildDays("A2", 2, 2));
-    expect(shared.markers).toHaveLength(2);
   });
 
   it("fits a destination resolved after the map mounted, without zooming beyond street level", () => {

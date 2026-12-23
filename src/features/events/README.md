@@ -1,11 +1,11 @@
 # Events and synchronization
 
 This feature saves activity and day changes as events. The UI shows local edits before the server confirms them.
-One reducer applies local edits, drag previews, and saved events.
+One reducer applies local edits and saved events.
 
 Start with [usePlanCollaboration.ts](hooks/usePlanCollaboration.ts), which owns the queue and recovery, and [eventReducer.ts](lib/eventReducer.ts), which applies each change.
 
-A [PlanOperation](types.ts) has a `type` and `payload`. The hook assigns an ID when it queues the operation. The server assigns its version and timestamp.
+A [PlanOperation](types.ts) has a `type` and `payload`. The hook assigns an ID when it queues the operation. The server assigns its version.
 
 ## How it works
 
@@ -28,8 +28,8 @@ During the initial load, the hook uses the days from the page. After the load, t
 If the server document is empty at version zero, the first edit also sends `day.created` events for all initial days.
 These events keep day labels and empty days. Opening the planner alone does not save the days.
 
-Each plan has its own session. When the user opens a different plan, the UI resets selection and form state.
-The hook ignores responses from the previous session.
+The planner page remounts the planner for each plan, so a session, the selection, and the forms belong to one plan.
+The hook ignores responses that arrive after it unmounts.
 
 ## Conflicts and retry
 
@@ -55,9 +55,9 @@ Events that arrive out of order wait in a buffer. Missing versions trigger a fet
 
 - **Activity dialog:** saves only changed fields, so changing a title preserves another collaborator's notes. A new activity stays in a local draft until creation is accepted. If its day was removed, the editor keeps the draft so the user can choose another day and try again.
 - **Coordinates:** `null` removes a coordinate. An omitted field keeps its value. Zero is valid. JSON serialization omits `undefined`.
-  The event schema in tRPC and `EventsService` rejects non-finite coordinates before the service builds a snapshot or saves events.
-- **Drag and drop:** The UI stores the active ID and destination. The reducer builds the preview from current data.
-  A drop sends one move. A cancel clears the preview.
+  The event schema rejects non-finite coordinates in tRPC, before the service builds a snapshot or saves events.
+- **Drag and drop:** `getActivityDestination` finds the insertion point in the current days, and the UI marks it with a line.
+  Cards stay in place until the drop, which sends one move.
 - **Dates:** shifting a range without changing its length keeps activities on the same trip-day. Resizing keeps overlapping dates and moves activities from removed days to the first or last remaining day.
 
 The reducer applies events in server version order. Edits to different fields combine. For the same field, the later event wins.

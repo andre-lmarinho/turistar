@@ -1,16 +1,11 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
 import { formatDay } from "@/features/activity/lib/dayOperations";
+import { useBrowserValue } from "@/ui/utils/useBrowserValue";
 
-const subscribe = () => () => {};
+const readToday = () => formatDay(new Date()).id;
 
-/** Today as a trip day ID in the traveler's time zone. The server cannot know it, so it renders null first. */
+/** Today as a trip day ID in the traveler's time zone. */
 export function useToday(): string | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => formatDay(new Date()).id,
-    () => null
-  );
+  return useBrowserValue(readToday);
 }

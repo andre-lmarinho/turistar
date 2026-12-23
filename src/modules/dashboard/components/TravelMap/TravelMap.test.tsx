@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { mockTRPC } from "@tests/utils/trpc";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { UserDestination } from "@/features/plan/repositories/PlanRepository";
+import type { UserDestination } from "@/features/plan/types";
 import { CreateTripDialog, CreateTripDialogTrigger } from "../CreateTripDialog";
 import { TravelMap } from "./TravelMap";
 import type { TravelMapSvg } from "./TravelMapSvg";
@@ -49,12 +49,7 @@ const boundaries = [
 const destination: UserDestination = {
   planId: "trip-1",
   planTitle: "Brazil adventure",
-  name: "Salvador",
   country: "BR",
-  startDate: "2026-09-05",
-  endDate: "2026-09-09",
-  lat: -12.97,
-  lng: -38.5,
   activityCount: 3,
 };
 
@@ -89,7 +84,6 @@ describe("TravelMap", () => {
             ...destination,
             planId: "trip-2",
             planTitle: "Rio de Janeiro adventure",
-            name: "Rio de Janeiro",
             country: " br ",
             activityCount: 5,
           },
@@ -97,7 +91,6 @@ describe("TravelMap", () => {
             ...destination,
             planId: "trip-3",
             planTitle: "France adventure",
-            name: "Paris",
             country: "FR",
             activityCount: 4,
           },

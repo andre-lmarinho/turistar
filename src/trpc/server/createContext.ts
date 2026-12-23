@@ -6,51 +6,24 @@ import { getViewer, type Viewer } from "@/features/auth/lib/session";
 import { createSupabaseServerClient } from "@/supabase/server";
 import type { Database } from "@/supabase/types";
 
-export type TRPCRequestMeta = {
-  ip: string | null;
+export type TRPCContext = {
+  /** Links the log lines of one request. */
   requestId: string;
-  userAgent: string | null;
-};
-
-export type CreateTRPCInnerContextInput = {
-  requestMeta: TRPCRequestMeta;
   supabase: SupabaseClient<Database>;
   viewer: Viewer | null;
 };
 
-export function createTRPCInnerContext(input: CreateTRPCInnerContextInput) {
-  return input;
-}
-
-export function createRequestMeta(request: Request): TRPCRequestMeta {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const ip = forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip");
-
-  return {
-    ip: ip || null,
-    requestId: request.headers.get("x-request-id")?.trim() || crypto.randomUUID(),
-    userAgent: request.headers.get("user-agent"),
-  };
-}
-
-export async function createTRPCContext({ req }: FetchCreateContextFnOptions) {
+export async function createTRPCContext({ req }: FetchCreateContextFnOptions): Promise<TRPCContext> {
   const supabase = createSupabaseServerClient();
 
   try {
-    const viewer = await getViewer(supabase);
-
-    return createTRPCInnerContext({
-      requestMeta: createRequestMeta(req),
+    return {
+      requestId: req.headers.get("x-request-id")?.trim() || crypto.randomUUID(),
       supabase,
-      viewer,
-    });
-  } catch (error) {
-    const pathname = new URL(req.url).pathname;
-    throw new Error(`createTRPCContext failed: method=${req.method} path=${pathname}`, {
-      cause: error,
-    });
+      viewer: await getViewer(supabase),
+    };
+  } catch (cause) {
+    const { pathname } = new URL(req.url);
+    throw new Error(`createTRPCContext failed: method=${req.method} path=${pathname}`, { cause });
   }
 }
-
-export type TRPCContext = Awaited<ReturnType<typeof createTRPCInnerContext>>;
-export type AuthedTRPCContext = TRPCContext & { viewer: Viewer };

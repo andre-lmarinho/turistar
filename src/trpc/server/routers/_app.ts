@@ -1,6 +1,6 @@
 import { router } from "../trpc";
 import { publicRouter } from "./public";
-import { viewerRouter } from "./viewer/_router";
+import { viewerRouter } from "./viewer";
 
 export const appRouter = router({
   public: publicRouter,

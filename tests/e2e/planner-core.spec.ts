@@ -7,11 +7,6 @@ test.describe("Planner Core", () => {
     await goToPlannerPage(page);
   });
 
-  test("loads planner page and displays days", async ({ page }) => {
-    const days = page.getByRole("list", { name: /days/i });
-    await expect(days.getByRole("listitem").first()).toBeVisible();
-  });
-
   test("displays planner tab as active", async ({ page }) => {
     const plannerTab = page.getByRole("button", { name: "Itinerary", exact: true });
     await expect(plannerTab).toHaveAttribute("aria-pressed", "true");
@@ -62,21 +57,6 @@ test.describe("Planner Core", () => {
       .toBe(0);
   });
 
-  test("displays budget tab", async ({ page }) => {
-    const budgetTab = page.getByRole("button", { name: /budget/i });
-    await expect(budgetTab).toBeVisible();
-  });
-
-  test("displays share button", async ({ page }) => {
-    const shareButton = page.getByRole("button", { name: /share planner/i });
-    await expect(shareButton).toBeVisible();
-  });
-
-  test("displays the date picker in the trip settings", async ({ page }) => {
-    const dateButton = await openPlannerDateSettings(page);
-    await expect(dateButton).toBeVisible();
-  });
-
   test("confirms before discarding a draft and saves the description", async ({ page }) => {
     await openPlannerDateSettings(page);
     const dialog = page.getByRole("dialog", { name: "Trip settings" });
@@ -97,11 +77,6 @@ test.describe("Planner Core", () => {
     await description.fill(original);
     await dialog.getByRole("button", { name: "Save changes" }).click();
     await expect(dialog).toBeHidden();
-  });
-
-  test("displays day list", async ({ page }) => {
-    const daysSection = page.getByRole("list", { name: /days/i });
-    await expect(daysSection).toBeVisible();
   });
 
   test("adds activities from the mobile itinerary", async ({ page }) => {

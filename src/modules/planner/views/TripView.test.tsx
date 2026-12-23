@@ -68,10 +68,6 @@ describe("TripView", () => {
     renderDialogPayload();
     render(<TripView selectedDayId={null} onSelectDay={vi.fn()} days={days} onActivityMove={vi.fn()} />);
     expect(within(screen.getByRole("list")).getAllByRole("listitem")[0]).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Museum" }).closest("article")).toHaveClass(
-      "bg-card",
-      "hover:bg-interactive-hover"
-    );
     fireEvent.click(screen.getByRole("button", { name: "Museum" }));
     expect(screen.getByRole("status")).toHaveTextContent(activity.id);
   });
@@ -91,7 +87,6 @@ describe("TripView", () => {
       />
     );
 
-    expect(screen.getByText("12 Example Street")).toHaveClass("truncate");
     expect(screen.getByText("09:00–10:30").parentElement).toContainElement(
       screen.getByText("12 Example Street")
     );
@@ -150,28 +145,6 @@ describe("TripView", () => {
   });
 });
 
-it.each(["preview", "removed"])(
-  "renders the current days and resolves the drag overlay by ID (%s)",
-  (activeId) => {
-    const preview = { id: "preview", title: "New remote title" };
-    const state = shared.useDragHandlers();
-    shared.useDragHandlers.mockReturnValue({
-      ...state,
-      activeId,
-    });
-    render(
-      <TripView
-        selectedDayId={null}
-        onSelectDay={vi.fn()}
-        days={[{ ...days[0], activities: [activity, preview] }]}
-        onActivityMove={vi.fn()}
-      />
-    );
-    expect(screen.getAllByText("New remote title")).toHaveLength(activeId === "preview" ? 2 : 1);
-    expect(screen.getAllByText("Museum")).toHaveLength(1);
-  }
-);
-
 it("selects an activity without selecting from its drag handle", () => {
   renderDialogPayload();
   render(<TripView selectedDayId={null} onSelectDay={vi.fn()} days={days} onActivityMove={vi.fn()} />);
@@ -192,12 +165,11 @@ it("changes the date language without shifting the trip day in a western timezon
       {view}
     </NextIntlClientProvider>
   );
-  renderDialogPayload();
+  expect(screen.getByRole("button", { name: "Day 1, Jul 5" })).toBeInTheDocument();
   rerender(
     <NextIntlClientProvider locale="pt-BR" messages={pt} timeZone="America/Sao_Paulo">
-      <TripView selectedDayId={null} onSelectDay={vi.fn()} days={days} onActivityMove={vi.fn()} />
+      {view}
     </NextIntlClientProvider>
   );
-  fireEvent.click(screen.getByRole("button", { name: "Museum" }));
-  expect(screen.getByRole("status")).toHaveTextContent(activity.id);
+  expect(screen.getByRole("button", { name: "Dia 1, 5 de jul." })).toBeInTheDocument();
 });

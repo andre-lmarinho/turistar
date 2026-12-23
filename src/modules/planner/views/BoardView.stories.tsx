@@ -17,7 +17,7 @@ function BoardViewStory({ days: initialDays }: ComponentProps<typeof BoardView>)
 const meta = {
   title: "App/Planner/BoardView",
   component: BoardView,
-  args: { days: lisbonDays },
+  args: { days: lisbonDays, onActivityMove: () => {} },
   render: (args) => <BoardViewStory {...args} />,
 } satisfies Meta<typeof BoardView>;
 

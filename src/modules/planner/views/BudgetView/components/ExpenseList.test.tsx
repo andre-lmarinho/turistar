@@ -5,15 +5,6 @@ import type { Entry } from "@/features/budget/types";
 
 import { ExpenseList } from "./ExpenseList";
 
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
-  useFormatter: () => ({
-    number: (value: number, options?: Intl.NumberFormatOptions) =>
-      new Intl.NumberFormat("en-US", options).format(value),
-    dateTime: (value: Date) => value.toISOString().slice(0, 10),
-  }),
-}));
-
 const entry: Entry = {
   id: "entry-1",
   description: "Airport transfer",
@@ -24,14 +15,30 @@ const entry: Entry = {
 it("renders the expense list and its empty state", () => {
   const onRetry = vi.fn();
   const { rerender } = render(
-    <ExpenseList days={[]} entries={[entry]} disabled={false} loadStatus="ready" onRetry={onRetry} />
+    <ExpenseList
+      days={[]}
+      entries={[entry]}
+      disabled={false}
+      isStale={false}
+      isFetching={false}
+      onRetry={onRetry}
+    />
   );
 
-  expect(screen.getByRole("list", { name: "wholeTrip" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /categoryTransport Airport transfer/ })).toBeInTheDocument();
+  expect(screen.getByRole("list", { name: "Whole trip" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Transportation Airport transfer/ })).toBeInTheDocument();
 
-  rerender(<ExpenseList days={[]} entries={[]} disabled={false} loadStatus="ready" onRetry={onRetry} />);
-  expect(screen.getByText("noExpensesYet")).toBeInTheDocument();
+  rerender(
+    <ExpenseList
+      days={[]}
+      entries={[]}
+      disabled={false}
+      isStale={false}
+      isFetching={false}
+      onRetry={onRetry}
+    />
+  );
+  expect(screen.getByText("No expenses yet")).toBeInTheDocument();
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
 });
 
@@ -43,11 +50,12 @@ it("does not call the trip empty when only activities have costs", () => {
       ]}
       entries={[]}
       disabled={false}
-      loadStatus="ready"
+      isStale={false}
+      isFetching={false}
       onRetry={vi.fn()}
     />
   );
-  expect(screen.queryByText("noExpensesYet")).not.toBeInTheDocument();
+  expect(screen.queryByText("No expenses yet")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Museum/ })).toBeInTheDocument();
 });
 
@@ -64,16 +72,17 @@ it("groups costs by day, after the costs of the whole trip", () => {
         entry,
       ]}
       disabled={false}
-      loadStatus="ready"
+      isStale={false}
+      isFetching={false}
       onRetry={vi.fn()}
     />
   );
   expect(screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent)).toEqual([
-    "wholeTrip",
-    "2026-12-07",
-    "2026-12-20",
+    "Whole trip",
+    "Mon, Dec 07",
+    "Sun, Dec 20",
   ]);
-  const firstDay = within(screen.getByRole("list", { name: "2026-12-07" })).getAllByRole("button");
+  const firstDay = within(screen.getByRole("list", { name: "Mon, Dec 07" })).getAllByRole("button");
   expect(firstDay).toHaveLength(2);
   expect(firstDay[0]).toHaveTextContent("Museum");
   expect(firstDay[1]).toHaveTextContent("Lunch");
@@ -81,6 +90,8 @@ it("groups costs by day, after the costs of the whole trip", () => {
 });
 
 it("disables expenses while the ledger is busy", () => {
-  render(<ExpenseList days={[]} entries={[entry]} disabled loadStatus="ready" onRetry={vi.fn()} />);
+  render(
+    <ExpenseList days={[]} entries={[entry]} disabled isStale={false} isFetching={false} onRetry={vi.fn()} />
+  );
   expect(screen.getByRole("button", { name: /Airport transfer/ })).toBeDisabled();
 });

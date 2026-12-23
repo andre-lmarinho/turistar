@@ -2,7 +2,8 @@
 
 import { useFormatter } from "next-intl";
 
-const CURRENCY_SYMBOL = "$";
+import { CURRENCY_SYMBOL } from "../../../lib/currency";
+import { formatAmount } from "../lib/money";
 
 interface AmountDisplayProps {
   value: number;
@@ -12,10 +13,7 @@ interface AmountDisplayProps {
 
 export function AmountDisplay({ value, label, variant = "compact" }: AmountDisplayProps) {
   const format = useFormatter();
-  const formatted = format.number(value, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const formatted = formatAmount(format, value);
 
   const isHero = variant === "hero";
 

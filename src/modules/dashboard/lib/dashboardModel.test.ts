@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { UserDestination, UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
+import type { UserDestination, UserPlannerSummary } from "@/features/plan/types";
 
 import { buildCountrySummaries, getHighlightedPlan } from "./dashboardModel";
 
@@ -12,7 +12,6 @@ function trip(startDate: string | null, endDate: string | null): UserPlannerSumm
     startDate,
     endDate,
     coverImage: null,
-    updatedAt: null,
   };
 }
 
@@ -51,12 +50,7 @@ function destination(overrides: Partial<UserDestination> = {}): UserDestination 
   return {
     planId: "plan-1",
     planTitle: "Brazil",
-    startDate: null,
-    endDate: null,
-    name: "Rio de Janeiro",
     country: "BR",
-    lat: null,
-    lng: null,
     activityCount: 2,
     ...overrides,
   };
@@ -66,8 +60,8 @@ describe("buildCountrySummaries", () => {
   it("groups destinations by normalized country and counts each trip once", () => {
     expect(
       buildCountrySummaries([
-        destination({ name: "Rio", country: " BR " }),
-        destination({ name: "São Paulo", country: "br", activityCount: 3 }),
+        destination({ country: " BR " }),
+        destination({ country: "br", activityCount: 3 }),
         destination({ planId: "plan-2", planTitle: "Portugal", country: "PT", activityCount: 1 }),
       ])
     ).toEqual([

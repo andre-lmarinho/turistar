@@ -1,11 +1,69 @@
-export type TripUpdate = {
+import { z } from "zod";
+
+import type { DayPlan } from "@/features/activity/types";
+import type { Entry } from "@/features/budget/types";
+
+export const MAX_DESCRIPTION_LENGTH = 5000;
+
+const TitleSchema = z.string().trim().min(1);
+
+const DestinationSchema = z.object({
+  name: z.string().trim().min(1).max(500),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  country: z.string().trim().optional(),
+});
+
+export const NewTripSchema = z.object({
+  title: TitleSchema,
+  destination: DestinationSchema.extend({ placeId: z.string().trim().optional() }),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+});
+
+export type NewTrip = z.infer<typeof NewTripSchema>;
+
+export const TripChangesSchema = z
+  .object({
+    title: TitleSchema.optional(),
+    description: z.string().trim().max(MAX_DESCRIPTION_LENGTH).nullable().optional(),
+    destination: DestinationSchema.optional(),
+  })
+  .refine(
+    ({ title, description, destination }) =>
+      title !== undefined || description !== undefined || destination !== undefined,
+    { message: "At least one plan field must be provided." }
+  );
+
+export type TripChanges = z.infer<typeof TripChangesSchema>;
+
+export type UserPlannerSummary = {
+  id: string;
+  title: string;
+  destination: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  coverImage: string | null;
+};
+
+/** The part of a trip that the travel map counts. */
+export type UserDestination = {
   planId: string;
-  title?: string;
-  description?: string | null;
-  destination?: {
-    name: string;
-    latitude?: number;
-    longitude?: number;
-    country?: string;
-  };
+  planTitle: string;
+  country: string | null;
+  activityCount: number;
+};
+
+export type PlannerExperience = {
+  planId: string;
+  title: string;
+  destination: string;
+  description: string | null;
+  coordinates: { lat: number; lng: number } | null;
+  viewerUserId: string;
+  isDemo: boolean;
+  isOwner: boolean;
+  canManageMembers: boolean;
+  initialDays: DayPlan[];
+  initialEntries: Entry[];
 };

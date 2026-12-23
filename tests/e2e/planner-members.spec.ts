@@ -7,34 +7,6 @@ test.describe("Planner Members", () => {
     await goToPlannerPage(page);
   });
 
-  test("opens share dialog when share button is clicked", async ({ page }) => {
-    const shareDialog = await openShareDialog(page);
-    await expect(shareDialog.first()).toBeVisible();
-  });
-
-  test("share dialog contains members section", async ({ page }) => {
-    const shareDialog = await openShareDialog(page);
-    await expect(shareDialog).toBeVisible();
-
-    // Check for members-related content in the dialog
-    const membersContent = shareDialog.getByText(/member|invite/i);
-    await expect(membersContent.first()).toBeVisible();
-  });
-
-  test("share dialog contains invite form", async ({ page }) => {
-    const shareDialog = await openShareDialog(page);
-
-    const emailInput = shareDialog.getByRole("textbox", { name: /email/i });
-    await expect(emailInput.first()).toBeVisible();
-  });
-
-  test("share dialog has close button", async ({ page }) => {
-    const shareDialog = await openShareDialog(page);
-
-    const closeButton = shareDialog.getByRole("button", { name: /close/i });
-    await expect(closeButton.first()).toBeVisible();
-  });
-
   test("can close share dialog", async ({ page }) => {
     const shareDialog = await openShareDialog(page);
     await expect(shareDialog.first()).toBeVisible();

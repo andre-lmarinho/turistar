@@ -1,15 +1,13 @@
-import type { Database } from "@/supabase/types";
+import { z } from "zod";
 
-// Core Types
+export const ShareTierSchema = z.enum(["admin", "member"]);
 
-export type ShareTier = Database["public"]["Enums"]["plan_member_tier"];
+export type ShareTier = z.infer<typeof ShareTierSchema>;
 
 export type ShareMember = {
   userId: string;
   tier: ShareTier;
-  slug: string | null;
   displayName: string | null;
-  avatarUrl: string | null;
 };
 
 export type ShareMembersData = {
@@ -17,16 +15,4 @@ export type ShareMembersData = {
   members: ShareMember[];
 };
 
-// Action Results
-
-export type AddMemberResult = {
-  userId: string;
-  tier: ShareTier;
-};
-
-// UI Constants
-
-export const SHARE_TIER_OPTIONS = [
-  { value: "admin" as const, label: "roleAdmin" },
-  { value: "member" as const, label: "roleMember" },
-] as const;
+export type AddMemberResult = Pick<ShareMember, "userId" | "tier">;

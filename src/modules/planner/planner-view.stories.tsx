@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, spyOn, userEvent, within } from "storybook/test";
 
-import type { PlannerExperience } from "@/features/plan/services/PlanService";
+import type { PlannerExperience } from "@/features/plan/types";
 import { supabase } from "@/supabase/client";
 import { PlannerView } from "./planner-view";
 import { entriesByCategory } from "./views/BudgetView/stories.fixtures";
@@ -11,6 +11,7 @@ const experience: PlannerExperience = {
   planId: "storybook-lisbon",
   destination: "Lisbon",
   title: "Lisbon with friends",
+  description: null,
   coordinates: lisbon,
   viewerUserId: "owner",
   isDemo: false,
@@ -27,9 +28,9 @@ const meta = {
     layout: "fullscreen",
     docs: { story: { inline: false, height: "48rem" } },
     trpc: {
-      "viewer.snapshots.get": () => ({ version: 1, days: lisbonDays, updatedAt: "2026-12-01T00:00:00Z" }),
+      "viewer.events.snapshot": () => ({ version: 1, days: lisbonDays }),
       "viewer.events.list": () => [],
-      "viewer.budget.get": () => ({ budget: 0, entries: entriesByCategory }),
+      "viewer.budget.entries": () => entriesByCategory,
     },
   },
   args: { experience },
@@ -74,7 +75,7 @@ export const Budget: Story = {
   },
 };
 
-/** A viewer the plan was shared with cannot change its settings. */
+/** A member can edit the trip, but cannot manage members or delete it. */
 export const SharedWithMember: Story = {
   args: { experience: { ...experience, isOwner: false, canManageMembers: false, viewerUserId: "member" } },
   play: async ({ canvasElement }) => {

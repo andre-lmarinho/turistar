@@ -1,61 +1,76 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
-import type { EventInsert } from "@/features/events/types";
-import type { PersistedSnapshotState } from "@/features/snapshots/types";
+import { type DayPlan, DayPlanSchema } from "@/features/activity/types";
 import { SupabaseError } from "@/lib/errors";
 import type { Database, Json } from "@/supabase/types";
 
-export type EventRow = Database["public"]["Tables"]["plan_events"]["Row"];
-export type AppendEventsResponse = Database["public"]["Functions"]["append_plan_events"]["Returns"];
+import type { EventInsert, EventRecord, Snapshot } from "../types";
+import { EventRowSchema } from "./eventRow";
 
-type SnapshotState = PersistedSnapshotState;
+const SnapshotRowSchema = z
+  .object({
+    version: z.number().nonnegative(),
+    state: z.object({ days: z.array(DayPlanSchema) }),
+  })
+  .transform(({ version, state }): Snapshot => ({ version, days: state.days }));
 
-type AppendPlanEventsArgs = Database["public"]["Functions"]["append_plan_events"]["Args"] & {
-  snapshot_state?: Json;
-};
+const AppendResultSchema = z
+  .object({ version: z.number(), inserted_events: z.array(EventRowSchema) })
+  .transform(({ version, inserted_events }) => ({ version, events: inserted_events }));
 
-type AppendEventsOptions = {
-  snapshotState?: SnapshotState;
-};
+export type AppendResult = z.infer<typeof AppendResultSchema>;
 
 export class EventsRepository {
   constructor(private readonly client: SupabaseClient<Database>) {}
 
-  async fetchEvents(planId: string, sinceVersion: number): Promise<EventRow[]> {
+  async fetchSnapshot(planId: string): Promise<Snapshot> {
+    const { data, error } = await this.client
+      .from("plan_snapshots")
+      .select("version, state")
+      .eq("plan_id", planId)
+      .maybeSingle();
+
+    if (error) {
+      throw new SupabaseError({ operation: "fetchSnapshot", identifiers: { planId }, error });
+    }
+
+    return data ? SnapshotRowSchema.parse(data) : { version: 0, days: [] };
+  }
+
+  async fetchEvents(planId: string, sinceVersion: number): Promise<EventRecord[]> {
     const { data, error } = await this.client
       .from("plan_events")
-      .select("id, event_id, plan_id, version, event_type, payload, created_at, actor_id")
+      .select("event_id, version, event_type, payload")
       .eq("plan_id", planId)
       .gt("version", sinceVersion)
       .order("version", { ascending: true });
 
     if (error) {
-      throw new SupabaseError({
-        operation: "fetchEvents",
-        identifiers: { planId, sinceVersion },
-        error,
-      });
+      throw new SupabaseError({ operation: "fetchEvents", identifiers: { planId, sinceVersion }, error });
     }
 
-    return data ?? [];
+    return z.array(EventRowSchema).parse(data);
   }
 
+  /**
+   * Appends events when the plan is still at `baseVersion`. Otherwise the database inserts nothing
+   * and returns its current version.
+   */
   async appendEvents(
     planId: string,
     baseVersion: number,
     events: EventInsert[],
-    { snapshotState }: AppendEventsOptions = {}
-  ): Promise<AppendEventsResponse | null> {
-    const args: AppendPlanEventsArgs = {
+    nextDays?: DayPlan[]
+  ): Promise<AppendResult> {
+    const { data, error } = await this.client.rpc("append_plan_events", {
       plan_id: planId,
       base_version: baseVersion,
-      // Typed event union and snapshot state are serialized to jsonb at the RPC boundary.
-      events: events as unknown as Json,
-      ...(snapshotState ? { snapshot_state: snapshotState as unknown as Json } : {}),
-    };
-    const { data, error } = await this.client.rpc("append_plan_events", args);
+      events: toJson(events),
+      ...(nextDays && { snapshot_state: toJson({ days: nextDays }) }),
+    });
 
     if (error) {
       throw new SupabaseError({
@@ -65,6 +80,11 @@ export class EventsRepository {
       });
     }
 
-    return data ?? null;
+    return AppendResultSchema.parse(data);
   }
+}
+
+/** Drops the undefined fields, which jsonb cannot hold. */
+function toJson(value: unknown): Json {
+  return JSON.parse(JSON.stringify(value));
 }

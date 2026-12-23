@@ -3,7 +3,7 @@ import { addDays, format } from "date-fns";
 import { Suspense } from "react";
 import { expect, within } from "storybook/test";
 
-import type { UserDestination, UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
+import type { UserDestination, UserPlannerSummary } from "@/features/plan/types";
 import { DashboardView } from "./dashboard-view";
 
 /** The dashboard compares trips with the real date, so the dates move with it. */
@@ -16,24 +16,18 @@ function trip(destination: string, start: number, end: number): UserPlannerSumma
     destination,
     startDate: day(start),
     endDate: day(end),
-    updatedAt: null,
     coverImage: null,
   };
 }
 
 const plans = [trip("Lisbon", 12, 16), trip("Rome", 40, 45), trip("Tokyo", -60, -50)];
 
-function destination(name: string, country: string, lat: number, lng: number): UserDestination {
+function destination(name: string, country: string): UserDestination {
   const plan = plans.find((item) => item.destination === name) ?? plans[0];
   return {
     planId: plan.id,
     planTitle: plan.title,
-    name,
     country,
-    startDate: plan.startDate,
-    endDate: plan.endDate,
-    lat,
-    lng,
     activityCount: 8,
   };
 }
@@ -44,11 +38,7 @@ const meta = {
   parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "52rem" } } },
   args: {
     plans,
-    destinations: [
-      destination("Lisbon", "PT", 38.72, -9.14),
-      destination("Rome", "IT", 41.9, 12.5),
-      destination("Tokyo", "JP", 35.68, 139.69),
-    ],
+    destinations: [destination("Lisbon", "PT"), destination("Rome", "IT"), destination("Tokyo", "JP")],
   },
   render: (args) => (
     <Suspense>
@@ -73,7 +63,7 @@ export const CurrentTrip: Story = {
 };
 
 export const PastTripsOnly: Story = {
-  args: { plans: plans.slice(2), destinations: [destination("Tokyo", "JP", 35.68, 139.69)] },
+  args: { plans: plans.slice(2), destinations: [destination("Tokyo", "JP")] },
 };
 
 export const NoTrips: Story = {

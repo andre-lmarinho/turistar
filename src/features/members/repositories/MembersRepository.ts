@@ -7,92 +7,40 @@ import type { Database } from "@/supabase/types";
 
 import type { AddMemberResult, ShareMember, ShareTier } from "../types";
 
-type ProfileRow = {
-  id: string;
-  slug: string | null;
-  display_name: string | null;
-  avatar_url: string | null;
-};
-
-type MemberWithProfileRow = {
-  user_id: string;
-  tier: ShareTier;
-  profiles: ProfileRow | null;
-};
-
-function mapProfile(row: ProfileRow | null) {
-  if (!row) return null;
-  return {
-    userId: row.id,
-    slug: row.slug,
-    displayName: row.display_name,
-    avatarUrl: row.avatar_url,
-  };
-}
-
-function mapMember(row: MemberWithProfileRow): ShareMember {
-  const profile = mapProfile(row.profiles);
-  return {
-    userId: row.user_id,
-    tier: row.tier,
-    slug: profile?.slug ?? null,
-    displayName: profile?.displayName ?? null,
-    avatarUrl: profile?.avatarUrl ?? null,
-  };
-}
-
 export class MembersRepository {
   constructor(private readonly client: SupabaseClient<Database>) {}
 
   async fetchMembers(planId: string): Promise<ShareMember[]> {
-    const { data, error } = (await this.client
+    const { data, error } = await this.client
       .from("plan_members")
-      .select(
-        "user_id, tier, profiles:profiles!plan_members_user_id_fkey(id, slug, display_name, avatar_url)"
-      )
+      .select("user_id, tier, profiles!plan_members_user_id_fkey(display_name)")
       .eq("plan_id", planId)
-      .order("created_at")) as { data: MemberWithProfileRow[] | null; error: unknown };
+      .order("created_at");
 
     if (error) {
-      throw new SupabaseError({
-        operation: "fetchMembers",
-        identifiers: { planId },
-        error,
-      });
+      throw new SupabaseError({ operation: "fetchMembers", identifiers: { planId }, error });
     }
 
-    return (data ?? []).map(mapMember);
+    return data.map((row) => ({
+      userId: row.user_id,
+      tier: row.tier,
+      displayName: row.profiles?.display_name ?? null,
+    }));
   }
 
   async addMemberByEmail(planId: string, email: string, tier: ShareTier): Promise<AddMemberResult> {
-    type RpcReturn = Database["public"]["Functions"]["add_plan_member_by_email"]["Returns"];
-
-    const { data, error } = (await this.client.rpc("add_plan_member_by_email", {
-      _plan_id: planId,
-      _email: email,
-      _tier: tier,
-    })) as { data: RpcReturn | null; error: { message: string } | null };
+    const { data, error } = await this.client
+      .rpc("add_plan_member_by_email", { _plan_id: planId, _email: email, _tier: tier })
+      .single();
 
     if (error?.message.includes("user not registered")) {
       throw new ApplicationError("PRECONDITION_FAILED", "addMemberByEmail: user not registered");
     }
     if (error) {
-      throw new SupabaseError({
-        operation: "addMemberByEmail",
-        identifiers: { planId, tier },
-        error,
-      });
+      throw new SupabaseError({ operation: "addMemberByEmail", identifiers: { planId, tier }, error });
     }
 
-    const result = data?.[0];
-    if (!result) {
-      throw new Error("addMemberByEmail: no result returned");
-    }
-
-    return {
-      userId: result.user_id,
-      tier: result.tier,
-    };
+    return { userId: data.user_id, tier: data.tier };
   }
 
   async updateMemberTier(planId: string, userId: string, tier: ShareTier): Promise<void> {

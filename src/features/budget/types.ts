@@ -1,23 +1,18 @@
-export interface Entry {
-  id: string;
-  description: string;
-  category: CategoryKey;
-  amount: number;
-  /** Trip day as YYYY-MM-DD. Without a day, the expense covers the whole trip. */
-  day?: string | null;
-}
-
-export interface BudgetQueryResult {
-  budget: number;
-  entries: Entry[];
-}
+import { z } from "zod";
 
 export const CATEGORY_KEYS = ["transport", "lodging", "food", "activities", "shopping", "documents"] as const;
 
 export type CategoryKey = (typeof CATEGORY_KEYS)[number];
 
-export type CategoryTotals = Record<CategoryKey, number>;
+export const EntryInputSchema = z.object({
+  description: z.string(),
+  category: z.enum(CATEGORY_KEYS),
+  amount: z.number().multipleOf(0.01),
+  /** Trip day as YYYY-MM-DD. Without a day, the expense covers the whole trip. */
+  day: z.iso.date().nullish(),
+});
 
-export function emptyCategoryTotals(): CategoryTotals {
-  return { transport: 0, lodging: 0, food: 0, activities: 0, shopping: 0, documents: 0 };
-}
+export const EntrySchema = EntryInputSchema.extend({ id: z.string().trim().min(1) });
+
+export type EntryInput = z.infer<typeof EntryInputSchema>;
+export type Entry = z.infer<typeof EntrySchema>;

@@ -5,194 +5,75 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
-import type { CategoryKey, Entry } from "../types";
+import { CATEGORY_KEYS, type Entry, type EntryInput } from "../types";
 
-export type BudgetPlanRow = {
-  budget: Database["public"]["Tables"]["plans"]["Row"]["budget"];
-};
-
-export type BudgetEntryRow = Pick<
+type EntryRow = Pick<
   Database["public"]["Tables"]["budget_entries"]["Row"],
   "id" | "description" | "category" | "amount" | "day"
 >;
 
-type BudgetEntryInsertPayload = Pick<
-  Database["public"]["Tables"]["budget_entries"]["Insert"],
-  "description" | "category" | "amount" | "day"
->;
+function mapEntry(row: EntryRow): Entry {
+  return {
+    id: row.id,
+    description: row.description ?? "",
+    category: CATEGORY_KEYS.find((key) => key === row.category) ?? "transport",
+    amount: row.amount ?? 0,
+    day: row.day,
+  };
+}
 
-const CATEGORY_KEYS: CategoryKey[] = ["transport", "lodging", "food", "activities", "shopping", "documents"];
-
-function isCategoryKey(value: string): value is CategoryKey {
-  return CATEGORY_KEYS.includes(value as CategoryKey);
+function toRow({ description, category, amount, day }: EntryInput) {
+  return { description, category, amount, day };
 }
 
 export class BudgetRepository {
   constructor(private readonly client: SupabaseClient<Database>) {}
 
-  async fetchPlanBudgetRow(planId: string): Promise<BudgetPlanRow> {
-    const { data, error } = await this.client.from("plans").select("budget").eq("id", planId).single();
-
-    if (error) {
-      throw new SupabaseError({
-        operation: "fetchPlanBudgetRow",
-        identifiers: { planId },
-        error,
-      });
-    }
-
-    if (!data) {
-      throw new SupabaseError({
-        operation: "fetchPlanBudgetRow:missing-row",
-        identifiers: { planId },
-      });
-    }
-
-    return data;
-  }
-
-  async fetchPlanBudgetEntries(planId: string): Promise<BudgetEntryRow[]> {
+  async fetchEntries(planId: string): Promise<Entry[]> {
     const { data, error } = await this.client
       .from("budget_entries")
       .select("id, description, category, amount, day")
       .eq("plan_id", planId);
 
-    if (error) {
-      throw new SupabaseError({
-        operation: "fetchPlanBudgetEntries",
-        identifiers: { planId },
-        error,
-      });
-    }
+    if (error) throw new SupabaseError({ operation: "fetchEntries", identifiers: { planId }, error });
 
-    return data ?? [];
+    return data.map(mapEntry);
   }
 
-  async updatePlanBudget(planId: string, newBudget: number): Promise<BudgetPlanRow> {
-    const { data, error } = await this.client
-      .from("plans")
-      .update({ budget: newBudget })
-      .eq("id", planId)
-      .select("budget")
-      .single();
-
-    if (error) {
-      throw new SupabaseError({
-        operation: "updatePlanBudget",
-        identifiers: { planId },
-        error,
-      });
-    }
-
-    if (!data) {
-      throw new SupabaseError({
-        operation: "updatePlanBudget:missing-row",
-        identifiers: { planId },
-      });
-    }
-
-    return data;
-  }
-
-  async createBudgetEntry(planId: string, payload: BudgetEntryInsertPayload): Promise<{ id: string }> {
+  async createEntry(planId: string, entry: EntryInput): Promise<string> {
     const { data, error } = await this.client
       .from("budget_entries")
-      .insert({
-        plan_id: planId,
-        description: payload.description,
-        category: payload.category,
-        amount: payload.amount,
-        day: payload.day,
-      })
+      .insert({ plan_id: planId, ...toRow(entry) })
+      .select("id")
+      .single();
+
+    if (error) throw new SupabaseError({ operation: "createEntry", identifiers: { planId }, error });
+
+    return data.id;
+  }
+
+  // `single` turns a write that matched no row into an error.
+  async updateEntry(entry: Entry): Promise<void> {
+    const { error } = await this.client
+      .from("budget_entries")
+      .update(toRow(entry))
+      .eq("id", entry.id)
       .select("id")
       .single();
 
     if (error) {
-      throw new SupabaseError({
-        operation: "createBudgetEntry",
-        identifiers: { planId },
-        error,
-      });
+      throw new SupabaseError({ operation: "updateEntry", identifiers: { entryId: entry.id }, error });
     }
-
-    if (!data) {
-      throw new SupabaseError({
-        operation: "createBudgetEntry:missing-row",
-        identifiers: { planId },
-      });
-    }
-
-    return data;
   }
 
-  async updateBudgetEntry(entryId: string, payload: BudgetEntryInsertPayload): Promise<{ id: string }> {
-    const { data, error } = await this.client
-      .from("budget_entries")
-      .update({
-        description: payload.description,
-        category: payload.category,
-        amount: payload.amount,
-        day: payload.day,
-      })
-      .eq("id", entryId)
-      .select("id")
-      .single();
-
-    if (error) {
-      throw new SupabaseError({
-        operation: "updateBudgetEntry",
-        identifiers: { entryId },
-        error,
-      });
-    }
-
-    if (!data) {
-      throw new SupabaseError({
-        operation: "updateBudgetEntry:missing-row",
-        identifiers: { entryId },
-      });
-    }
-
-    return data;
-  }
-
-  async deleteBudgetEntry(entryId: string): Promise<{ id: string }> {
-    const { data, error } = await this.client
+  async deleteEntry(entryId: string): Promise<void> {
+    const { error } = await this.client
       .from("budget_entries")
       .delete()
       .eq("id", entryId)
       .select("id")
       .single();
 
-    if (error) {
-      throw new SupabaseError({
-        operation: "deleteBudgetEntry",
-        identifiers: { entryId },
-        error,
-      });
-    }
-
-    if (!data) {
-      throw new SupabaseError({
-        operation: "deleteBudgetEntry:missing-row",
-        identifiers: { entryId },
-      });
-    }
-
-    return data;
-  }
-
-  static mapEntries(rows: BudgetEntryRow[]): Entry[] {
-    return rows.map((row) => {
-      const rawCategory = row.category ?? "";
-      const category = isCategoryKey(rawCategory) ? rawCategory : "transport";
-      return {
-        id: row.id,
-        description: row.description ?? "",
-        category,
-        amount: row.amount ?? 0,
-        day: row.day,
-      };
-    });
+    if (error) throw new SupabaseError({ operation: "deleteEntry", identifiers: { entryId }, error });
   }
 }

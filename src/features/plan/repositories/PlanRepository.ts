@@ -1,151 +1,43 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+
 import { SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
-import type { TripUpdate } from "../types";
+import type { NewTrip, TripChanges } from "../types";
 
-export type PlanIdentity = {
+type PlanIdentity = {
   id: string;
   ownerId: string | null;
 };
 
-export type PlanMemberRecord = {
-  userId: string;
-  tier: string;
-};
-
-export type PlanRecord = {
-  id: string;
+type PlanRecord = PlanIdentity & {
   title: string | null;
-  ownerId: string | null;
-  budget: number | null;
-  startDate: string | null;
-  endDate: string | null;
-  destinationName: string | null;
-  description: string | null;
-  coverImage: string | null;
-  latitude: number | null;
-  longitude: number | null;
-};
-
-export type PlanWithMembersRecord = PlanRecord & {
-  members: PlanMemberRecord[];
-};
-
-export type UserPlannerSummary = {
-  id: string;
-  title: string;
   destination: string | null;
-  startDate: string | null;
-  endDate: string | null;
-  updatedAt: string | null;
-  coverImage: string | null;
-};
-
-export type UserDestination = {
-  planId: string;
-  planTitle: string;
-  startDate: string | null;
-  endDate: string | null;
-  name: string;
-  country: string | null;
-  lat: number | null;
-  lng: number | null;
-  activityCount: number;
-};
-
-// private row types kept local to the repo; consumers see the mapped *Record types above.
-
-type PlanRow = {
-  id: string;
-  title: string | null;
-  user_id: string | null;
-  budget: number | null;
-  start_date: string | null;
-  end_date: string | null;
-  destination_name: string | null;
   description: string | null;
-  cover_image: string | null;
+  startDate: string | null;
+  endDate: string | null;
   latitude: number | null;
   longitude: number | null;
+  members: { userId: string; tier: Database["public"]["Enums"]["plan_member_tier"] }[];
 };
 
-type PlanMemberRow = {
-  user_id: string;
-  tier: string;
-};
-
-type UserPlanSummaryRow = {
-  id: string;
-  title: string | null;
-  destination_name: string | null;
-  destination_country: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  start_date: string | null;
-  end_date: string | null;
-  updated_at: string | null;
-  cover_image: string | null;
-  activity_count: number | null;
-};
-
-export type UserPlanSummaryRecord = {
+type PlanSummaryRecord = {
   id: string;
   title: string | null;
   destination: string | null;
   country: string | null;
-  latitude: number | null;
-  longitude: number | null;
   startDate: string | null;
   endDate: string | null;
-  updatedAt: string | null;
   coverImage: string | null;
   activityCount: number;
 };
-
-function mapPlanRow(row: PlanRow): PlanRecord {
-  return {
-    id: row.id,
-    title: row.title,
-    ownerId: row.user_id,
-    budget: row.budget,
-    startDate: row.start_date,
-    endDate: row.end_date,
-    destinationName: row.destination_name,
-    description: row.description,
-    coverImage: row.cover_image,
-    latitude: row.latitude,
-    longitude: row.longitude,
-  };
-}
-
-function mapMembers(rows: PlanMemberRow[] | null): PlanMemberRecord[] {
-  if (!rows) return [];
-  return rows.map((row) => ({ userId: row.user_id, tier: row.tier }));
-}
-
-function mapUserPlanSummaryRow(row: UserPlanSummaryRow): UserPlanSummaryRecord {
-  return {
-    id: row.id,
-    title: row.title,
-    destination: row.destination_name,
-    country: row.destination_country,
-    latitude: row.latitude,
-    longitude: row.longitude,
-    startDate: row.start_date,
-    endDate: row.end_date,
-    updatedAt: row.updated_at,
-    coverImage: row.cover_image,
-    activityCount: row.activity_count ?? 0,
-  };
-}
 
 export class PlanRepository {
   constructor(private readonly client: SupabaseClient<Database>) {}
 
-  async fetchPlanIdentityById(planId: string): Promise<PlanIdentity | null> {
+  async fetchPlanIdentity(planId: string): Promise<PlanIdentity | null> {
     const { data, error } = await this.client
       .from("plans")
       .select("id, user_id")
@@ -153,59 +45,83 @@ export class PlanRepository {
       .maybeSingle();
 
     if (error) {
-      throw new SupabaseError({ operation: "fetchPlanIdentityById", identifiers: { planId }, error });
+      throw new SupabaseError({ operation: "fetchPlanIdentity", identifiers: { planId }, error });
     }
 
-    return data ? { id: data.id, ownerId: data.user_id } : null;
+    return data && { id: data.id, ownerId: data.user_id };
   }
 
-  async fetchPlanIdentityBySlug(slug: string): Promise<PlanIdentity | null> {
-    const { data, error } = await this.client
-      .from("plans")
-      .select("id, user_id")
-      .eq("public_slug", slug)
-      .maybeSingle();
-
-    if (error) {
-      throw new SupabaseError({ operation: "fetchPlanIdentityBySlug", identifiers: { slug }, error });
-    }
-
-    return data ? { id: data.id, ownerId: data.user_id } : null;
-  }
-
-  async fetchPlanByIdWithMembers(planId: string): Promise<PlanWithMembersRecord | null> {
+  async fetchPlan(column: "id" | "public_slug", value: string): Promise<PlanRecord | null> {
     const { data, error } = await this.client
       .from("plans")
       .select(
-        "id, title, user_id, budget, start_date, end_date, destination_name, description, cover_image, latitude, longitude, plan_members!left(user_id, tier)"
+        "id, title, user_id, start_date, end_date, destination_name, description, latitude, longitude, plan_members!left(user_id, tier)"
       )
-      .eq("id", planId)
+      .eq(column, value)
       .maybeSingle();
 
     if (error) {
-      throw new SupabaseError({ operation: "fetchPlanByIdWithMembers", identifiers: { planId }, error });
+      throw new SupabaseError({ operation: "fetchPlan", identifiers: { [column]: value }, error });
     }
 
-    return data ? { ...mapPlanRow(data), members: mapMembers(data.plan_members) } : null;
+    return (
+      data && {
+        id: data.id,
+        ownerId: data.user_id,
+        title: data.title,
+        destination: data.destination_name,
+        description: data.description,
+        startDate: data.start_date,
+        endDate: data.end_date,
+        latitude: data.latitude,
+        longitude: data.longitude,
+        members: data.plan_members.map((member) => ({ userId: member.user_id, tier: member.tier })),
+      }
+    );
   }
 
-  async fetchPlanBySlug(slug: string): Promise<PlanWithMembersRecord | null> {
+  async fetchPlanSummaries(): Promise<PlanSummaryRecord[]> {
+    const { data, error } = await this.client.rpc("get_user_plan_summaries");
+
+    if (error) throw new SupabaseError({ operation: "fetchPlanSummaries", error });
+
+    return data.map((row) => ({
+      id: row.id,
+      title: row.title,
+      destination: row.destination_name,
+      country: row.destination_country,
+      startDate: row.start_date,
+      endDate: row.end_date,
+      coverImage: row.cover_image,
+      activityCount: row.activity_count,
+    }));
+  }
+
+  async createPlan(
+    userId: string,
+    { title, destination, startDate, endDate }: NewTrip,
+    coverImage?: string
+  ): Promise<string> {
     const { data, error } = await this.client
-      .from("plans")
-      .select(
-        "id, title, user_id, budget, start_date, end_date, destination_name, description, cover_image, latitude, longitude, plan_members!left(user_id, tier)"
-      )
-      .eq("public_slug", slug)
-      .maybeSingle();
+      .rpc("create_full_plan", {
+        _title: title,
+        _dest_name: destination.name,
+        _dest_lat: destination.latitude,
+        _dest_long: destination.longitude,
+        _dest_country: destination.country,
+        _start_date: startDate,
+        _end_date: endDate,
+        _user_id: userId,
+        _cover_image: coverImage,
+      })
+      .single();
 
-    if (error) {
-      throw new SupabaseError({ operation: "fetchPlanBySlug", identifiers: { slug }, error });
-    }
+    if (error) throw new SupabaseError({ operation: "createPlan", identifiers: { userId }, error });
 
-    return data ? { ...mapPlanRow(data), members: mapMembers(data.plan_members) } : null;
+    return data.result_plan_id;
   }
 
-  async update({ planId, title, destination, description }: TripUpdate): Promise<void> {
+  async updatePlan(planId: string, { title, destination, description }: TripChanges): Promise<void> {
     const { error } = await this.client
       .from("plans")
       .update({
@@ -221,64 +137,13 @@ export class PlanRepository {
       .eq("id", planId)
       .select("id")
       .single();
+
     if (error) throw new SupabaseError({ operation: "updatePlan", identifiers: { planId }, error });
   }
 
-  async fetchUserPlanSummaries(): Promise<UserPlanSummaryRecord[]> {
-    const { data, error } = await this.client.rpc("get_user_plan_summaries");
-    if (error) {
-      throw new SupabaseError({ operation: "fetchUserPlanSummaries", error });
-    }
-    return (data ?? []).map(mapUserPlanSummaryRow);
-  }
-
-  async delete(planId: string): Promise<void> {
+  async deletePlan(planId: string): Promise<void> {
     const { error } = await this.client.from("plans").delete().eq("id", planId);
 
-    if (error) {
-      throw new SupabaseError({ operation: "deletePlan", identifiers: { planId }, error });
-    }
-  }
-
-  async createPlan(params: {
-    title: string;
-    destName: string;
-    destLat?: number;
-    destLong?: number;
-    destCountry?: string;
-    startDate: string;
-    endDate: string;
-    userId?: string;
-    coverImage?: string;
-  }): Promise<{ id: string }> {
-    const { data, error } = await this.client.rpc("create_full_plan", {
-      _title: params.title,
-      _dest_name: params.destName,
-      _dest_lat: params.destLat,
-      _dest_long: params.destLong,
-      _dest_country: params.destCountry,
-      _start_date: params.startDate,
-      _end_date: params.endDate,
-      _user_id: params.userId ?? undefined,
-      _cover_image: params.coverImage ?? undefined,
-    });
-
-    if (error || !data) {
-      const errorMessage =
-        error && typeof error === "object" && "message" in error ? String(error.message) : "Unknown error";
-      throw new Error(
-        `Failed to create plan: operation=createPlan title="${params.title}" destination="${params.destName}" userId=${params.userId ?? "null"} error=${errorMessage}`
-      );
-    }
-
-    const row = (Array.isArray(data) ? data[0] : data) as { result_plan_id?: string | null } | undefined;
-
-    if (!row?.result_plan_id) {
-      throw new Error(
-        `Failed to create plan: operation=createPlan title="${params.title}" destination="${params.destName}" userId=${params.userId ?? "null"} error=RPC returned no plan identifiers`
-      );
-    }
-
-    return { id: row.result_plan_id };
+    if (error) throw new SupabaseError({ operation: "deletePlan", identifiers: { planId }, error });
   }
 }

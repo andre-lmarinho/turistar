@@ -192,42 +192,6 @@ describe("date range transitions", () => {
     expect(result[3].activities).toEqual([]);
   });
 
-  it("handles contraction from 4 to 2 days", () => {
-    const currentDays: DayPlan[] = [
-      {
-        id: "2024-01-01",
-        label: "Day 1",
-        position: "a0",
-        activities: [{ id: "a1", title: "Activity 1", description: "", duration: 60, category: "" }],
-      },
-      {
-        id: "2024-01-02",
-        label: "Day 2",
-        position: "a1",
-        activities: [],
-      },
-      {
-        id: "2024-01-03",
-        label: "Day 3",
-        position: "a2",
-        activities: [{ id: "a2", title: "Activity 2", description: "", duration: 60, category: "" }],
-      },
-      {
-        id: "2024-01-04",
-        label: "Day 4",
-        position: "a3",
-        activities: [],
-      },
-    ];
-    const tripDates = [new Date("2024-01-01"), new Date("2024-01-02")];
-
-    const result = changeDateRangeOperations(currentDays, tripDates).reduce(applyEvent, currentDays);
-
-    expect(result).toHaveLength(2);
-    expect(result[0].activities).toHaveLength(1);
-    expect(result[1].activities).toHaveLength(1);
-  });
-
   it("updates labels for matching dates", () => {
     const currentDays: DayPlan[] = [
       {

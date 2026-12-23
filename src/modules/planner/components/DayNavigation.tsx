@@ -7,6 +7,7 @@ import { Button } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
 
 import { useToday } from "../hooks/useToday";
+import { formatTripDay } from "../lib/tripDay";
 import styles from "./DayNavigation.module.css";
 
 type DayNavigationProps = {
@@ -32,7 +33,7 @@ export function DayNavigation({ days, selectedDayId, onSelectDay }: DayNavigatio
     ...days.map((day, index) => ({
       id: day.id,
       label: day.id === today ? t("today") : `${t("day")} ${index + 1}`,
-      date: format.dateTime(new Date(day.id), { day: "numeric", month: "short", timeZone: "UTC" }),
+      date: formatTripDay(format, day.id, { day: "numeric", month: "short" }),
     })),
   ];
 

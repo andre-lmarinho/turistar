@@ -14,7 +14,7 @@ export function onErrorHandler({ ctx, error, path, type }: OnErrorOptions) {
     errorName: error.name,
     httpStatus,
     path,
-    requestId: ctx?.requestMeta.requestId ?? null,
+    requestId: ctx?.requestId ?? null,
     type,
     error,
   });

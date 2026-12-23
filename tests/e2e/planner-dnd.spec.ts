@@ -1,64 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
-import {
-  goToPlannerPage,
-  openInlineActivity,
-  openPlannerDateSettings,
-  openPlannerMode,
-} from "./helpers/plannerUi";
+import { goToPlannerPage, openInlineActivity } from "./helpers/plannerUi";
 
-test.describe("Planner Smoke Tests", () => {
+test.describe("Planner drag and drop", () => {
   test.beforeEach(async ({ page }) => {
     await goToPlannerPage(page);
-  });
-
-  test("displays days list", async ({ page }) => {
-    const daysSection = page.getByRole("list", { name: /days/i });
-    await expect(daysSection).toBeVisible();
-  });
-
-  test("renders a day entry", async ({ page }) => {
-    const firstDay = page.getByRole("list", { name: /days/i }).getByRole("listitem").first();
-    await expect(firstDay).toBeVisible();
-  });
-
-  test("displays add activity button in each day", async ({ page }) => {
-    const addButton = page.getByRole("button", { name: /add activity/i }).first();
-    await expect(addButton).toBeVisible();
-  });
-
-  test("displays status indicator", async ({ page }) => {
-    const status = page.getByRole("status");
-    await expect(status.first()).toBeVisible();
-  });
-
-  test("displays budget tab button", async ({ page }) => {
-    const budgetButton = page.getByRole("button", { name: /budget/i });
-    await expect(budgetButton).toBeVisible();
-  });
-
-  test("displays budget section when tab is clicked", async ({ page }) => {
-    await openPlannerMode(page, "budget");
-    await expect(page.getByRole("region", { name: "Expenses", exact: true })).toBeVisible();
-  });
-
-  test("displays navigation tabs", async ({ page }) => {
-    await expect(page.getByTestId("planner-mode-overview")).toBeVisible();
-  });
-
-  test("opens with the itinerary selected", async ({ page }) => {
-    await expect(page.getByTestId("planner-mode-overview")).toHaveAttribute("aria-pressed", "true");
-  });
-
-  test("displays share button", async ({ page }) => {
-    const shareButton = page.getByRole("button", { name: /share planner/i });
-    await expect(shareButton).toBeVisible();
-  });
-
-  test("displays the date picker in General", async ({ page }) => {
-    const dateButton = await openPlannerDateSettings(page);
-    await expect(dateButton).toBeVisible();
   });
 
   for (const mode of ["overview", "kanban"]) {

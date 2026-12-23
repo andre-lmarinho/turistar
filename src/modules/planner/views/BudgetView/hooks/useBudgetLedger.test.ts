@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { createTRPCWrapper, mockTRPC } from "@tests/utils/trpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { BudgetQueryResult, Entry } from "@/features/budget/types";
+import type { Entry } from "@/features/budget/types";
 
 import { useBudgetLedger } from "./useBudgetLedger";
 
@@ -14,79 +14,53 @@ const api = vi.hoisted(() => ({
 }));
 
 const entry: Entry = { id: "e1", description: "Lunch", category: "food", amount: 10 };
-const BUDGET_PATH = [["viewer", "budget", "get"]];
+const ENTRIES_PATH = [["viewer", "budget", "entries"]];
 
-function renderLedger(initialEntries?: Entry[]) {
+function renderLedger(initialEntries: Entry[] = [entry]) {
   const { wrapper, queryClient } = createTRPCWrapper();
-  const invalidate = vi.spyOn(queryClient, "invalidateQueries");
   const hook = renderHook(() => useBudgetLedger("plan-1", initialEntries), { wrapper });
-  const cached = () => queryClient.getQueriesData<BudgetQueryResult>({ queryKey: BUDGET_PATH })[0]?.[1];
-  return { ...hook, queryClient, invalidate, cached };
+  const cached = () => queryClient.getQueriesData<Entry[]>({ queryKey: ENTRIES_PATH })[0]?.[1];
+  return { ...hook, queryClient, cached };
 }
 
 async function renderReadyLedger() {
   const ledger = renderLedger();
-  await waitFor(() => expect(ledger.result.current.loadStatus).toBe("ready"));
+  await waitFor(() => expect(ledger.result.current.isFetching).toBe(false));
   return ledger;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.get.mockResolvedValue({ budget: 0, entries: [entry] });
+  api.get.mockResolvedValue([entry]);
   api.create.mockResolvedValue("e2");
   api.update.mockResolvedValue(undefined);
   api.remove.mockResolvedValue(undefined);
   mockTRPC({
-    "viewer.budget.get": api.get,
+    "viewer.budget.entries": api.get,
     "viewer.budget.createEntry": api.create,
     "viewer.budget.updateEntry": api.update,
     "viewer.budget.deleteEntry": api.remove,
   });
 });
 
-describe("loadStatus", () => {
-  it("is loading when there is no data and no error", () => {
-    api.get.mockReturnValue(new Promise(() => {}));
-    const { result } = renderLedger();
-    expect(result.current.loadStatus).toBe("loading");
-  });
+it("shows the entries of the page until the server answers", async () => {
+  const newer = { ...entry, amount: 12 };
+  api.get.mockResolvedValue([newer]);
+  const { result } = renderLedger();
+  expect(result.current.entries).toEqual([entry]);
+  await waitFor(() => expect(result.current.entries).toEqual([newer]));
+});
 
-  it("is ready when data is present and there is no error", async () => {
-    const { result } = await renderReadyLedger();
-    expect(result.current.entries).toEqual([entry]);
-  });
-
-  it("uses initial entries while the query has no data", () => {
-    api.get.mockReturnValue(new Promise(() => {}));
-    const { result } = renderLedger([entry]);
-
-    expect(result.current.loadStatus).toBe("ready");
-    expect(result.current.entries).toEqual([entry]);
-  });
-
-  it("is error-empty when the query failed without data", async () => {
-    api.get.mockRejectedValue(new Error("boom"));
-    const { result } = renderLedger();
-    await waitFor(() => expect(result.current.loadStatus).toBe("error-empty"));
-    expect(result.current.entries).toEqual([]);
-  });
-
-  it("is error-stale when a refetch failed but previous data remains", async () => {
-    const { result } = await renderReadyLedger();
-    api.get.mockRejectedValue(new Error("boom"));
-
-    await act(async () => {
-      await result.current.refetch();
-    });
-
-    await waitFor(() => expect(result.current.loadStatus).toBe("error-stale"));
-    expect(result.current.entries).toEqual([entry]);
-  });
+it("keeps the last entries and marks them as stale when a read fails", async () => {
+  api.get.mockRejectedValue(new Error("boom"));
+  const { result } = renderLedger();
+  await waitFor(() => expect(result.current.isStale).toBe(true));
+  expect(result.current.entries).toEqual([entry]);
 });
 
 describe("saveEntry", () => {
   it("returns true and writes the created entry to the cache on success", async () => {
-    const { result, cached, invalidate } = await renderReadyLedger();
+    const { result, cached } = await renderReadyLedger();
     const input = { description: "Taxi", category: "transport" as const, amount: 5 };
     api.get.mockReturnValue(new Promise(() => {}));
 
@@ -96,9 +70,9 @@ describe("saveEntry", () => {
     });
 
     expect(saved).toBe(true);
-    expect(api.create).toHaveBeenCalledWith({ planId: "plan-1", payload: input });
-    expect(cached()).toEqual({ budget: 0, entries: [entry, { ...input, id: "e2" }] });
-    expect(invalidate).toHaveBeenCalled();
+    expect(api.create).toHaveBeenCalledWith({ planId: "plan-1", entry: input });
+    expect(cached()).toEqual([entry, { ...input, id: "e2" }]);
+    expect(api.get).toHaveBeenCalledTimes(2);
   });
 
   it("updates the matching cached entry on success", async () => {
@@ -110,11 +84,11 @@ describe("saveEntry", () => {
     });
 
     expect(api.update).toHaveBeenCalledWith({ entry: { ...entry, amount: 18 } });
-    expect(cached()).toEqual({ budget: 0, entries: [{ ...entry, amount: 18 }] });
+    expect(cached()).toEqual([{ ...entry, amount: 18 }]);
   });
 
   it("restores the cached entry when an update fails", async () => {
-    const { result, cached, invalidate } = await renderReadyLedger();
+    const { result, cached } = await renderReadyLedger();
     api.update.mockRejectedValue(new Error("network"));
     api.get.mockReturnValue(new Promise(() => {}));
 
@@ -122,8 +96,8 @@ describe("saveEntry", () => {
       expect(await result.current.saveEntry({ ...entry, amount: 18 })).toBe(false);
     });
 
-    expect(cached()).toEqual({ budget: 0, entries: [entry] });
-    expect(invalidate).toHaveBeenCalled();
+    expect(cached()).toEqual([entry]);
+    expect(api.get).toHaveBeenCalledTimes(2);
   });
 
   it("returns false when creating an entry fails", async () => {
@@ -137,13 +111,13 @@ describe("saveEntry", () => {
       );
     });
 
-    expect(cached()).toEqual({ budget: 0, entries: [entry] });
+    expect(cached()).toEqual([entry]);
   });
 });
 
 describe("concurrent writes", () => {
   it("ignores a second write while the first is in flight", async () => {
-    const { result, invalidate } = await renderReadyLedger();
+    const { result } = await renderReadyLedger();
     let finish!: () => void;
     api.remove.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
     api.get.mockReturnValue(new Promise(() => {}));
@@ -168,7 +142,7 @@ describe("concurrent writes", () => {
     });
 
     expect(result.current.isBusy).toBe(false);
-    expect(invalidate).toHaveBeenCalled();
+    expect(api.get).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -182,7 +156,7 @@ describe("removeEntry", () => {
     });
 
     expect(api.remove).toHaveBeenCalledWith({ entryId: "e1" });
-    expect(cached()).toEqual({ budget: 0, entries: [] });
+    expect(cached()).toEqual([]);
   });
 
   it("restores the cached entry when deletion fails", async () => {
@@ -194,6 +168,6 @@ describe("removeEntry", () => {
       expect(await result.current.removeEntry("e1")).toBe(false);
     });
 
-    expect(cached()).toEqual({ budget: 0, entries: [entry] });
+    expect(cached()).toEqual([entry]);
   });
 });

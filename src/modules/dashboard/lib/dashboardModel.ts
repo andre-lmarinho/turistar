@@ -1,6 +1,6 @@
 import { isValid, parseISO, startOfToday } from "date-fns";
 
-import type { UserDestination, UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
+import type { UserDestination, UserPlannerSummary } from "@/features/plan/types";
 
 export type TravelCountry = {
   code: string;

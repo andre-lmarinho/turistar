@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import type { UserDestination, UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
+import type { UserDestination, UserPlannerSummary } from "@/features/plan/types";
 import { CreateTripDialog, CreateTripDialogTrigger } from "@/modules/dashboard/components/CreateTripDialog";
 import { DemoGuideDialog } from "@/modules/dashboard/components/DemoGuideDialog";
 import { HighlightedTrip } from "@/modules/dashboard/components/HighlightedTrip";

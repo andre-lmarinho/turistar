@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, eachDayOfInterval, getDay, isValid } from "date-fns";
 
-export type TripNameSuggestion = { type: "weekend" } | { type: "duration"; days: number };
+type TripNameSuggestion = { type: "weekend" } | { type: "duration"; days: number };
 
 export function tripNameSuggestion(from: Date, to: Date): TripNameSuggestion | null {
   if (!isValid(from) || !isValid(to) || from > to) return null;

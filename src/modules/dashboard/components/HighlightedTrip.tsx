@@ -4,7 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { DEFAULT_PLAN_COVER_IMAGE } from "@/features/plan/lib/coverImage";
-import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
+import type { UserPlannerSummary } from "@/features/plan/types";
 import { getHighlightedPlan, isPlanInProgress } from "@/modules/dashboard/lib/dashboardModel";
 import { Button } from "@/ui/components/button";
 import { Calendar, ChevronRight, surfaceStyles } from "@/ui/components/display";

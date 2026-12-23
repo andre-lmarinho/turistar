@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { DayPlan } from "@/features/activity/types";
-import type { EventInsert, EventRecord, EventState, PlanOperation } from "@/features/events/types";
+import type { EventInsert, EventRecord, Snapshot } from "@/features/events/types";
 import {
   acknowledgeEvents,
-  buildLocalOperations,
-  buildSeedEvents,
   type CollaborationQueue,
+  catchUp,
   projectPendingDays,
 } from "./collaborationEngine";
 
@@ -16,11 +15,10 @@ const day: DayPlan = {
   position: "1024",
   activities: [{ id: "a1", title: "Breakfast", position: "1024" }],
 };
-const confirmed: EventState = { days: [day], version: 1 };
+const confirmed: Snapshot = { days: [day], version: 1 };
 
 function queue(overrides: Partial<CollaborationQueue> = {}): CollaborationQueue {
   return {
-    planId: "p1",
     loaded: true,
     confirmed,
     pending: [],
@@ -29,24 +27,17 @@ function queue(overrides: Partial<CollaborationQueue> = {}): CollaborationQueue 
   };
 }
 
-function event(
-  version: number,
-  overrides: Partial<Pick<EventRecord, "id" | "planId" | "version" | "createdAt" | "actorId">> = {}
-): EventRecord {
+function event(version: number): EventRecord {
   return {
     id: `remote-${version}`,
-    planId: "p1",
     version,
-    createdAt: new Date(0).toISOString(),
     type: "activity.updated",
     payload: { activityId: "a1", patch: { description: `note ${version}` } },
-    ...overrides,
   };
 }
 
 const pendingEdit: EventInsert = {
   id: "local-1",
-  planId: "p1",
   type: "activity.updated",
   payload: { activityId: "a1", patch: { title: "Local" } },
 };
@@ -54,7 +45,7 @@ const pendingEdit: EventInsert = {
 describe("acknowledgeEvents", () => {
   it("confirms the next version and removes the matching pending edit", () => {
     // The append response/realtime returns the local insert itself, with its server version.
-    const acknowledged: EventRecord = { ...pendingEdit, version: 2, createdAt: new Date(0).toISOString() };
+    const acknowledged: EventRecord = { ...pendingEdit, version: 2 };
     const next = acknowledgeEvents(queue({ pending: [pendingEdit] }), [acknowledged]);
 
     expect(next.confirmed.version).toBe(2);
@@ -76,7 +67,7 @@ describe("acknowledgeEvents", () => {
   });
 
   it("acknowledges the same event delivered twice exactly once", () => {
-    const delivered: EventRecord = { ...pendingEdit, version: 2, createdAt: new Date(0).toISOString() };
+    const delivered: EventRecord = { ...pendingEdit, version: 2 };
     const once = acknowledgeEvents(queue({ pending: [pendingEdit] }), [delivered]);
     const twice = acknowledgeEvents(once, [delivered]);
 
@@ -85,12 +76,7 @@ describe("acknowledgeEvents", () => {
     expect(twice.received.size).toBe(0);
   });
 
-  it("ignores events from other plans and buffers before the document loads", () => {
-    const otherPlan = acknowledgeEvents(queue(), [event(2, { planId: "other" })]);
-
-    expect(otherPlan.confirmed.version).toBe(1);
-    expect(otherPlan.received.size).toBe(0);
-
+  it("buffers events before the document loads", () => {
     const unloaded = acknowledgeEvents(queue({ loaded: false }), [event(2)]);
 
     expect(unloaded.confirmed.version).toBe(1);
@@ -114,33 +100,16 @@ describe("projectPendingDays", () => {
   });
 });
 
-describe("buildSeedEvents", () => {
-  it("wraps seeded days as day.created inserts with scale positions", () => {
-    const seeds = [
-      { ...day, activities: [], position: "1024" },
-      { id: "2026-09-11", label: "Day 2", activities: [] },
-    ];
+describe("catchUp", () => {
+  it("applies the later events and skips the ones that the snapshot contains", () => {
+    const latest = catchUp(confirmed, [event(1), event(2), event(3)]);
 
-    const events = buildSeedEvents(seeds, "p1", "actor-1");
-
-    expect(events.map(({ type, planId, actorId }) => ({ type, planId, actorId }))).toEqual([
-      { type: "day.created", planId: "p1", actorId: "actor-1" },
-      { type: "day.created", planId: "p1", actorId: "actor-1" },
-    ]);
-    expect(events.map((item) => item.payload.day.position)).toEqual(["1024", String(2 * 1024)]);
-    expect(new Set(events.map(({ id }) => id)).size).toBe(2);
+    expect(latest?.version).toBe(3);
+    expect(latest?.days[0].activities[0].description).toBe("note 3");
   });
-});
 
-describe("buildLocalOperations", () => {
-  it("wraps operations as inserts with unique ids", () => {
-    const operations: PlanOperation[] = [
-      { type: "activity.updated", payload: { activityId: "a1", patch: {} } },
-    ];
-
-    const inserts = buildLocalOperations(operations, "p1", "actor-1");
-
-    expect(inserts[0]).toMatchObject({ planId: "p1", actorId: "actor-1", type: "activity.updated" });
-    expect(inserts[0].id).toBeTruthy();
+  it("refuses a history with a missing event", () => {
+    expect(catchUp(confirmed, [event(3)])).toBeNull();
+    expect(catchUp(confirmed, [event(2), event(4)])).toBeNull();
   });
 });

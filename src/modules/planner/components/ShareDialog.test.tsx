@@ -12,12 +12,11 @@ type RemoveInput = { planId: string; userId: string };
 
 const shared = vi.hoisted(() => ({
   cached: (() => undefined) as () => ShareMembersData | undefined,
-  observers: (() => 0) as () => number,
   data: { ownerId: "owner", members: [] } as ShareMembersData,
   add: vi.fn<(input: AddInput) => Promise<AddMemberResult>>(),
   update: vi.fn<(input: UpdateInput) => Promise<void>>(),
   remove: vi.fn<(input: RemoveInput) => Promise<void>>(),
-  leave: vi.fn<(input: { planId: string }) => Promise<string>>(),
+  leave: vi.fn<(input: { planId: string }) => Promise<void>>(),
   membersError: false,
   membersFetches: 0,
   push: vi.fn(),
@@ -36,7 +35,7 @@ function renderSharing({
   isDemo = false,
 }: {
   canManageMembers?: boolean;
-  viewerUserId?: string | null;
+  viewerUserId?: string;
   isDemo?: boolean;
 } = {}) {
   const onClose = vi.fn();
@@ -44,8 +43,6 @@ function renderSharing({
   const membersKey = trpc.viewer.members.get.queryKey({ planId: "plan-1" });
   queryClient.setQueryData(membersKey, shared.data);
   shared.cached = () => queryClient.getQueryData<ShareMembersData>(membersKey);
-  shared.observers = () =>
-    queryClient.getQueryCache().find({ queryKey: membersKey })?.getObserversCount() ?? 0;
   render(
     <ShareDialog trip={{ planId: "plan-1", canManageMembers, viewerUserId, isDemo }} onClose={onClose} />,
     { wrapper }
@@ -62,14 +59,14 @@ beforeEach(() => {
   shared.data = {
     ownerId: "owner",
     members: [
-      { userId: "owner", tier: "admin", slug: "owner", displayName: "Owner", avatarUrl: null },
-      { userId: "member", tier: "member", slug: "member", displayName: "Member", avatarUrl: null },
+      { userId: "owner", tier: "admin", displayName: "Owner" },
+      { userId: "member", tier: "member", displayName: "Member" },
     ],
   };
   shared.add.mockReset().mockResolvedValue({ userId: "new-member", tier: "member" });
   shared.update.mockReset().mockResolvedValue(undefined);
   shared.remove.mockReset().mockResolvedValue(undefined);
-  shared.leave.mockReset().mockResolvedValue("/");
+  shared.leave.mockReset().mockResolvedValue(undefined);
   shared.membersError = false;
   shared.membersFetches = 0;
   mockTRPC({
@@ -80,7 +77,7 @@ beforeEach(() => {
     },
     "viewer.members.add": async (input: AddInput) => {
       const result = await shared.add(input);
-      const added = { ...result, slug: null, displayName: null, avatarUrl: null };
+      const added = { ...result, displayName: null };
       shared.data = { ...shared.data, members: [...shared.data.members, added] };
       return result;
     },
@@ -93,11 +90,6 @@ beforeEach(() => {
 });
 
 describe("ShareDialog", () => {
-  it("shares one query observer across invite and list", () => {
-    renderSharing();
-    expect(shared.observers()).toBe(1);
-  });
-
   it("retries loading members after a failure", async () => {
     shared.membersError = true;
     renderSharing();
@@ -197,13 +189,13 @@ describe("ShareDialog", () => {
     expect(toastError).toHaveBeenCalledWith(expect.stringContaining("Unable to update members"));
   });
 
-  it("navigates to the server-provided destination after leaving", async () => {
+  it("returns to the dashboard after leaving", async () => {
     renderSharing({ canManageMembers: false, viewerUserId: "member" });
     await chooseSelectOption(screen.getByRole("combobox", { name: "Role for Member" }), "Leave planner");
     expect(shared.leave).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole("button", { name: "Leave planner" }));
     await waitFor(() => expect(shared.leave).toHaveBeenCalledWith({ planId: "plan-1" }));
-    await waitFor(() => expect(shared.push).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(shared.push).toHaveBeenCalledWith("/u"));
     expect(shared.refresh).toHaveBeenCalledOnce();
   });
 

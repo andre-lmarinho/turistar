@@ -36,7 +36,8 @@ const meta = {
           days={[]}
           entries={[initialEntry]}
           disabled={false}
-          loadStatus="ready"
+          isStale={false}
+          isFetching={false}
           onRetry={() => {}}
         />
       ) : (

@@ -18,43 +18,41 @@ it("patches settings independently and prevents writes from outside the trip", a
   });
   if (addMemberError) throw new Error(`Member fixture setup failed: ${addMemberError.message}`);
 
-  await new PlanRepository(member.client).update({
-    planId,
+  await new PlanRepository(member.client).updatePlan(planId, {
     title: "Renamed by member",
     description: "Member notes",
     destination: { name: "Member destination", latitude: 0, longitude: 12, country: "EC" },
   });
 
   const repo = new PlanRepository(owner.client);
-  expect(await repo.fetchPlanByIdWithMembers(planId)).toMatchObject({
+  expect(await repo.fetchPlan("id", planId)).toMatchObject({
     title: "Renamed by member",
     description: "Member notes",
-    destinationName: "Member destination",
+    destination: "Member destination",
     latitude: 0,
     longitude: 12,
   });
-  await repo.update({ planId, title: "New trip title" });
-  await repo.update({ planId, description: "Bring walking shoes" });
-  await repo.update({
-    planId,
+  await repo.updatePlan(planId, { title: "New trip title" });
+  await repo.updatePlan(planId, { description: "Bring walking shoes" });
+  await repo.updatePlan(planId, {
     destination: { name: "Quito", latitude: 0, longitude: -78.5, country: "EC" },
   });
   await expect(
-    new PlanRepository(outsider.client).update({ planId, title: "Not allowed" })
+    new PlanRepository(outsider.client).updatePlan(planId, { title: "Not allowed" })
   ).rejects.toThrow();
-  expect(await repo.fetchPlanByIdWithMembers(planId)).toMatchObject({
+  expect(await repo.fetchPlan("id", planId)).toMatchObject({
     title: "New trip title",
     description: "Bring walking shoes",
-    destinationName: "Quito",
+    destination: "Quito",
     latitude: 0,
     longitude: -78.5,
   });
-  expect(await new PlanRepository(member.client).fetchPlanByIdWithMembers(planId)).toMatchObject({
+  expect(await new PlanRepository(member.client).fetchPlan("id", planId)).toMatchObject({
     title: "New trip title",
   });
-  await repo.update({ planId, description: null });
-  expect(await repo.fetchPlanByIdWithMembers(planId)).toMatchObject({
+  await repo.updatePlan(planId, { description: null });
+  expect(await repo.fetchPlan("id", planId)).toMatchObject({
     description: null,
-    destinationName: "Quito",
+    destination: "Quito",
   });
 });

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { isValidAmount, parseAmount, sumCategoryTotals, sumTotal } from "./money";
+import { parseAmount, sumCategoryTotals, sumTotal } from "./money";
 
 it.each([
   ["1234", 1234],
@@ -35,12 +35,6 @@ it.each([
   "abc",
 ])("rejects %s", (input) => {
   expect(parseAmount(input)).toBeNaN();
-});
-
-it("rejects empty and non-positive amounts", () => {
-  expect(isValidAmount(parseAmount(""))).toBe(false);
-  expect(isValidAmount(0)).toBe(false);
-  expect(isValidAmount(Number.POSITIVE_INFINITY)).toBe(false);
 });
 
 it("adds activity budgets and expense entries by category", () => {

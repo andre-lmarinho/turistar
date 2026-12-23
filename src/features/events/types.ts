@@ -1,101 +1,70 @@
-import type { Activity, DayPlan } from "@/features/activity/types";
+import { z } from "zod";
 
-export type EventType =
-  | "activity.created"
-  | "activity.updated"
-  | "activity.deleted"
-  | "activity.moved"
-  | "day.created"
-  | "day.updated"
-  | "day.removed"
-  | "day.reordered";
+import { ActivitySchema, type DayPlan, DayPlanSchema } from "@/features/activity/types";
 
-export interface EventBase<TType extends EventType, TPayload> {
-  id: string;
-  planId: string;
-  version: number;
-  type: TType;
-  payload: TPayload;
-  createdAt: string;
-  actorId?: string | null;
-}
+/**
+ * Every change a plan can go through. `validate_plan_event_payload` in the database checks the same
+ * shapes, so a change here needs a migration there.
+ */
+export const PlanOperationSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("activity.created"),
+    payload: z.object({ dayId: z.string(), activity: ActivitySchema, position: z.string() }),
+  }),
+  z.object({
+    type: z.literal("activity.updated"),
+    payload: z.object({
+      activityId: z.string(),
+      // JSON drops undefined, so null is what clears coordinates.
+      patch: ActivitySchema.partial().extend({
+        latitude: z.number().nullish(),
+        longitude: z.number().nullish(),
+      }),
+    }),
+  }),
+  z.object({
+    type: z.literal("activity.deleted"),
+    payload: z.object({ activityId: z.string() }),
+  }),
+  z.object({
+    type: z.literal("activity.moved"),
+    payload: z.object({
+      activityId: z.string(),
+      fromDayId: z.string(),
+      toDayId: z.string(),
+      position: z.string(),
+    }),
+  }),
+  z.object({
+    type: z.literal("day.created"),
+    payload: z.object({ day: DayPlanSchema.extend({ position: z.string() }) }),
+  }),
+  z.object({
+    type: z.literal("day.updated"),
+    payload: z.object({ dayId: z.string(), patch: z.strictObject({ label: z.string().optional() }) }),
+  }),
+  z.object({
+    type: z.literal("day.removed"),
+    payload: z.object({ dayId: z.string(), moveRemainingTo: z.string().optional() }),
+  }),
+  z.object({
+    type: z.literal("day.reordered"),
+    payload: z.object({ dayId: z.string(), position: z.string() }),
+  }),
+]);
 
-export interface ActivityCreatedPayload {
-  dayId: string;
-  activity: Activity;
-  position: string;
-}
+export type PlanOperation = z.infer<typeof PlanOperationSchema>;
 
-/** Null clears coordinates across the JSON event transport; undefined is omitted by JSON. */
-export type ActivityPatch = Omit<Partial<Activity>, "latitude" | "longitude"> & {
-  latitude?: number | null;
-  longitude?: number | null;
-};
+/** An operation as the browser sends it. The ID lets the browser recognize it when it comes back. */
+export const EventInsertSchema = z.object({ id: z.string().min(1) }).and(PlanOperationSchema);
 
-export interface ActivityUpdatedPayload {
-  activityId: string;
-  patch: ActivityPatch;
-}
+export type EventInsert = z.infer<typeof EventInsertSchema>;
 
-export interface ActivityDeletedPayload {
-  activityId: string;
-}
+/** An operation the database accepted, at its place in the plan's history. */
+export type EventRecord = EventInsert & { version: number };
 
-export interface ActivityMovedPayload {
-  activityId: string;
-  fromDayId: string;
-  toDayId: string;
-  position: string;
-}
-
-export interface DayCreatedPayload {
-  day: DayPlan & { position: string };
-}
-
-export interface DayUpdatedPayload {
-  dayId: string;
-  /** Only the day label is transitioned; day identity and contents have their own operations. */
-  patch: { label?: string };
-}
-
-export interface DayRemovedPayload {
-  dayId: string;
-  moveRemainingTo?: string;
-}
-
-export interface DayReorderedPayload {
-  dayId: string;
-  position: string;
-}
-
-export type EventRecord =
-  | EventBase<"activity.created", ActivityCreatedPayload>
-  | EventBase<"activity.updated", ActivityUpdatedPayload>
-  | EventBase<"activity.deleted", ActivityDeletedPayload>
-  | EventBase<"activity.moved", ActivityMovedPayload>
-  | EventBase<"day.created", DayCreatedPayload>
-  | EventBase<"day.updated", DayUpdatedPayload>
-  | EventBase<"day.removed", DayRemovedPayload>
-  | EventBase<"day.reordered", DayReorderedPayload>;
-
-type OperationForRecord<TRecord extends EventRecord> = Pick<TRecord, "type" | "payload">;
-
-/** Domain transitions do not require server versions or timestamps. */
-export type PlanOperation = EventRecord extends infer TRecord
-  ? TRecord extends EventRecord
-    ? OperationForRecord<TRecord>
-    : never
-  : never;
-
-type EventInsertForRecord<TRecord extends EventRecord> = Omit<TRecord, "version" | "createdAt">;
-
-export type EventInsert = EventRecord extends infer TRecord
-  ? TRecord extends EventRecord
-    ? EventInsertForRecord<TRecord>
-    : never
-  : never;
-
-export interface EventState {
+/** The itinerary after every event up to `version`. */
+export interface Snapshot {
   version: number;
   days: DayPlan[];
 }

@@ -6,22 +6,19 @@ import type { CategoryKey, Entry } from "@/features/budget/types";
 import { ActivityDialogTrigger } from "@/modules/planner/components/ActivityDialog";
 import { Button } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
-import { InputError } from "@/ui/components/inputs";
-import { cn } from "@/ui/utils/cn";
-
-import type { LoadStatus } from "../hooks/useBudgetLedger";
+import { CURRENCY_SYMBOL } from "../../../lib/currency";
+import { formatTripDay } from "../../../lib/tripDay";
 import { CATEGORY_META } from "../lib/categoryPresentation";
-import { formatTripDay } from "../lib/tripDay";
+import { formatAmount } from "../lib/money";
 import { AmountDisplay } from "./AmountDisplay";
 import { ExpenseDialogTrigger } from "./ExpenseDialog";
 
 interface Props {
-  className?: string;
   days: DayPlan[];
   entries: Entry[];
   disabled: boolean;
-  loadStatus: LoadStatus;
-  isFetching?: boolean;
+  isStale: boolean;
+  isFetching: boolean;
   onRetry: () => void;
 }
 
@@ -54,51 +51,29 @@ function groupByDay(days: DayPlan[], entries: Entry[]) {
     .sort((a, b) => (a.day ?? "").localeCompare(b.day ?? ""));
 }
 
-export function ExpenseList({
-  className,
-  days,
-  entries,
-  disabled,
-  loadStatus,
-  isFetching = false,
-  onRetry,
-}: Props) {
+export function ExpenseList({ days, entries, disabled, isStale, isFetching, onRetry }: Props) {
   const t = useTranslations();
   const format = useFormatter();
   const groups = groupByDay(days, entries);
-  const retry = (
-    <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={onRetry}>
-      {t("retry")}
-    </Button>
-  );
 
   return (
-    <section className={cn("grid min-w-0 gap-4", className)} aria-labelledby="expenses-heading">
+    <section className="grid min-w-0 gap-4" aria-labelledby="expenses-heading">
       <h3 id="expenses-heading" className="text-base/6 font-semibold">
         {t("expenses")}
       </h3>
 
-      {loadStatus === "error-stale" ? (
+      {isStale ? (
         <div
           role="status"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">
           <span>{t("budgetStaleWarning")}</span>
-          {retry}
+          <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={onRetry}>
+            {t("retry")}
+          </Button>
         </div>
       ) : null}
 
-      {loadStatus === "error-empty" ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed px-4 py-8">
-          <InputError message={t("budgetLoadFailed")} />
-          {retry}
-        </div>
-      ) : null}
-
-      {loadStatus === "loading" ? (
-        <div role="status" className="h-40 rounded-xl border bg-secondary motion-safe:animate-pulse">
-          <span className="sr-only">{t("loadingDefault")}</span>
-        </div>
-      ) : groups.length > 0 ? (
+      {groups.length > 0 ? (
         groups.map(({ day, rows }) => {
           const headingId = `expenses-${day ?? "trip"}`;
           return (
@@ -107,10 +82,10 @@ export function ExpenseList({
                 <h4 id={headingId}>{day ? formatTripDay(format, day) : t("wholeTrip")}</h4>
                 {rows.length > 1 ? (
                   <span className="tabular-nums">
-                    $
-                    {format.number(
-                      rows.reduce((sum, row) => sum + rowAmount(row), 0),
-                      { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                    {CURRENCY_SYMBOL}
+                    {formatAmount(
+                      format,
+                      rows.reduce((sum, row) => sum + rowAmount(row), 0)
                     )}
                   </span>
                 ) : null}
@@ -141,11 +116,11 @@ export function ExpenseList({
             </div>
           );
         })
-      ) : loadStatus !== "error-empty" ? (
+      ) : (
         <p className="text-muted-foreground rounded-xl border border-dashed px-4 py-10 text-center text-sm">
           {t("noExpensesYet")}
         </p>
-      ) : null}
+      )}
     </section>
   );
 }

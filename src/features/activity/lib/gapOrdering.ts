@@ -19,16 +19,12 @@ export function midpoint(left?: string, right?: string): string {
   return String((leftVal + rightVal) / 2);
 }
 
-/** Fills only missing positions; existing positions keep their values. */
-export function normalizePositions<T extends { position?: string }>(items: T[]): T[] {
-  let mutated = false;
-  const result = items.map((item, index) => {
-    if (item.position != null && item.position !== "") return item;
-    mutated = true;
-    return {
-      ...item,
-      position: String((index + 1) * POSITION_SCALE),
-    };
-  });
-  return mutated ? result : items;
+/** Copies the items, filling only missing positions. */
+export function normalizePositions<T extends { position?: string }>(
+  items: T[]
+): (T & { position: string })[] {
+  return items.map((item, index) => ({
+    ...item,
+    position: item.position || String((index + 1) * POSITION_SCALE),
+  }));
 }

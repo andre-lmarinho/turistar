@@ -1,40 +1,29 @@
 import { describe, expect, it } from "vitest";
 
 import type { ShareMember } from "../types";
-import { isTier, resolveMemberRowPolicy } from "./memberPolicy";
+import { resolveMemberRowPolicy } from "./memberPolicy";
 
 const member: ShareMember = {
   userId: "user-1",
   tier: "admin",
-  slug: null,
   displayName: null,
-  avatarUrl: null,
 };
 
 function policy(overrides: {
   member?: ShareMember;
   ownerId?: string | null;
   adminCount?: number;
-  viewerUserId?: string | null;
+  viewerUserId?: string;
   canManageMembers?: boolean;
 }) {
   return resolveMemberRowPolicy({
     member: overrides.member ?? member,
     ownerId: overrides.ownerId ?? "owner-1",
     adminCount: overrides.adminCount ?? 1,
-    viewerUserId: overrides.viewerUserId ?? null,
+    viewerUserId: overrides.viewerUserId ?? "viewer-1",
     canManageMembers: overrides.canManageMembers ?? true,
   });
 }
-
-describe("isTier", () => {
-  it("separates tiers from the leave and remove actions", () => {
-    expect(isTier("admin")).toBe(true);
-    expect(isTier("member")).toBe(true);
-    expect(isTier("leave")).toBe(false);
-    expect(isTier("remove")).toBe(false);
-  });
-});
 
 describe("resolveMemberRowPolicy", () => {
   it("protects the owner: nobody manages, removes, or retiers them", () => {
@@ -43,16 +32,14 @@ describe("resolveMemberRowPolicy", () => {
     expect(result.isOwner).toBe(true);
     expect(result.canManageMember).toBe(false);
     expect(result.canRemove).toBe(false);
-    expect(result.tierOptions.map((option) => option.value)).toEqual(["admin"]);
+    expect(result.tierOptions).toEqual(["admin"]);
   });
 
   it("blocks the last admin from leaving or self-demoting", () => {
     const result = policy({ viewerUserId: "user-1", adminCount: 1 });
 
-    expect(result.isSelf).toBe(true);
-    expect(result.isLastAdmin).toBe(true);
     expect(result.canSelfLeave).toBe(false);
-    expect(result.tierOptions.map((option) => option.value)).toEqual(["admin"]);
+    expect(result.tierOptions).toEqual(["admin"]);
   });
 
   it("lets an admin leave when another admin remains", () => {
@@ -73,7 +60,7 @@ describe("resolveMemberRowPolicy", () => {
 
     expect(result.canManageMember).toBe(true);
     expect(result.canRemove).toBe(true);
-    expect(result.tierOptions.map((option) => option.value)).toEqual(["admin", "member"]);
+    expect(result.tierOptions).toEqual(["admin", "member"]);
   });
 
   it("locks the tier select for members without management rights", () => {
@@ -96,6 +83,6 @@ describe("resolveMemberRowPolicy", () => {
     });
 
     expect(result.canSelect).toBe(true);
-    expect(result.tierOptions.map((option) => option.value)).toEqual(["member"]);
+    expect(result.tierOptions).toEqual(["member"]);
   });
 });

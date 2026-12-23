@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import type { UserPlannerSummary } from "@/features/plan/repositories/PlanRepository";
+import type { UserPlannerSummary } from "@/features/plan/types";
 import { TripsSection } from "./TripsSection";
 
 const plan: UserPlannerSummary = {
@@ -9,7 +9,6 @@ const plan: UserPlannerSummary = {
   destination: "Lisbon",
   startDate: "2026-09-05",
   endDate: "2026-09-09",
-  updatedAt: null,
   coverImage: null,
 };
 

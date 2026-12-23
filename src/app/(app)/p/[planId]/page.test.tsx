@@ -1,83 +1,48 @@
-import { vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApplicationError } from "@/lib/errors";
+
 import PlannerPlanPage from "./page";
 
-const { mockGetPlannerExperience, mockGetViewer, mockNotFound, mockRedirect } = vi.hoisted(() => ({
-  mockGetPlannerExperience: vi.fn(),
-  mockGetViewer: vi.fn(),
-  mockNotFound: vi.fn(),
-  mockRedirect: vi.fn(),
-}));
+const mocks = vi.hoisted(() => ({ getPlannerExperience: vi.fn(), getViewer: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
-  notFound: mockNotFound,
-  redirect: mockRedirect,
+  notFound: () => {
+    throw new Error("not found");
+  },
+  redirect: (path: string) => {
+    throw new Error(`redirect to ${path}`);
+  },
 }));
-vi.mock("@/features/auth/lib/session", () => ({ getViewer: mockGetViewer }));
-vi.mock("@/features/plan/services/createPlanService", () => ({
-  createPlanService: () => ({ getPlannerExperience: mockGetPlannerExperience }),
+vi.mock("@/features/auth/lib/session", () => ({ getViewer: mocks.getViewer }));
+vi.mock("@/supabase/server", () => ({ createSupabaseServerClient: () => ({}) }));
+vi.mock("@/features/plan/services/PlanService", () => ({
+  createPlanService: () => ({ getPlannerExperience: mocks.getPlannerExperience }),
 }));
 vi.mock("@/modules/planner/planner-view", () => ({ PlannerView: () => null }));
 
-const props = {
-  params: Promise.resolve({ planId: "plan-1" }),
-  searchParams: Promise.resolve({}),
-};
+const open = () => PlannerPlanPage({ params: Promise.resolve({ planId: "plan-1" }) });
 
 describe("PlannerPlanPage", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    mockRedirect.mockImplementation(() => {
-      throw new Error("redirect");
-    });
-    mockNotFound.mockImplementation(() => {
-      throw new Error("not found");
-    });
+    vi.resetAllMocks();
+    mocks.getViewer.mockResolvedValue({ id: "user-1", email: null });
   });
 
-  it("redirects unauthenticated viewers back to the requested plan", async () => {
-    mockGetPlannerExperience.mockRejectedValue(new ApplicationError("UNAUTHORIZED", "Sign in"));
-
-    await expect(PlannerPlanPage(props)).rejects.toThrow("redirect");
-
-    expect(mockRedirect).toHaveBeenCalledWith("/login?next=%2Fp%2Fplan-1");
+  it("sends a signed-out visitor to log in and then back to the plan", async () => {
+    mocks.getViewer.mockResolvedValue(null);
+    await expect(open()).rejects.toThrow("redirect to /login?next=%2Fp%2Fplan-1");
+    expect(mocks.getPlannerExperience).not.toHaveBeenCalled();
   });
 
-  it.each(["NOT_FOUND", "FORBIDDEN"] as const)("conceals %s plan errors as not found", async (code) => {
-    mockGetPlannerExperience.mockRejectedValue(new ApplicationError(code, "Unavailable"));
-
-    await expect(PlannerPlanPage(props)).rejects.toThrow("not found");
-
-    expect(mockNotFound).toHaveBeenCalledOnce();
+  it.each(["NOT_FOUND", "FORBIDDEN"] as const)("conceals a %s plan as not found", async (code) => {
+    mocks.getPlannerExperience.mockRejectedValue(new ApplicationError(code, "Unavailable"));
+    await expect(open()).rejects.toThrow("not found");
   });
 
-  it("drops the query string once the plan has a slug", async () => {
-    mockGetPlannerExperience.mockResolvedValue({ slug: "lisbon" });
-
-    await expect(
-      PlannerPlanPage({ ...props, searchParams: Promise.resolve({ dest: "Lisbon" }) })
-    ).rejects.toThrow("redirect");
-
-    expect(mockGetPlannerExperience).toHaveBeenCalledWith({ identifier: "plan-1", dest: "Lisbon" });
-    expect(mockRedirect).toHaveBeenCalledWith("/p/lisbon");
-  });
-
-  it("renders a plan without a query string in place", async () => {
-    mockGetPlannerExperience.mockResolvedValue({ slug: "lisbon" });
-
-    await PlannerPlanPage(props);
-
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
-  it("rethrows unexpected application errors", async () => {
+  it("does not present a failure as a missing plan", async () => {
     const error = new ApplicationError("INTERNAL_SERVER_ERROR", "Loading failed");
-    mockGetPlannerExperience.mockRejectedValue(error);
-
-    await expect(PlannerPlanPage(props)).rejects.toBe(error);
-
-    expect(mockNotFound).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
+    mocks.getPlannerExperience.mockRejectedValue(error);
+    await expect(open()).rejects.toBe(error);
   });
 });
