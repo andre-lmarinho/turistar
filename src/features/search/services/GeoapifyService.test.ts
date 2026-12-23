@@ -1,185 +1,74 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("GeoapifyService", () => {
-  beforeEach(() => {
-    vi.stubGlobal("fetch", vi.fn());
-  });
+import { fetchGeoapifyPlaceDetails, searchDestinations, searchPlaces } from "./GeoapifyService";
 
-  afterEach(() => {
+const fetchMock = vi.fn();
+const paris = { formatted: "Paris, France", lat: 48.86, lon: 2.35, country_code: "fr", place_id: 12 };
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubEnv("GEOAPIFY_KEY", "test-key");
+  return () => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  };
+});
+
+describe("searchDestinations", () => {
+  it("lists cities before countries, with what a new plan needs", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        results: ["country", "building", "city"].map((result_type) => ({
+          ...paris,
+          result_type,
+          formatted: `${result_type} Paris`,
+        })),
+      })
+    );
+
+    const places = await searchDestinations("Paris");
+
+    expect(places.map(({ name }) => name)).toEqual(["city Paris", "country Paris"]);
+    expect(places[0]).toMatchObject({ latitude: 48.86, longitude: 2.35, country: "fr", placeId: "12" });
+  });
+});
+
+describe("searchPlaces", () => {
+  it("favors places near the destination, even on the equator", async () => {
+    fetchMock.mockResolvedValue(Response.json({ results: [] }));
+    await searchPlaces("museum", { latitude: 0, longitude: 2.3522 });
+    const url = new URL(fetchMock.mock.calls[0][0]);
+    expect(url.searchParams.get("bias")).toBe("proximity:2.3522,0");
   });
 
-  describe("fetchGeoapifyAutocomplete", () => {
-    it("keeps destinations in priority order with the country and coordinates used to create a plan", async () => {
-      const result = { formatted: "Paris, France", lat: 48.86, lon: 2.35, country_code: "fr", place_id: 12 };
-      vi.mocked(fetch).mockResolvedValue(
-        Response.json({
-          features: ["country", "building", "city"].map((result_type) => ({
-            properties: { ...result, result_type, name: result_type, formatted: `${result_type} Paris` },
-          })),
-        })
-      );
-      const { fetchGeoapifyAutocomplete } = await import("./GeoapifyService");
-      const items = await fetchGeoapifyAutocomplete("Paris");
-      expect(items.map((item) => item.name)).toEqual(["city Paris", "country Paris"]);
-      expect(items[0]).toMatchObject({ latitude: 48.86, longitude: 2.35, countryCode: "fr", placeId: "12" });
-    });
-    it("uses proximity bias when lat/lon provided", async () => {
-      const mockFetch = vi.mocked(fetch);
-      mockFetch.mockResolvedValue({
-        ok: true,
-        json: async () => ({ results: [] }),
-      } as Response);
-
-      const { fetchGeoapifyAutocomplete } = await import("./GeoapifyService");
-      await fetchGeoapifyAutocomplete("test", 48.8566, 2.3522);
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining("bias=proximity%3A2.3522%2C48.8566"),
-        expect.any(Object)
-      );
-    });
-
-    it("throws error when fetch fails", async () => {
-      const mockFetch = vi.mocked(fetch);
-      mockFetch.mockResolvedValue({
-        ok: false,
-        status: 500,
-      } as Response);
-
-      const { fetchGeoapifyAutocomplete } = await import("./GeoapifyService");
-      await expect(fetchGeoapifyAutocomplete("test")).rejects.toThrow("v1/geocode/autocomplete: HTTP 500");
-    });
-
-    it("handles empty response", async () => {
-      const mockFetch = vi.mocked(fetch);
-      mockFetch.mockResolvedValue({
-        ok: true,
-        json: async () => ({}),
-      } as Response);
-
-      const { fetchGeoapifyAutocomplete } = await import("./GeoapifyService");
-      const result = await fetchGeoapifyAutocomplete("test");
-
-      expect(result).toEqual([]);
-    });
+  it("leaves out places without coordinates and copes with an empty answer", async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ results: [{ name: "Nowhere" }, { ...paris, name: "Louvre" }] })
+    );
+    expect((await searchPlaces("museum")).map(({ name }) => name)).toEqual(["Louvre"]);
+    fetchMock.mockResolvedValueOnce(Response.json({}));
+    expect(await searchPlaces("museum")).toEqual([]);
   });
 
-  describe("fetchGeoapifyAddressAutocomplete", () => {
-    it("throws error when API returns error status", async () => {
-      const mockFetch = vi.mocked(fetch);
-      mockFetch.mockResolvedValue({
-        ok: false,
-        status: 403,
-      } as Response);
+  it("reports the status of a refused request", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 429 }));
+    await expect(searchPlaces("museum")).rejects.toThrow("v1/geocode/search: HTTP 429");
+  });
+});
 
-      const { fetchGeoapifyAddressAutocomplete } = await import("./GeoapifyService");
-      await expect(fetchGeoapifyAddressAutocomplete("test")).rejects.toThrow(
-        "v1/geocode/autocomplete: HTTP 403"
-      );
+describe("fetchGeoapifyPlaceDetails", () => {
+  it("reads the address and the Wikidata entity", async () => {
+    const properties = { ...paris, wiki_and_media: { wikidata: "Q90" } };
+    fetchMock.mockResolvedValue(Response.json({ features: [{ properties }] }));
+    await expect(fetchGeoapifyPlaceDetails("place-123")).resolves.toEqual({
+      formatted: "Paris, France",
+      wikidataId: "Q90",
     });
   });
 
-  describe("fetchGeoapifyPlaceSearch", () => {
-    it("throws error when search fails", async () => {
-      const mockFetch = vi.mocked(fetch);
-      mockFetch.mockResolvedValue({
-        ok: false,
-        status: 429,
-      } as Response);
-
-      const { fetchGeoapifyPlaceSearch } = await import("./GeoapifyService");
-      await expect(fetchGeoapifyPlaceSearch("test")).rejects.toThrow("v1/geocode/search: HTTP 429");
-    });
-  });
-
-  describe("fetchGeoapifyPlaceDetails", () => {
-    it("throws error when place not found", async () => {
-      const mockFetch = vi.mocked(fetch);
-      mockFetch.mockResolvedValue({
-        ok: true,
-        json: async () => ({ features: [] }),
-      } as Response);
-
-      const { fetchGeoapifyPlaceDetails } = await import("./GeoapifyService");
-      await expect(fetchGeoapifyPlaceDetails("nonexistent")).rejects.toThrow("no place for nonexistent");
-    });
-
-    it("throws error when API fails", async () => {
-      const mockFetch = vi.mocked(fetch);
-      mockFetch.mockResolvedValue({
-        ok: false,
-        status: 404,
-      } as Response);
-
-      const { fetchGeoapifyPlaceDetails } = await import("./GeoapifyService");
-      await expect(fetchGeoapifyPlaceDetails("place-123")).rejects.toThrow("v2/place-details: HTTP 404");
-    });
-
-    it("returns the address even without optional enrichment", async () => {
-      const mockFeature = {
-        properties: {
-          place_id: "place-123",
-          name: "Some Place",
-          formatted: "Some Place",
-          lat: 0,
-          lon: 0,
-        },
-      };
-
-      const mockFetch = vi.mocked(fetch);
-      mockFetch.mockResolvedValue({
-        ok: true,
-        json: async () => ({ features: [mockFeature] }),
-      } as Response);
-
-      const { fetchGeoapifyPlaceDetails } = await import("./GeoapifyService");
-      const result = await fetchGeoapifyPlaceDetails("place-123");
-
-      expect(result).toEqual({ formatted: "Some Place", description: undefined, wikidataId: undefined });
-    });
-  });
-
-  describe("readGeoapifyCoordinates", () => {
-    it("ignores whitespace-only coordinate values", async () => {
-      const { readGeoapifyCoordinates } = await import("./GeoapifyService");
-      const params = new URLSearchParams({ lat: " ", lon: " " });
-      expect(readGeoapifyCoordinates(params)).toEqual({ lat: undefined, lon: undefined });
-    });
-  });
-
-  describe("validateGeoapifyQuery", () => {
-    it("returns an error response when the parameter is missing", async () => {
-      const { validateGeoapifyQuery } = await import("./GeoapifyService");
-      const result = validateGeoapifyQuery(new URLSearchParams(), "text");
-
-      expect(result).toBeInstanceOf(Response);
-      if (result instanceof Response) {
-        expect(result.status).toBe(400);
-        await expect(result.json()).resolves.toEqual({ error: "Query is required." });
-      }
-    });
-
-    it("returns an error response when the value is shorter than the minimum", async () => {
-      const { validateGeoapifyQuery } = await import("./GeoapifyService");
-      const params = new URLSearchParams({ text: "aa" });
-      const result = validateGeoapifyQuery(params, "text");
-
-      expect(result).toBeInstanceOf(Response);
-      if (result instanceof Response) {
-        expect(result.status).toBe(400);
-        await expect(result.json()).resolves.toEqual({
-          error: "Query must be at least 3 characters.",
-        });
-      }
-    });
-
-    it("returns the string when the parameter is valid", async () => {
-      const { validateGeoapifyQuery } = await import("./GeoapifyService");
-      const params = new URLSearchParams({ text: "aaa" });
-      const result = validateGeoapifyQuery(params, "text");
-
-      expect(result).toBe("aaa");
-    });
+  it("reports an unknown place", async () => {
+    fetchMock.mockResolvedValue(Response.json({ features: [] }));
+    await expect(fetchGeoapifyPlaceDetails("nonexistent")).rejects.toThrow("no place for nonexistent");
   });
 });

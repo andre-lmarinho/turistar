@@ -51,11 +51,11 @@ describe("GET /api/tiles/[...segments]", () => {
 
   it("returns 400 for out-of-range x/y/z", async () => {
     const bad = [
-      ["-1", "1", "2"],
-      ["0", "1", "2", "3"],
-      ["21", "1", "2", "3"],
-      ["3", "9", "1", "2"],
-      ["3", "3", "abc", "2"],
+      ["voyager", "-1", "0", "0"],
+      ["voyager", "0", "1", "0"],
+      ["voyager", "21", "1", "2"],
+      ["voyager", "3", "8", "1"],
+      ["voyager", "3", "abc", "2"],
     ];
     for (const segments of bad) {
       const res = await GET(createRequest(segments), { params: Promise.resolve({ segments }) });
@@ -87,6 +87,6 @@ describe("GET /api/tiles/[...segments]", () => {
 
     const upstreamUrl = fetchMock.mock.calls[0][0] as string;
     expect(upstreamUrl).toBe("https://basemaps.cartocdn.com/rastertiles/voyager/3/1/2.png?key=server-key");
-    expect(upstreamUrl).not.toContain("test-key");
+    expect(JSON.stringify([...res.headers])).not.toContain("server-key");
   });
 });

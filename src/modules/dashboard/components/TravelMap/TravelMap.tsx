@@ -175,7 +175,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                         id="create-trip-map-trigger"
                         payload={{
                           name: selected.name,
-                          countryCode: selected.code,
+                          country: selected.code,
                         }}
                       />
                     }>

@@ -219,6 +219,11 @@ describe("TravelMap", () => {
     });
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Create a trip" }));
+    await waitFor(() =>
+      expect(mocks.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ destination: expect.objectContaining({ name: "France", country: "fr" }) })
+      )
+    );
   });
 
   it("does not reuse the selected country when opening the default creation trigger", async () => {

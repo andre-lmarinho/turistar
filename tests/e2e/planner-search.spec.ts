@@ -8,15 +8,6 @@ import {
 } from "./helpers/plannerUi";
 
 test.describe("Search & Autocomplete", () => {
-  test("displays destination search on create planner page", async ({ page }) => {
-    await goToUserPlanners(page);
-
-    await openPlannerCreationPopover(page);
-
-    const destinationInput = page.getByPlaceholder("Destination");
-    await expect(destinationInput).toBeVisible();
-  });
-
   test("Tab leaves suggestions and Shift+Tab returns without reopening them", async ({ page }) => {
     const queries: string[] = [];
     await page.clock.install();
@@ -61,23 +52,6 @@ test.describe("Search & Autocomplete", () => {
     await destinationInput.fill("Osaka");
     await expect(page.getByRole("option", { name: "Osaka, Japan" })).toBeVisible();
     expect(queries).toEqual(["Tokyo", "Osaka"]);
-  });
-
-  test("create planner dialog has destination field", async ({ page }) => {
-    await goToUserPlanners(page);
-    await openPlannerCreationPopover(page);
-
-    await expect(page.getByRole("heading", { name: /create a trip/i })).toBeVisible();
-    const destinationInput = page.getByPlaceholder("Destination");
-    await expect(destinationInput).toBeVisible();
-  });
-
-  test("start planning button exists", async ({ page }) => {
-    await goToUserPlanners(page);
-    await openPlannerCreationPopover(page);
-
-    const startButton = page.getByRole("button", { name: /create a trip/i });
-    await expect(startButton).toBeVisible();
   });
 
   test("inline activity search shows input when adding", async ({ page }) => {

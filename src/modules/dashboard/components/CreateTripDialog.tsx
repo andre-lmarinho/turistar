@@ -18,7 +18,7 @@ import { createDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/c
 
 type InitialCountry = {
   name: string;
-  countryCode: string;
+  country: string;
 };
 
 export const { handle: createTripDialogHandle, Trigger: CreateTripDialogTrigger } =
@@ -50,7 +50,7 @@ export function CreateTripDialog() {
             closeDisabled={isPending}
           />
           <TripCreationForm
-            key={payload?.countryCode}
+            key={payload?.country}
             initialCountry={payload}
             createTrip={createTrip}
             loading={isPending}
@@ -133,7 +133,7 @@ function TripCreationForm({
           name: place.name.trim(),
           latitude: place.latitude,
           longitude: place.longitude,
-          country: place.countryCode ?? place.country,
+          country: place.country,
           placeId: place.placeId,
         },
         startDate: format(from, "yyyy-MM-dd"),

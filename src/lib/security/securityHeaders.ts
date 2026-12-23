@@ -1,7 +1,6 @@
-// Centralized security headers applied by Next.js via next.config.ts.
-// We keep a strict CSP in production and relax it in development to support Next.js Dev/HMR.
+import { IMAGE_ORIGINS } from "./imageHosts";
 
-export type Header = { key: string; value: string };
+type Header = { key: string; value: string };
 
 // The proxy always supplies a per-request nonce, so production emits a strict
 // nonce-based CSP. Only local dev relaxes it for HMR (inline scripts + eval +
@@ -10,9 +9,7 @@ export function buildCsp({ isDev, nonce }: { isDev: boolean; nonce: string }): s
   const common = [
     "default-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    // upload.wikimedia.org: commons Special:FilePath 302-redirects there, and CSP
-    // checks redirect targets. images.unsplash.com: DEFAULT_PLAN_COVER_IMAGE.
-    "img-src 'self' data: blob: https://i.pravatar.cc https://commons.wikimedia.org https://upload.wikimedia.org https://images.unsplash.com",
+    `img-src 'self' data: blob: ${IMAGE_ORIGINS.join(" ")}`,
     "font-src 'self' data:",
     "frame-src https://vercel.live https://www.youtube-nocookie.com",
     "frame-ancestors 'none'",
@@ -41,24 +38,17 @@ export function buildCsp({ isDev, nonce }: { isDev: boolean; nonce: string }): s
   return common.join("; ");
 }
 
-function buildPermissionsPolicy(): string {
-  // Use a conservative, broadly-supported subset to avoid browser warnings.
-  // Deny by default unless explicitly needed by the app.
-  return ["camera=()", "microphone=()", "geolocation=()", "payment=()", "fullscreen=(self)"].join(", ");
-}
-
 // Static headers applied to every response via next.config.ts. The CSP is not
 // here: it carries a per-request nonce and is set by the proxy instead.
 export function getSecurityHeaders(isDev: boolean): Header[] {
   const headers: Header[] = [
-    // Disable MIME type sniffing
     { key: "X-Content-Type-Options", value: "nosniff" },
-    // Clickjacking protection
     { key: "X-Frame-Options", value: "DENY" },
-    // More privacy-preserving referrers
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-    // Basic permission policy (tighten as features are added)
-    { key: "Permissions-Policy", value: buildPermissionsPolicy() },
+    {
+      key: "Permissions-Policy",
+      value: "camera=(), microphone=(), geolocation=(), payment=(), fullscreen=(self)",
+    },
   ];
   if (!isDev) {
     headers.unshift({

@@ -19,7 +19,7 @@ type CreateTripDialogStoryArgs = {
   initialCountry?: ComponentProps<typeof CreateTripDialogTrigger>["payload"];
 };
 
-const lisbon = { initialCountry: { name: "Lisbon", countryCode: "PT" } };
+const lisbon = { initialCountry: { name: "Lisbon", country: "PT" } };
 
 const meta = {
   title: "App/Dashboard/CreateTripDialog",

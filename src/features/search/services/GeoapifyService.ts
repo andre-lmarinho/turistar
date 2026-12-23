@@ -1,27 +1,8 @@
 import "server-only";
-import { NextResponse } from "next/server";
+
+import { isE2E } from "@/supabase/e2e";
+
 import type { AutocompletePlace } from "../types";
-import { MIN_SEARCH_LENGTH } from "../types";
-
-export function validateGeoapifyQuery(params: URLSearchParams, key: string) {
-  const value = params.get(key)?.trim();
-  if (!value) return NextResponse.json({ error: "Query is required." }, { status: 400 });
-  if (value.length < MIN_SEARCH_LENGTH) {
-    return NextResponse.json(
-      { error: `Query must be at least ${MIN_SEARCH_LENGTH} characters.` },
-      { status: 400 }
-    );
-  }
-  return value;
-}
-
-export function readGeoapifyCoordinates(params: URLSearchParams) {
-  function coordinate(key: string) {
-    const value = params.get(key)?.trim();
-    return value && Number.isFinite(Number(value)) ? Number(value) : undefined;
-  }
-  return { lat: coordinate("lat"), lon: coordinate("lon") };
-}
 
 interface Place {
   place_id?: string | number;
@@ -50,56 +31,51 @@ async function request(path: string, params: URLSearchParams) {
   return body.results ?? body.features?.map((f) => f.properties) ?? [];
 }
 
-const destinations = ["city", "state", "country"];
-const addresses = [
-  "building",
-  "street",
-  "amenity",
-  "suburb",
-  "neighbourhood",
-  "district",
-  "quarter",
-  "locality",
-  "village",
-  "hamlet",
-];
+type Coordinates = { latitude: number; longitude: number };
 
-async function suggestions(
+async function geocode(
+  kind: "autocomplete" | "search",
   text: string,
-  lat?: number,
-  lon?: number,
-  priority?: string[]
-): Promise<AutocompletePlace[]> {
-  if (process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_E2E === "1") return [];
-  const params = new URLSearchParams({ text, format: "json", limit: priority ? "5" : "6" });
-  if (lat != null && lon != null) params.set("bias", `proximity:${lon},${lat}`);
-  const places = await request(`v1/geocode/${priority ? "autocomplete" : "search"}`, params);
-  const ranked = priority
-    ? places
-        .filter((p) => priority.includes(p.result_type ?? ""))
-        .sort((a, b) => priority.indexOf(a.result_type ?? "") - priority.indexOf(b.result_type ?? ""))
-    : places;
-  return ranked
-    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon))
-    .map((p) => ({
-      name: (priority ? (p.formatted ?? p.name) : (p.name ?? p.formatted)) ?? text,
-      formatted: p.formatted,
-      latitude: p.lat,
-      longitude: p.lon,
-      placeId: p.place_id == null ? undefined : String(p.place_id),
-      country: p.country,
-      countryCode: p.country_code,
-      category: p.category,
-      description: p.description,
-    }));
+  limit: number,
+  near: Coordinates | undefined
+): Promise<Place[]> {
+  if (isE2E) return [];
+  const params = new URLSearchParams({ text, format: "json", limit: String(limit) });
+  if (near) params.set("bias", `proximity:${near.longitude},${near.latitude}`);
+  const places = await request(`v1/geocode/${kind}`, params);
+  return places.filter((place) => Number.isFinite(place.lat) && Number.isFinite(place.lon));
 }
 
-export const fetchGeoapifyAutocomplete = (text: string, lat?: number, lon?: number) =>
-  suggestions(text, lat, lon, destinations);
-export const fetchGeoapifyAddressAutocomplete = (text: string, lat?: number, lon?: number) =>
-  suggestions(text, lat, lon, addresses);
-export const fetchGeoapifyPlaceSearch = (text: string, lat?: number, lon?: number) =>
-  suggestions(text, lat, lon);
+function toAutocompletePlace(place: Place, name: string): AutocompletePlace {
+  return {
+    name,
+    formatted: place.formatted,
+    latitude: place.lat,
+    longitude: place.lon,
+    placeId: place.place_id == null ? undefined : String(place.place_id),
+    country: place.country_code ?? place.country,
+    category: place.category,
+    description: place.description,
+  };
+}
+
+const DESTINATION_TYPES = ["city", "state", "country"];
+
+/** Suggests trip destinations, with cities before states and countries. */
+export async function searchDestinations(text: string, near?: Coordinates): Promise<AutocompletePlace[]> {
+  const rank = (place: Place) => DESTINATION_TYPES.indexOf(place.result_type ?? "");
+  return (await geocode("autocomplete", text, 5, near))
+    .filter((place) => rank(place) >= 0)
+    .sort((a, b) => rank(a) - rank(b))
+    .map((place) => toAutocompletePlace(place, place.formatted ?? place.name ?? text));
+}
+
+/** Suggests any kind of place, such as a museum or an address. */
+export async function searchPlaces(text: string, near?: Coordinates): Promise<AutocompletePlace[]> {
+  return (await geocode("search", text, 6, near)).map((place) =>
+    toAutocompletePlace(place, place.name ?? place.formatted ?? text)
+  );
+}
 
 export async function fetchGeoapifyPlaceDetails(placeId: string) {
   const [place] = await request("v2/place-details", new URLSearchParams({ id: placeId, format: "json" }));

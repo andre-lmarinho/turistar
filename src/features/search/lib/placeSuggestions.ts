@@ -7,7 +7,7 @@ export async function fetchPlaceSuggestions(
   latitude?: number,
   longitude?: number
 ): Promise<AutocompletePlace[]> {
-  const params = new URLSearchParams({ [source === "search" ? "name" : "text"]: query });
+  const params = new URLSearchParams({ text: query });
   if (latitude != null && longitude != null) {
     params.set("lat", String(latitude));
     params.set("lon", String(longitude));

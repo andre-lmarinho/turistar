@@ -1,6 +1,7 @@
 import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { OPTIMIZED_IMAGE_HOSTS } from "./src/lib/security/imageHosts";
 import { getSecurityHeaders } from "./src/lib/security/securityHeaders";
 
 const withMDX = createMDX({
@@ -8,27 +9,15 @@ const withMDX = createMDX({
 });
 
 const nextConfig: NextConfig = {
-  // Strengthen defaults for production readiness
   reactStrictMode: true,
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
   pageExtensions: ["ts", "tsx", "js", "jsx", "md", "mdx"],
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "i.pravatar.cc", pathname: "/**" },
-      { protocol: "https", hostname: "commons.wikimedia.org", pathname: "/wiki/Special:FilePath/**" },
-      { protocol: "https", hostname: "upload.wikimedia.org", pathname: "/wikipedia/**" },
-    ],
+    remotePatterns: [...OPTIMIZED_IMAGE_HOSTS],
   },
   async headers() {
-    const isDev = process.env.NODE_ENV !== "production";
-    // CSP is not here: the proxy sets it with a per-request nonce.
-    return [
-      {
-        source: "/:path*",
-        headers: getSecurityHeaders(isDev),
-      },
-    ];
+    return [{ source: "/:path*", headers: getSecurityHeaders(process.env.NODE_ENV !== "production") }];
   },
 };
 

@@ -69,8 +69,9 @@ describe("ActivityDialog", () => {
             JSON.stringify(
               url.startsWith("/api/places/details")
                 ? {
-                    details: { formatted: "Museum address", description: "Museum notes" },
-                    wikidataImageUrl: "https://example.com/museum.jpg",
+                    address: "Museum address",
+                    description: "Museum notes",
+                    imageUrl: "https://example.com/museum.jpg",
                   }
                 : {
                     results: [
@@ -165,9 +166,7 @@ describe("ActivityDialog", () => {
       });
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(detailsSignal?.aborted).toBe(true);
-      await act(async () =>
-        finishDetails(new Response(JSON.stringify({ details: { description: "Too late" } })))
-      );
+      await act(async () => finishDetails(new Response(JSON.stringify({ description: "Too late" }))));
       expect(onSave).toHaveBeenCalledOnce();
     }
   );
