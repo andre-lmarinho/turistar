@@ -43,6 +43,9 @@ export function isAuthSessionMissingError(error: unknown): boolean {
   }
 
   const maybeError = error as { code?: string; message?: string; status?: number };
+  // A token can outlive its user, for example after the account is deleted.
+  if (maybeError.code === "user_not_found") return true;
+
   const message = maybeError.message?.toLowerCase() ?? "";
   return (
     maybeError.status === 400 &&
