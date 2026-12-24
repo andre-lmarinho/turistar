@@ -12,8 +12,12 @@ const shared = vi.hoisted(() => ({
     title?: string;
     eventHandlers?: Record<string, (...args: unknown[]) => void>;
   }>,
+  theme: "light",
+  tileUrl: "",
   containerProps: undefined as { center?: unknown } | undefined,
 }));
+
+vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: shared.theme }) }));
 
 vi.mock("react-leaflet", () => {
   return {
@@ -21,7 +25,10 @@ vi.mock("react-leaflet", () => {
       shared.containerProps = props;
       return <div>{props.children}</div>;
     },
-    TileLayer: () => null,
+    TileLayer: ({ url }: { url: string }) => {
+      shared.tileUrl = url;
+      return null;
+    },
     Marker: (props: { title?: string; eventHandlers?: Record<string, (...args: unknown[]) => void> }) => {
       shared.markers.push(props);
       return null;
@@ -80,6 +87,17 @@ describe("FitAllMarkers effect", () => {
     rerender(<MapView days={buildDays([2, 2])} destCoords={null} />);
 
     expect(shared.map.fitBounds).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Map tiles", () => {
+  it.each([
+    ["light", "voyager"],
+    ["dark", "dark_all"],
+  ])("uses the %s theme's tiles", (theme, style) => {
+    shared.theme = theme;
+    renderMapView([]);
+    expect(shared.tileUrl).toBe(`/api/tiles/${style}/{z}/{x}/{y}.png`);
   });
 });
 
