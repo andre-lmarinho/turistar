@@ -171,7 +171,16 @@ Update the README screenshots when the planner's appearance changes. Keep `pnpm 
 pnpm screenshots
 ```
 
-The script signs in to the local demo and captures the Rome trip in both themes. It uses the same Chromium as the [browser tests](#browser-tests).
+The script signs in to the local demo and captures the Rome trip in both themes, on a desktop and on a phone. It uses the same Chromium as the [browser tests](#browser-tests).
+
+The two animations have their own script. It also needs `GEOAPIFY_KEY`, and an `ffmpeg` with WebP support on your `PATH`:
+
+```sh
+pnpm record demo
+pnpm record collaboration
+```
+
+Each recording copies the seeded Rome trip into temporary local accounts and deletes them at the end. `demo` fails if the dinner is missing from the day, the map, or the total. `collaboration` fails if the windows don't converge, if one of them reloads, or if Postgres didn't keep both edits.
 
 ## Database workflow
 

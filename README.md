@@ -11,7 +11,7 @@ Turistar is an open-source travel planner for people who travel together. The it
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/itinerary-dark.webp">
-  <img src=".github/assets/itinerary-light.webp" alt="A four-day trip to Rome in Turistar. Today's activities are listed on the left, and the same places are pinned on a map with their start times.">
+  <img src=".github/assets/itinerary-light.webp" alt="A trip to Rome in Turistar. A dinner is added to Saturday with an address, a time, and a price. It appears in the day, on the map, and in the trip total.">
 </picture>
 
 ## What it does
@@ -33,6 +33,13 @@ The budget adds activity costs to expenses such as flights and lodging, then bre
   </picture>
 </p>
 
+It works on a phone too, with the itinerary, the map, and the budget one tap apart.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mobile-dark.webp">
+  <img src=".github/assets/mobile-light.webp" alt="Four phone screens: the dashboard with a trip in progress, today's itinerary, the same places on the map, and the budget.">
+</picture>
+
 The app is available in English and Brazilian Portuguese. It doesn't book flights or hotels. Expense splitting, multiple currencies, and offline access aren't supported yet.
 
 ## How it works
@@ -42,6 +49,14 @@ Turistar is a TypeScript app built with Next.js, tRPC, and Supabase. Two people 
 The browser shows an edit immediately and queues it. Postgres checks which version the edit was based on, then saves the event and the new itinerary in one transaction. Supabase Realtime sends the event to the other open browsers. If another edit was saved first, the browser fetches what it missed and reapplies its own changes on top. Edits to different fields are both kept. For the same field, the later one wins.
 
 Unsaved edits live in memory, so a reload can lose them.
+
+### What happens when two people edit the same itinerary?
+
+![Two browser windows on the same Rome trip. Ana drags a walking tour from Friday to Saturday while Bruno changes its start time from 08:00 to 07:00. Both windows end up with the tour on Saturday at 07:00.](.github/assets/collaboration.webp)
+
+Two accounts, each in its own browser session, have the same trip open. Ana moves the tour while Bruno changes its start time, and both windows end up with both edits without a reload. If they had changed the same field, the later edit would have won. Unsaved edits are lost on reload.
+
+[Try the demo](https://turistar.me/demo) · [How sync works](src/features/events/README.md) · [Read the write-up on drag and drop with realtime](https://andremarinho.me/posts/drag-and-drop-with-realtime)
 
 ## Run it locally
 
