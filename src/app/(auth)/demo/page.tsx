@@ -8,7 +8,7 @@ import { getViewer } from "@/features/auth/lib/session";
 import { DEMO_TRIP_ID, isDemoUser } from "@/features/demo/lib/demo";
 import { resetDemoIfStale } from "@/features/demo/services/resetDemoIfStale";
 import { PlanRepository } from "@/features/plan/repositories/PlanRepository";
-import { planPath } from "@/lib/urls/paths";
+import { HOME_PATH, planPath } from "@/lib/urls/paths";
 import { DemoView } from "@/modules/auth/demo-view";
 import { createSupabaseServerClient } from "@/supabase/server";
 
@@ -45,7 +45,6 @@ export default async function DemoRoute() {
       console.error("Failed to load the demo trip", { planId: DEMO_TRIP_ID, error });
       return null;
     });
-  if (trip) redirect(planPath(trip.id));
-
-  return <DemoView key="unavailable" status="unavailable" />;
+  // Any visitor can delete the trip, and it stays gone until the next reset. The dashboard works without it.
+  redirect(trip ? planPath(trip.id) : HOME_PATH);
 }

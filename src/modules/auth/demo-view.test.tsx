@@ -93,12 +93,4 @@ describe("DemoView", () => {
     fireEvent.click(await screen.findByRole("button", { name: en.tryAgain }));
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
   });
-
-  it("shows a missing trip with a retry and a way back", () => {
-    renderDemo({ status: "unavailable" });
-
-    expect(screen.getByRole("alert")).toHaveTextContent(en.demoOpenError);
-    expect(screen.getByRole("link", { name: en.tryAgain })).toHaveAttribute("href", "/demo");
-    expect(screen.getByRole("link", { name: en.backHome })).toHaveAttribute("href", "/");
-  });
 });

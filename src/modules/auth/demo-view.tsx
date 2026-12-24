@@ -8,14 +8,14 @@ import { useRef, useState, useTransition } from "react";
 
 import { signInWithPassword } from "@/features/auth/services/signInWithPassword";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/features/demo/lib/demo";
-import { DEMO_PATH, HOME_PATH } from "@/lib/urls/paths";
+import { HOME_PATH } from "@/lib/urls/paths";
 import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { supabase } from "@/supabase/client";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { InputError } from "@/ui/components/inputs";
 
 type DemoViewProps = {
-  status: "signed-out" | "own-account" | "unavailable";
+  status: "signed-out" | "own-account";
   autoStart?: boolean;
 };
 
@@ -62,36 +62,24 @@ export function DemoView({ status, autoStart = false }: DemoViewProps) {
         </Link>
       }>
       <div ref={startOnce} className="grid gap-4">
-        {status === "unavailable" ? (
-          <>
-            <InputError message={t("demoOpenError")} />
-            {/* A full load runs the reset and the trip lookup again. */}
-            <a href={DEMO_PATH} className={buttonStyles({ typography: "prominent" })}>
-              {t("tryAgain")}
-            </a>
-          </>
-        ) : (
-          <>
-            <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
-              {t(status === "own-account" ? "demoOwnAccount" : "demoDescription")}
-            </p>
-            {status === "own-account" && (
-              <Link href={HOME_PATH} className={buttonStyles({ typography: "prominent" })}>
-                {t("demoKeepAccount")}
-              </Link>
-            )}
-            {failed && <InputError message={t("demoOpenError")} />}
-            <Button
-              variant={status === "own-account" ? "ghost" : "primary"}
-              className={status === "own-account" ? "border-border" : undefined}
-              typography="prominent"
-              disabled={pending}
-              loading={pending}
-              onClick={openDemo}>
-              {t(status === "own-account" ? "demoSwitchAccount" : failed ? "tryAgain" : "demoOpen")}
-            </Button>
-          </>
+        <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+          {t(status === "own-account" ? "demoOwnAccount" : "demoDescription")}
+        </p>
+        {status === "own-account" && (
+          <Link href={HOME_PATH} className={buttonStyles({ typography: "prominent" })}>
+            {t("demoKeepAccount")}
+          </Link>
         )}
+        {failed && <InputError message={t("demoOpenError")} />}
+        <Button
+          variant={status === "own-account" ? "ghost" : "primary"}
+          className={status === "own-account" ? "border-border" : undefined}
+          typography="prominent"
+          disabled={pending}
+          loading={pending}
+          onClick={openDemo}>
+          {t(status === "own-account" ? "demoSwitchAccount" : failed ? "tryAgain" : "demoOpen")}
+        </Button>
       </div>
       <p role="status" className="sr-only">
         {pending ? t("openingDemo") : ""}

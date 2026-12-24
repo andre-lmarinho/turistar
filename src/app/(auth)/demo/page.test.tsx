@@ -79,15 +79,15 @@ describe("DemoRoute", () => {
     await opened;
   });
 
-  it("shows the error when the trip is missing", async () => {
+  it("opens the dashboard when a visitor deleted the trip", async () => {
     mocks.fetchPlanIdentity.mockResolvedValue(null);
-    expect((await DemoRoute()).props).toEqual({ status: "unavailable" });
+    await expect(DemoRoute()).rejects.toThrow(/^redirect to \/u$/);
   });
 
-  it("logs and shows the error when the lookup fails", async () => {
+  it("logs a failed lookup and opens the dashboard", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.fetchPlanIdentity.mockRejectedValue(new Error("db down"));
-    expect((await DemoRoute()).props).toEqual({ status: "unavailable" });
+    await expect(DemoRoute()).rejects.toThrow(/^redirect to \/u$/);
     expect(logged).toHaveBeenCalled();
   });
 });
