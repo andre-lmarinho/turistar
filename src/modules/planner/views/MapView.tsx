@@ -3,6 +3,7 @@
 import type { LatLngExpression } from "leaflet";
 import L from "leaflet";
 import { useTranslations } from "next-intl";
+import { useTheme } from "next-themes";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import type { DayPlan } from "@/features/activity/types";
@@ -12,7 +13,6 @@ import { surfaceStyles } from "@/ui/components/display";
 import { activityDialogHandle } from "../components/ActivityDialog";
 import styles from "./MapView.module.css";
 
-const plannerTileUrl = "/api/tiles/voyager/{z}/{x}/{y}.png";
 const tileAttribution =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>';
 
@@ -78,6 +78,8 @@ export const MapView = React.memo(function MapView({
   coveredById,
 }: MapViewProps) {
   const t = useTranslations();
+  const { resolvedTheme } = useTheme();
+  const tileStyle = resolvedTheme === "dark" ? "dark_all" : "voyager";
   const [map, setMap] = useState<L.Map | null>(null);
   const [zoom, setZoom] = useState(0);
   const attachMap = useCallback((instance: L.Map | null) => {
@@ -137,7 +139,13 @@ export const MapView = React.memo(function MapView({
           coveredById={coveredById}
           maxZoom={allCoords.length ? 15 : 13}
         />
-        <TileLayer url={plannerTileUrl} attribution={tileAttribution} maxZoom={20} />
+        {/* The key remounts the layer: Leaflet redraws a changed URL at a fractional zoom, which has no tiles. */}
+        <TileLayer
+          key={tileStyle}
+          url={`/api/tiles/${tileStyle}/{z}/{x}/{y}.png`}
+          attribution={tileAttribution}
+          maxZoom={20}
+        />
         {dayPaths.map(({ day, dayIndex, activities, coords }) => (
           <React.Fragment key={day.id}>
             {coords.map((position, index) => {
