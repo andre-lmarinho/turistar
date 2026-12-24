@@ -2,6 +2,8 @@ name: Database Integration
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 concurrency:
   group: supabase-${{ github.event.pull_request.number || github.ref }}
