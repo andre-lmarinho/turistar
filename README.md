@@ -43,6 +43,14 @@ The browser shows an edit immediately and queues it. Postgres checks which versi
 
 Unsaved edits live in memory, so a reload can lose them.
 
+### What happens when two people edit the same itinerary?
+
+![Two browser windows on the same Rome trip. Ana drags a walking tour from Friday to Saturday while Bruno changes its start time from 08:00 to 07:00. Both windows end up with the tour on Saturday at 07:00.](.github/assets/collaboration.webp)
+
+Two accounts, each in its own browser session, have the same trip open. Ana moves the tour while Bruno changes its start time, and both windows end up with both edits without a reload. If they had changed the same field, the later edit would have won. Unsaved edits are lost on reload.
+
+[Try the demo](https://turistar.me/demo) · [How sync works](src/features/events/README.md) · [Read the write-up on drag and drop with realtime](https://andremarinho.me/posts/drag-and-drop-with-realtime)
+
 ## Run it locally
 
 You need Node.js 24, pnpm 10, and a running Docker-compatible container runtime.

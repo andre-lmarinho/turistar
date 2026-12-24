@@ -173,6 +173,14 @@ pnpm screenshots
 
 The script signs in to the local demo and captures the Rome trip in both themes. It uses the same Chromium as the [browser tests](#browser-tests).
 
+The README recording has its own script. It needs `pnpm dev` and an `ffmpeg` with WebP support on your `PATH`:
+
+```sh
+pnpm record:collaboration
+```
+
+It copies the seeded Rome trip into two temporary local accounts, records both windows, and deletes the accounts and the copy. It fails if the windows don't converge, if one of them reloads, or if Postgres didn't keep both edits.
+
 ## Database workflow
 
 The executable schema lives in [`supabase/migrations`](supabase/migrations).
