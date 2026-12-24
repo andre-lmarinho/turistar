@@ -11,7 +11,7 @@ Turistar is an open-source travel planner for people who travel together. The it
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/itinerary-dark.webp">
-  <img src=".github/assets/itinerary-light.webp" alt="A four-day trip to Rome in Turistar. Today's activities are listed on the left, and the same places are pinned on a map with their start times.">
+  <img src=".github/assets/itinerary-light.webp" alt="A trip to Rome in Turistar. A dinner is added to Saturday with an address, a time, and a price. It appears in the day, on the map, and in the trip total.">
 </picture>
 
 ## What it does
@@ -32,6 +32,13 @@ The budget adds activity costs to expenses such as flights and lodging, then bre
     <img src=".github/assets/budget-light.webp" width="49%" alt="The budget view, with the trip total, a list of expenses, and spending by category.">
   </picture>
 </p>
+
+It works on a phone too, with the itinerary, the map, and the budget one tap apart.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mobile-dark.webp">
+  <img src=".github/assets/mobile-light.webp" alt="Four phone screens: the dashboard with a trip in progress, today's itinerary, the same places on the map, and the budget.">
+</picture>
 
 The app is available in English and Brazilian Portuguese. It doesn't book flights or hotels. Expense splitting, multiple currencies, and offline access aren't supported yet.
 
