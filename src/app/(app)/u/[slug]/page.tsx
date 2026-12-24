@@ -25,10 +25,9 @@ export default async function UserDashboardPage({ params }: { params: Promise<{ 
   const profile = await createProfileService(client).getProfile(viewer.id);
   if (profile.slug !== slug) redirect(dashboardPath(profile.slug));
 
-  const isDemo = isDemoUser(viewer.email);
-  if (isDemo) await resetDemoIfStale();
+  if (isDemoUser(viewer.email)) await resetDemoIfStale();
 
   const { plans, destinations } = await createPlanService(client, viewer).getUserDashboard();
 
-  return <DashboardView plans={plans} destinations={destinations} isDemo={isDemo} />;
+  return <DashboardView plans={plans} destinations={destinations} />;
 }

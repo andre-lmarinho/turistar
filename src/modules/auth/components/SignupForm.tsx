@@ -279,7 +279,7 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
           </Form>
         ) : (
           <div className={`${styles.stepContent} mt-8 grid gap-3`}>
-            <a
+            <Link
               href={DEMO_PATH}
               className={cn(
                 buttonStyles({ variant: "accent", typography: "prominent" }),
@@ -287,14 +287,12 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
               )}>
               <Plane className="size-4" aria-hidden="true" />
               {t("exploreDemo")}
-            </a>
+            </Link>
 
             <Button
               ref={createButton}
               variant="ghost"
               className="border-border"
-              disabled={isPending}
-              aria-disabled={isPending}
               onClick={() => changeStep(true)}>
               {t("createAccount")}
             </Button>

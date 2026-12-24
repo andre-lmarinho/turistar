@@ -59,8 +59,6 @@ try {
 
     await page.goto(BASE_URL, { waitUntil: "networkidle" });
     await page.getByRole("link", { name: /explore the demo/i }).click();
-    // The demo does not start by itself in a headless browser.
-    await page.getByRole("button", { name: /open the demo/i }).click();
     // The demo opens on the Rome trip, restored when the last reset is over an hour old.
     await page.waitForURL("**/p/**");
     await page.getByRole("button", { name: /got it/i }).click();

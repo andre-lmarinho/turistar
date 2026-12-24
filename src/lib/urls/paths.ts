@@ -1,7 +1,7 @@
 /** Sends a signed-in traveler to their dashboard, so callers do not need to know the username. */
 export const HOME_PATH = "/u";
 
-/** Opens the demo trip. Link to it with a plain `<a>`: a `Link` navigation does not start the demo by itself. */
+/** Enters the shared demo account and opens its trip. */
 export const DEMO_PATH = "/demo";
 
 export function dashboardPath(slug: string): string {

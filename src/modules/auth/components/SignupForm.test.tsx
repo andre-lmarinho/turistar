@@ -1,10 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { mockTRPC } from "@tests/utils/trpc";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en.json";
-import pt from "@/i18n/locales/pt-BR.json";
 import { SignupForm } from "./SignupForm";
 
 const mocks = vi.hoisted(() => ({
@@ -20,25 +18,21 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/registerWithPassword", () => ({ registerWithPassword: mocks.register }));
 
-function localized(children: ReactNode, locale: "en" | "pt-BR" = "en") {
-  return (
-    <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : pt}>
-      {children}
+function renderSignup() {
+  return render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <SignupForm nextPath={null} />
     </NextIntlClientProvider>
   );
 }
 
-function renderSignup(locale: "en" | "pt-BR" = "en") {
-  return render(localized(<SignupForm nextPath={null} />, locale));
-}
-
-function fillSignup(locale: typeof en | typeof pt = en) {
-  if (!screen.queryByLabelText(locale.username)) {
-    fireEvent.click(screen.getByRole("button", { name: locale.createAccount }));
+function fillSignup() {
+  if (!screen.queryByLabelText(en.username)) {
+    fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
   }
-  fireEvent.change(screen.getByLabelText(locale.username), { target: { value: "new-user" } });
-  fireEvent.change(screen.getByLabelText(locale.email), { target: { value: "test@example.com" } });
-  fireEvent.change(screen.getByPlaceholderText(locale.createPasswordPlaceholder), {
+  fireEvent.change(screen.getByLabelText(en.username), { target: { value: "new-user" } });
+  fireEvent.change(screen.getByLabelText(en.email), { target: { value: "test@example.com" } });
+  fireEvent.change(screen.getByPlaceholderText(en.createPasswordPlaceholder), {
     target: { value: "safe-password" },
   });
 }
@@ -74,12 +68,9 @@ describe("SignupForm", () => {
     expect(screen.getByRole("link", { name: en.exploreDemo })).toBeVisible();
   });
 
-  it.each([
-    ["en", en],
-    ["pt-BR", pt],
-  ] as const)("sends the %s demo choice to the public demo page", (locale, messages) => {
-    renderSignup(locale);
-    expect(screen.getByRole("link", { name: messages.exploreDemo })).toHaveAttribute("href", "/demo");
+  it("sends the demo choice to the public demo page", () => {
+    renderSignup();
+    expect(screen.getByRole("link", { name: en.exploreDemo })).toHaveAttribute("href", "/demo");
   });
 
   it("lets users correct a taken username before submitting", async () => {

@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { DemoGuideDialog } from "@/features/demo/components/DemoGuideDialog";
 import type { UserDestination, UserPlannerSummary } from "@/features/plan/types";
 import { CreateTripDialog, CreateTripDialogTrigger } from "@/modules/dashboard/components/CreateTripDialog";
 import { HighlightedTrip } from "@/modules/dashboard/components/HighlightedTrip";
@@ -11,10 +10,9 @@ import { Button } from "@/ui/components/button";
 interface DashboardViewProps {
   plans: UserPlannerSummary[];
   destinations: UserDestination[];
-  isDemo: boolean;
 }
 
-export async function DashboardView({ plans, destinations, isDemo }: DashboardViewProps) {
+export async function DashboardView({ plans, destinations }: DashboardViewProps) {
   const t = await getTranslations();
   const { highlighted, next, previous } = arrangeTrips(plans);
 
@@ -42,7 +40,6 @@ export async function DashboardView({ plans, destinations, isDemo }: DashboardVi
       ) : null}
 
       <CreateTripDialog />
-      {isDemo ? <DemoGuideDialog /> : null}
     </main>
   );
 }

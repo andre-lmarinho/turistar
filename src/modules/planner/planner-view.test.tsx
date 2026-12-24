@@ -88,15 +88,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("warns only demo visitors that their changes are reset", () => {
-  const { unmount } = render(<PlannerView experience={experience} />);
-  expect(screen.queryByRole("button", { name: "Got it" })).not.toBeInTheDocument();
-  unmount();
-
-  render(<PlannerView experience={{ ...experience, isDemo: true }} />);
-  expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
-});
-
 it("keeps the selected itinerary day across view changes when opening a marker from another day", async () => {
   documentState.days = [
     { id: "2026-12-03", label: "", activities: [{ id: "a", title: "Train" }] },

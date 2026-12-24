@@ -1,11 +1,11 @@
 "use client";
 
-import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 
+import { isSignedOut } from "@/features/auth/lib/isSignedOut";
 import { signInWithPassword } from "@/features/auth/services/signInWithPassword";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/features/demo/lib/demo";
 import { HOME_PATH } from "@/lib/urls/paths";
@@ -14,30 +14,25 @@ import { supabase } from "@/supabase/client";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { InputError } from "@/ui/components/inputs";
 
-type DemoViewProps = {
-  status: "signed-out" | "own-account";
-  autoStart?: boolean;
-};
-
 async function hasSession(): Promise<boolean> {
   const { error } = await supabase.auth.getUser();
-  if (error && !isAuthSessionMissingError(error)) throw error;
+  if (error && !isSignedOut(error)) throw error;
   return !error;
 }
 
-export function DemoView({ status, autoStart = false }: DemoViewProps) {
+export function DemoView({ ownAccount }: { ownAccount: boolean }) {
   const t = useTranslations();
   const router = useRouter();
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
-  const autoStarted = useRef(false);
+  const started = useRef(false);
 
   function openDemo() {
     setFailed(false);
     startTransition(async () => {
       try {
         // Another tab may have signed in since this page rendered. Only the explicit choice replaces an account.
-        if (status === "own-account" || !(await hasSession())) {
+        if (ownAccount || !(await hasSession())) {
           await signInWithPassword({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
         }
         startTransition(() => router.refresh());
@@ -48,8 +43,8 @@ export function DemoView({ status, autoStart = false }: DemoViewProps) {
   }
 
   function startOnce(node: HTMLElement | null) {
-    if (!node || !autoStart || autoStarted.current) return;
-    autoStarted.current = true;
+    if (!node || ownAccount || started.current) return;
+    started.current = true;
     openDemo();
   }
 
@@ -63,22 +58,22 @@ export function DemoView({ status, autoStart = false }: DemoViewProps) {
       }>
       <div ref={startOnce} className="grid gap-4">
         <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
-          {t(status === "own-account" ? "demoOwnAccount" : "demoDescription")}
+          {t(ownAccount ? "demoOwnAccount" : "demoDescription")}
         </p>
-        {status === "own-account" && (
+        {ownAccount && (
           <Link href={HOME_PATH} className={buttonStyles({ typography: "prominent" })}>
             {t("demoKeepAccount")}
           </Link>
         )}
         {failed && <InputError message={t("demoOpenError")} />}
         <Button
-          variant={status === "own-account" ? "ghost" : "primary"}
-          className={status === "own-account" ? "border-border" : undefined}
+          variant={ownAccount ? "ghost" : "primary"}
+          className={ownAccount ? "border-border" : undefined}
           typography="prominent"
           disabled={pending}
           loading={pending}
           onClick={openDemo}>
-          {t(status === "own-account" ? "demoSwitchAccount" : failed ? "tryAgain" : "demoOpen")}
+          {t(ownAccount ? "demoSwitchAccount" : failed ? "tryAgain" : "demoOpen")}
         </Button>
       </div>
       <p role="status" className="sr-only">

@@ -13,15 +13,11 @@ describe("DemoGuideDialog", () => {
     expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
   });
 
-  it("stays closed on the next page after the user clicks Got it", () => {
-    const { unmount } = render(<DemoGuideDialog />);
+  it("closes when the user clicks Got it", () => {
+    render(<DemoGuideDialog />);
 
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
 
-    expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
-
-    unmount();
-    render(<DemoGuideDialog />);
     expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
   });
 });

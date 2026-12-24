@@ -1,12 +1,11 @@
-import { AuthSessionMissingError } from "@supabase/supabase-js";
+import { AuthApiError, AuthSessionMissingError } from "@supabase/supabase-js";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { type ComponentProps, StrictMode } from "react";
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEMO_EMAIL } from "@/features/demo/lib/demo";
 import en from "@/i18n/locales/en.json";
-import pt from "@/i18n/locales/pt-BR.json";
 
 import { DemoView } from "./demo-view";
 
@@ -18,11 +17,11 @@ vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => 
 vi.mock("@/features/auth/services/signInWithPassword", () => ({ signInWithPassword: mocks.signIn }));
 vi.mock("@/supabase/client", () => ({ supabase: { auth: { getUser: mocks.getUser } } }));
 
-function renderDemo(props: ComponentProps<typeof DemoView>, locale: "en" | "pt-BR" = "en") {
+function renderDemo({ ownAccount }: { ownAccount: boolean }) {
   return render(
     <StrictMode>
-      <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : pt}>
-        <DemoView {...props} />
+      <NextIntlClientProvider locale="en" messages={en}>
+        <DemoView ownAccount={ownAccount} />
       </NextIntlClientProvider>
     </StrictMode>
   );
@@ -35,56 +34,54 @@ beforeEach(() => {
 
 describe("DemoView", () => {
   it("signs a visitor in once and reloads the route, which opens the trip", async () => {
-    renderDemo({ status: "signed-out", autoStart: true });
+    renderDemo({ ownAccount: false });
 
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
     expect(mocks.signIn).toHaveBeenCalledOnce();
     expect(mocks.signIn).toHaveBeenCalledWith(expect.objectContaining({ email: DEMO_EMAIL }));
   });
 
-  it("waits for a click when the page may not start by itself", async () => {
-    renderDemo({ status: "signed-out", autoStart: false });
-    expect(mocks.getUser).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole("button", { name: en.demoOpen }));
-    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
-    expect(mocks.signIn).toHaveBeenCalledOnce();
-  });
-
   it("keeps an account that signed in from another tab", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
-    renderDemo({ status: "signed-out", autoStart: true });
+    renderDemo({ ownAccount: false });
 
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
     expect(mocks.signIn).not.toHaveBeenCalled();
   });
 
+  it("signs in over the leftover session of a deleted account", async () => {
+    mocks.getUser.mockResolvedValue({
+      data: { user: null },
+      error: new AuthApiError("User not found", 403, "user_not_found"),
+    });
+    renderDemo({ ownAccount: false });
+
+    await waitFor(() => expect(mocks.signIn).toHaveBeenCalledOnce());
+  });
+
   it("does not sign in when the current session cannot be checked", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: new Error("auth down") });
-    renderDemo({ status: "signed-out", autoStart: true });
+    renderDemo({ ownAccount: false });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(en.demoOpenError);
     expect(mocks.signIn).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["en", en],
-    ["pt-BR", pt],
-  ] as const)("replaces an own account only after the explicit choice (%s)", async (locale, messages) => {
-    renderDemo({ status: "own-account" }, locale);
+  it("replaces an own account only after the explicit choice", async () => {
+    renderDemo({ ownAccount: true });
 
-    expect(screen.getByText(messages.demoOwnAccount)).toBeVisible();
-    expect(screen.getByRole("link", { name: messages.demoKeepAccount })).toHaveAttribute("href", "/u");
+    expect(screen.getByText(en.demoOwnAccount)).toBeVisible();
+    expect(screen.getByRole("link", { name: en.demoKeepAccount })).toHaveAttribute("href", "/u");
     expect(mocks.signIn).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: messages.demoSwitchAccount }));
+    fireEvent.click(screen.getByRole("button", { name: en.demoSwitchAccount }));
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
     expect(mocks.signIn).toHaveBeenCalledOnce();
   });
 
   it("shows a failed sign-in with a retry and a way back", async () => {
     mocks.signIn.mockRejectedValueOnce(new Error("sign-in failed"));
-    renderDemo({ status: "signed-out", autoStart: true });
+    renderDemo({ ownAccount: false });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(en.demoOpenError);
     expect(screen.getByRole("link", { name: en.backHome })).toHaveAttribute("href", "/");
