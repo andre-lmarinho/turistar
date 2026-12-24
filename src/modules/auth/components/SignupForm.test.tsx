@@ -1,14 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { mockTRPC } from "@tests/utils/trpc";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en.json";
-import pt from "@/i18n/locales/pt-BR.json";
 import { SignupForm } from "./SignupForm";
 
 const mocks = vi.hoisted(() => ({
-  signIn: vi.fn(),
   register: vi.fn(),
   available: vi.fn(),
   push: vi.fn(),
@@ -19,28 +16,23 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
 }));
 vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
-vi.mock("@/features/auth/services/signInWithPassword", () => ({ signInWithPassword: mocks.signIn }));
 vi.mock("@/features/auth/services/registerWithPassword", () => ({ registerWithPassword: mocks.register }));
 
-function localized(children: ReactNode, locale: "en" | "pt-BR" = "en") {
-  return (
-    <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : pt}>
-      {children}
+function renderSignup() {
+  return render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <SignupForm nextPath={null} />
     </NextIntlClientProvider>
   );
 }
 
-function renderSignup(locale: "en" | "pt-BR" = "en") {
-  return render(localized(<SignupForm nextPath={null} />, locale));
-}
-
-function fillSignup(locale: typeof en | typeof pt = en) {
-  if (!screen.queryByLabelText(locale.username)) {
-    fireEvent.click(screen.getByRole("button", { name: locale.createAccount }));
+function fillSignup() {
+  if (!screen.queryByLabelText(en.username)) {
+    fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
   }
-  fireEvent.change(screen.getByLabelText(locale.username), { target: { value: "new-user" } });
-  fireEvent.change(screen.getByLabelText(locale.email), { target: { value: "test@example.com" } });
-  fireEvent.change(screen.getByPlaceholderText(locale.createPasswordPlaceholder), {
+  fireEvent.change(screen.getByLabelText(en.username), { target: { value: "new-user" } });
+  fireEvent.change(screen.getByLabelText(en.email), { target: { value: "test@example.com" } });
+  fireEvent.change(screen.getByPlaceholderText(en.createPasswordPlaceholder), {
     target: { value: "safe-password" },
   });
 }
@@ -73,41 +65,12 @@ describe("SignupForm", () => {
     fireEvent.click(screen.getByRole("button", { name: en.back }));
 
     expect(screen.getByRole("button", { name: en.createAccount })).toHaveFocus();
-    expect(screen.getByRole("button", { name: en.exploreDemo })).toBeEnabled();
+    expect(screen.getByRole("link", { name: en.exploreDemo })).toBeVisible();
   });
 
-  it("starts one demo sign-in and keeps both choices pending until navigation", async () => {
-    let resolveSignIn: () => void = () => {};
-    mocks.signIn.mockReturnValue(
-      new Promise<void>((resolve) => {
-        resolveSignIn = resolve;
-      })
-    );
+  it("sends the demo choice to the public demo page", () => {
     renderSignup();
-
-    const demoButton = screen.getByRole("button", { name: en.exploreDemo });
-    fireEvent.click(demoButton);
-    fireEvent.click(demoButton);
-
-    expect(mocks.signIn).toHaveBeenCalledTimes(1);
-    expect(demoButton).toHaveAttribute("aria-disabled", "true");
-    expect(demoButton).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: en.createAccount })).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByText(en.openingDemo)).toBeInTheDocument();
-
-    resolveSignIn();
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u"));
-  });
-
-  it("restores the demo button and reports a translated error when sign-in fails", async () => {
-    mocks.signIn.mockRejectedValue(new Error("demo sign-in failed"));
-    renderSignup();
-
-    fireEvent.click(screen.getByRole("button", { name: en.exploreDemo }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(en.signInError);
-    expect(screen.getByRole("button", { name: en.exploreDemo })).toBeEnabled();
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: en.exploreDemo })).toHaveAttribute("href", "/demo");
   });
 
   it("lets users correct a taken username before submitting", async () => {
@@ -125,7 +88,7 @@ describe("SignupForm", () => {
 
     expect(await screen.findByText(en.signupConfirmation)).toBeVisible();
     expect(mocks.register).toHaveBeenCalledWith(expect.objectContaining({ username: "other-user" }));
-    expect(screen.queryByRole("button", { name: en.exploreDemo })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: en.exploreDemo })).not.toBeInTheDocument();
   });
 
   it("retries a failed username check without losing valid input", async () => {
@@ -192,7 +155,7 @@ describe("SignupForm", () => {
 
     const submitButton = screen.getByRole("button", { name: en.createAccount });
     expect(submitButton).toHaveAttribute("aria-busy", "true");
-    expect(screen.queryByRole("button", { name: en.exploreDemo })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: en.exploreDemo })).not.toBeInTheDocument();
 
     finish("signed-in");
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u"));

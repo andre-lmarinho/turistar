@@ -58,11 +58,11 @@ try {
     });
 
     await page.goto(BASE_URL, { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: /explore the demo/i }).click();
-    // Opening the dashboard restores the demo trips when the last reset is over an hour old.
-    await page.waitForURL("**/u/**");
-    const trip = await page.locator('a[href^="/p/"]', { hasText: "Rome" }).first().getAttribute("href");
-    await page.goto(`${BASE_URL}${trip}`, { waitUntil: "networkidle" });
+    await page.getByRole("link", { name: /explore the demo/i }).click();
+    // The demo opens on the Rome trip, restored when the last reset is over an hour old.
+    await page.waitForURL("**/p/**");
+    await page.getByRole("button", { name: /got it/i }).click();
+    await page.waitForLoadState("networkidle");
     await page.addStyleTag({ content: "nextjs-portal { display: none }" });
 
     for (const view of VIEWS) {

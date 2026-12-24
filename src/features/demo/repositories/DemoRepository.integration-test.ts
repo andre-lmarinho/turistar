@@ -10,7 +10,7 @@ import {
 import { addDays, format, parseISO } from "date-fns";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 import type { Database, Json } from "@/supabase/types";
-import { DEMO_EMAIL, DEMO_PASSWORD } from "../lib/demo";
+import { DEMO_EMAIL, DEMO_PASSWORD, DEMO_TRIP_ID } from "../lib/demo";
 import { DemoRepository } from "./DemoRepository";
 
 type Baseline = Database["public"]["Tables"]["demo_baseline"]["Row"];
@@ -78,6 +78,10 @@ afterEach(async () => {
 });
 afterAll(async () => {
   await demo.auth.signOut({ scope: "local" });
+});
+
+it("restores the trip that /demo opens", () => {
+  expect(baselines.map((b) => b.plan_id)).toContain(DEMO_TRIP_ID);
 });
 
 it("denies maintenance data and anonymous resets, and ignores another authenticated account", async () => {

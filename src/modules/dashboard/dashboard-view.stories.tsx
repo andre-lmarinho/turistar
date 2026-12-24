@@ -36,7 +36,6 @@ const meta = {
   args: {
     plans,
     destinations: [visited("PT", plans[0]), visited("IT", plans[1]), visited("JP", plans[2])],
-    isDemo: false,
   },
   render: (args) => (
     <Suspense>
@@ -66,11 +65,4 @@ export const PastTripsOnly: Story = {
 
 export const NoTrips: Story = {
   args: { plans: [], destinations: [] },
-};
-
-export const DemoAccount: Story = {
-  args: { isDemo: true },
-  play: async () => {
-    await expect(within(document.body).findByRole("dialog")).resolves.toBeInTheDocument();
-  },
 };

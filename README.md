@@ -7,7 +7,7 @@
 
 Turistar is an open-source travel planner for people who travel together. The itinerary, the map, and the budget all read from the same trip. Add dinner to Tuesday with an address and a price, and it appears on the map and in the total.
 
-[Try the demo](https://turistar.me) without an account, or [run it locally](#run-it-locally). The demo is shared, so other visitors can see your edits until it resets.
+[Try the demo](https://turistar.me/demo) without an account, or [run it locally](#run-it-locally). The demo is shared, so other visitors can see your edits until it resets.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/itinerary-dark.webp">

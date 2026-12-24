@@ -13,7 +13,7 @@ describe("DemoGuideDialog", () => {
     expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
   });
 
-  it("dismisses when the user clicks Got it", () => {
+  it("closes when the user clicks Got it", () => {
     render(<DemoGuideDialog />);
 
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));

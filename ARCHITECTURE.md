@@ -119,7 +119,8 @@ exception: a server-only helper uses the privileged client and returns a boolean
 - **Analytics:** the optional [PostHog provider](src/app/PostHogProvider.tsx) records page views,
   duration, and signed-in account IDs. Configuration is listed in [Contributing](CONTRIBUTING.md#configuration).
 - **Demo:** [`src/features/demo`](src/features/demo) signs visitors into a shared account. The seed
-  creates curated trips and stores a baseline. On demo dashboard entry, `maybe_reset_demo` restores it
+  creates curated trips and stores a baseline. [`/demo`](src/app/(auth)/demo/page.tsx) is the public link:
+  it enters the account and opens the Rome trip. On `/demo` and demo dashboard entry, `maybe_reset_demo` restores it
   when at least an hour has elapsed since the last reset. The reset is best-effort on entry, with no
   background scheduler. It also shifts the trip dates, which puts Rome in progress and Boipeba in the future.
 

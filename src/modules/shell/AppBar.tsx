@@ -1,10 +1,12 @@
 import { getViewer } from "@/features/auth/lib/session";
+import { isDemoUser } from "@/features/demo/lib/demo";
 import { createProfileService } from "@/features/profile/services/ProfileService";
 import { dashboardPath } from "@/lib/urls/paths";
 import { createSupabaseServerClient } from "@/supabase/server";
 import { Logo } from "@/ui/components/display";
 
 import { AvatarMenu } from "./AvatarMenu";
+import { DemoGuideDialog } from "./DemoGuideDialog";
 
 export async function AppBar() {
   const viewer = await getViewer();
@@ -15,11 +17,15 @@ export async function AppBar() {
   );
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b bg-background text-foreground">
-      <nav className="flex min-h-16 w-full items-center justify-between gap-4 px-4 md:px-6">
-        <Logo href={dashboardPath(slug)} />
-        <AvatarMenu displayName={displayName} slug={slug} email={viewer.email} />
-      </nav>
-    </header>
+    <>
+      <header className="sticky top-0 z-30 shrink-0 border-b bg-background text-foreground">
+        <nav className="flex min-h-16 w-full items-center justify-between gap-4 px-4 md:px-6">
+          <Logo href={dashboardPath(slug)} />
+          <AvatarMenu displayName={displayName} slug={slug} email={viewer.email} />
+        </nav>
+      </header>
+      {/* The app bar stays mounted between the dashboard and the planner, so one dismissal covers both. */}
+      {isDemoUser(viewer.email) && <DemoGuideDialog />}
+    </>
   );
 }

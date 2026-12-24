@@ -13,16 +13,15 @@ import { z } from "zod";
 import { validEmail } from "@/features/auth/lib/validEmail";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPassword";
 import { registerWithPassword } from "@/features/auth/services/registerWithPassword";
-import { signInWithPassword } from "@/features/auth/services/signInWithPassword";
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@/features/demo/lib/demo";
 import { normalizeUsername, validUsername } from "@/features/profile/lib/validUsername";
-import { buildLoginHref, HOME_PATH } from "@/lib/urls/paths";
+import { buildLoginHref, DEMO_PATH, HOME_PATH } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
-import { Button } from "@/ui/components/button";
-import { Logo } from "@/ui/components/display";
+import { Button, buttonStyles } from "@/ui/components/button";
+import { Logo, Plane } from "@/ui/components/display";
 import { EmailField, Form, InputError, InputField, PasswordField } from "@/ui/components/inputs";
 
 import { LanguageSelect } from "@/ui/components/inputs/LanguageSelect";
+import { cn } from "@/ui/utils/cn";
 import styles from "./SignupForm.module.css";
 
 const signupSchema = z.object({
@@ -43,11 +42,11 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
   const t = useTranslations();
   const router = useRouter();
 
-  const [formError, setFormError] = useState<"signupError" | "signInError" | null>(null);
+  const [failed, setFailed] = useState(false);
   const [confirmationRequired, setConfirmationRequired] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const createButton = useRef<HTMLButtonElement>(null);
-  const [pendingAction, setPendingAction] = useState<"signup" | "demo" | null>(null);
+  const [pending, setPending] = useState(false);
   const authPendingRef = useRef(false);
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking">("idle");
   const usernameCheckIdRef = useRef(0);
@@ -66,7 +65,7 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
     if (authPendingRef.current) return;
 
     flushSync(() => {
-      setFormError(null);
+      setFailed(false);
       setConfirmationRequired(false);
       setShowForm(open);
     });
@@ -126,8 +125,8 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
     if (authPendingRef.current) return;
 
     authPendingRef.current = true;
-    setPendingAction("signup");
-    setFormError(null);
+    setPending(true);
+    setFailed(false);
     setConfirmationRequired(false);
 
     try {
@@ -135,7 +134,7 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
 
       if (!isAvailable) {
         authPendingRef.current = false;
-        setPendingAction(null);
+        setPending(false);
         return;
       }
 
@@ -149,7 +148,7 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
       if (result === "needs-confirmation") {
         setConfirmationRequired(true);
         authPendingRef.current = false;
-        setPendingAction(null);
+        setPending(false);
         return;
       }
 
@@ -157,32 +156,12 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
       router.refresh();
     } catch {
       authPendingRef.current = false;
-      setPendingAction(null);
-      setFormError("signupError");
+      setPending(false);
+      setFailed(true);
     }
   };
 
-  const isPending = pendingAction !== null || formState.isSubmitting;
-
-  const handleDemo = async () => {
-    if (authPendingRef.current || formState.isSubmitting) return;
-
-    authPendingRef.current = true;
-    setFormError(null);
-    setConfirmationRequired(false);
-    setPendingAction("demo");
-
-    try {
-      await signInWithPassword({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
-
-      router.push(HOME_PATH);
-      router.refresh();
-    } catch {
-      authPendingRef.current = false;
-      setPendingAction(null);
-      setFormError("signInError");
-    }
-  };
+  const isPending = pending || formState.isSubmitting;
 
   const usernameField = register("username", {
     onBlur: () => {
@@ -281,7 +260,7 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
               {...register("password")}
             />
 
-            {formError && <InputError message={t(formError)} />}
+            {failed && <InputError message={t("signupError")} />}
 
             {confirmationRequired && (
               <p role="status" className="text-sm text-muted-foreground">
@@ -293,45 +272,35 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
               type="submit"
               disabled={isPending}
               aria-disabled={isPending}
-              loading={pendingAction === "signup"}
+              loading={pending}
               typography="prominent">
               {t("createAccount")}
             </Button>
           </Form>
         ) : (
           <div className={`${styles.stepContent} mt-8 grid gap-3`}>
-            <Button
-              variant="accent"
-              icon={pendingAction === "demo" ? undefined : "Plane"}
-              onClick={handleDemo}
-              disabled={isPending}
-              aria-disabled={isPending}
-              loading={pendingAction === "demo"}
-              typography="prominent"
-              className="bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 disabled:hover:bg-teal-700 aria-disabled:hover:bg-teal-700 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200 dark:disabled:hover:bg-teal-300 dark:aria-disabled:hover:bg-teal-300">
+            <Link
+              href={DEMO_PATH}
+              className={cn(
+                buttonStyles({ variant: "accent", typography: "prominent" }),
+                "bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200"
+              )}>
+              <Plane className="size-4" aria-hidden="true" />
               {t("exploreDemo")}
-            </Button>
+            </Link>
 
             <Button
               ref={createButton}
               variant="ghost"
               className="border-border"
-              disabled={isPending}
-              aria-disabled={isPending}
               onClick={() => changeStep(true)}>
               {t("createAccount")}
             </Button>
-
-            {formError && <InputError message={t(formError)} />}
           </div>
         )}
 
         <p role="status" className="sr-only">
-          {pendingAction === "demo"
-            ? t("openingDemo")
-            : pendingAction === "signup"
-              ? t("creatingAccount")
-              : ""}
+          {pending ? t("creatingAccount") : ""}
         </p>
 
         <p className="mt-8 text-pretty text-sm leading-relaxed text-muted-foreground">

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 
 import { isDemoUser } from "@/features/demo/lib/demo";
+import { DEMO_PATH } from "@/lib/urls/paths";
 import { supabase } from "@/supabase/client";
 
 const PROJECT_TOKEN = process.env.NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN;
@@ -14,7 +15,12 @@ const API_HOST = process.env.NEXT_PUBLIC_POSTHUG_HOST;
 type PageGroup = "auth_home" | "planner";
 
 function getPageGroup(pathname: string): PageGroup | null {
-  if (pathname === "/" || pathname === "/login" || pathname.startsWith("/forgot-password"))
+  if (
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === DEMO_PATH ||
+    pathname.startsWith("/forgot-password")
+  )
     return "auth_home";
   if (pathname.startsWith("/u/") || pathname.startsWith("/p/")) return "planner";
   return null;
