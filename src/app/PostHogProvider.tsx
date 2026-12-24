@@ -14,7 +14,12 @@ const API_HOST = process.env.NEXT_PUBLIC_POSTHUG_HOST;
 type PageGroup = "auth_home" | "planner";
 
 function getPageGroup(pathname: string): PageGroup | null {
-  if (pathname === "/" || pathname === "/login" || pathname.startsWith("/forgot-password"))
+  if (
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/demo" ||
+    pathname.startsWith("/forgot-password")
+  )
     return "auth_home";
   if (pathname.startsWith("/u/") || pathname.startsWith("/p/")) return "planner";
   return null;

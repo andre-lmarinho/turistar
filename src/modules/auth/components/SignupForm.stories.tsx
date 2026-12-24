@@ -35,7 +35,10 @@ export const Choice: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { name: "Start your planning" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Explore the demo — no account needed" })).toBeEnabled();
+    await expect(canvas.getByRole("link", { name: "Explore the demo — no account needed" })).toHaveAttribute(
+      "href",
+      "/demo"
+    );
   },
 };
 
