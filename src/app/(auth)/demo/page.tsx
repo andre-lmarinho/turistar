@@ -18,12 +18,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Browsers send Sec-Fetch-User only when a person starts the navigation, and Sec-Purpose on a prefetch.
+// Safari never sends Sec-Fetch-User, so a page load that comes from this site also counts.
 // shortcut: a crawler that fakes both a person's headers and user agent still gets in; drop autoStart if that happens.
 async function openedByPerson(): Promise<boolean> {
   const requestHeaders = await headers();
   const { ua, isBot } = userAgent({ headers: requestHeaders });
+  const fromThisSite =
+    requestHeaders.get("sec-fetch-mode") === "navigate" &&
+    requestHeaders.get("sec-fetch-site") === "same-origin";
   return (
-    requestHeaders.get("sec-fetch-user") === "?1" &&
+    (requestHeaders.get("sec-fetch-user") === "?1" || fromThisSite) &&
     !requestHeaders.has("sec-purpose") &&
     !isBot &&
     // Next.js lists only the best-known crawlers.

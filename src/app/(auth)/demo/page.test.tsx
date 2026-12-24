@@ -30,6 +30,13 @@ vi.mock("@/modules/auth/demo-view", () => ({ DemoView: () => null }));
 
 const CHROME = "Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0 Safari/537.36";
 const CLICK = { "sec-fetch-user": "?1", "user-agent": CHROME };
+// Safari does not send Sec-Fetch-User.
+const SAFARI_CLICK = {
+  "sec-fetch-mode": "navigate",
+  "sec-fetch-site": "same-origin",
+  "user-agent":
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Version/18.5 Mobile/15E148 Safari/604.1",
+};
 
 describe("DemoRoute", () => {
   beforeEach(() => {
@@ -45,6 +52,13 @@ describe("DemoRoute", () => {
 
   it.each([
     ["starts for a visitor who clicked", CLICK, true],
+    ["starts for a Safari visitor who clicked on this site", SAFARI_CLICK, true],
+    [
+      "waits for a Safari visitor from another site",
+      { ...SAFARI_CLICK, "sec-fetch-site": "cross-site" },
+      false,
+    ],
+    ["waits on a refresh of the open page", { ...SAFARI_CLICK, "sec-fetch-mode": "cors" }, false],
     ["waits on a prefetch", { ...CLICK, "sec-purpose": "prefetch;prerender" }, false],
     ["waits for a crawler", { ...CLICK, "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1)" }, false],
     ["waits for a crawler Next.js does not list", { ...CLICK, "user-agent": "HeadlessChrome/140.0" }, false],
