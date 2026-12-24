@@ -47,7 +47,7 @@ Each feature uses the same folders, and only the ones it needs:
 | `repositories/` | The only code that queries tables or calls database functions.                          |
 | `services/`     | Domain rules on top of repositories, and calls to Supabase Auth or external APIs.       |
 | `hooks/`        | Browser state for the feature, such as the itinerary queue or place search.             |
-| `components/`   | A domain widget that several modules share. Today only `PlaceSearchInput`.              |
+| `components/`   | A domain widget that several modules share: `PlaceSearchInput`, `DemoGuideDialog`.      |
 
 A component used by one module lives in that module.
 

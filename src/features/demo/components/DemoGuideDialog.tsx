@@ -7,13 +7,21 @@ import { Button } from "@/ui/components/button";
 import { Link2, Map as MapIcon, Upload } from "@/ui/components/display";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
 
+// Both the dashboard and the planner show this dialog, so one answer covers the whole visit.
+let dismissed = false;
+
 /** Tells visitors of the shared demo account that the database resets what they change. */
 export function DemoGuideDialog() {
   const t = useTranslations();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(!dismissed);
+
+  function close() {
+    dismissed = true;
+    setOpen(false);
+  }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={close}>
       <DialogContent className="w-[min(92vw,30rem)] max-h-[min(90vh,40rem)] overflow-y-auto p-6 sm:p-7">
         <DialogHeader visuallyHidden title={t("demoTitle")} description={t("demoDescription")} />
 
@@ -45,7 +53,7 @@ export function DemoGuideDialog() {
           </ul>
         </section>
 
-        <Button onClick={() => setOpen(false)} typography="prominent" className="mt-7 w-full">
+        <Button onClick={close} typography="prominent" className="mt-7 w-full">
           {t("demoGotIt")}
         </Button>
       </DialogContent>

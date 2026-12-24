@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { startTransition, useCallback, useOptimistic, useState } from "react";
 
+import { DemoGuideDialog } from "@/features/demo/components/DemoGuideDialog";
 import type { PlannerExperience } from "@/features/plan/types";
 import { useDestinationCoordinates } from "@/features/search/hooks/useDestinationCoordinates";
 import type { ButtonProps } from "@/ui/components/button";
@@ -264,6 +265,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
         destCoords={destCoords}
         onActivityDay={followActivity}
       />
+      {experience.isDemo ? <DemoGuideDialog /> : null}
     </main>
   );
 }

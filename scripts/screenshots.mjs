@@ -63,6 +63,7 @@ try {
     await page.getByRole("button", { name: /open the demo/i }).click();
     // The demo opens on the Rome trip, restored when the last reset is over an hour old.
     await page.waitForURL("**/p/**");
+    await page.getByRole("button", { name: /got it/i }).click();
     await page.waitForLoadState("networkidle");
     await page.addStyleTag({ content: "nextjs-portal { display: none }" });
 
