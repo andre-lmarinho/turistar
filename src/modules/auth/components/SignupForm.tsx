@@ -14,7 +14,7 @@ import { validEmail } from "@/features/auth/lib/validEmail";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPassword";
 import { registerWithPassword } from "@/features/auth/services/registerWithPassword";
 import { normalizeUsername, validUsername } from "@/features/profile/lib/validUsername";
-import { buildLoginHref, DEMO_PATH, HOME_PATH } from "@/lib/urls/paths";
+import { buildLoginHref, DEMO_PATH, HOME_PATH, PRIVACY_PATH, TERMS_PATH } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { Logo, Plane } from "@/ui/components/display";
@@ -306,12 +306,12 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
         <p className="mt-8 text-pretty text-sm leading-relaxed text-muted-foreground">
           {t.rich("termsAgreement", {
             terms: (chunks) => (
-              <Link href="/terms" className="text-foreground underline underline-offset-2">
+              <Link href={TERMS_PATH} className="text-foreground underline underline-offset-2">
                 {chunks}
               </Link>
             ),
             privacy: (chunks) => (
-              <Link href="/privacy" className="text-foreground underline underline-offset-2">
+              <Link href={PRIVACY_PATH} className="text-foreground underline underline-offset-2">
                 {chunks}
               </Link>
             ),
