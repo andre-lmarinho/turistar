@@ -98,7 +98,7 @@ recovery, and known limits.
 
 ## Authentication and permissions
 
-- [`proxy.ts`](proxy.ts) refreshes session cookies and sets a Content Security Policy nonce.
+- [`proxy.ts`](src/proxy.ts) refreshes session cookies and sets a Content Security Policy nonce.
 - Pages resolve the viewer and enforce route access. The planner page redirects visitors without a session to login.
   The planner service checks that the viewer owns the plan or belongs to it.
 - Authenticated tRPC procedures check the viewer. Services, database RPCs, and row-level security
