@@ -236,7 +236,9 @@ Add a README to a folder only when its behavior needs more than a few paragraphs
 These commands require access to the linked Vercel project. Use `VERCEL_TOKEN` for non-interactive authentication.
 
 Configure hosted Supabase, provider keys, and Auth redirect URLs for the target environment.
-CI does not deploy migrations, and the repository does not define a hosted migration or rollback procedure. Agree on both with a maintainer before you change a hosted database.
+CI does not deploy migrations, and turistar.me has no defined migration or rollback procedure. Agree on both with a maintainer before you change its database.
 turistar.me sets `NEXT_PUBLIC_SITE_URL` and `OFFICIAL_INSTANCE` in its Vercel project, for production and previews.
+
+The [`Dockerfile`](Dockerfile) and [`compose.yaml`](compose.yaml) run the app on another domain. [Self-hosting](docs/self-hosting.md) has the steps.
 
 A push to `main` runs the [release workflow](.github/workflows/release.yml), which creates a GitHub release when the version in `package.json` is new.
