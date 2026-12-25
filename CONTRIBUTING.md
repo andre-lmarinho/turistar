@@ -66,7 +66,6 @@ Do not copy the output of this command into logs, issues, or commits.
 | `GEOAPIFY_KEY`                      | Server-side destination search, place details, and geocoding.          |
 | `CARTO_KEY`                         | Server-side map tile requests.                                         |
 | `NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN` | Browser analytics token. A blank token disables analytics.             |
-| `NEXT_PUBLIC_POSTHUG_HOST`          | Optional analytics endpoint read by the current provider.              |
 | `NEXT_PUBLIC_SITE_URL`              | Origin of absolute links outside production, without a trailing slash. |
 
 Production always uses the fixed origin in [`siteUrl.ts`](src/lib/urls/siteUrl.ts).

@@ -11,7 +11,7 @@ import { isE2E } from "@/supabase/e2e";
 export async function proxy(request: NextRequest) {
   const isDev = process.env.NODE_ENV !== "production";
   const nonce = crypto.randomUUID();
-  const csp = buildCsp({ isDev, nonce });
+  const csp = buildCsp({ isDev, nonce, supabaseUrl: clientEnv.NEXT_PUBLIC_SUPABASE_URL });
 
   // The nonce must be on the *request* CSP header: that is where Next reads it
   // from to stamp its own script tags, so the strict production policy actually

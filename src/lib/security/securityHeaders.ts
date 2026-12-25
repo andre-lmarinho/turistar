@@ -1,11 +1,18 @@
+import { POSTHOG_API_HOST, POSTHOG_ASSETS_HOST } from "./analyticsHosts";
 import { IMAGE_ORIGINS } from "./imageHosts";
 
 type Header = { key: string; value: string };
 
-// The proxy always supplies a per-request nonce, so production emits a strict
-// nonce-based CSP. Only local dev relaxes it for HMR (inline scripts + eval +
-// websockets). Preview intentionally uses the production posture.
-export function buildCsp({ isDev, nonce }: { isDev: boolean; nonce: string }): string {
+// Only local dev relaxes the policy, for HMR. Preview intentionally uses the production posture.
+export function buildCsp({
+  isDev,
+  nonce,
+  supabaseUrl,
+}: {
+  isDev: boolean;
+  nonce: string;
+  supabaseUrl: string;
+}): string {
   const common = [
     "default-src 'self'",
     "style-src 'self' 'unsafe-inline'",
@@ -21,25 +28,26 @@ export function buildCsp({ isDev, nonce }: { isDev: boolean; nonce: string }): s
 
   if (isDev) {
     common.push(
+      // Browsers ignore 'unsafe-inline' here if this gets a nonce, or if a script-src-elem without it exists.
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data: http: https:",
-      // Do not emit script-src-elem in dev to avoid browser quirks with inline scripts
       "connect-src http: https: ws: wss:",
       "worker-src blob: data: http: https:"
     );
   } else {
+    const supabaseOrigin = new URL(supabaseUrl).origin;
     common.push(
       `script-src 'self' 'strict-dynamic' 'nonce-${nonce}'`,
-      `script-src-elem 'self' 'nonce-${nonce}'`,
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://us.i.posthog.com",
-      "worker-src 'self'"
+      `script-src-elem 'self' 'nonce-${nonce}' ${POSTHOG_ASSETS_HOST}`,
+      `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace(/^http/, "ws")} ${POSTHOG_API_HOST} ${POSTHOG_ASSETS_HOST}`,
+      // The session recorder starts its worker from a blob.
+      "worker-src 'self' blob:"
     );
   }
 
   return common.join("; ");
 }
 
-// Static headers applied to every response via next.config.ts. The CSP is not
-// here: it carries a per-request nonce and is set by the proxy instead.
+/** The headers that are the same for every request. The CSP is not: buildCsp needs a nonce for each one. */
 export function getSecurityHeaders(isDev: boolean): Header[] {
   const headers: Header[] = [
     { key: "X-Content-Type-Options", value: "nosniff" },
