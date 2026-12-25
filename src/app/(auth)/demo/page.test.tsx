@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEMO_EMAIL, DEMO_TRIP_ID } from "@/features/demo/lib/demo";
 
@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("not found");
+  },
   redirect: (path: string) => {
     throw new Error(`redirect to ${path}`);
   },
@@ -29,8 +32,16 @@ vi.mock("@/modules/auth/demo-view", () => ({ DemoView: () => null }));
 describe("DemoRoute", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubEnv("OFFICIAL_INSTANCE", "true");
     mocks.getViewer.mockResolvedValue({ id: "demo", email: DEMO_EMAIL });
     mocks.fetchPlanIdentity.mockResolvedValue({ id: DEMO_TRIP_ID, ownerId: "demo" });
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("does not exist on a self-hosted instance", async () => {
+    vi.stubEnv("OFFICIAL_INSTANCE", undefined);
+    await expect(DemoRoute()).rejects.toThrow("not found");
   });
 
   it("stays out of search results", async () => {

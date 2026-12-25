@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { isOfficialInstance } from "@/lib/env/officialInstance";
 import { SITE_URL } from "@/lib/urls/siteUrl";
 import { Footer } from "@/modules/marketing/components/Footer";
 import { LegalArticle } from "@/modules/marketing/components/LegalArticle";
@@ -20,6 +22,8 @@ export const metadata: Metadata = {
 };
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
+  if (!isOfficialInstance()) notFound();
+
   return (
     <>
       <Navbar />

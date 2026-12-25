@@ -38,7 +38,13 @@ const DEFAULT_VALUES: SignupValues = {
   password: "",
 };
 
-export function SignupForm({ nextPath }: { nextPath: string | null }) {
+export function SignupForm({
+  nextPath,
+  isOfficialInstance,
+}: {
+  nextPath: string | null;
+  isOfficialInstance: boolean;
+}) {
   const t = useTranslations();
   const router = useRouter();
 
@@ -279,20 +285,22 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
           </Form>
         ) : (
           <div className={`${styles.stepContent} mt-8 grid gap-3`}>
-            <Link
-              href={DEMO_PATH}
-              className={cn(
-                buttonStyles({ variant: "accent", typography: "prominent" }),
-                "bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200"
-              )}>
-              <Plane className="size-4" aria-hidden="true" />
-              {t("exploreDemo")}
-            </Link>
+            {isOfficialInstance && (
+              <Link
+                href={DEMO_PATH}
+                className={cn(
+                  buttonStyles({ variant: "accent", typography: "prominent" }),
+                  "bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200"
+                )}>
+                <Plane className="size-4" aria-hidden="true" />
+                {t("exploreDemo")}
+              </Link>
+            )}
 
             <Button
               ref={createButton}
-              variant="ghost"
-              className="border-border"
+              variant={isOfficialInstance ? "ghost" : "primary"}
+              className={isOfficialInstance ? "border-border" : undefined}
               onClick={() => changeStep(true)}>
               {t("createAccount")}
             </Button>
@@ -303,20 +311,22 @@ export function SignupForm({ nextPath }: { nextPath: string | null }) {
           {pending ? t("creatingAccount") : ""}
         </p>
 
-        <p className="mt-8 text-pretty text-sm leading-relaxed text-muted-foreground">
-          {t.rich("termsAgreement", {
-            terms: (chunks) => (
-              <Link href={TERMS_PATH} className="text-foreground underline underline-offset-2">
-                {chunks}
-              </Link>
-            ),
-            privacy: (chunks) => (
-              <Link href={PRIVACY_PATH} className="text-foreground underline underline-offset-2">
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
+        {isOfficialInstance && (
+          <p className="mt-8 text-pretty text-sm leading-relaxed text-muted-foreground">
+            {t.rich("termsAgreement", {
+              terms: (chunks) => (
+                <Link href={TERMS_PATH} className="text-foreground underline underline-offset-2">
+                  {chunks}
+                </Link>
+              ),
+              privacy: (chunks) => (
+                <Link href={PRIVACY_PATH} className="text-foreground underline underline-offset-2">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
+        )}
       </div>
 
       <LanguageSelect className="items-start px-5 pb-4 sm:px-8" />
