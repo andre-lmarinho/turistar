@@ -97,6 +97,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://turistar.me
   e2e:
     runs-on: ubuntu-latest
     steps:
