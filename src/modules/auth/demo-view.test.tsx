@@ -87,7 +87,9 @@ describe("DemoView", () => {
     expect(screen.getByRole("link", { name: en.backHome })).toHaveAttribute("href", "/");
     expect(mocks.refresh).not.toHaveBeenCalled();
 
-    fireEvent.click(await screen.findByRole("button", { name: en.tryAgain }));
+    const retry = screen.getByRole("button", { name: en.tryAgain });
+    await waitFor(() => expect(retry).toBeEnabled());
+    fireEvent.click(retry);
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
   });
 });
