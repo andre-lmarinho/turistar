@@ -6,11 +6,11 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 
 import { isDemoUser } from "@/features/demo/lib/demo";
+import { POSTHOG_API_HOST } from "@/lib/security/analyticsHosts";
 import { DEMO_PATH } from "@/lib/urls/paths";
 import { supabase } from "@/supabase/client";
 
 const PROJECT_TOKEN = process.env.NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN;
-const API_HOST = process.env.NEXT_PUBLIC_POSTHUG_HOST;
 
 type PageGroup = "auth_home" | "planner";
 
@@ -35,7 +35,7 @@ function ensureAnalytics(): boolean {
   if (!PROJECT_TOKEN || isAnalyticsDisabled()) return false;
   if (posthog.__loaded) return true;
   posthog.init(PROJECT_TOKEN, {
-    api_host: API_HOST,
+    api_host: POSTHOG_API_HOST,
     capture_pageview: false,
     capture_pageleave: true,
   });
