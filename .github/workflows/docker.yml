@@ -1,0 +1,39 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+
+concurrency:
+  group: docker-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  self-hosting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Placeholders. The app starts and answers its health check without Supabase.
+    env:
+      NEXT_PUBLIC_SITE_URL: https://trips.example.com
+      NEXT_PUBLIC_SUPABASE_URL: https://supabase.example.com
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: anon
+      SUPABASE_SERVICE_ROLE_KEY: placeholder
+      GEOAPIFY_KEY: placeholder
+      CARTO_KEY: placeholder
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Build images
+        run: docker compose build app migrate
+      - name: Start the app
+        run: docker compose up -d --wait app
+      - name: Show app logs
+        if: failure()
+        run: docker compose logs app

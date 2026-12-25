@@ -94,7 +94,8 @@ pnpm exec biome check src/features/plan/services/PlanService.ts
 Use `pnpm exec vitest run <path>` for file selection. Unit and component tests live alongside source as
 `.test.ts` or `.test.tsx`. [`vitest.config.ts`](vitest.config.ts) enables coverage when `CI=true` and
 sets the enforced thresholds. The [CI workflow](.github/workflows/ci.yml) runs lint, types, unit tests,
-a production build, and browser tests.
+a production build, and browser tests. The [Docker workflow](.github/workflows/docker.yml) builds the
+self-hosting images and waits for the app to become healthy.
 
 Shared helpers live in `tests/utils`. `supabase.ts` mocks the Supabase client for repository tests.
 `trpc.tsx` answers tRPC calls in component tests: `mockTRPC({ "viewer.plan.update": fn })` registers one
