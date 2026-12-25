@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { redirectIfAuthenticated } from "@/features/auth/lib/session";
+import { isOfficialInstance } from "@/lib/env/officialInstance";
 import { resolveNextPath } from "@/lib/urls/paths";
 import { SITE_URL } from "@/lib/urls/siteUrl";
 
@@ -57,7 +58,7 @@ export default async function SignupRoute({ searchParams }: { searchParams: Prom
         id="main-content"
         tabIndex={-1}
         className="grid min-h-dvh outline-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
-        <SignupForm nextPath={nextPath} />
+        <SignupForm nextPath={nextPath} isOfficialInstance={isOfficialInstance()} />
         <SignupShowcase />
       </main>
     </>

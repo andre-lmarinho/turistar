@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
+import { PRIVACY_PATH, TERMS_PATH } from "@/lib/urls/paths";
 import { Logo } from "@/ui/components/display";
 
 const EXTERNAL_LINK_CLASS = "underline underline-offset-2 hover:text-primary-text";
 
 const RESOURCE_LINKS = [
-  { href: "/privacy", labelKey: "privacyPolicy" },
-  { href: "/terms", labelKey: "termsOfUse" },
+  { href: PRIVACY_PATH, labelKey: "privacyPolicy" },
+  { href: TERMS_PATH, labelKey: "termsOfUse" },
 ] as const;
 
 export async function Footer() {

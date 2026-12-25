@@ -5,6 +5,7 @@ const DEFAULT_E2E_ENV = {
   NEXT_PUBLIC_SITE_URL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3100",
   NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon",
+  OFFICIAL_INSTANCE: "true",
   GEOAPIFY_KEY: "test-key",
 } as const;
 

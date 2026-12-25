@@ -13,7 +13,7 @@ const meta = {
     docs: { story: { inline: false, height: "48rem" } },
     trpc: { "public.profile.availability": () => ({ available: true }) },
   },
-  args: { nextPath: null },
+  args: { nextPath: null, isOfficialInstance: true },
   render: (args) => (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
       <SignupForm {...args} />

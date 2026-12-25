@@ -4,6 +4,9 @@ export const HOME_PATH = "/u";
 /** Enters the shared demo account and opens its trip. */
 export const DEMO_PATH = "/demo";
 
+export const PRIVACY_PATH = "/privacy";
+export const TERMS_PATH = "/terms";
+
 export function dashboardPath(slug: string): string {
   return `/u/${slug}`;
 }

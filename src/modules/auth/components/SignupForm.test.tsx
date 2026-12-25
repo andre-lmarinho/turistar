@@ -18,10 +18,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/registerWithPassword", () => ({ registerWithPassword: mocks.register }));
 
-function renderSignup() {
+function renderSignup(isOfficialInstance = true) {
   return render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <SignupForm nextPath={null} />
+      <SignupForm nextPath={null} isOfficialInstance={isOfficialInstance} />
     </NextIntlClientProvider>
   );
 }
@@ -68,9 +68,11 @@ describe("SignupForm", () => {
     expect(screen.getByRole("link", { name: en.exploreDemo })).toBeVisible();
   });
 
-  it("sends the demo choice to the public demo page", () => {
-    renderSignup();
-    expect(screen.getByRole("link", { name: en.exploreDemo })).toHaveAttribute("href", "/demo");
+  it("offers only registration on a self-hosted instance", () => {
+    renderSignup(false);
+    expect(screen.getByRole("button", { name: en.createAccount })).toBeVisible();
+    const targets = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(targets).toEqual(["/", "/login"]);
   });
 
   it("lets users correct a taken username before submitting", async () => {
