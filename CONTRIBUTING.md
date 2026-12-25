@@ -58,18 +58,16 @@ The example file already sets the default local API URL and public key.
 If these values differ in your local instance, copy `API_URL` and `ANON_KEY` into the corresponding public variables.
 Do not copy the output of this command into logs, issues, or commits.
 
-| Variable                            | Used for                                                               |
-| ----------------------------------- | ---------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`          | Browser and server connection to Supabase.                             |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | Public client key. Row-level security (RLS) uses the viewer's session. |
-| `SUPABASE_SERVICE_ROLE_KEY`         | Server-only username availability lookup with privileged access.       |
-| `GEOAPIFY_KEY`                      | Server-side destination search, place details, and geocoding.          |
-| `CARTO_KEY`                         | Server-side map tile requests.                                         |
-| `NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN` | Browser analytics token. A blank token disables analytics.             |
-| `NEXT_PUBLIC_POSTHUG_HOST`          | Optional analytics endpoint read by the current provider.              |
-| `NEXT_PUBLIC_SITE_URL`              | Origin of absolute links outside production, without a trailing slash. |
-
-Production always uses the fixed origin in [`siteUrl.ts`](src/lib/urls/siteUrl.ts).
+| Variable                            | Used for                                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`          | Browser and server connection to Supabase.                                               |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | Public client key. Row-level security (RLS) uses the viewer's session.                   |
+| `SUPABASE_SERVICE_ROLE_KEY`         | Server-only username availability lookup with privileged access.                         |
+| `GEOAPIFY_KEY`                      | Server-side destination search, place details, and geocoding.                            |
+| `CARTO_KEY`                         | Server-side map tile requests.                                                           |
+| `NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN` | Browser analytics token. A blank token disables analytics.                               |
+| `NEXT_PUBLIC_SITE_URL`              | Origin of absolute links. `pnpm build` requires it, over HTTPS unless it is `localhost`. |
+| `OFFICIAL_INSTANCE`                 | `true` shows the demo, the terms, and the privacy policy of turistar.me.                 |
 
 After you edit environment variables, start Next.js again. Keep the service-role key in server-only configuration.
 For local work, leave the analytics token blank unless you need to examine analytics.
@@ -96,7 +94,8 @@ pnpm exec biome check src/features/plan/services/PlanService.ts
 Use `pnpm exec vitest run <path>` for file selection. Unit and component tests live alongside source as
 `.test.ts` or `.test.tsx`. [`vitest.config.ts`](vitest.config.ts) enables coverage when `CI=true` and
 sets the enforced thresholds. The [CI workflow](.github/workflows/ci.yml) runs lint, types, unit tests,
-a production build, and browser tests.
+a production build, and browser tests. The [Docker workflow](.github/workflows/docker.yml) builds the
+self-hosting images and waits for the app to become healthy.
 
 Shared helpers live in `tests/utils`. `supabase.ts` mocks the Supabase client for repository tests.
 `trpc.tsx` answers tRPC calls in component tests: `mockTRPC({ "viewer.plan.update": fn })` registers one
@@ -237,7 +236,9 @@ Add a README to a folder only when its behavior needs more than a few paragraphs
 These commands require access to the linked Vercel project. Use `VERCEL_TOKEN` for non-interactive authentication.
 
 Configure hosted Supabase, provider keys, and Auth redirect URLs for the target environment.
-CI does not deploy migrations, and the repository does not define a hosted migration or rollback procedure. Agree on both with a maintainer before you change a hosted database.
-For another domain, review the URL helper and the fixed SEO origin in [Configuration](#configuration).
+CI does not deploy migrations, and turistar.me has no defined migration or rollback procedure. Agree on both with a maintainer before you change its database.
+turistar.me sets `NEXT_PUBLIC_SITE_URL` and `OFFICIAL_INSTANCE` in its Vercel project, for production and previews.
+
+The [`Dockerfile`](Dockerfile) and [`compose.yaml`](compose.yaml) run the app on another domain. [Self-hosting](docs/self-hosting.md) has the steps.
 
 A push to `main` runs the [release workflow](.github/workflows/release.yml), which creates a GitHub release when the version in `package.json` is new.
