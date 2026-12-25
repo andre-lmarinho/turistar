@@ -1,15 +1,19 @@
 import type { MetadataRoute } from "next";
 
+import { isOfficialInstance } from "@/lib/env/officialInstance";
+import { PRIVACY_PATH, TERMS_PATH } from "@/lib/urls/paths";
 import { SITE_URL } from "@/lib/urls/siteUrl";
 
-const MARKETING_ROUTES = ["/", "/privacy", "/terms"] as const;
-
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-  return MARKETING_ROUTES.map((route) => ({
-    url: `${SITE_URL}${route}`,
-    lastModified: now,
-    changeFrequency: route === "/" ? "weekly" : "monthly",
-    priority: route === "/" ? 1 : 0.8,
-  }));
+  const lastModified = new Date();
+  const legalPaths = isOfficialInstance() ? [PRIVACY_PATH, TERMS_PATH] : [];
+  return [
+    { url: `${SITE_URL}/`, lastModified, changeFrequency: "weekly", priority: 1 },
+    ...legalPaths.map((path) => ({
+      url: `${SITE_URL}${path}`,
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
+  ];
 }

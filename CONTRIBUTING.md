@@ -67,6 +67,7 @@ Do not copy the output of this command into logs, issues, or commits.
 | `CARTO_KEY`                         | Server-side map tile requests.                                                           |
 | `NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN` | Browser analytics token. A blank token disables analytics.                               |
 | `NEXT_PUBLIC_SITE_URL`              | Origin of absolute links. `pnpm build` requires it, over HTTPS unless it is `localhost`. |
+| `OFFICIAL_INSTANCE`                 | `true` shows the demo, the terms, and the privacy policy of turistar.me.                 |
 
 After you edit environment variables, start Next.js again. Keep the service-role key in server-only configuration.
 For local work, leave the analytics token blank unless you need to examine analytics.
@@ -235,6 +236,6 @@ These commands require access to the linked Vercel project. Use `VERCEL_TOKEN` f
 
 Configure hosted Supabase, provider keys, and Auth redirect URLs for the target environment.
 CI does not deploy migrations, and the repository does not define a hosted migration or rollback procedure. Agree on both with a maintainer before you change a hosted database.
-turistar.me sets `NEXT_PUBLIC_SITE_URL` in its Vercel project, for production and previews.
+turistar.me sets `NEXT_PUBLIC_SITE_URL` and `OFFICIAL_INSTANCE` in its Vercel project, for production and previews.
 
 A push to `main` runs the [release workflow](.github/workflows/release.yml), which creates a GitHub release when the version in `package.json` is new.
