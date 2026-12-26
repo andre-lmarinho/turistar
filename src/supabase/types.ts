@@ -330,30 +330,12 @@ export type Database = {
           updated_at: string;
         }[];
       };
-      get_user_planners: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          cover_image: string;
-          created_at: string;
-          destination_name: string;
-          end_date: string;
-          id: string;
-          latest_snapshot_at: string;
-          public_slug: string;
-          start_date: string;
-          title: string;
-        }[];
-      };
       is_plan_admin: { Args: { _plan_id: string }; Returns: boolean };
       is_plan_member: { Args: { _plan_id: string }; Returns: boolean };
       leave_plan: { Args: { _plan_id: string }; Returns: undefined };
       maybe_reset_demo: { Args: Record<PropertyKey, never>; Returns: boolean };
       plan_admin_count: { Args: { _plan_id: string }; Returns: number };
       remove_plan_member: { Args: { _plan_id: string; _user_id: string }; Returns: undefined };
-      update_plan_dates: {
-        Args: { _end_date: string; _plan_id: string; _start_date: string };
-        Returns: undefined;
-      };
       update_plan_member_tier: {
         Args: { _plan_id: string; _tier: Database["public"]["Enums"]["plan_member_tier"]; _user_id: string };
         Returns: undefined;

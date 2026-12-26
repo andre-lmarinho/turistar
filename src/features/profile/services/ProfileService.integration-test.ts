@@ -39,6 +39,18 @@ it("keeps account edits across a new login", async () => {
   expect(await service.getProfile(id)).toEqual({ slug, displayName: "Custom name" });
 });
 
+it.each(["", "INVALID USERNAME", "-invalid", "a".repeat(29)])(
+  "refuses the invalid username %j in a direct update",
+  async (slug) => {
+    const { client, data } = await signup();
+    if (!data.user) throw new Error("Fixture signup failed.");
+
+    const update = await client.from("profiles").update({ slug }).eq("id", data.user.id);
+
+    expect(update.error?.code).toBe("23514");
+  }
+);
+
 it("rejects a duplicate username without creating another account or renaming the profile", async () => {
   const username = `profile-${randomUUID().slice(0, 8)}`;
   const first = await signup(username);

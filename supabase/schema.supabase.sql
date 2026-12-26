@@ -63,7 +63,7 @@ CREATE TABLE public.plans (
 CREATE TABLE public.profiles (
   id uuid NOT NULL,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
-  slug text NOT NULL UNIQUE,
+  slug text NOT NULL UNIQUE CHECK (length(slug) <= 28 AND slug ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'::text),
   display_name text,
   avatar_url text,
   CONSTRAINT profiles_pkey PRIMARY KEY (id),
