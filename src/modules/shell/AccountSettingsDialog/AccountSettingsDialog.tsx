@@ -87,7 +87,7 @@ export function AccountSettingsDialog({
         if (isDirty) setDiscardOpen(true);
         else close();
       }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-lg">
+      <DialogContent className="max-w-lg">
         <DialogHeader
           title={t("accountSettings")}
           description={t("accountSettingsDescription")}
