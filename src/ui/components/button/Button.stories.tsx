@@ -45,7 +45,7 @@ export const IconOnly: Story = {
   render: () => (
     <div className="flex items-center gap-3">
       <IconButton icon="Settings" label="Trip settings" />
-      <IconButton icon="Trash2" label="Delete" variant="destructive" />
+      <IconButton icon="Trash2" label="Delete" />
       <IconButton icon="X" label="Close" disabled />
     </div>
   ),

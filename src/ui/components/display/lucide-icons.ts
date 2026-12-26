@@ -1,5 +1,3 @@
-export type { LucideIcon } from "lucide-react";
-
 export {
   ArrowRight,
   Bus,
@@ -19,7 +17,6 @@ export {
   Kanban,
   LandPlot,
   Link2,
-  List,
   LogOut,
   Map,
   MapPin,

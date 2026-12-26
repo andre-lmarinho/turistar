@@ -15,14 +15,7 @@
   --color-selection: var(--selection);
   --color-selection-hover: var(--selection-hover);
   --color-selection-foreground: var(--selection-foreground);
-  --color-chart-6: var(--chart-6);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
-  --color-input: var(--input);
   --color-input-background: var(--input-background);
   --color-input-disabled-background: var(--input-disabled-background);
   --color-border: var(--border);
@@ -98,7 +91,6 @@
   --success-text: #193b2d;
 
   --border: #d6d6d6;
-  --input: #888;
   --ring: var(--primary);
   --backdrop: rgb(0 0 0 / 60%);
 
@@ -123,7 +115,6 @@
   --interactive-active: #3f3f3f;
   --secondary: #282828;
   --border: #343434;
-  --input: #737373;
   --destructive-text: #ff9b9b;
   --success-text: #97d8b3;
   --chart-2: #999;
