@@ -1,7 +1,7 @@
 "use client";
 
 import type * as React from "react";
-import type { ChevronProps, RootProps } from "react-day-picker";
+import type { ChevronProps } from "react-day-picker";
 import { type DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
 import { ChevronLeft, ChevronRight } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
@@ -16,11 +16,7 @@ export function Calendar(props: React.ComponentProps<typeof DayPicker>) {
   return (
     <DayPicker
       showOutsideDays
-      className={cn(
-        "bg-popover p-3 [--cell-size:--spacing(8)]",
-        String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
-        String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`
-      )}
+      className="bg-popover p-3 [--cell-size:--spacing(8)]"
       classNames={{
         root: cn("w-fit", defaultClassNames.root),
         months: cn("flex gap-4 flex-col md:flex-row relative", defaultClassNames.months),
@@ -59,7 +55,6 @@ export function Calendar(props: React.ComponentProps<typeof DayPicker>) {
         hidden: cn("invisible", defaultClassNames.hidden),
       }}
       components={{
-        Root: CalendarRoot,
         Chevron: CalendarChevron,
         DayButton: CalendarDayButton,
         NextMonthButton: CalendarNavButton,
@@ -76,10 +71,6 @@ function CalendarNavButton(props: React.ComponentProps<"button">) {
       <button {...props} />
     </Tooltip>
   );
-}
-
-function CalendarRoot({ className, rootRef, ...props }: RootProps) {
-  return <div data-slot="calendar" ref={rootRef} className={cn(className)} {...props} />;
 }
 
 function CalendarChevron({ className, orientation, ...props }: ChevronProps) {

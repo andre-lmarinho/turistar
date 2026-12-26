@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { createTRPCWrapper, mockTRPC } from "@tests/utils/trpc";
+import { mockTRPC } from "@tests/utils/trpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Entry } from "@/features/budget/types";
@@ -14,13 +14,9 @@ const api = vi.hoisted(() => ({
 }));
 
 const entry: Entry = { id: "e1", description: "Lunch", category: "food", amount: 10 };
-const ENTRIES_PATH = [["viewer", "budget", "entries"]];
 
-function renderLedger(initialEntries: Entry[] = [entry]) {
-  const { wrapper, queryClient } = createTRPCWrapper();
-  const hook = renderHook(() => useBudgetLedger("plan-1", initialEntries), { wrapper });
-  const cached = () => queryClient.getQueriesData<Entry[]>({ queryKey: ENTRIES_PATH })[0]?.[1];
-  return { ...hook, queryClient, cached };
+function renderLedger() {
+  return renderHook(() => useBudgetLedger("plan-1", [entry]));
 }
 
 async function renderReadyLedger() {
@@ -59,8 +55,8 @@ it("keeps the last entries and marks them as stale when a read fails", async () 
 });
 
 describe("saveEntry", () => {
-  it("returns true and writes the created entry to the cache on success", async () => {
-    const { result, cached } = await renderReadyLedger();
+  it("returns true and shows the created entry on success", async () => {
+    const { result } = await renderReadyLedger();
     const input = { description: "Taxi", category: "transport" as const, amount: 5 };
     api.get.mockReturnValue(new Promise(() => {}));
 
@@ -71,12 +67,12 @@ describe("saveEntry", () => {
 
     expect(saved).toBe(true);
     expect(api.create).toHaveBeenCalledWith({ planId: "plan-1", entry: input });
-    expect(cached()).toEqual([entry, { ...input, id: "e2" }]);
+    expect(result.current.entries).toEqual([entry, { ...input, id: "e2" }]);
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
-  it("updates the matching cached entry on success", async () => {
-    const { result, cached } = await renderReadyLedger();
+  it("shows the changed entry on success", async () => {
+    const { result } = await renderReadyLedger();
     api.get.mockReturnValue(new Promise(() => {}));
 
     await act(async () => {
@@ -84,11 +80,11 @@ describe("saveEntry", () => {
     });
 
     expect(api.update).toHaveBeenCalledWith({ entry: { ...entry, amount: 18 } });
-    expect(cached()).toEqual([{ ...entry, amount: 18 }]);
+    expect(result.current.entries).toEqual([{ ...entry, amount: 18 }]);
   });
 
-  it("restores the cached entry when an update fails", async () => {
-    const { result, cached } = await renderReadyLedger();
+  it("restores the entry when an update fails", async () => {
+    const { result } = await renderReadyLedger();
     api.update.mockRejectedValue(new Error("network"));
     api.get.mockReturnValue(new Promise(() => {}));
 
@@ -96,12 +92,12 @@ describe("saveEntry", () => {
       expect(await result.current.saveEntry({ ...entry, amount: 18 })).toBe(false);
     });
 
-    expect(cached()).toEqual([entry]);
+    expect(result.current.entries).toEqual([entry]);
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
   it("returns false when creating an entry fails", async () => {
-    const { result, cached } = await renderReadyLedger();
+    const { result } = await renderReadyLedger();
     api.create.mockRejectedValue(new Error("network"));
     api.get.mockReturnValue(new Promise(() => {}));
 
@@ -111,7 +107,7 @@ describe("saveEntry", () => {
       );
     });
 
-    expect(cached()).toEqual([entry]);
+    expect(result.current.entries).toEqual([entry]);
   });
 });
 
@@ -147,8 +143,8 @@ describe("concurrent writes", () => {
 });
 
 describe("removeEntry", () => {
-  it("removes the entry from cache on success", async () => {
-    const { result, cached } = await renderReadyLedger();
+  it("removes the entry on success", async () => {
+    const { result } = await renderReadyLedger();
     api.get.mockReturnValue(new Promise(() => {}));
 
     await act(async () => {
@@ -156,11 +152,11 @@ describe("removeEntry", () => {
     });
 
     expect(api.remove).toHaveBeenCalledWith({ entryId: "e1" });
-    expect(cached()).toEqual([]);
+    expect(result.current.entries).toEqual([]);
   });
 
-  it("restores the cached entry when deletion fails", async () => {
-    const { result, cached } = await renderReadyLedger();
+  it("restores the entry when deletion fails", async () => {
+    const { result } = await renderReadyLedger();
     api.remove.mockRejectedValue(new Error("network"));
     api.get.mockReturnValue(new Promise(() => {}));
 
@@ -168,6 +164,6 @@ describe("removeEntry", () => {
       expect(await result.current.removeEntry("e1")).toBe(false);
     });
 
-    expect(cached()).toEqual([entry]);
+    expect(result.current.entries).toEqual([entry]);
   });
 });

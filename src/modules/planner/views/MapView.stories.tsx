@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { useState } from "react";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { MapView } from "./MapView";
 import { emptyDays, lisbon, lisbonDays } from "./stories.fixtures";
@@ -37,6 +38,49 @@ export const SelectedDay: Story = {
 export const NoMappedActivities: Story = {
   args: { days: emptyDays },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole("button", { name: /Day \d$/ })).not.toBeInTheDocument();
+    const canvas = within(canvasElement);
+    await canvas.findByText("Activities with a location will appear here.");
+    await expect(canvas.queryByRole("button", { name: /Day \d$/ })).not.toBeInTheDocument();
+  },
+};
+
+/** A renamed activity keeps its marker, which shows the new name. */
+export const RenamedActivity: Story = {
+  render: (args) => {
+    const [days, setDays] = useState(args.days);
+    const rename = () =>
+      setDays(([first, ...others]) => [
+        { ...first, activities: first.activities.map((activity) => ({ ...activity, title: "Renamed" })) },
+        ...others,
+      ]);
+    return (
+      <>
+        <button type="button" onClick={rename}>
+          Rename
+        </button>
+        <MapView {...args} days={days} />
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
+    await expect(canvas.findAllByRole("button", { name: /Renamed · Day 1$/ })).resolves.toHaveLength(2);
+  },
+};
+
+export const ZoomOutToLimit: Story = {
+  args: { days: emptyDays, destCoords: null },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const zoomOut = await canvas.findByRole("button", { name: "Zoom out" });
+    await expect(zoomOut).toBeEnabled();
+    for (let step = 0; step < 12 && !zoomOut.hasAttribute("disabled"); step++) {
+      fireEvent.click(zoomOut, { shiftKey: true });
+      await waitFor(() => expect(canvasElement.querySelector(".leaflet-zoom-anim")).toBeNull());
+    }
+    await waitFor(() => expect(zoomOut).toBeDisabled());
+    await userEvent.click(canvas.getByRole("button", { name: "Zoom in" }));
+    await waitFor(() => expect(zoomOut).toBeEnabled());
   },
 };

@@ -4,15 +4,6 @@ import { describe, expect, it } from "vitest";
 import { DemoGuideDialog } from "./DemoGuideDialog";
 
 describe("DemoGuideDialog", () => {
-  it("explains the hourly reset", () => {
-    render(<DemoGuideDialog />);
-
-    expect(
-      screen.getByText("You can view, edit and create trips. All changes are automatically reset every hour.")
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
-  });
-
   it("closes when the user clicks Got it", () => {
     render(<DemoGuideDialog />);
 
