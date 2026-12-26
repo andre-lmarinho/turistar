@@ -39,7 +39,7 @@ it.each([
     "warns a demo visitor that changes are reset, and shows the fixed photo",
     DEMO_EMAIL,
     1,
-    "/demo-photo.webp",
+    "/demo-avatar.svg",
   ],
   ["shows other accounts their own photo and no demo guide", "user@example.test", 0, "own.jpg"],
 ])("%s", async (_name, email, guides, photo) => {

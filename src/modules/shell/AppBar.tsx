@@ -26,7 +26,7 @@ export async function AppBar() {
           <AvatarMenu
             displayName={displayName}
             // Part of the app, so no visitor can change it and no reset clears it.
-            photoUrl={isDemo ? "/demo-photo.webp" : photoUrl}
+            photoUrl={isDemo ? "/demo-avatar.svg" : photoUrl}
             slug={slug}
             email={viewer.email}
           />
