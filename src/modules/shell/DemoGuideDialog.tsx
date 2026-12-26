@@ -4,8 +4,14 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/ui/components/button";
-import { Link2, Map as MapIcon, Upload } from "@/ui/components/display";
+import { Calendar, Compass, Heart, Map as MapIcon } from "@/ui/components/display";
 import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
+
+const SUGGESTIONS = [
+  [Heart, "demoTryVote"],
+  [Calendar, "demoTryPlan"],
+  [Compass, "demoTryExplore"],
+] as const;
 
 /** Tells visitors of the shared demo account that the database resets what they change. */
 export function DemoGuideDialog() {
@@ -24,26 +30,21 @@ export function DemoGuideDialog() {
           </h2>
         </div>
 
-        <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{t("demoExplanation")}</p>
-
-        <section className="bg-muted border-border mt-6 rounded-xl border p-4">
-          <h3 className="text-base/6 font-semibold">{t("demoWhatIs")}</h3>
-          <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{t("demoWhatIsDescription")}</p>
-        </section>
+        <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{t("demoDescription")}</p>
 
         <section className="mt-6">
-          <h3 className="text-base/6 font-semibold">{t("demoFreeAccountTitle")}</h3>
+          <h3 className="text-base/6 font-semibold">{t("demoTryTitle")}</h3>
           <ul className="mt-3 space-y-3">
-            <li className="flex items-start gap-3">
-              <Upload className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span className="text-sm">{t("demoUploadFeature")}</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <Link2 className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span className="text-sm">{t("demoShareFeature")}</span>
-            </li>
+            {SUGGESTIONS.map(([Icon, label]) => (
+              <li key={label} className="flex items-start gap-3">
+                <Icon className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span className="text-sm">{t(label)}</span>
+              </li>
+            ))}
           </ul>
         </section>
+
+        <p className="text-muted-foreground mt-6 text-sm leading-relaxed">{t("demoFreeAccount")}</p>
 
         <Button onClick={() => setOpen(false)} typography="prominent" className="mt-7 w-full">
           {t("demoGotIt")}

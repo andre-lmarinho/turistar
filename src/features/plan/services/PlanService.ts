@@ -34,6 +34,7 @@ export class PlanService {
       this.budgetRepo.fetchEntries(plan.id),
     ]);
 
+    const isDemo = isDemoUser(this.viewer.email);
     return {
       planId: plan.id,
       title: displayTitle(plan),
@@ -45,9 +46,10 @@ export class PlanService {
           ? { lat: plan.latitude, lng: plan.longitude }
           : null,
       viewerUserId: this.viewer.id,
-      isDemo: isDemoUser(this.viewer.email),
+      isDemo,
       isOwner,
-      canManageMembers: isAdmin,
+      // Every visitor of the demo is the same account, so nobody there decides who is in the trip.
+      canManageMembers: isAdmin && !isDemo,
       initialItinerary: {
         days: snapshot.days.length > 0 ? snapshot.days : buildDaysFromRange(plan.startDate, plan.endDate),
         ideas: snapshot.ideas,

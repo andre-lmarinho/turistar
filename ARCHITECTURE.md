@@ -39,7 +39,7 @@ An entry without a day covers the whole trip. When the trip dates change, a data
 | [`src/ui`](src/ui)             | Reusable UI components, styling, and media.                            |
 | [`src/lib`](src/lib)           | Shared errors, environment configuration, paths, and security headers. |
 | [`src/i18n`](src/i18n)         | Locale resolution and translation catalogs.                            |
-| [`supabase`](supabase)         | Migrations, local configuration, and demo seed data.                   |
+| [`supabase`](supabase)         | Migrations, local configuration, and the demo account.                 |
 
 Modules can use multiple features. [Biome rules](biome.json) prevent features from importing modules or routes.
 
@@ -141,16 +141,17 @@ exception: a server-only helper uses the privileged client and returns a boolean
 - **Maps:** Leaflet shows the activities. `/api/tiles/*` requests CARTO tiles with a server-side key.
 - **Analytics:** the optional [PostHog provider](src/app/PostHogProvider.tsx) records page views,
   duration, and signed-in account IDs. Configuration is listed in [Contributing](CONTRIBUTING.md#configuration).
-- **Demo:** [`src/features/demo`](src/features/demo) signs visitors into a shared account. The seed
-  creates curated trips and stores a baseline. [`/demo`](src/app/(auth)/demo/page.tsx) is the public link:
+- **Demo:** [`src/features/demo`](src/features/demo) signs visitors into a shared account that plans
+  with three companions, who are accounts without a sign-in. Migrations hold the trips in `demo_baseline`, which is the only
+  copy of the content. [`/demo`](src/app/(auth)/demo/page.tsx) is the public link:
   it enters the account and opens the Rome trip. On `/demo` and demo dashboard entry, `maybe_reset_demo` restores it
   when at least an hour has elapsed since the last reset. The reset is best-effort on entry, with no
-  background scheduler. It also shifts the trip dates, which puts Rome in progress and Boipeba in the future.
+  background scheduler. It also shifts the trip dates, which puts Rome in progress, Boipeba in the future, and Lisbon in the past.
 
 ## Working with the database
 
 [`supabase/migrations`](supabase/migrations) contains the database history, including RPCs and access policies.
 [`schema.supabase.sql`](supabase/schema.supabase.sql) is a reference. Do not use it to install the schema.
-[`seed.sql`](supabase/seed.sql) supplies local demo data. The Supabase CLI generates [`src/supabase/types.ts`](src/supabase/types.ts).
+[`seed.sql`](supabase/seed.sql) creates the local demo account. The Supabase CLI generates [`src/supabase/types.ts`](src/supabase/types.ts).
 
 The [database workflow](CONTRIBUTING.md#database-workflow) gives commands for migrations, resets, and type generation.

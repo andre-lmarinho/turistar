@@ -43,16 +43,18 @@ async function signUp(name) {
   const password = `Test-${randomUUID()}!`;
   const options = { data: { username: `${name.toLowerCase()}-${suffix}` } };
   const { user } = await unwrap(client.auth.signUp({ email, password, options }));
+  const face = { display_name: name, avatar_url: `/demo-${name.toLowerCase()}.svg` };
+  await unwrap(admin.from("profiles").update(face).eq("id", user.id));
   return { name, client, email, password, id: user.id, frames: [], captions: [], loads: 0 };
 }
 
 /** Copies the seeded Rome trip into a new plan, so the shared demo stays as it was. */
-async function copyRomeTrip(owner, omittedActivity) {
+async function copyRomeTrip(owner, omitted) {
   const { plan, snapshot, budget } = await unwrap(
     admin.from("demo_baseline").select("plan, snapshot, budget").eq("plan_id", ROME_PLAN_ID).single()
   );
   const { days } = snapshot.state;
-  for (const day of days) day.activities = day.activities.filter(({ title }) => title !== omittedActivity);
+  for (const day of days) day.activities = day.activities.filter(({ title }) => !omitted.includes(title));
   const { result_plan_id: planId } = await unwrap(
     owner.client
       .rpc("create_full_plan", {
@@ -326,7 +328,7 @@ const RECORDINGS = {
     const record = async (theme) => {
       const ana = await newPerson("Ana");
       // Without its dinner, Saturday has room for the one that the demo adds.
-      const planId = await copyTrip(ana, "Dinner at Spaghetteria L'Archeologia");
+      const planId = await copyTrip(ana, ["Dinner at Spaghetteria L'Archeologia"]);
       await openTrip(browser, ana, planId, DEMO_VIEWPORT, theme);
       await addDinner(ana);
       await render(browser, [ana], `itinerary-${theme}.webp`, theme);
@@ -336,7 +338,8 @@ const RECORDINGS = {
   async collaboration(browser, newPerson, copyTrip) {
     const ana = await newPerson("Ana");
     const bruno = await newPerson("Bruno");
-    const planId = await copyTrip(ana);
+    // Without the arrival, Saturday stays clear of the edge of the window.
+    const planId = await copyTrip(ana, ["London Gatwick → Rome Fiumicino", "Rome Fiumicino → Roma Termini"]);
     await unwrap(ana.client.rpc("add_plan_member_by_email", { _plan_id: planId, _email: bruno.email }));
     for (const person of [ana, bruno]) await openTrip(browser, person, planId, PAIR_VIEWPORT);
     await editTogether(ana, bruno);

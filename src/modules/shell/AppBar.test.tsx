@@ -35,17 +35,12 @@ it("links a signed-in visitor to their dashboard", async () => {
 });
 
 it.each([
-  [
-    "warns a demo visitor that changes are reset, and shows the fixed photo",
-    DEMO_EMAIL,
-    1,
-    "/demo-avatar.svg",
-  ],
-  ["shows other accounts their own photo and no demo guide", "user@example.test", 0, "own.jpg"],
-])("%s", async (_name, email, guides, photo) => {
+  ["warns a demo visitor that changes are reset", DEMO_EMAIL, 1],
+  ["shows other accounts no demo guide", "user@example.test", 0],
+])("%s", async (_name, email, guides) => {
   mocks.getViewer.mockResolvedValue({ id: "user-1", email });
   mocks.fetchProfile.mockResolvedValue({ slug: "andre", displayName: "André", photoUrl: "own.jpg" });
   render(await AppBar());
   expect(screen.queryAllByRole("button", { name: "Got it" })).toHaveLength(guides);
-  expect(screen.getByText("André")).toHaveAttribute("data-photo", photo);
+  expect(screen.getByText("André")).toHaveAttribute("data-photo", "own.jpg");
 });

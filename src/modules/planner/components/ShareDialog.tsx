@@ -43,7 +43,7 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
   const t = useTranslations();
   const [discardOpen, setDiscardOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
-  const members = usePlanMembers(planId, !isDemo);
+  const members = usePlanMembers(planId);
   const inviteForm = useForm<InviteFormValues>({ defaultValues: { email: "", tier: "member" } });
   const inviteEmail = useWatch({ control: inviteForm.control, name: "email" });
 
@@ -63,10 +63,8 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
           closeDisabled={members.isMutating}
         />
         <div className="grid grid-cols-1 gap-8 p-4 sm:p-5">
-          {isDemo || !canManageMembers ? (
-            <p className="text-sm text-muted-foreground">
-              {t(isDemo ? "demoActionUnavailable" : "onlyAdminsInvite")}
-            </p>
+          {!canManageMembers ? (
+            <p className="text-sm text-muted-foreground">{t(isDemo ? "demoInvite" : "onlyAdminsInvite")}</p>
           ) : (
             <div className="space-y-4">
               <InviteLink planId={planId} members={members} />
@@ -85,14 +83,12 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
               )}
             </div>
           )}
-          {!isDemo && (
-            <MembersSection
-              planId={planId}
-              canManageMembers={canManageMembers}
-              viewerUserId={viewerUserId}
-              members={members}
-            />
-          )}
+          <MembersSection
+            planId={planId}
+            canManageMembers={canManageMembers}
+            viewerUserId={viewerUserId}
+            members={members}
+          />
         </div>
       </DialogContent>
       <DiscardChangesDialog

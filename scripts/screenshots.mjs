@@ -124,7 +124,7 @@ try {
     // The same session on a phone: the dashboard, then each planner view.
     await page.setViewportSize(PHONE);
     const phoneScreens = [];
-    for (const view of ["Itinerary", "Map", "Budget"]) {
+    for (const view of ["Itinerary", /^Ideas/, "Budget"]) {
       await page.getByRole("button", { name: view, exact: true }).click();
       await page.mouse.move(195, 5);
       await page.waitForLoadState("networkidle");
