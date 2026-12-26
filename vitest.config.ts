@@ -8,8 +8,6 @@ export default defineConfig({
     alias: {
       "@": resolve(__dirname, "./src"),
       "@tests": resolve(__dirname, "./tests"),
-      "@/ui/theme.css": resolve(__dirname, "./tests/__mocks__/empty.css"),
-      "leaflet/dist/leaflet.css": resolve(__dirname, "./tests/__mocks__/empty.css"),
       "server-only": resolve(__dirname, "./tests/__mocks__/serverOnly.ts"),
     },
   },
