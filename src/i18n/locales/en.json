@@ -319,5 +319,21 @@
   "inviteUnavailableHelp": "Ask the person who invited you to send a new link.",
   "invitePreviewTitle": "Join the trip: {title}",
   "invitePreviewFrom": "{name} invited you to plan this trip together. See the itinerary and join.",
-  "invitePreviewDescription": "You are invited to plan this trip together. See the itinerary and join."
+  "invitePreviewDescription": "You are invited to plan this trip together. See the itinerary and join.",
+  "exploreAction": "Explore",
+  "exploreTitle": "What to do in {destination}",
+  "exploreIntro": "Pick places from a list and add them to your days.",
+  "exploreDescription": "Suggested places. Add the ones you like to a day of the trip.",
+  "exploreFilter": "Type of place",
+  "exploreSee": "See",
+  "exploreEat": "Eat",
+  "exploreDo": "Do",
+  "exploreAddTo": "Add to",
+  "exploreAdd": "Add {place}",
+  "exploreRemove": "Remove {place} from {day}",
+  "exploreOpenMaps": "{place}: see it on Google Maps",
+  "exploreLoading": "Looking for places…",
+  "exploreFailed": "Could not load the suggestions.",
+  "exploreEmpty": "No suggestions here yet. Search for a place to start.",
+  "exploreSearch": "Search for another place"
 }

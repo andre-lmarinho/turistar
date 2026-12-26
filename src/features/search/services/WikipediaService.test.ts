@@ -89,6 +89,7 @@ it("joins the article of a place in both editions, with the name and the best po
     "en.wikipedia.org": [
       page(1, "Pantheon, Rome", "Q2", {
         langlinks: [{ title: "Panteão (Roma)" }],
+        coordinates: [{ lat: 41.8986, lon: 12.4768 }],
         pageprops: { wikibase_item: "Q2", page_image_free: "Pantheon.jpg" },
       }),
       page(2, "Trevi Fountain", "Q3", { langlinks: [{ title: "Fontana di Trevi" }] }),
@@ -108,6 +109,8 @@ it("joins the article of a place in both editions, with the name and the best po
   expect(places[0].place).toMatchObject({
     name: "Panteão",
     summary: "Edifício romano",
+    latitude: 41.8986,
+    longitude: 12.4768,
     imageUrl: "https://commons.wikimedia.org/wiki/Special:FilePath/Pantheon.jpg?width=400",
   });
 });
