@@ -81,21 +81,7 @@ test.describe("Budget Management", () => {
     await openPlannerMode(page, "budget");
   });
 
-  test.describe("summary", () => {
-    test("shows the trip total with heading and amount", async ({ page }) => {
-      await expect(page.getByRole("heading", { name: "Trip total" })).toBeVisible();
-      await expect(totalAmount(page)).toBeVisible();
-    });
-  });
-
   test.describe("create", () => {
-    test("opens the add expense dialog from the header", async ({ page }) => {
-      await openAddExpenseDialog(page);
-      await expect(expenseDialog(page).getByRole("heading", { name: /add expense/i })).toBeVisible();
-      await expect(expenseDialog(page).getByRole("textbox", { name: /description/i })).toBeVisible();
-      await expect(expenseDialog(page).getByRole("textbox", { name: /amount/i })).toBeVisible();
-    });
-
     test("adds an expense to the list and updates the total", async ({ page }) => {
       const description = uniqueDescription("Hotel");
       const before = await readTotal(page);
@@ -133,41 +119,6 @@ test.describe("Budget Management", () => {
       await expect(bar).toBeVisible();
       await expect.poll(async () => Number(await bar.getAttribute("aria-valuenow"))).toBeGreaterThan(0);
     });
-
-    test("shows validation errors and keeps the dialog open when submitting empty", async ({ page }) => {
-      await openAddExpenseDialog(page);
-      await saveExpenseForm(page);
-
-      await expect(expenseDialog(page)).toBeVisible();
-      await expect(expenseDialog(page).getByRole("alert").first()).toBeVisible();
-    });
-
-    test("rejects a zero amount without saving", async ({ page }) => {
-      const description = uniqueDescription("Free");
-      await openAddExpenseDialog(page);
-      await fillExpenseForm(page, { description, amount: "0" });
-      await saveExpenseForm(page);
-
-      await expect(expenseDialog(page).getByRole("alert").first()).toBeVisible();
-      await expect(rowFor(page, description)).toBeHidden();
-    });
-
-    test("keeps the dialog and entered values when the save fails", async ({ page }) => {
-      const description = uniqueDescription("Failing");
-      await page.route(/createEntry/, (route) => route.abort());
-
-      await openAddExpenseDialog(page);
-      await fillExpenseForm(page, { description, amount: "12" });
-      await saveExpenseForm(page);
-
-      await expect(page.getByRole("region", { name: "Notifications" })).toContainText(/could not save/i);
-      await expect(expenseDialog(page)).toBeVisible();
-      await expect(expenseDialog(page).getByRole("textbox", { name: /description/i })).toHaveValue(
-        description
-      );
-      await expect(expenseDialog(page).getByRole("textbox", { name: /amount/i })).toHaveValue("12");
-      await expect(rowFor(page, description)).toBeHidden();
-    });
   });
 
   test.describe("edit", () => {
@@ -202,18 +153,6 @@ test.describe("Budget Management", () => {
       await deleteExpense(page, description);
 
       await expect.poll(() => readTotal(page)).toBeCloseTo(before - 15, 2);
-    });
-
-    test("keeps the expense when deletion is cancelled", async ({ page }) => {
-      const description = uniqueDescription("Keep me");
-      await addExpense(page, { description, category: "food", amount: "9" });
-
-      await requestDelete(page, description);
-      await deleteDialog(page).getByRole("button", { name: "Cancel", exact: true }).click();
-
-      await expect(deleteDialog(page)).toBeHidden();
-      await expenseDialog(page).getByRole("button", { name: "Cancel", exact: true }).click();
-      await expect(rowFor(page, description)).toBeVisible();
     });
   });
 

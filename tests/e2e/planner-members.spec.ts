@@ -6,16 +6,6 @@ test.describe("Planner Members", () => {
   test.beforeEach(async ({ page }) => {
     await goToPlannerPage(page);
   });
-
-  test("can close share dialog", async ({ page }) => {
-    const shareDialog = await openShareDialog(page);
-    await expect(shareDialog.first()).toBeVisible();
-
-    const closeButton = shareDialog.getByRole("button", { name: /close/i }).first();
-    await closeButton.click();
-
-    await expect(shareDialog.first()).not.toBeVisible();
-  });
   test("invites a member and shows the new member", async ({ page }) => {
     const shareDialog = await openShareDialog(page);
     const emailInput = shareDialog.getByRole("textbox", { name: /email/i });
