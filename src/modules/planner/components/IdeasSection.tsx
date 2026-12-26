@@ -2,24 +2,29 @@
 
 import { useTranslations } from "next-intl";
 
-import { IDEAS_ID, type Itinerary } from "@/features/activity/types";
+import { type Activity, IDEAS_ID, type Itinerary } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
+import { IconButton } from "@/ui/components/button";
 import { Lightbulb } from "@/ui/components/display";
 import { Select } from "@/ui/components/inputs";
 import { toast } from "@/ui/components/overlays";
 
 import { useGroupOptions } from "../hooks/useGroupOptions";
+import type { Voting } from "../hooks/useVoting";
 import { ActivityList } from "./ActivityDrag";
 import { PlanSection } from "./DaySection";
+import { MemberAvatars } from "./MemberAvatars";
 
 type IdeasSectionProps = Itinerary & {
   /** The only list in view, so adding to it is the main action. */
   single?: boolean;
+  /** Missing when nobody else is in the trip. */
+  voting?: Voting;
   onActivityMove: (activityId: string, destination: ActivityDestination) => void;
 };
 
 /** Activities that wait for a day. */
-export function IdeasSection({ days, ideas, single, onActivityMove }: IdeasSectionProps) {
+export function IdeasSection({ days, ideas, single, voting, onActivityMove }: IdeasSectionProps) {
   const t = useTranslations();
   const dayOptions = useGroupOptions(days).filter(({ value }) => value !== IDEAS_ID);
 
@@ -31,26 +36,54 @@ export function IdeasSection({ days, ideas, single, onActivityMove }: IdeasSecti
       <ActivityList
         group={{ id: IDEAS_ID, activities: ideas }}
         single={single}
-        renderAction={({ id, title }) => (
+        renderAction={(idea) => (
           // It lines up with the title. Without the handler, a press on it would start to drag the card.
-          <div className="-mt-2 mb-1 ms-13.5 basis-full" onPointerDown={(event) => event.stopPropagation()}>
+          <div
+            className="-mt-2 mb-1 ms-13.5 flex min-w-0 basis-full flex-wrap items-center gap-x-2"
+            onPointerDown={(event) => event.stopPropagation()}>
             <Select
-              aria-label={t("chooseDayFor", { title })}
+              aria-label={t("chooseDayFor", { title: idea.title })}
               placeholder={t("chooseDay")}
               options={dayOptions}
               value={null}
               onValueChange={(dayId) => {
                 if (dayId === null) return;
-                onActivityMove(id, { toDayId: dayId });
+                onActivityMove(idea.id, { toDayId: dayId });
                 const day = dayOptions.find(({ value }) => value === dayId)?.label ?? "";
-                toast.info(t("ideaPlanned", { title, day }));
+                toast.info(t("ideaPlanned", { title: idea.title, day }));
               }}
               className="w-auto border-transparent bg-transparent px-2 text-sm font-medium hover:bg-interactive-hover"
               positionerProps={{ align: "start", sideOffset: 8 }}
             />
+            {voting && <IdeaVotes idea={idea} voting={voting} />}
           </div>
         )}
       />
     </PlanSection>
+  );
+}
+
+function IdeaVotes({ idea, voting }: { idea: Activity; voting: Voting }) {
+  const t = useTranslations();
+  const voters = voting.votersOf(idea);
+  const voted = voters.some(({ userId }) => userId === voting.viewerId);
+  const names = voters.map(({ displayName }) => displayName ?? t("userFallback")).join(", ");
+
+  return (
+    <div className="ms-auto flex items-center gap-1">
+      {voters.length > 0 && (
+        <span role="img" aria-label={t("votedBy", { names })} title={names}>
+          <MemberAvatars members={voters} size="sm" />
+        </span>
+      )}
+      <IconButton
+        icon="Heart"
+        label={t("voteFor", { title: idea.title })}
+        tooltip={t("vote")}
+        aria-pressed={voted}
+        iconClassName={voted ? "fill-current" : undefined}
+        onClick={() => voting.onVote(idea.id, !voted)}
+      />
+    </div>
   );
 }

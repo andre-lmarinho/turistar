@@ -182,3 +182,35 @@ describe("ideas", () => {
     expect(changed.ideas).toEqual(start.ideas);
   });
 });
+
+describe("votes", () => {
+  const vote = (userId: string, wants: boolean): PlanOperation => ({
+    type: "activity.updated",
+    payload: { activityId: "park", patch: { votes: { [userId]: wants } } },
+  });
+  const itinerary: Itinerary = { days: [baseDay], ideas: [{ id: "park", title: "Park" }] };
+
+  it("keeps the votes of other people, also when the idea gets a day", () => {
+    const voted = [vote("ana", true), vote("bia", true), vote("ana", false)].reduce(
+      reducer.applyEvent,
+      itinerary
+    );
+    expect(voted.ideas[0].votes).toEqual({ ana: false, bia: true });
+
+    const { days, ideas } = reducer.applyEvent(voted, {
+      type: "activity.moved",
+      payload: { activityId: "park", fromDayId: IDEAS_ID, toDayId: "day-1", position: "4096" },
+    });
+    expect(ideas).toEqual([]);
+    expect(days[0].activities.at(-1)).toMatchObject({ id: "park", votes: { ana: false, bia: true } });
+  });
+
+  it("does not change the votes with another edit", () => {
+    const voted = reducer.applyEvent(itinerary, vote("ana", true));
+    const renamed = reducer.applyEvent(voted, {
+      type: "activity.updated",
+      payload: { activityId: "park", patch: { title: "Garden" } },
+    });
+    expect(renamed.ideas[0]).toMatchObject({ title: "Garden", votes: { ana: true } });
+  });
+});

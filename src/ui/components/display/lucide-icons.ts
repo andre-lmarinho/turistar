@@ -14,6 +14,7 @@ export {
   FileText,
   Globe2,
   GripVertical,
+  Heart,
   Hotel,
   Info,
   Kanban,

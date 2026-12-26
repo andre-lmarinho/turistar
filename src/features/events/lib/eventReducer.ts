@@ -63,11 +63,12 @@ export function applyEvent(current: Itinerary, { type, payload }: PlanOperation)
       const { activityId, patch } = payload;
       const activity = findActivity(groups, activityId)?.activity;
       if (!activity) return { days, ideas };
-      const { latitude = activity.latitude, longitude = activity.longitude, title, ...rest } = patch;
+      const { latitude = activity.latitude, longitude = activity.longitude, title, votes, ...rest } = patch;
       Object.assign(activity, rest, {
         title: title?.trim() || activity.title,
         latitude: latitude ?? undefined,
         longitude: longitude ?? undefined,
+        votes: votes ? { ...activity.votes, ...votes } : activity.votes,
       });
       return { days, ideas };
     }

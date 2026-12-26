@@ -20,6 +20,7 @@ function TripViewStory(args: ComponentProps<typeof TripView>) {
         ideas={ideas}
         selectedDayId={selectedDayId}
         onSelectDay={setSelectedDayId}
+        voting={args.voting}
         onActivityMove={moveActivity}
       />
       <div className="hidden min-w-0 flex-1 md:block">
@@ -76,6 +77,24 @@ export const Ideas: Story = {
     await waitFor(() => expect(canvas.getByRole("button", { name: "Ideas (1)" })).toBeVisible());
     await userEvent.click(canvas.getByRole("button", { name: "Day 2, Dec 8" }));
     await expect(canvas.getByText("Lisbon Oceanarium")).toBeVisible();
+  },
+};
+
+const person = (displayName: string) => ({
+  userId: displayName,
+  tier: "member" as const,
+  displayName,
+  photoUrl: null,
+});
+
+export const Votes: Story = {
+  args: {
+    selectedDayId: IDEAS_ID,
+    voting: {
+      viewerId: "Ana",
+      votersOf: ({ id }) => (id === "fado" ? [] : ["Ana", "Bruno", "Clara", "Davi"].map(person)),
+      onVote: () => {},
+    },
   },
 };
 
