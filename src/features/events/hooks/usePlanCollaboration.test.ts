@@ -332,6 +332,25 @@ it("does not clear an append failure when an unrelated realtime gap resolves", a
   expect(mocks.appendEvents).toHaveBeenCalledTimes(1);
 });
 
+it("adopts a restored trip that has a newer version and no history", async () => {
+  const { result } = await loaded();
+  const restored = {
+    ...day,
+    activities: [{ ...day.activities[0], title: "Restored", description: "Original" }],
+  };
+  mocks.fetchSnapshot.mockResolvedValue(snapshot(9, [restored]));
+  mocks.fetchEvents.mockResolvedValue([]);
+  mocks.appendEvents
+    .mockResolvedValueOnce({ version: 9, events: [] })
+    .mockImplementationOnce(async (input) => stored(input));
+
+  act(() => void result.current.dispatch(() => update("Mine")));
+
+  await waitFor(() => expect(result.current.hasPendingChanges).toBe(false));
+  expect(result.current.error).toBeNull();
+  expect(result.current.days[0].activities[0]).toMatchObject({ title: "Mine", description: "Original" });
+});
+
 it("ignores empty intents", async () => {
   const { result } = await loaded();
   expect(result.current.dispatch(() => [])).toBe(false);

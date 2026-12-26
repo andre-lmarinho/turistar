@@ -9,6 +9,7 @@ import {
 } from "@tests/integration/supabase";
 import { addDays, format, parseISO } from "date-fns";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
+import { EventsRepository } from "@/features/events/repositories/EventsRepository";
 import type { Database, Json } from "@/supabase/types";
 import { DEMO_EMAIL, DEMO_PASSWORD, DEMO_TRIP_ID } from "../lib/demo";
 import { DemoRepository } from "./DemoRepository";
@@ -131,6 +132,7 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
         title: "Edited",
         public_slug: "edited-demo-url",
         cover_image: "edited",
+        description: "Edited",
         destination_name: "Edited",
         budget: 999,
       })
@@ -173,12 +175,12 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
     const { data: restored, error } = await admin
       .from("plans")
       .select(
-        "id, title, budget, public_slug, cover_image, destination_name, destination_country, latitude, longitude, start_date, end_date"
+        "id, title, description, budget, public_slug, cover_image, destination_name, destination_country, latitude, longitude, start_date, end_date"
       )
       .eq("id", baseline.plan_id)
       .single();
     expect(error).toBeNull();
-    expect(restored).toMatchObject(metadata);
+    expect(restored).toMatchObject({ description: null, ...metadata });
     expect(restored?.start_date).toBe(format(addDays(parseISO(today), Number(offset)), "yyyy-MM-dd"));
     const { data: snapshot, error: snapshotError } = await admin
       .from("plan_snapshots")
@@ -189,7 +191,6 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
     if (!snapshot) throw new Error(`Demo snapshot missing for planId=${baseline.plan_id}`);
     const original = baseline.snapshot as { version: number; state: Calendar };
     const days = (snapshot.state as Calendar).days;
-    expect(snapshot?.version).toBe(original.version);
     expect(days).toHaveLength(original.state.days.length);
     expect(restored?.start_date).toBe(days[0].id);
     expect(restored?.end_date).toBe(days.at(-1)?.id);
@@ -226,6 +227,36 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
   expect(
     await admin.from("profiles").select("slug, display_name, avatar_url").eq("id", demoId).single()
   ).toMatchObject({ data: { slug: "demouser", display_name: "Demo User", avatar_url: null }, error: null });
+});
+
+it("lets a tab opened before the reset save its next edit on the restored trip", async () => {
+  const events = new EventsRepository(demo);
+  const edit = { id: randomUUID(), type: "activity.deleted" as const, payload: { activityId: "missing" } };
+  const opened = await events.fetchSnapshot(DEMO_TRIP_ID);
+  const edited = await events.appendEvents(DEMO_TRIP_ID, opened.version, [edit], opened.days);
+  expect(edited.events).toHaveLength(1);
+
+  await repository.resetIfStale();
+
+  // The tab reads the restored trip only when its version is newer than the one the tab holds.
+  const refused = await events.appendEvents(DEMO_TRIP_ID, edited.version, [edit], opened.days);
+  expect(refused.events).toEqual([]);
+  expect(refused.version).toBeGreaterThan(edited.version);
+  const saved = await events.appendEvents(DEMO_TRIP_ID, refused.version, [edit], opened.days);
+  expect(saved.events).toHaveLength(1);
+});
+
+it("keeps the shared password and email when a visitor tries to change them", async () => {
+  expect((await demo.auth.updateUser({ password: `Changed-${randomUUID()}` })).error).not.toBeNull();
+  expect((await demo.auth.updateUser({ email: `${randomUUID()}@example.test` })).error).not.toBeNull();
+
+  const { data, error } = await localClient().auth.signInWithPassword({
+    email: DEMO_EMAIL,
+    password: DEMO_PASSWORD,
+  });
+  expect(error).toBeNull();
+  expect(data.user?.id).toBe(demoId);
+  expect(data.user?.new_email).toBeFalsy();
 });
 
 it("allows only one concurrent reset and skips further calls within an hour", async () => {
