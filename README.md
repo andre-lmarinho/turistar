@@ -3,6 +3,7 @@
 [![CI](https://github.com/andre-lmarinho/turistar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/andre-lmarinho/turistar/actions/workflows/ci.yml)
 [![Database](https://github.com/andre-lmarinho/turistar/actions/workflows/database-integration.yml/badge.svg?branch=main)](https://github.com/andre-lmarinho/turistar/actions/workflows/database-integration.yml)
 [![codecov](https://codecov.io/gh/andre-lmarinho/turistar/branch/main/graph/badge.svg)](https://codecov.io/gh/andre-lmarinho/turistar)
+[![Architecture: explore](https://img.shields.io/badge/architecture-explore-blue.svg)](https://planner.andremarinho.me/#gh=andre-lmarinho/turistar)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 Turistar is an open-source travel planner for people who travel together. The itinerary, the map, and the budget all read from the same trip. Add dinner to Tuesday with an address and a price, and it appears on the map and in the total.
