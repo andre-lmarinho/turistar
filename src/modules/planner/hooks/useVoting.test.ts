@@ -12,7 +12,7 @@ const ideas: Activity[] = [
   { id: "beach", title: "Beach", votes: { gone: true } },
 ];
 
-function renderVoting(names: string[], enabled = true) {
+function renderVoting(names: string[]) {
   const get = vi.fn(async () => ({
     ownerId: "ana",
     inviteToken: null,
@@ -21,7 +21,7 @@ function renderVoting(names: string[], enabled = true) {
   mockTRPC({ "viewer.members.get": get });
   const updateActivity = vi.fn();
   const { result } = renderHook(
-    () => useVoting({ planId: "plan-1", viewerId: "bia", ideas, updateActivity, enabled }),
+    () => useVoting({ planId: "plan-1", viewerId: "bia", ideas, updateActivity }),
     { wrapper: createTRPCWrapper().wrapper }
   );
   return { get, result, updateActivity };
@@ -37,12 +37,8 @@ it("puts the most voted first, keeps the order of a tie, and ignores who left th
   expect(updateActivity).toHaveBeenCalledExactlyOnceWith("park", { votes: { bia: true } });
 });
 
-it("has no voting for a person planning alone, or in the demo", async () => {
+it("has no voting for a person planning alone", async () => {
   const alone = renderVoting(["ana"]);
   await waitFor(() => expect(alone.get).toHaveBeenCalled());
   expect(alone.result.current).toEqual({ ideas });
-
-  const demo = renderVoting(["ana", "bia"], false);
-  expect(demo.result.current).toEqual({ ideas });
-  expect(demo.get).not.toHaveBeenCalled();
 });

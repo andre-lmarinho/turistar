@@ -15,7 +15,7 @@ import { DEMO_EMAIL, DEMO_PASSWORD, DEMO_TRIP_ID } from "../lib/demo";
 import { DemoRepository } from "./DemoRepository";
 
 type Baseline = Database["public"]["Tables"]["demo_baseline"]["Row"];
-type Calendar = { days: { id: string; label: string; activities: Json[] }[] };
+type Calendar = { days: { id: string; label: string; activities: Json[] }[]; ideas?: Json[] };
 const demo = localClient();
 const repository = new DemoRepository(demo);
 const emptyId = randomUUID();
@@ -172,7 +172,7 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
   await repository.resetIfStale();
   for (const baseline of baselines) {
     const plan = baseline.plan as Record<string, Json>;
-    const { start_offset_days: offset, start_date: _start, end_date: _end, ...metadata } = plan;
+    const { start_offset_days: offset, members: companions, ...metadata } = plan;
     const { data: restored, error } = await admin
       .from("plans")
       .select(
@@ -181,7 +181,7 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
       .eq("id", baseline.plan_id)
       .single();
     expect(error).toBeNull();
-    expect(restored).toMatchObject({ description: null, currency: "USD", ...metadata });
+    expect(restored).toMatchObject({ description: null, ...metadata });
     expect(restored?.start_date).toBe(format(addDays(parseISO(today), Number(offset)), "yyyy-MM-dd"));
     const { data: snapshot, error: snapshotError } = await admin
       .from("plan_snapshots")
@@ -200,18 +200,32 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
       expect(day.label).toBe(format(parseISO(day.id), "EEE, dd MMM"));
       expect(day.activities).toEqual(original.state.days[index].activities);
     });
+    expect((snapshot.state as Calendar).ideas).toEqual(original.state.ideas);
     const expenses = await admin
       .from("budget_entries")
-      .select("id, description, category, amount")
+      .select("id, description, category, amount, day")
       .eq("plan_id", baseline.plan_id)
       .order("id");
     expect(expenses.error).toBeNull();
     expect(expenses.data).toEqual(
-      (baseline.budget as { id: string }[]).toSorted((a, b) => a.id.localeCompare(b.id))
+      (baseline.budget as { id: string; day?: string }[])
+        .map(({ day, ...entry }) => ({
+          ...entry,
+          // An expense keeps its place in the trip.
+          day: day ? days[original.state.days.findIndex(({ id }) => id === day)].id : null,
+        }))
+        .toSorted((a, b) => a.id.localeCompare(b.id))
     );
-    const members = await admin.from("plan_members").select("user_id, tier").eq("plan_id", baseline.plan_id);
+    const members = await admin
+      .from("plan_members")
+      .select("user_id, tier")
+      .eq("plan_id", baseline.plan_id)
+      .order("created_at");
     expect(members.error).toBeNull();
-    expect(members.data).toEqual([{ user_id: demoId, tier: "admin" }]);
+    expect(members.data).toEqual([
+      { user_id: demoId, tier: "admin" },
+      ...(companions as string[]).map((user_id) => ({ user_id, tier: "member" })),
+    ]);
     const events = await admin.from("plan_events").select("id").eq("plan_id", baseline.plan_id);
     expect(events.error).toBeNull();
     expect(events.data).toEqual([]);
@@ -227,7 +241,47 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
   ).toMatchObject({ data: otherSnapshot.data, error: null });
   expect(
     await admin.from("profiles").select("slug, display_name, avatar_url").eq("id", demoId).single()
-  ).toMatchObject({ data: { slug: "demouser", display_name: "Demo User", avatar_url: null }, error: null });
+  ).toMatchObject({
+    data: { slug: "demouser", display_name: "Demo User", avatar_url: "/demo-avatar.svg" },
+    error: null,
+  });
+});
+
+it("shows companions that nobody can sign in as", async () => {
+  const { data, error } = await demo
+    .from("plan_members")
+    .select("user_id, profiles!plan_members_user_id_fkey(display_name, avatar_url)")
+    .eq("plan_id", DEMO_TRIP_ID)
+    .neq("user_id", demoId)
+    .order("created_at");
+  expect(error).toBeNull();
+  expect(data?.map(({ profiles }) => profiles)).toEqual([
+    { display_name: "Ana", avatar_url: "/demo-ana.svg" },
+    { display_name: "Bruno", avatar_url: "/demo-bruno.svg" },
+    { display_name: "Clara", avatar_url: "/demo-clara.svg" },
+  ]);
+  for (const { user_id } of data ?? []) {
+    const account = await admin.auth.admin.getUserById(user_id);
+    const email = account.data.user?.email ?? "";
+    expect(email).toMatch(/@demo\.turistar\.me$/);
+    for (const password of ["", DEMO_PASSWORD]) {
+      expect((await localClient().auth.signInWithPassword({ email, password })).error).not.toBeNull();
+    }
+  }
+});
+
+it("takes back a trip that a visitor passed on to a companion", async () => {
+  const { data } = await admin
+    .from("plan_members")
+    .select("user_id")
+    .eq("plan_id", DEMO_TRIP_ID)
+    .neq("user_id", demoId);
+  await write(admin.from("plans").update({ user_id: data?.[0].user_id }).eq("id", DEMO_TRIP_ID));
+  await repository.resetIfStale();
+  expect(await admin.from("plans").select("user_id").eq("id", DEMO_TRIP_ID).single()).toMatchObject({
+    data: { user_id: demoId },
+    error: null,
+  });
 });
 
 it("lets a tab opened before the reset save its next edit on the restored trip", async () => {

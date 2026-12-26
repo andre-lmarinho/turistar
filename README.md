@@ -39,7 +39,7 @@ It works on a phone too, with the itinerary, the map, and the budget one tap apa
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mobile-dark.webp">
-  <img src=".github/assets/mobile-light.webp" alt="Four phone screens: the dashboard with a trip in progress, today's itinerary, the same places on the map, and the budget.">
+  <img src=".github/assets/mobile-light.webp" alt="Four phone screens: the dashboard with a trip in progress, today's itinerary, the ideas with the votes of the group, and the budget.">
 </picture>
 
 The app is available in English and Brazilian Portuguese. It doesn't book flights or hotels. Expense splitting, more than one currency in a trip, and offline access aren't supported yet.
@@ -54,7 +54,7 @@ Unsaved edits live in memory, so a reload can lose them.
 
 ### What happens when two people edit the same itinerary?
 
-![Two browser windows on the same Rome trip. Ana drags a walking tour from Friday to Saturday while Bruno changes its start time from 08:00 to 07:00. Both windows end up with the tour on Saturday at 07:00.](.github/assets/collaboration.webp)
+![Two browser windows on the same Rome trip. Ana drags a walking tour from Friday to Saturday while Bruno changes its start time from 13:00 to 07:00. Both windows end up with the tour on Saturday at 07:00.](.github/assets/collaboration.webp)
 
 Two accounts, each in its own browser session, have the same trip open. Ana moves the tour while Bruno changes its start time, and both windows end up with both edits without a reload. If they had changed the same field, the later edit would have won. Unsaved edits are lost on reload.
 

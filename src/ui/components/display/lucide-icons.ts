@@ -38,7 +38,6 @@ export {
   Ticket,
   TrainFront,
   Trash2,
-  Upload,
   Utensils,
   Wallet,
   X,

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { discardTripPhotos } from "@/features/activity/services/tripPhotos";
 import type { BudgetRepository } from "@/features/budget/repositories/BudgetRepository";
+import { DEMO_EMAIL } from "@/features/demo/lib/demo";
 import type { EventsRepository } from "@/features/events/repositories/EventsRepository";
 import { fetchPlaceDetails } from "@/features/search/services/fetchPlaceDetails";
 
@@ -39,12 +40,12 @@ const repo = {
 const fetchSnapshot = vi.fn();
 const fetchEntries = vi.fn();
 
-function serviceFor(userId: string) {
+function serviceFor(userId: string, email: string | null = null) {
   return new PlanService(
     repo as unknown as PlanRepository,
     { fetchEntries } as unknown as BudgetRepository,
     { fetchSnapshot } as unknown as EventsRepository,
-    { id: userId, email: null }
+    { id: userId, email }
   );
 }
 
@@ -80,6 +81,13 @@ describe("access to a plan", () => {
     ["member", { isOwner: false, canManageMembers: false }],
   ])("opens the planner for the %s with matching rights", async (userId, rights) => {
     await expect(serviceFor(userId).getPlannerExperience(PLAN_ID)).resolves.toMatchObject(rights);
+  });
+
+  it("lets nobody change who is in a demo trip", async () => {
+    await expect(serviceFor("owner", DEMO_EMAIL).getPlannerExperience(PLAN_ID)).resolves.toMatchObject({
+      isDemo: true,
+      canManageMembers: false,
+    });
   });
 
   it("lets a member rename the plan, and only the owner delete it", async () => {
