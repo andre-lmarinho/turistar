@@ -1,8 +1,9 @@
 import { useState } from "react";
 
-import type { DayPlan } from "@/features/activity/types";
+import type { Activity, DayPlan } from "@/features/activity/types";
 import { applyEvent } from "@/features/events/lib/eventReducer";
 import { type ActivityDestination, moveActivityOperation } from "@/features/events/lib/planOperations";
+import type { PlanOperation } from "@/features/events/types";
 
 export const lisbon = { lat: 38.7223, lng: -9.1393 };
 
@@ -58,7 +59,20 @@ export const emptyDays: DayPlan[] = lisbonDays.map((day) => ({ ...day, activitie
 /** Keeps the trip in memory, so dragging an activity works as in the planner. */
 export function useStoryDays(initialDays: DayPlan[]) {
   const [days, setDays] = useState(initialDays);
-  const moveActivity = (activityId: string, destination: ActivityDestination) =>
-    setDays((current) => moveActivityOperation(current, activityId, destination).reduce(applyEvent, current));
-  return { days, moveActivity };
+  const apply = (operation: PlanOperation) => setDays((current) => applyEvent(current, operation));
+  return {
+    days,
+    createActivity: (dayId: string, activity: Activity) =>
+      apply({
+        type: "activity.created",
+        payload: { dayId, activity, position: String(Number.MAX_SAFE_INTEGER) },
+      }),
+    updateActivity: (activityId: string, patch: Partial<Activity>) =>
+      apply({ type: "activity.updated", payload: { activityId, patch } }),
+    deleteActivity: (activityId: string) => apply({ type: "activity.deleted", payload: { activityId } }),
+    moveActivity: (activityId: string, destination: ActivityDestination) =>
+      setDays((current) =>
+        moveActivityOperation(current, activityId, destination).reduce(applyEvent, current)
+      ),
+  };
 }

@@ -6,14 +6,13 @@ import type { AutocompletePlace, PlaceDetails } from "../types";
 export function getPlaceSelectionValues(selection: AutocompletePlace) {
   const name = selection.name.trim();
   const comma = name.indexOf(",");
-  const title = (comma > 0 && comma < name.length / 2 ? name.slice(0, comma).trim() : name) || selection.name;
+  const title = comma > 0 && comma < name.length / 2 ? name.slice(0, comma).trim() : name;
   return {
     title,
     address: selection.formatted || selection.name,
     description: selection.description,
     latitude: selection.latitude,
     longitude: selection.longitude,
-    placeId: selection.placeId,
     imageUrl: undefined as string | undefined,
   };
 }

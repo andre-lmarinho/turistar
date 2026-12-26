@@ -9,22 +9,10 @@ export function useDestinationCoordinates(destination?: string) {
     queryKey: ["destination-coordinates", destination],
     enabled: !!destination,
     staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
     queryFn: async ({ signal }) => {
-      try {
-        const [first] = await fetchPlaceSuggestions("city-country", destination ?? "", signal);
-        return first?.latitude != null && first.longitude != null
-          ? { lat: first.latitude, lng: first.longitude }
-          : null;
-      } catch (error) {
-        if (!signal.aborted) {
-          console.warn("Destination coordinates lookup failed", {
-            operation: "destinationCoordinates",
-            destination,
-            error,
-          });
-        }
-        return null;
-      }
+      const [first] = await fetchPlaceSuggestions("city-country", destination ?? "", signal);
+      return first ? { lat: first.latitude, lng: first.longitude } : null;
     },
   });
   return data ?? null;

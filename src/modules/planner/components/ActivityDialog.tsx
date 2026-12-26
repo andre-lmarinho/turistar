@@ -9,7 +9,7 @@ import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/ho
 import type { AutocompletePlace } from "@/features/search/types";
 import { Button } from "@/ui/components/button";
 import { ArrowRight, Spinner } from "@/ui/components/display";
-import { Input, InputError, inputStyles, Label, Select } from "@/ui/components/inputs";
+import { Input, InputError, inputStyles, Label, labelStyles, Select } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   createDialog,
@@ -38,7 +38,7 @@ type ActivityDialogProps = Pick<
 };
 type CloseGuard = (isEscape: boolean) => boolean;
 
-type ActivityDraft = Pick<Activity, "title" | "latitude" | "longitude" | "placeId"> & {
+type ActivityDraft = Pick<Activity, "title" | "latitude" | "longitude"> & {
   description: string;
   address: string;
   imageUrl: string;
@@ -47,18 +47,17 @@ type ActivityDraft = Pick<Activity, "title" | "latitude" | "longitude" | "placeI
   budget: string;
 };
 
-function createDraft(activity: Activity | null, isNew: boolean): ActivityDraft {
+function createDraft(activity: Activity | null): ActivityDraft {
   return {
     title: activity?.title ?? "",
     latitude: activity?.latitude,
     longitude: activity?.longitude,
-    placeId: activity?.placeId,
     description: activity?.description ?? "",
     address: activity?.address ?? "",
     imageUrl: activity?.imageUrl ?? "",
     startTime: activity?.startTime ?? "",
-    duration: !isNew && activity?.duration != null && activity.duration > 0 ? String(activity.duration) : "",
-    budget: !isNew && activity?.budget != null ? String(activity.budget) : "",
+    duration: activity?.duration ? String(activity.duration) : "",
+    budget: activity?.budget != null ? String(activity.budget) : "",
   };
 }
 
@@ -109,14 +108,7 @@ function ActivityEditor({
   guard: Ref<CloseGuard>;
 }) {
   const isNew = "dayId" in payload;
-  const [blank] = useState<Activity>(() => ({
-    id: `act-${crypto.randomUUID()}`,
-    title: "",
-    description: "",
-    duration: 0,
-    budget: 0,
-    category: "",
-  }));
+  const [blank] = useState<Activity>(() => ({ id: `act-${crypto.randomUUID()}`, title: "" }));
   const [draftDay, setDraftDay] = useState(isNew ? payload.dayId : "");
   const currentDay = isNew
     ? days.find((day) => day.id === draftDay)
@@ -124,6 +116,7 @@ function ActivityEditor({
   const activity = isNew
     ? blank
     : (currentDay?.activities.find((item) => item.id === payload.activityId) ?? null);
+  // Base UI opens with the previous payload for one render, and that activity may be gone.
   const hadActivity = useRef(false);
   // biome-ignore lint/plugin/no-use-effect: closes the dialog when someone else deletes the activity.
   useEffect(() => {
@@ -133,7 +126,7 @@ function ActivityEditor({
   const onClose = () => activityDialogHandle.close();
   const t = useTranslations();
   const format = useFormatter();
-  const [draft, setDraft] = useState(() => createDraft(activity, isNew));
+  const [draft, setDraft] = useState(() => createDraft(activity));
   const [saveError, setSaveError] = useState<"title" | "number" | "save" | null>(null);
   const [isSelectingPlace, setIsSelectingPlace] = useState(false);
   // Text a place filled in. Anything else in those fields was written by the traveler and is kept.
@@ -154,7 +147,6 @@ function ActivityEditor({
     setDraft((previous) => ({ ...previous, ...patch }));
   };
 
-  // Submission updates the optimistic document; collaboration owns persistence.
   const commit = (next = draft) => {
     const values = { ...next, title: next.title.trim(), address: next.address.trim() };
     setDraft(values);
@@ -185,7 +177,6 @@ function ActivityEditor({
     lastSubmitted.current = values;
     return true;
   };
-  /** An existing activity saves each field when the traveler leaves it. */
   const autosave = () => {
     if (!isNew) commit();
   };
@@ -201,7 +192,7 @@ function ActivityEditor({
   };
   const handlePlaceChange = async (value: string | AutocompletePlace) => {
     if (typeof value === "string") {
-      updateDraft({ address: value, latitude: undefined, longitude: undefined, placeId: undefined });
+      updateDraft({ address: value, latitude: undefined, longitude: undefined });
       return;
     }
     const keepsTitle = draft.title.trim() !== "" && draft.title !== placeText.current.title;
@@ -251,12 +242,12 @@ function ActivityEditor({
     <DialogContent
       ref={contentRef}
       initialFocus={isNew ? titleInputRef : contentRef}
-      className="scrollbar-thin [scrollbar-color:var(--border)_transparent] flex w-[calc(100%-2rem)] max-w-xl flex-col max-md:w-[calc(100%-1rem)]"
+      className="scrollbar-thin [scrollbar-color:var(--border)_transparent] flex max-w-xl flex-col max-md:w-[calc(100%-1rem)]"
       onKeyDown={(event) => {
         if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "Enter") return;
         const target = event.target;
         if (
-          (target instanceof HTMLInputElement && target.type !== "file") ||
+          target instanceof HTMLInputElement ||
           (target instanceof HTMLTextAreaElement && (event.ctrlKey || event.metaKey))
         ) {
           event.preventDefault();
@@ -265,8 +256,7 @@ function ActivityEditor({
       }}>
       <DialogHeader
         title={t(isNew ? "addActivity" : "editActivity")}
-        description={t(isNew ? "newActivityDescription" : "editActivityDescription")}
-        titleVisuallyHidden>
+        description={t(isNew ? "newActivityDescription" : "editActivityDescription")}>
         <input
           id="title"
           ref={titleInputRef}
@@ -295,7 +285,7 @@ function ActivityEditor({
           required
           aria-invalid={saveError === "title" || undefined}
           aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
-          className="heading-compact block min-w-0 flex-1 cursor-pointer truncate rounded-md bg-transparent p-1.5 -ml-1.5 transition-colors hover:bg-interactive-hover focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring read-only:cursor-wait"
+          className="heading-compact block min-w-0 flex-1 cursor-pointer truncate rounded-md bg-transparent p-1.5 -ml-1.5 transition-colors hover:bg-interactive-hover focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-ring"
         />
       </DialogHeader>
 
@@ -328,7 +318,7 @@ function ActivityEditor({
         </section>
 
         <fieldset className="min-w-0">
-          <legend className="mb-2 text-sm/5 font-medium text-foreground">{t("activityWhen")}</legend>
+          <legend className={labelStyles}>{t("activityWhen")}</legend>
           <div className="rounded-md border border-border bg-input-background @md:flex">
             <Select
               options={dayOptions}
@@ -435,7 +425,7 @@ function ActivityEditor({
       <div className="flex shrink-0 items-center gap-2 p-4">
         {!isNew ? (
           <ConfirmationDialog
-            title={t("delete")}
+            title={t("deleteAction")}
             description={t("deleteActivityConfirm")}
             confirmLabel={t("deleteAction")}
             errorMessage={t("activitySaveFailed")}
