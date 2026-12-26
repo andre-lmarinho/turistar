@@ -16,7 +16,6 @@ type ConfirmationDialogProps = {
   description: string;
   confirmLabel: string;
   onConfirm: () => Promise<void> | void;
-  isPending?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   pendingLabel?: string;
@@ -29,7 +28,6 @@ function ConfirmationDialog({
   description,
   confirmLabel,
   onConfirm,
-  isPending = false,
   open: controlledOpen,
   onOpenChange,
   pendingLabel,
@@ -42,9 +40,6 @@ function ConfirmationDialog({
   const pendingRef = useRef(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const open = controlledOpen ?? internalOpen;
-  const busy = isPending || pending;
-
-  // A new opening starts without the previous failure.
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
     setWasOpen(open);
@@ -56,7 +51,7 @@ function ConfirmationDialog({
     onOpenChange?.(value);
   };
   const handleConfirm = async () => {
-    if (pendingRef.current || isPending) return;
+    if (pendingRef.current) return;
     pendingRef.current = true;
     setPending(true);
     setFailed(false);
@@ -75,7 +70,7 @@ function ConfirmationDialog({
     <AlertDialog.Root
       open={open}
       onOpenChange={(value) => {
-        if (!pendingRef.current && !isPending) setOpen(value);
+        if (!pendingRef.current) setOpen(value);
       }}>
       {trigger ? <AlertDialog.Trigger render={trigger} /> : null}
       <AlertDialog.Portal className="relative z-50">
@@ -90,7 +85,7 @@ function ConfirmationDialog({
             <IconButton
               icon="X"
               render={<AlertDialog.Close />}
-              disabled={busy}
+              disabled={pending}
               className="shrink-0 text-muted-foreground"
               label={t("close")}
             />
@@ -100,15 +95,15 @@ function ConfirmationDialog({
           </AlertDialog.Description>
           {failed ? <InputError message={errorMessage ?? t("unexpectedError")} /> : null}
           <div className="mt-4 flex flex-wrap justify-end gap-2">
-            <AlertDialog.Close render={<Button variant="ghost" />} ref={cancelRef} disabled={busy}>
+            <AlertDialog.Close render={<Button variant="ghost" />} ref={cancelRef} disabled={pending}>
               {t("cancel")}
             </AlertDialog.Close>
-            <Button variant="destructive" onClick={handleConfirm} loading={busy}>
+            <Button variant="destructive" onClick={handleConfirm} loading={pending}>
               {confirmLabel}
             </Button>
           </div>
           <p role="status" aria-live="polite" className="sr-only">
-            {busy ? (pendingLabel ?? t("working")) : ""}
+            {pending ? (pendingLabel ?? t("working")) : ""}
           </p>
         </AlertDialog.Popup>
       </AlertDialog.Portal>

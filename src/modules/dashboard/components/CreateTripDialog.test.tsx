@@ -10,13 +10,7 @@ const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/ui/components/inputs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/ui/components/inputs")>()),
-  DateRangePicker: ({
-    ref,
-    onChange,
-    value: _value,
-    resetOnSelect: _resetOnSelect,
-    ...props
-  }: ComponentProps<typeof DateRangePicker>) => (
+  DateRangePicker: ({ ref, onChange, value: _value, ...props }: ComponentProps<typeof DateRangePicker>) => (
     <>
       <button {...props} type="button" ref={ref} onClick={() => onChange(undefined)}>
         Travel dates

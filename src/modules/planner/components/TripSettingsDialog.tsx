@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { DateRange } from "react-day-picker";
-import { useController, useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { MAX_DESCRIPTION_LENGTH, type PlannerExperience } from "@/features/plan/types";
-import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
-import type { AutocompletePlace } from "@/features/search/types";
+import { DestinationField, destinationShortName } from "@/features/search/components/DestinationField";
+import type { Destination } from "@/features/search/types";
 import { HOME_PATH } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
-import { DateRangePicker, FieldErrorMessage, Form, inputStyles, Label } from "@/ui/components/inputs";
+import { DateRangePicker, Form, inputStyles, Label } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   Dialog,
@@ -23,8 +23,7 @@ import {
 } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
-type DestinationValue = { name: string } & Partial<Omit<AutocompletePlace, "name">>;
-type SettingsValues = { destination: DestinationValue; description: string };
+type SettingsValues = { destination: Destination; description: string };
 
 type Props = {
   trip: PlannerExperience;
@@ -51,15 +50,11 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
       description: trip.description ?? "",
     },
   });
-  const destination = useController({
-    control: form.control,
-    name: "destination",
-    rules: { validate: (value) => Boolean(value.name.trim()) || "chooseDestination" },
-  });
   const { isDirty, isSubmitting } = form.formState;
+  const destination = useWatch({ control: form.control, name: "destination" });
   const busy = isSubmitting || remove.isPending;
   const datesValid = dateDraft === null || Boolean(dateDraft.range?.from && dateDraft.range.to && !datesBusy);
-  const valid = Boolean(destination.field.value.name.trim()) && datesValid;
+  const valid = Boolean(destinationShortName(destination)) && datesValid;
   const dirty = isDirty || dateDraft !== null;
 
   async function saveDetails({ destination: nextDestination, description }: SettingsValues) {
@@ -88,7 +83,6 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
           latitude !== undefined && longitude !== undefined ? { lat: latitude, lng: longitude } : null,
       }),
     });
-    // The dialog stays open if the dates fail next, so do not send these values again.
     form.reset({ destination: { ...nextDestination, name }, description: nextDescription ?? "" });
   }
 
@@ -113,24 +107,10 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
         if (dirty) setDiscardOpen(true);
         else onClose();
       }}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-xl">
         <DialogHeader title={t("tripSettings")} description={t("tripSettingsHint")} closeDisabled={busy} />
         <Form form={form} noValidate className="grid gap-5 p-4 sm:p-5" onSubmit={save}>
-          <div>
-            <Label htmlFor="trip-destination">{t("destinationLabel")}</Label>
-            <PlaceSearchInput
-              id="trip-destination"
-              source="city-country"
-              value={destination.field.value.name}
-              onChange={(value) =>
-                destination.field.onChange(typeof value === "string" ? { name: value } : value)
-              }
-              disabled={busy}
-              aria-invalid={destination.fieldState.invalid}
-              aria-describedby={destination.fieldState.invalid ? "destination-error" : undefined}
-            />
-            <FieldErrorMessage fieldName="destination" id="destination-error" />
-          </div>
+          <DestinationField id="trip-destination" disabled={busy} />
           <div>
             <Label id="trip-dates-label" htmlFor="trip-dates">
               {t("travelDatesLabel")}
@@ -138,7 +118,6 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
             <DateRangePicker
               id="trip-dates"
               value={dateDraft === null ? range : (dateDraft.range ?? undefined)}
-              resetOnSelect
               disabled={busy || datesBusy}
               aria-labelledby="trip-dates-label trip-dates"
               aria-describedby={dateDraft ? "date-change-hint" : undefined}
@@ -179,7 +158,6 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
                 description={t("deletePlannerDescription")}
                 confirmLabel={t("deleteAction")}
                 pendingLabel={t("deleting")}
-                isPending={remove.isPending}
                 onConfirm={async () => {
                   await remove.mutateAsync({ planId: trip.planId });
                   router.push(HOME_PATH);

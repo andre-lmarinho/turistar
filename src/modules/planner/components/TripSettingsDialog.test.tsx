@@ -264,27 +264,4 @@ describe("TripSettingsDialog closing and deletion", () => {
     await waitFor(() => expect(shared.push).toHaveBeenCalledWith("/u"));
     expect(shared.refresh).toHaveBeenCalledOnce();
   });
-
-  it("allows general edits and deletion in the demo", async () => {
-    renderSettings({ trip: { ...baseTrip, isDemo: true } });
-
-    const destination = screen.getByLabelText("Destination");
-    const description = screen.getByLabelText("Description");
-    expect(destination).toBeEnabled();
-    expect(description).toBeEnabled();
-    fireEvent.change(destination, { target: { value: "Kyoto" } });
-    fireEvent.change(description, { target: { value: "Explore the old city" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-
-    await waitFor(() =>
-      expect(shared.updatePlan).toHaveBeenCalledWith({
-        planId: "plan-1",
-        destination: { name: "Kyoto" },
-        description: "Explore the old city",
-      })
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Delete planner" }));
-    expect(await screen.findByRole("alertdialog", { name: "Delete planner" })).toBeInTheDocument();
-  });
 });

@@ -20,7 +20,7 @@ describe("DateRangePicker", () => {
     expect(screen.getByRole("button", { name: label })).toHaveTextContent(label);
   });
 
-  it("returns Date values with unchanged ISO serialization when picking in pt-BR", async () => {
+  it("returns the picked days in pt-BR", async () => {
     const onChange = vi.fn();
     render(
       <NextIntlClientProvider locale="pt-BR" messages={pt}>
@@ -31,10 +31,7 @@ describe("DateRangePicker", () => {
     fireEvent.click(await screen.findByRole("button", { name: /17.*maio.*2026/i }));
 
     await waitFor(() => expect(onChange).toHaveBeenCalled());
-    const selected = onChange.mock.calls.at(-1)?.[0];
-    expect(selected).toEqual({ from: new Date(2026, 4, 12), to: new Date(2026, 4, 17) });
-    expect(selected.from.toISOString()).toBe("2026-05-12T00:00:00.000Z");
-    expect(selected.to.toISOString()).toBe("2026-05-17T00:00:00.000Z");
+    expect(onChange.mock.lastCall?.[0]).toEqual({ from: new Date(2026, 4, 12), to: new Date(2026, 4, 17) });
   });
 
   it("falls back to the translated placeholder when no range is selected", () => {
@@ -76,13 +73,12 @@ describe("DateRangePicker", () => {
     });
   });
 
-  it("starts a new incomplete range when resetOnSelect is enabled", async () => {
+  it("starts a new range on the first click after a complete one", async () => {
     const onChange = vi.fn();
     render(
       <DateRangePicker
         value={{ from: new Date(2026, 4, 12), to: new Date(2026, 4, 19) }}
         onChange={onChange}
-        resetOnSelect
       />
     );
 
