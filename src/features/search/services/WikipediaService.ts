@@ -43,7 +43,7 @@ export interface KnownPlace {
 
 /**
  * Everything near a point that has an article, with the most linked first. Not all of it is worth a visit.
- * The English edition gives the position of places that the one of the traveler has without it.
+ * The English edition has more positions, and they are better: the Portuguese one puts the Pantheon 900 m away.
  */
 export async function listWellKnown(
   language: string,
@@ -61,7 +61,12 @@ export async function listWellKnown(
     byId.set(wikidataId, {
       wikidataId,
       titles: [...titles, ...(other?.titles ?? [])],
-      place: { ...place, imageUrl: place.imageUrl ?? other?.place.imageUrl },
+      place: {
+        ...place,
+        latitude: other?.place.latitude ?? place.latitude,
+        longitude: other?.place.longitude ?? place.longitude,
+        imageUrl: place.imageUrl ?? other?.place.imageUrl,
+      },
     });
     rankOf.set(wikidataId, Math.min(rank, rankOf.get(wikidataId) ?? rank));
   }

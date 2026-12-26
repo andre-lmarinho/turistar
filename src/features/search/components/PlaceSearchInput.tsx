@@ -105,7 +105,7 @@ export function PlaceSearchInput({
 }
 
 /** What the place is and where, so that the traveler can tell two of the same name apart. */
-function PlaceSummary({ place: { kind, summary, area } }: { place: AutocompletePlace }) {
+export function PlaceSummary({ place: { kind, summary, area } }: { place: AutocompletePlace }) {
   const t = useTranslations();
   const text = [summary ?? (kind && t(labelOfKind(kind))), area].filter(Boolean).join(" · ");
   if (!text) return null;

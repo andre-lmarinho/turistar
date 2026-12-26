@@ -47,6 +47,21 @@ describe("TripView", () => {
       screen.getByText("12 Example Street")
     );
   });
+  it("shows how to start only while the trip is empty", () => {
+    const view = (tripDays: DayPlan[]) => (
+      <TripView
+        selectedDayId={null}
+        onSelectDay={vi.fn()}
+        days={tripDays}
+        emptyState={<p>Start here</p>}
+        onActivityMove={vi.fn()}
+      />
+    );
+    const { rerender } = render(view([days[1]]));
+    expect(screen.getByText("Start here")).toBeInTheDocument();
+    rerender(view(days));
+    expect(screen.queryByText("Start here")).not.toBeInTheDocument();
+  });
   it("shows the start time of an activity without a duration", () => {
     render(
       <TripView

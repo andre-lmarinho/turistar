@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { startTransition, useCallback, useOptimistic, useState } from "react";
 
 import type { PlannerExperience } from "@/features/plan/types";
+import { destinationShortName } from "@/features/search/components/DestinationField";
 import { useDestinationCoordinates } from "@/features/search/hooks/useDestinationCoordinates";
 import type { ButtonProps } from "@/ui/components/button";
 import { Button, IconButton, toggleStyles } from "@/ui/components/button";
@@ -16,6 +17,8 @@ import { cn } from "@/ui/utils/cn";
 
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
 import { DayNavigation } from "./components/DayNavigation";
+import { ExploreCard } from "./components/ExploreCard";
+import { ExploreDialog } from "./components/ExploreDialog";
 import { PlannerTitle } from "./components/PlannerTitle";
 import { ShareDialog } from "./components/ShareDialog";
 import { TripMembers } from "./components/TripMembers";
@@ -124,6 +127,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
   const syncing = isPending || isLoading;
   const destinationCoordinates = useDestinationCoordinates(trip.coordinates ? undefined : trip.destination);
   const destCoords = trip.coordinates ?? destinationCoordinates;
+  const destination = destinationShortName({ name: trip.destination });
   const dayId = chosenDayId === undefined ? today : chosenDayId;
   const selectedDayId = days.some((day) => day.id === dayId) ? dayId : null;
   // A single-day view follows an activity to its new day. Otherwise it would disappear.
@@ -221,6 +225,15 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
             <>
               <TripView
                 days={days}
+                emptyState={
+                  days.length > 0 && (
+                    <ExploreCard
+                      destination={destination}
+                      destCoords={destCoords}
+                      dayId={selectedDayId ?? days[0].id}
+                    />
+                  )
+                }
                 onActivityMove={moveActivity}
                 selectedDayId={selectedDayId}
                 onSelectDay={setChosenDayId}
@@ -275,6 +288,14 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
           onActivityDay={followActivity}
         />
       </TripCurrency>
+      <ExploreDialog
+        days={days}
+        destination={destination}
+        destCoords={destCoords}
+        createActivity={createActivity}
+        deleteActivity={deleteActivity}
+        onActivityDay={followActivity}
+      />
     </main>
   );
 }

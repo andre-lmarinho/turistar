@@ -20,6 +20,7 @@ import { directionsUrl } from "../lib/directions";
 import { activityCollisionDetection } from "../lib/dragUtils";
 import { NO_PROGRESS, tripProgress } from "../lib/tripProgress";
 import { ActivityDialogTrigger } from "./ActivityDialog";
+import { ExploreDialogTrigger } from "./ExploreDialog";
 
 const DropDestination = createContext<ActivityDestination | null>(null);
 const Progress = createContext(NO_PROGRESS);
@@ -95,15 +96,18 @@ export function ActivityList({ day, single }: { day: DayPlan; single: boolean })
           />
         ))}
       </SortableContext>
-      <div ref={setNodeRef} className="relative p-2">
+      <div ref={setNodeRef} className="relative flex flex-wrap gap-1 p-2">
         {showIndicator && !destination.beforeActivityId && <DropIndicator />}
         <ActivityDialogTrigger
           payload={{ dayId: day.id }}
           render={<Button icon="Plus" variant={addFirst ? "primary" : "ghost"} />}
           data-testid="add-activity"
-          className={cn("w-full", !addFirst && "justify-start")}>
+          className={cn("grow", !addFirst && "justify-start")}>
           {t("addActivity")}
         </ActivityDialogTrigger>
+        <ExploreDialogTrigger payload={{ dayId: day.id }} render={<Button icon="Compass" variant="ghost" />}>
+          {t("exploreAction")}
+        </ExploreDialogTrigger>
       </div>
     </div>
   );

@@ -127,6 +127,7 @@ exception: a server-only helper uses the privileged client and returns a boolean
 - **Highlights:** `/api/places/highlights` suggests what to see, do and eat within 15 km of a destination. The guides of the
   English Wikivoyage choose the places. Wikipedia puts the famous ones first, with a photo and a translated name, and Wikidata
   translates other names. Geoapify adds the closest places where the guides have few. Each source can fail without the others.
+  The planner shows them in `ExploreDialog`.
 - **Maps:** Leaflet shows the activities. `/api/tiles/*` requests CARTO tiles with a server-side key.
 - **Analytics:** the optional [PostHog provider](src/app/PostHogProvider.tsx) records page views,
   duration, and signed-in account IDs. Configuration is listed in [Contributing](CONTRIBUTING.md#configuration).
