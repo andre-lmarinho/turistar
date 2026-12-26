@@ -12,12 +12,9 @@ import { isUuid } from "@/lib/uuid";
 import type { Database } from "@/supabase/types";
 
 import { buildDaysFromRange } from "../lib/buildDaysFromRange";
+import { displayTitle } from "../lib/displayTitle";
 import { PlanRepository } from "../repositories/PlanRepository";
 import type { NewTrip, PlannerExperience, TripChanges, UserDestination, UserPlannerSummary } from "../types";
-
-function displayTitle({ title, destination }: { title: string | null; destination: string | null }): string {
-  return title?.trim() || destination || "Untitled plan";
-}
 
 export class PlanService {
   constructor(

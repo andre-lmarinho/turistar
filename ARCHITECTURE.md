@@ -104,6 +104,7 @@ recovery, and known limits.
 - Authenticated tRPC procedures check the viewer. Services, database RPCs, and row-level security
   enforce access to the requested resources.
 - Everyone on a trip can edit its itinerary, expenses, and details. Owners and admins manage membership. Only owners can delete a plan.
+- An invite link lets anyone who has it see the itinerary and join as a member. The token is the credential: `get_plan_invite` returns only the fields that a visitor may see, without costs or notes. Admins create the link and turn it off, and removing a member turns it off too.
 - An email address adds an existing account. When an owner leaves, ownership passes to the oldest remaining admin. Without one, the owner cannot leave.
 - A database trigger creates the profile in the signup transaction. Signup fails if the username is invalid or taken.
 - `public_slug` identifies a plan in a URL. It does not grant access.

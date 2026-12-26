@@ -23,6 +23,15 @@ CREATE TABLE public.plan_events (
   CONSTRAINT plan_events_pkey PRIMARY KEY (id),
   CONSTRAINT plan_events_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES public.plans(id)
 );
+CREATE TABLE public.plan_invite_links (
+  plan_id uuid NOT NULL,
+  token uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
+  created_by uuid DEFAULT auth.uid(),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT plan_invite_links_pkey PRIMARY KEY (plan_id),
+  CONSTRAINT plan_invite_links_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES public.plans(id),
+  CONSTRAINT plan_invite_links_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id)
+);
 CREATE TABLE public.plan_members (
   plan_id uuid NOT NULL,
   user_id uuid NOT NULL,
