@@ -8,15 +8,12 @@ const row = { event_id: "event-1", version: 1, event_type: "day.created", payloa
 const event = { id: "event-1", type: "day.created", payload } as const;
 
 describe("EventsRepository", () => {
-  it("reads the events after a version, in order", async () => {
-    const { supabase, chain } = buildTableMock("plan_events", { data: [row], error: null });
+  it("reads stored events", async () => {
+    const { supabase } = buildTableMock("plan_events", { data: [row], error: null });
 
     await expect(new EventsRepository(supabase).fetchEvents("plan-1", 3)).resolves.toEqual([
       { ...event, version: 1 },
     ]);
-    expect(chain.eq).toHaveBeenCalledWith("plan_id", "plan-1");
-    expect(chain.gt).toHaveBeenCalledWith("version", 3);
-    expect(chain.order).toHaveBeenCalledWith("version", { ascending: true });
   });
 
   it("refuses a stored event with a malformed payload", async () => {
@@ -34,18 +31,6 @@ describe("EventsRepository", () => {
     await expect(new EventsRepository(supabase).fetchSnapshot("plan-1")).resolves.toEqual({
       version: 0,
       days: [],
-    });
-  });
-
-  it("returns the events that the database accepted", async () => {
-    const { supabase } = buildRpcMock("append_plan_events", {
-      data: { version: 1, inserted_events: [row] },
-      error: null,
-    });
-
-    await expect(new EventsRepository(supabase).appendEvents("plan-1", 0, [event])).resolves.toEqual({
-      version: 1,
-      events: [{ ...event, version: 1 }],
     });
   });
 

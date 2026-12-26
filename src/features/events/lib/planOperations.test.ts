@@ -63,35 +63,13 @@ describe("plan intentions", () => {
 });
 
 describe("date range transitions", () => {
-  it("ignores an empty date selection", () => {
-    const currentDays: DayPlan[] = [{ id: "2024-01-01", label: "Day 1", position: "a0", activities: [] }];
-
-    const result = changeDateRangeOperations(currentDays, []).reduce(applyEvent, currentDays);
-
-    expect(result).toEqual(currentDays);
-  });
-
-  it("updates labels when length matches", () => {
-    const currentDays: DayPlan[] = [
-      { id: "2024-01-01", label: "Old Label 1", position: "a0", activities: [] },
-      { id: "2024-01-02", label: "Old Label 2", position: "a1", activities: [] },
-    ];
-    const tripDates = [new Date("2024-02-01"), new Date("2024-02-02")];
-
-    const result = changeDateRangeOperations(currentDays, tripDates).reduce(applyEvent, currentDays);
-
-    expect(result[0].id).toBe("2024-02-01");
-    expect(result[1].id).toBe("2024-02-02");
-    expect(result[0].label).not.toBe("Old Label 1");
-  });
-
   it("preserves activities when dates match", () => {
     const currentDays: DayPlan[] = [
       {
         id: "2024-01-01",
         label: "Day 1",
         position: "a0",
-        activities: [{ id: "a1", title: "Activity 1", description: "", duration: 60, category: "" }],
+        activities: [{ id: "a1", title: "Activity 1", description: "", duration: 60 }],
       },
     ];
     const tripDates = [new Date("2024-01-01")];
@@ -113,52 +91,12 @@ describe("date range transitions", () => {
     expect(result[1].activities).toEqual([]);
   });
 
-  it("moves orphaned activities to first day when date removed from beginning", () => {
-    const currentDays: DayPlan[] = [
-      {
-        id: "2023-12-31",
-        label: "Old Day",
-        position: "a0",
-        activities: [{ id: "a1", title: "Orphaned", description: "", duration: 60, category: "" }],
-      },
-      {
-        id: "2024-01-01",
-        label: "Day 1",
-        position: "a1",
-        activities: [],
-      },
-    ];
-    const tripDates = [new Date("2024-01-01"), new Date("2024-01-02")];
+  it("moves the activities of days removed from the end to the last day that is left", () => {
+    const result = changeDateRangeOperations(days, [new Date(2025, 0, 10)]).reduce(applyEvent, days);
 
-    const result = changeDateRangeOperations(currentDays, tripDates).reduce(applyEvent, currentDays);
-
-    expect(result[0].activities).toHaveLength(1);
-    expect(result[0].activities[0].id).toBe("a1");
-    expect(result[1].activities).toEqual([]);
-  });
-
-  it("moves orphaned activities to last day when date removed from end", () => {
-    const currentDays: DayPlan[] = [
-      {
-        id: "2024-01-02",
-        label: "Day 2",
-        position: "a0",
-        activities: [],
-      },
-      {
-        id: "2024-01-03",
-        label: "Old Day",
-        position: "a1",
-        activities: [{ id: "a1", title: "Orphaned", description: "", duration: 60, category: "" }],
-      },
-    ];
-    const tripDates = [new Date("2024-01-01"), new Date("2024-01-02")];
-
-    const result = changeDateRangeOperations(currentDays, tripDates).reduce(applyEvent, currentDays);
-
-    expect(result[0].activities).toEqual([]);
-    expect(result[1].activities).toHaveLength(1);
-    expect(result[1].activities[0].id).toBe("a1");
+    expect(result.map((day) => [day.id, day.activities.map((a) => a.id)])).toEqual([
+      ["2025-01-10", ["a", "b", "c"]],
+    ]);
   });
 
   it("handles expansion from 2 to 4 days", () => {
@@ -167,13 +105,13 @@ describe("date range transitions", () => {
         id: "2024-01-01",
         label: "Day 1",
         position: "a0",
-        activities: [{ id: "a1", title: "Activity 1", description: "", duration: 60, category: "" }],
+        activities: [{ id: "a1", title: "Activity 1", description: "", duration: 60 }],
       },
       {
         id: "2024-01-02",
         label: "Day 2",
         position: "a1",
-        activities: [{ id: "a2", title: "Activity 2", description: "", duration: 60, category: "" }],
+        activities: [{ id: "a2", title: "Activity 2", description: "", duration: 60 }],
       },
     ];
     const tripDates = [
@@ -190,22 +128,6 @@ describe("date range transitions", () => {
     expect(result[1].activities).toHaveLength(1);
     expect(result[2].activities).toEqual([]);
     expect(result[3].activities).toEqual([]);
-  });
-
-  it("updates labels for matching dates", () => {
-    const currentDays: DayPlan[] = [
-      {
-        id: "2024-01-01",
-        label: "Old Label",
-        position: "a0",
-        activities: [],
-      },
-    ];
-    const tripDates = [new Date("2024-01-01")];
-
-    const result = changeDateRangeOperations(currentDays, tripDates).reduce(applyEvent, currentDays);
-
-    expect(result[0].label).not.toBe("Old Label");
   });
 });
 

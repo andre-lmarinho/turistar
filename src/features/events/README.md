@@ -74,7 +74,7 @@ Offline support needs persistent local storage and rules for offline conflicts.
 ## Tests
 
 ```sh
-pnpm exec vitest run src/features/events src/features/activity/lib/dayOperations.test.ts src/modules/planner
+pnpm exec vitest run src/features/events src/modules/planner
 ```
 
 The tests control network timing. To check latency, use a browser against a preview deployment.

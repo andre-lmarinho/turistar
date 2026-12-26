@@ -49,7 +49,6 @@ export function catchUp(snapshot: Snapshot, events: EventRecord[]): Snapshot | n
   return { version: snapshot.version + later.length, days: reduceEvents(snapshot.days, later) };
 }
 
-/** Confirmed days with pending local edits applied, for rendering. */
 export function projectPendingDays(confirmed: Snapshot, pending: EventInsert[]): DayPlan[] {
   return pending.reduce(applyEvent, confirmed.days);
 }

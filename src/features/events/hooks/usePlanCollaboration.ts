@@ -76,7 +76,6 @@ export function usePlanCollaboration(planId: string, initialDays: DayPlan[]) {
   const publish = useCallback(() => {
     if (!session.active) return;
     render();
-    // Any change can let the queued edits go out, so each one wakes the sender.
     queueMicrotask(() => void flushRef.current());
   }, [session]);
 
