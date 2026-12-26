@@ -30,7 +30,6 @@ export function ActivityDrag({
   onActivityMove: (activityId: string, destination: ActivityDestination) => void;
   children: ReactNode;
 }) {
-  const t = useTranslations();
   const { activeId, destination, sensors, handleDragStart, handleDragOver, handleDragEnd, handleDragCancel } =
     useDragHandlers(days, onActivityMove);
   const activeActivity = activeId
@@ -57,10 +56,7 @@ export function ActivityDrag({
               elevation: "floating",
               className: "flex items-center gap-1 p-2 ps-3 opacity-90",
             })}>
-            <ActivityContent
-              activity={activeActivity}
-              title={activeActivity.title.trim() || t("untitledActivity")}
-            />
+            <ActivityContent activity={activeActivity} />
             <span className="grid size-8.5 shrink-0 place-items-center text-muted-foreground">
               <GripVertical className="size-4" />
             </span>
@@ -71,7 +67,7 @@ export function ActivityDrag({
   );
 }
 
-export function ActivityList({ day, single = false }: { day: DayPlan; single?: boolean }) {
+export function ActivityList({ day, single }: { day: DayPlan; single: boolean }) {
   const t = useTranslations();
   const destination = useContext(DropDestination);
   const { setNodeRef } = useDroppable({ id: day.id });
@@ -104,7 +100,6 @@ export function ActivityList({ day, single = false }: { day: DayPlan; single?: b
 
 function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBefore: boolean }) {
   const t = useTranslations();
-  const title = activity.title.trim() || t("untitledActivity");
   const reorder = t("reorderActivity");
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useSortable({
     id: activity.id,
@@ -124,12 +119,12 @@ function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBe
       <ActivityDialogTrigger
         payload={{ activityId: activity.id }}
         className="flex min-w-0 flex-1 cursor-pointer rounded-md py-2 ps-3 text-start focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-        <ActivityContent activity={activity} title={title} />
+        <ActivityContent activity={activity} />
       </ActivityDialogTrigger>
       <IconButton
         icon="GripVertical"
         tooltip={reorder}
-        label={`${reorder}: ${title}`}
+        label={`${reorder}: ${activity.title}`}
         ref={setActivatorNodeRef}
         {...attributes}
         onKeyDown={(event) => listeners?.onKeyDown?.(event)}
@@ -140,8 +135,8 @@ function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBe
   );
 }
 
-function ActivityContent({ activity, title }: { activity: Activity; title: string }) {
-  const { startTime, duration, address } = activity;
+function ActivityContent({ activity }: { activity: Activity }) {
+  const { title, startTime, duration, address } = activity;
   const endTime = startTime && duration ? getActivityEndTime(startTime, String(duration)) : "";
   const time = endTime ? `${startTime}–${endTime}` : startTime;
 

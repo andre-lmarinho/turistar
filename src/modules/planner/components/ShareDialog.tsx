@@ -53,7 +53,7 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
         if (inviteEmail) setDiscardOpen(true);
         else onClose();
       }}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-xl">
         <DialogHeader
           title={t("sharePlanner")}
           description={t("sharePlannerDescription")}
@@ -144,7 +144,7 @@ function InviteForm({
             placeholder={t("emailAddressPlaceholder")}
             disabled={disabled}
             {...register("email", {
-              validate: (value) => validEmail(value) || "enterValidEmail",
+              validate: (value) => validEmail(value) || "emailInvalid",
               onChange: () => {
                 if (addMember.isSuccess) addMember.reset();
               },
@@ -242,7 +242,6 @@ function ShareMemberRow({
         }
         confirmLabel={t(confirmation === "leave" ? "leavePlanner" : "removeMember")}
         errorMessage={t("unableToUpdateMembers")}
-        isPending={isMutating}
         onConfirm={async () => {
           if (confirmation === "leave") await mutations.leave.mutateAsync({ planId });
           else await mutations.removeMember.mutateAsync({ planId, userId: member.userId });
@@ -270,10 +269,6 @@ function MembersSection({
   const ownerId = data?.ownerId ?? null;
   const members = data?.members ?? [];
   const adminCount = members.filter((member) => member.tier === "admin").length;
-  const hasMembers = members.length > 0;
-  const isReady = !isLoading && !error;
-  const shouldShowEmpty = isReady && !hasMembers;
-  const shouldShowList = isReady && hasMembers;
 
   return (
     <div className="space-y-3">
@@ -296,8 +291,7 @@ function MembersSection({
           </Button>
         </div>
       ) : null}
-      {shouldShowEmpty ? <p className="text-muted-foreground text-xs">{t("noMembersYet")}</p> : null}
-      {shouldShowList ? (
+      {data && !error ? (
         <div aria-busy={isMutating} className={cn("space-y-2", isLeaving && "opacity-50")}>
           {members.map((member) => (
             <ShareMemberRow

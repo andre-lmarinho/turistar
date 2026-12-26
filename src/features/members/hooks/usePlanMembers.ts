@@ -15,15 +15,6 @@ export function usePlanMembers(planId: string, enabled: boolean) {
 
   const addMutation = useMutation(
     trpc.viewer.members.add.mutationOptions({
-      onSuccess: (result) => {
-        queryClient.setQueryData(membersKey, (current) => {
-          if (!current || current.members.some((member) => member.userId === result.userId)) return current;
-          return {
-            ...current,
-            members: [...current.members, { ...result, displayName: null }],
-          };
-        });
-      },
       onSettled: () => queryClient.invalidateQueries({ queryKey: membersKey }),
     })
   );

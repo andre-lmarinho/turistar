@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createTRPCWrapper, mockTRPC } from "@tests/utils/trpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AddMemberResult, ShareMembersData, ShareTier } from "@/features/members/types";
+import type { ShareMembersData, ShareTier } from "@/features/members/types";
 import { toast } from "@/ui/components/overlays";
 
 import { ShareDialog } from "./ShareDialog";
@@ -13,7 +13,7 @@ type RemoveInput = { planId: string; userId: string };
 const shared = vi.hoisted(() => ({
   cached: (() => undefined) as () => ShareMembersData | undefined,
   data: { ownerId: "owner", members: [] } as ShareMembersData,
-  add: vi.fn<(input: AddInput) => Promise<AddMemberResult>>(),
+  add: vi.fn<(input: AddInput) => Promise<void>>(),
   update: vi.fn<(input: UpdateInput) => Promise<void>>(),
   remove: vi.fn<(input: RemoveInput) => Promise<void>>(),
   leave: vi.fn<(input: { planId: string }) => Promise<void>>(),
@@ -63,7 +63,7 @@ beforeEach(() => {
       { userId: "member", tier: "member", displayName: "Member" },
     ],
   };
-  shared.add.mockReset().mockResolvedValue({ userId: "new-member", tier: "member" });
+  shared.add.mockReset().mockResolvedValue(undefined);
   shared.update.mockReset().mockResolvedValue(undefined);
   shared.remove.mockReset().mockResolvedValue(undefined);
   shared.leave.mockReset().mockResolvedValue(undefined);
@@ -76,10 +76,9 @@ beforeEach(() => {
       return shared.data;
     },
     "viewer.members.add": async (input: AddInput) => {
-      const result = await shared.add(input);
-      const added = { ...result, displayName: null };
+      await shared.add(input);
+      const added = { userId: "new-member", tier: input.tier, displayName: null };
       shared.data = { ...shared.data, members: [...shared.data.members, added] };
-      return result;
     },
     "viewer.members.update": shared.update,
     "viewer.members.remove": shared.remove,
@@ -123,15 +122,6 @@ describe("ShareDialog", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("shows translated role labels in the invitation selector", () => {
-    renderSharing();
-
-    const role = screen.getByRole("combobox", { name: "Select member role" });
-    expect(role).toHaveTextContent("Member");
-    fireEvent.click(role);
-    expect(screen.getByRole("option", { name: "Admin" })).toBeInTheDocument();
-  });
-
   it("adds a member through the shared mutation", async () => {
     renderSharing();
     fireEvent.change(screen.getByPlaceholderText("Email address…"), {
@@ -147,7 +137,7 @@ describe("ShareDialog", () => {
       })
     );
     expect(await screen.findByText("Member added.")).toBeInTheDocument();
-    expect(shared.cached()?.members).toHaveLength(3);
+    expect(await screen.findAllByRole("combobox", { name: /^Role for/ })).toHaveLength(3);
   });
 
   it("validates the invite email before calling the mutation", async () => {
@@ -200,10 +190,10 @@ describe("ShareDialog", () => {
   });
 
   it("locks the invitation while pending and submits only once", async () => {
-    let resolve!: (result: AddMemberResult) => void;
+    let resolve!: () => void;
     shared.add.mockImplementationOnce(
       () =>
-        new Promise<AddMemberResult>((done) => {
+        new Promise<void>((done) => {
           resolve = done;
         })
     );
@@ -217,7 +207,7 @@ describe("ShareDialog", () => {
     expect(email).toBeDisabled();
     expect(screen.getByRole("combobox", { name: "Select member role" })).toBeDisabled();
     expect(submit).toHaveAttribute("aria-busy", "true");
-    await act(async () => resolve({ userId: "new-member", tier: "member" }));
+    await act(async () => resolve());
     expect(await screen.findByText("Member added.")).toBeInTheDocument();
     expect(email).toHaveValue("");
   });

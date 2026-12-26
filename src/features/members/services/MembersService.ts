@@ -8,7 +8,7 @@ import { ApplicationError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
 import { MembersRepository } from "../repositories/MembersRepository";
-import type { AddMemberResult, ShareMembersData, ShareTier } from "../types";
+import type { ShareMembersData, ShareTier } from "../types";
 
 /** The database functions behind each change check who may make it. */
 export class MembersService {
@@ -30,9 +30,9 @@ export class MembersService {
     return { ownerId, members };
   }
 
-  async addMember(planId: string, email: string, tier: ShareTier): Promise<AddMemberResult> {
+  async addMember(planId: string, email: string, tier: ShareTier): Promise<void> {
     await this.requirePlan(planId);
-    return this.repo.addMemberByEmail(planId, email, tier);
+    await this.repo.addMemberByEmail(planId, email, tier);
   }
 
   async updateMemberTier(planId: string, userId: string, tier: ShareTier): Promise<void> {
