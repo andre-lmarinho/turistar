@@ -18,6 +18,8 @@ Turistar is an open-source travel planner for people who travel together. The it
 
 Each day holds its activities, with times, addresses, notes, photos, and costs. Drag an activity to another day in the itinerary or on the board. If the trip dates change, activities and expenses move with them.
 
+During the trip, today's plan points to the next activity and opens directions to it. What is over fades on its own.
+
 Add people to a trip by email once they have a Turistar account. Only the people on a trip can open it. When one of them edits the itinerary, the others see the change without reloading.
 
 The budget adds activity costs to expenses such as flights and lodging, then breaks the total down by day and category.
