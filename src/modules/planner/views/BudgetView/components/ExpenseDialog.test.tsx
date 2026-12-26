@@ -22,7 +22,6 @@ function createLedger(
     saveEntry: vi.fn(overrides.saveEntry ?? (() => Promise.resolve(true))),
     removeEntry: vi.fn(overrides.removeEntry ?? (() => Promise.resolve(true))),
     isBusy: false,
-    isPending: false,
   };
 }
 
@@ -62,6 +61,13 @@ it("opens a blank form, validates required fields, and does not save invalid val
   fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
 
   await waitFor(() => expect(screen.getByText("Enter an expense description.")).toBeInTheDocument());
+  expect(screen.getByText("Enter a valid amount greater than zero.")).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Free" } });
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+
+  await waitFor(() => expect(screen.queryByText("Enter an expense description.")).not.toBeInTheDocument());
   expect(screen.getByText("Enter a valid amount greater than zero.")).toBeInTheDocument();
   expect(ledger.saveEntry).not.toHaveBeenCalled();
 });
@@ -184,6 +190,11 @@ it.each([true, false])("confirms before deleting an expense (deleted: %s)", asyn
   fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
   expect(ledger.removeEntry).not.toHaveBeenCalled();
 
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  expect(ledger.removeEntry).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   const confirmation = within(await screen.findByRole("alertdialog"));
   fireEvent.click(confirmation.getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(ledger.removeEntry).toHaveBeenCalledWith(entry.id));

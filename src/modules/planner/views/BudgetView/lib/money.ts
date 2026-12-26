@@ -1,11 +1,5 @@
-import type { useFormatter } from "next-intl";
-
 import type { DayPlan } from "@/features/activity/types";
 import type { CategoryKey, Entry } from "@/features/budget/types";
-
-export function formatAmount(format: Pick<ReturnType<typeof useFormatter>, "number">, value: number): string {
-  return format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 /** Plain digits, or thousands in groups of three, then up to two decimals after the other separator. */
 const AMOUNT =
@@ -18,13 +12,11 @@ const AMOUNT =
 export function parseAmount(input: string): number {
   const compact = input.replace(/\s/g, "");
   if (!AMOUNT.test(compact)) return Number.NaN;
-  // Decimals stop at two digits, so a separator before three digits groups thousands.
   return Number(compact.replace(/[.,](?=\d{3})/g, "").replace(",", "."));
 }
 
 export type CategoryTotals = Record<CategoryKey, number>;
 
-/** Adds up the expenses and the costs of the activities. */
 export function sumCategoryTotals(days: DayPlan[], entries: Entry[]): CategoryTotals {
   const totals: CategoryTotals = {
     transport: 0,

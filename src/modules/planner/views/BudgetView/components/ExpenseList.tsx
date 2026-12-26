@@ -6,10 +6,9 @@ import type { CategoryKey, Entry } from "@/features/budget/types";
 import { ActivityDialogTrigger } from "@/modules/planner/components/ActivityDialog";
 import { Button } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
-import { CURRENCY_SYMBOL } from "../../../lib/currency";
+import { formatMoney } from "../../../lib/currency";
 import { formatTripDay } from "../../../lib/tripDay";
 import { CATEGORY_META } from "../lib/categoryPresentation";
-import { formatAmount } from "../lib/money";
 import { AmountDisplay } from "./AmountDisplay";
 import { ExpenseDialogTrigger } from "./ExpenseDialog";
 
@@ -82,8 +81,7 @@ export function ExpenseList({ days, entries, disabled, isStale, isFetching, onRe
                 <h4 id={headingId}>{day ? formatTripDay(format, day) : t("wholeTrip")}</h4>
                 {rows.length > 1 ? (
                   <span className="tabular-nums">
-                    {CURRENCY_SYMBOL}
-                    {formatAmount(
+                    {formatMoney(
                       format,
                       rows.reduce((sum, row) => sum + rowAmount(row), 0)
                     )}

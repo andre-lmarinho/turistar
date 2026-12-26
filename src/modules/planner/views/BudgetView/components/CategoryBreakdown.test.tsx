@@ -11,13 +11,17 @@ it("shows categories in descending spend order with accessible usage", () => {
     />
   );
 
-  expect(screen.getAllByRole("progressbar").map((bar) => bar.getAttribute("aria-label"))).toEqual([
-    "Tours & Activities",
-    "Food",
-    "Transportation",
-    "Lodging",
-    "Shopping & Extras",
-    "Documents & Fees",
+  expect(
+    screen
+      .getAllByRole("progressbar")
+      .map((bar) => [bar.getAttribute("aria-label"), bar.getAttribute("aria-valuenow")])
+  ).toEqual([
+    ["Tours & Activities", "50"],
+    ["Food", "30"],
+    ["Transportation", "20"],
+    ["Lodging", "0"],
+    ["Shopping & Extras", "0"],
+    ["Documents & Fees", "0"],
   ]);
 });
 
@@ -29,7 +33,6 @@ it("shows empty category bars when there is no spend", () => {
     />
   );
 
-  expect(screen.queryByText("No expenses yet")).not.toBeInTheDocument();
   expect(screen.getAllByRole("progressbar")).toHaveLength(6);
   expect(screen.getAllByRole("progressbar").every((bar) => bar.getAttribute("aria-valuenow") === "0")).toBe(
     true
