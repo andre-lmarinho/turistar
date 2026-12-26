@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AccessWorldMap } from "@/modules/auth/components/AccessWorldMap/AccessWorldMap";
+import { LanguageSelect } from "@/modules/shell/LanguageSelect";
 import { Logo, surfaceStyles } from "@/ui/components/display";
-import { LanguageSelect } from "@/ui/components/inputs/LanguageSelect";
 
 type AccessShellProps = {
   title: string;
@@ -31,7 +31,9 @@ export function AccessShell({ title, footer, children }: AccessShellProps) {
           </header>
           {children}
         </div>
-        <footer className="border-t bg-muted px-6 py-5 text-center text-sm">{footer}</footer>
+        <footer className="border-t bg-muted px-6 py-5 text-center text-sm [&_a]:font-medium [&_a]:text-foreground [&_a]:underline-offset-4 [&_a]:hover:underline">
+          {footer}
+        </footer>
       </div>
     </main>
   );

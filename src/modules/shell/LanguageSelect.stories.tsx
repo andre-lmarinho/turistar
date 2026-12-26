@@ -4,7 +4,7 @@ import { expect, screen, userEvent, within } from "storybook/test";
 import { LanguageSelect } from "./LanguageSelect";
 
 const meta = {
-  title: "UI/LanguageSelect",
+  title: "App/Shell/LanguageSelect",
   component: LanguageSelect,
   parameters: { docs: { story: { inline: false, height: "14rem" } } },
   render: () => (

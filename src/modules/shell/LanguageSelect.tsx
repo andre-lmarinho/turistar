@@ -1,35 +1,13 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { useId, useState, useTransition } from "react";
-import { setLocale } from "@/i18n/actions";
-import { isLocale, localeLabels, locales } from "@/i18n/config";
+import { useTranslations } from "next-intl";
+import { useId } from "react";
+
 import { Globe2, Spinner } from "@/ui/components/display";
+import { InputError, Select } from "@/ui/components/inputs";
 import { cn } from "@/ui/utils/cn";
-import { InputError } from "./InputError";
-import { Select } from "./Select";
 
-export const languages = locales.map((value) => ({ value, label: localeLabels[value], lang: value }));
-
-export function useLanguage() {
-  const locale = useLocale();
-  const [pending, startTransition] = useTransition();
-  const [failed, setFailed] = useState(false);
-
-  function changeLanguage(value: string | null) {
-    if (pending || !isLocale(value) || value === locale) return;
-    setFailed(false);
-    startTransition(async () => {
-      try {
-        await setLocale(value);
-      } catch {
-        setFailed(true);
-      }
-    });
-  }
-
-  return { locale, pending, failed, changeLanguage };
-}
+import { languages, useLanguage } from "./useLanguage";
 
 export function LanguageSelect({ className }: { className?: string }) {
   const { locale, pending, failed, changeLanguage } = useLanguage();
@@ -40,7 +18,6 @@ export function LanguageSelect({ className }: { className?: string }) {
       <Select
         options={languages}
         value={locale}
-        valueLang={locale}
         readOnly={pending}
         modal={false}
         onValueChange={changeLanguage}
