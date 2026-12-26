@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { DayPlan } from "@/features/activity/types";
+
 export const ShareTierSchema = z.enum(["admin", "member"]);
 
 export type ShareTier = z.infer<typeof ShareTierSchema>;
@@ -13,4 +15,18 @@ export type ShareMember = {
 export type ShareMembersData = {
   ownerId: string | null;
   members: ShareMember[];
+};
+
+/** What a visitor with the invite link sees before joining. The database leaves out costs and notes. */
+export type PlanInvite = {
+  /** Set when the viewer is already in the trip. */
+  joinedPlanId: string | null;
+  title: string;
+  destination: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  coordinates: { lat: number; lng: number } | null;
+  coverImage: string | null;
+  inviterName: string | null;
+  days: DayPlan[];
 };

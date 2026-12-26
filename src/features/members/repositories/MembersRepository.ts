@@ -1,11 +1,14 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
+import { DayPlanSchema } from "@/features/activity/types";
+import { displayTitle } from "@/features/plan/lib/displayTitle";
 import { ApplicationError, SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
-import type { ShareMember, ShareTier } from "../types";
+import type { PlanInvite, ShareMember, ShareTier } from "../types";
 
 export class MembersRepository {
   constructor(private readonly client: SupabaseClient<Database>) {}
@@ -86,5 +89,72 @@ export class MembersRepository {
         error,
       });
     }
+  }
+
+  /** Row-level security shows the link to admins only. */
+  async fetchInviteToken(planId: string): Promise<string | null> {
+    const { data, error } = await this.client
+      .from("plan_invite_links")
+      .select("token")
+      .eq("plan_id", planId)
+      .maybeSingle();
+
+    if (error) {
+      throw new SupabaseError({ operation: "fetchInviteToken", identifiers: { planId }, error });
+    }
+
+    return data?.token ?? null;
+  }
+
+  /** Keeps the current link when there is one, so a link that was already sent stays valid. */
+  async createInviteLink(planId: string): Promise<void> {
+    const { error } = await this.client
+      .from("plan_invite_links")
+      .upsert({ plan_id: planId }, { onConflict: "plan_id", ignoreDuplicates: true });
+
+    if (error) {
+      throw new SupabaseError({ operation: "createInviteLink", identifiers: { planId }, error });
+    }
+  }
+
+  async deleteInviteLink(planId: string): Promise<void> {
+    const { error } = await this.client.from("plan_invite_links").delete().eq("plan_id", planId);
+
+    if (error) {
+      throw new SupabaseError({ operation: "deleteInviteLink", identifiers: { planId }, error });
+    }
+  }
+
+  // The token grants access to the trip, so these errors do not name it.
+  async fetchInvite(token: string): Promise<PlanInvite | null> {
+    const { data, error } = await this.client.rpc("get_plan_invite", { _token: token }).maybeSingle();
+
+    if (error) throw new SupabaseError({ operation: "fetchInvite", error });
+
+    return (
+      data && {
+        joinedPlanId: data.joined_plan_id,
+        title: displayTitle({ title: data.title, destination: data.destination_name }),
+        destination: data.destination_name,
+        startDate: data.start_date,
+        endDate: data.end_date,
+        coordinates:
+          data.latitude !== null && data.longitude !== null
+            ? { lat: data.latitude, lng: data.longitude }
+            : null,
+        coverImage: data.cover_image,
+        inviterName: data.inviter_name,
+        days: z.array(DayPlanSchema).parse(data.days),
+      }
+    );
+  }
+
+  /** Returns the ID of the joined plan, or null when the link no longer works. */
+  async acceptInvite(token: string): Promise<string | null> {
+    const { data, error } = await this.client.rpc("accept_plan_invite", { _token: token });
+
+    if (error) throw new SupabaseError({ operation: "acceptInvite", error });
+
+    return data;
   }
 }

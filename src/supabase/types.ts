@@ -119,6 +119,43 @@ export type Database = {
           },
         ];
       };
+      plan_invite_links: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          plan_id: string;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          plan_id: string;
+          token?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          plan_id?: string;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_invite_links_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plan_invite_links_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: true;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       plan_members: {
         Row: {
           created_at: string;
@@ -286,6 +323,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_plan_invite: { Args: { _token: string }; Returns: string };
       add_plan_member_by_email: {
         Args: { _email: string; _plan_id: string; _tier?: Database["public"]["Enums"]["plan_member_tier"] };
         Returns: {
@@ -312,6 +350,21 @@ export type Database = {
         Returns: {
           result_plan_id: string;
           result_public_slug: string;
+        }[];
+      };
+      get_plan_invite: {
+        Args: { _token: string };
+        Returns: {
+          cover_image: string;
+          days: Json;
+          destination_name: string;
+          end_date: string;
+          inviter_name: string;
+          joined_plan_id: string;
+          latitude: number;
+          longitude: number;
+          start_date: string;
+          title: string;
         }[];
       };
       get_user_plan_summaries: {
