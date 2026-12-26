@@ -69,7 +69,6 @@
       "linter": {
         "rules": {
           "style": {
-            "noDefaultExport": "off",
             "noRestrictedImports": {
               "level": "error",
               "options": {
@@ -90,7 +89,6 @@
       "linter": {
         "rules": {
           "style": {
-            "noDefaultExport": "off",
             "noRestrictedImports": {
               "level": "error",
               "options": {
@@ -111,14 +109,10 @@
       }
     },
     {
-      "includes": [
-        "src/{i18n,lib,supabase,types,ui}/**/*.{ts,tsx,js,jsx,mts,mjs,cjs,cts}",
-        "!**/*.test.{ts,tsx}"
-      ],
+      "includes": ["src/{i18n,lib,supabase,ui}/**/*.{ts,tsx,js,jsx,mts,mjs,cjs,cts}", "!**/*.test.{ts,tsx}"],
       "linter": {
         "rules": {
           "style": {
-            "noDefaultExport": "off",
             "noRestrictedImports": {
               "level": "error",
               "options": {

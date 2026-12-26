@@ -99,6 +99,8 @@ jobs:
         run: pnpm build
         env:
           NEXT_PUBLIC_SITE_URL: https://turistar.me
+          NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: anon
   e2e:
     runs-on: ubuntu-latest
     steps:

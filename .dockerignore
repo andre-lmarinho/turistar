@@ -7,7 +7,7 @@
 !tsconfig.json
 !public
 !src
-# src/supabase/e2e.ts imports these, so the type check needs them.
+# src/supabase/e2e.ts and src/supabase/server.ts import these, so the type check needs them.
 !tests/e2e/mocks
 !tests/e2e/fixtures
 !supabase/config.toml
