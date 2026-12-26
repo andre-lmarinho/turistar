@@ -2,7 +2,16 @@ import "server-only";
 
 import type { GuideListing } from "../lib/guideListings";
 import type { PlaceKind } from "../lib/placeKinds";
-import { isOfKind, isSameName, mergePlaces, metersBetween } from "../lib/placeRanking";
+import {
+  isOfKind,
+  isSameName,
+  isSamePlace,
+  isTranslatedName,
+  mergePlaces,
+  metersBetween,
+  type NameParts,
+  splitName,
+} from "../lib/placeRanking";
 import type { AutocompletePlace, Coordinates, HighlightGroup, Highlights } from "../types";
 import { listNearby } from "./GeoapifyService";
 import { fetchWikidataNames } from "./WikidataService";
@@ -11,6 +20,8 @@ import { listGuidePlaces } from "./WikivoyageService";
 
 const RADIUS_KM = 15;
 const MAX_PLACES = 30;
+/** Some are repeated. A large city has a thousand, and comparing them all takes most of a second. */
+const MAX_CANDIDATES = 2 * MAX_PLACES;
 /** With fewer places than this, a group also gets the closest ones of its categories. */
 const FEW_PLACES = 6;
 /** How far apart two sources can put one place. */
@@ -48,8 +59,12 @@ export async function listHighlights(language: string, near: Coordinates): Promi
   const recommended: Item[] = [];
   const famous: Item[] = [];
   const matched = new Set<GuideListing>();
+  const named = listings.map((listing) => ({ listing, name: splitName(listing.name) }));
   for (const article of articles) {
-    const about = listings.filter((listing) => isAbout(article, listing));
+    const titles = article.titles.map(splitName);
+    const about = named
+      .filter(({ listing, name }) => isAbout(article, titles, listing, name))
+      .map(({ listing }) => listing);
     for (const listing of about) matched.add(listing);
     const group = about[0]?.group ?? groupOfName(article.place.name);
     if (group) (about.length ? recommended : famous).push({ group, place: article.place });
@@ -62,13 +77,16 @@ export async function listHighlights(language: string, near: Coordinates): Promi
   const items = [...recommended, ...others, ...famous];
 
   const suggest = async (group: HighlightGroup) => {
-    const places = items.filter((item) => item.group === group).map(({ place }) => place);
+    const places = items
+      .filter((item) => item.group === group)
+      .slice(0, MAX_CANDIDATES)
+      .map(({ place }) => place);
     const nearest = places.length < FEW_PLACES ? await listNearest(group, language, near) : [];
-    return mergePlaces([...places, ...nearest], SAME_NAME_METERS);
+    return mergePlaces([...places, ...nearest], isRepeated);
   };
   const [see, activities, eat] = await Promise.all([suggest("see"), suggest("do"), suggest("eat")]);
   // One source can say that a beach is there to see, and another that it is something to do.
-  const toDo = mergePlaces([...see, ...activities], SAME_NAME_METERS).slice(see.length);
+  const toDo = mergePlaces([...see, ...activities], isRepeated).slice(see.length);
   return { see: see.slice(0, MAX_PLACES), do: toDo.slice(0, MAX_PLACES), eat: eat.slice(0, MAX_PLACES) };
 }
 
@@ -77,16 +95,31 @@ interface Item {
   place: AutocompletePlace;
 }
 
-function isAbout({ wikidataId, titles, place }: KnownPlace, listing: GuideListing): boolean {
+function isAbout(
+  { wikidataId, place }: KnownPlace,
+  titles: NameParts[],
+  listing: GuideListing,
+  name: NameParts
+): boolean {
   if (listing.wikidataId === wikidataId) return true;
-  const { name, latitude, longitude } = listing;
-  return (
-    latitude !== undefined &&
-    longitude !== undefined &&
-    metersBetween(place, { latitude, longitude }) < SAME_SPOT_METERS &&
-    titles.some((title) => isSameName(name, title))
-  );
+  const { group, latitude, longitude } = listing;
+  // A restaurant often has the name of its neighborhood, which is what the article is about.
+  if (group === "eat" || latitude === undefined || longitude === undefined) return false;
+  const meters = metersBetween(place, { latitude, longitude });
+  // No two parks are at one spot, so this also finds a park that has an article in one language only.
+  const isSamePark =
+    meters < SAME_SPOT_METERS &&
+    name.types.includes("park") &&
+    titles.some(({ types }) => types.includes("park"));
+  return isSamePark || titles.some((title) => isSameNameWithin(meters, name, title));
 }
+
+/** Whether two sources suggest one place, each with its own name for it. */
+const isRepeated = (a: AutocompletePlace, b: AutocompletePlace) =>
+  isSamePlace(a, b) || isSameNameWithin(metersBetween(a, b), splitName(a.name), splitName(b.name));
+
+const isSameNameWithin = (meters: number, a: NameParts, b: NameParts) =>
+  (meters < SAME_SPOT_METERS && isSameName(a, b)) || (meters < SAME_NAME_METERS && isTranslatedName(a, b));
 
 /** Listings that no article is about, with the closest first. The guide of a region also has places far away. */
 async function toItems(listings: GuideListing[], language: string, near: Coordinates): Promise<Item[]> {
@@ -120,6 +153,6 @@ async function listNearest(group: HighlightGroup, language: string, near: Coordi
 
 function groupOfName(name: string): HighlightGroup | undefined {
   const kinds = Object.keys(FAMOUS_KINDS) as PlaceKind[];
-  const kind = kinds.find((candidate) => isOfKind(candidate, { name, latitude: 0, longitude: 0 }));
+  const kind = kinds.find((candidate) => isOfKind(candidate, { name }));
   return kind && FAMOUS_KINDS[kind];
 }

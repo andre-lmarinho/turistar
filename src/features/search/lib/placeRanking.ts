@@ -5,6 +5,12 @@ import { kindOfWord, type PlaceKind } from "./placeKinds";
 const FILLER = new Set(
   "a o as os e em no na de do da dos das di del della dei la le el al the of".split(" ")
 );
+/** Words that say what a place is, besides the kinds that travelers search for. */
+const LANDFORMS = new Map(
+  ["pico peak", "lagoa lagoas lago lake lagoon", "cachoeira cachoeiras waterfall waterfalls falls"].flatMap(
+    (words) => words.split(" ").map((word, _, [first]) => [word, first] as const)
+  )
+);
 const MATCH = 0.6;
 const SAME_PLACE_METERS = 300;
 
@@ -27,16 +33,44 @@ function nameWords(text: string): string[] {
   return name.length ? name : words;
 }
 
+export type NameParts = ReturnType<typeof splitName>;
+
+/** What a name says that the place is, and its other words. Slow enough to do only once for each name. */
+export function splitName(name: string) {
+  const types: string[] = [];
+  const rest: string[] = [];
+  for (const word of tellingWords(name)) {
+    const type = kindOfWord(word) ?? LANDFORMS.get(word);
+    if (type) types.push(type);
+    else rest.push(word);
+  }
+  return { types, rest };
+}
+
 /**
  * Whether one name is the other with more words: "Christ the Redeemer Statue" and "Christ the Redeemer".
  * One word is not enough, because "Sushi Leblon" is not the neighborhood of Leblon.
  */
-export function isSameName(a: string, b: string): boolean {
-  const [shorter, longer] = [nameWords(a), nameWords(b)].sort((x, y) => x.length - y.length);
+export function isSameName(a: NameParts, b: NameParts): boolean {
+  const [shorter, longer] = a.rest.length <= b.rest.length ? [a, b] : [b, a];
+  // A small town has a "Mercado Municipal" next to its "Museu Municipal".
+  const isOtherType =
+    shorter.types.length > 0 &&
+    longer.types.length > 0 &&
+    !shorter.types.some((type) => longer.types.includes(type));
   return (
-    (shorter.length > 1 || (shorter.length === 1 && longer.length === 1)) &&
-    shorter.every((word) => longer.includes(word))
+    !isOtherType &&
+    (shorter.rest.length > 1 || (shorter.rest.length === 1 && longer.rest.length === 1)) &&
+    shorter.rest.every((word) => longer.rest.includes(word))
   );
+}
+
+/**
+ * Whether two names have the same words, apart from the language of the type: "Copacabana Beach" and "Praia
+ * de Copacabana". "Copacabana" alone is the neighborhood.
+ */
+export function isTranslatedName(a: NameParts, b: NameParts): boolean {
+  return a.types.length > 0 === b.types.length > 0 && a.rest.length === b.rest.length && isSameName(a, b);
 }
 
 /** The kind of place, when the traveler typed only that, such as "museu". */
@@ -57,23 +91,26 @@ export function metersBetween(a: Coordinates, b: Coordinates): number {
   return Math.hypot(north, east);
 }
 
-function isSamePlace(a: AutocompletePlace, b: AutocompletePlace, maxMeters: number): boolean {
+export function isSamePlace(a: AutocompletePlace, b: AutocompletePlace): boolean {
   if (splitWords(a.name).join(" ") !== splitWords(b.name).join(" ")) return false;
   // A long street comes in several pieces, far from each other. Two shops of a chain are two places.
   if (!a.kind && a.area && a.area === b.area) return true;
-  return metersBetween(a, b) < maxMeters;
+  return metersBetween(a, b) < SAME_PLACE_METERS;
 }
 
 /** Whether the name or the summary says that this is a place of the kind. */
-export function isOfKind(kind: PlaceKind, { name, summary = "" }: AutocompletePlace): boolean {
+export function isOfKind(
+  kind: PlaceKind,
+  { name, summary = "" }: Pick<AutocompletePlace, "name" | "summary">
+): boolean {
   return splitWords(`${name} ${summary}`).some((word) => kindOfWord(word) === kind);
 }
 
 /** Lists a place once, with what each source knows about it. The first source wins. */
-export function mergePlaces(places: AutocompletePlace[], maxMeters = SAME_PLACE_METERS): AutocompletePlace[] {
+export function mergePlaces(places: AutocompletePlace[], isSame = isSamePlace): AutocompletePlace[] {
   const merged: AutocompletePlace[] = [];
   for (const place of places) {
-    const index = merged.findIndex((other) => isSamePlace(other, place, maxMeters));
+    const index = merged.findIndex((other) => isSame(other, place));
     if (index < 0) merged.push(place);
     else merged[index] = { ...place, ...merged[index] };
   }
