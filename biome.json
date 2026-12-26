@@ -59,6 +59,10 @@
   },
   "overrides": [
     {
+      "includes": ["architecture.json"],
+      "formatter": { "enabled": false }
+    },
+    {
       "includes": ["**/*.tsx"],
       "javascript": {
         "jsxRuntime": "transparent"

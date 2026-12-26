@@ -27,6 +27,6 @@ PostHog. Each one carries a `biome-ignore` comment that says which system.
 
 ## Consequences
 
-- 7 effects remain, each with its reason written next to it.
+- Few effects remain, each with its reason written next to it.
 - A new effect needs a reviewer to accept the `biome-ignore` and its reason.
 - Contributors used to effects for derived state need the table above.

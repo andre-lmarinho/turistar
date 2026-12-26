@@ -3,6 +3,7 @@
 [![CI](https://github.com/andre-lmarinho/turistar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/andre-lmarinho/turistar/actions/workflows/ci.yml)
 [![Database](https://github.com/andre-lmarinho/turistar/actions/workflows/database-integration.yml/badge.svg?branch=main)](https://github.com/andre-lmarinho/turistar/actions/workflows/database-integration.yml)
 [![codecov](https://codecov.io/gh/andre-lmarinho/turistar/branch/main/graph/badge.svg)](https://codecov.io/gh/andre-lmarinho/turistar)
+[![Architecture: explore](https://img.shields.io/badge/architecture-explore-blue.svg)](https://planner.andremarinho.me/#gh=andre-lmarinho/turistar)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 Turistar is an open-source travel planner for people who travel together. The itinerary, the map, and the budget all read from the same trip. Add dinner to Tuesday with an address and a price, and it appears on the map and in the total.
@@ -16,13 +17,15 @@ Turistar is an open-source travel planner for people who travel together. The it
 
 ## What it does
 
-Each day holds its activities, with times, addresses, notes, photos, and costs. Drag an activity to another day in the itinerary or on the board. If the trip dates change, activities and expenses move with them.
+Each day holds its activities, with times, addresses, notes, photos, and costs. Lodging shows on every day of the stay, and a flight or a train goes in its place by time. Drag an activity to another day in the itinerary or on the board. If the trip dates change, everything moves with them.
 
-During the trip, today's plan points to the next activity and opens directions to it. What is over fades on its own.
+Send an invite link, and people see the trip before they sign up to join it. When one of them edits the itinerary, the others see the change without reloading.
 
-Add people to a trip by email once they have a Turistar account. Only the people on a trip can open it. When one of them edits the itinerary, the others see the change without reloading.
+Explore suggests what to see, do, and eat at the destination. What has no day yet stays in Ideas, where everyone votes. One tap then puts the ideas in the days that have room, close to what is already there.
 
-The budget adds activity costs to expenses such as flights and lodging, then breaks the total down by day and category.
+During the trip, today's plan points to the next activity and opens directions to it. The trip in progress also opens without internet, and edits made offline are sent later.
+
+The budget adds the cost of activities, lodging, and transport to other expenses, then breaks the total down by day and category.
 
 <p>
   <picture>
@@ -42,21 +45,23 @@ It works on a phone too, with the itinerary, the map, and the budget one tap apa
   <img src=".github/assets/mobile-light.webp" alt="Four phone screens: the dashboard with a trip in progress, today's itinerary, the ideas with the votes of the group, and the budget.">
 </picture>
 
-The app is available in English and Brazilian Portuguese. It doesn't book flights or hotels. Expense splitting, more than one currency in a trip, and offline access aren't supported yet.
+The app is available in English and Brazilian Portuguese. It doesn't book flights or hotels, and it doesn't split expenses. Each trip has one currency.
 
 ## How it works
+
+[Explore the architecture](https://planner.andremarinho.me/#gh=andre-lmarinho/turistar) to see the services, how they connect, and why each one is there.
 
 Turistar is a TypeScript app built with Next.js, tRPC, and Supabase. Two people can rearrange the same day at once, so it stores itinerary changes as a log of events.
 
 The browser shows an edit immediately and queues it. Postgres checks which version the edit was based on, then saves the event and the new itinerary in one transaction. Supabase Realtime sends the event to the other open browsers. If another edit was saved first, the browser fetches what it missed and reapplies its own changes on top. Edits to different fields are both kept. For the same field, the later one wins.
 
-Unsaved edits live in memory, so a reload can lose them.
+Edits that are not saved yet also stay on the device, so a reload or a lost connection does not lose them. [Itinerary sync](src/features/events/README.md#limits) lists the limits.
 
 ### What happens when two people edit the same itinerary?
 
 ![Two browser windows on the same Rome trip. Ana drags a walking tour from Friday to Saturday while Bruno changes its start time from 13:00 to 07:00. Both windows end up with the tour on Saturday at 07:00.](.github/assets/collaboration.webp)
 
-Two accounts, each in its own browser session, have the same trip open. Ana moves the tour while Bruno changes its start time, and both windows end up with both edits without a reload. If they had changed the same field, the later edit would have won. Unsaved edits are lost on reload.
+Two accounts, each in its own browser session, have the same trip open. Ana moves the tour while Bruno changes its start time, and both windows end up with both edits without a reload. If they had changed the same field, the later edit would have won.
 
 [Try the demo](https://turistar.me/demo) · [How sync works](src/features/events/README.md) · [Read the write-up on drag and drop with realtime](https://andremarinho.me/posts/drag-and-drop-with-realtime)
 

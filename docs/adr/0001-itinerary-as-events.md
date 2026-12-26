@@ -27,8 +27,9 @@ Plan metadata, expenses, and members stay as ordinary rows with their own proced
 
 - Concurrent edits to different fields combine, and the later event wins for the same field.
 - The order is a numeric midpoint position. It is not a CRDT, and replay must follow server versions.
-- Pending edits live in memory. A reload or a closed page can lose unsynced changes, and offline
-  support would need persistent storage and offline conflict rules.
+- Pending edits first lived in memory, so a reload lost them. Since
+  [#727](https://github.com/andre-lmarinho/turistar/pull/727) the browser keeps them in `localStorage`,
+  and edits made offline follow the same conflict rules as any other.
 - `plan_events.event_id` has no uniqueness constraint. Before a retry, the browser reads history to
   drop IDs the server already saved.
 
