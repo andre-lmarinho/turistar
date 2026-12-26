@@ -116,6 +116,22 @@ describe("ActivityDialog", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   });
 
+  it("does not keep the photo of the place that was there before", async () => {
+    const place = { name: "Mocotó", formatted: "Avenida Nossa Senhora do Loreto", latitude: 1, longitude: 2 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => Response.json(url.includes("details") ? {} : { results: [place] }))
+    );
+    const onSave = vi.fn().mockReturnValue(true);
+    openEditor({ existing: { ...activity, imageUrl: "/museum.jpg" }, updateActivity: onSave });
+    const search = screen.getByRole("combobox", { name: "Where" });
+    fireEvent.input(search, { target: { value: "Moco" }, inputType: "insertText" });
+    fireEvent.click(await screen.findByRole("option", { name: /Mocotó/ }));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(activity.id, expect.objectContaining({ imageUrl: "" }))
+    );
+  });
+
   it.each(["Done", "Enter"])(
     "saves selected place coordinates through %s without waiting for details",
     async (action) => {

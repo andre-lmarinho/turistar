@@ -3,15 +3,15 @@
 import { DndContext, DragOverlay, useDroppable } from "@dnd-kit/core";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import { getActivityEndTime } from "@/features/activity/lib/schedule";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
+import { PlacePhoto } from "@/features/search/components/PlacePhoto";
 import { Button, IconButton } from "@/ui/components/button";
-import { GripVertical, MapPin, surfaceStyles } from "@/ui/components/display";
+import { GripVertical, surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 import { useDragHandlers } from "../hooks/useDragHandlers";
 import { activityCollisionDetection } from "../lib/dragUtils";
@@ -142,12 +142,7 @@ export function ActivityContent({ activity }: { activity: Activity }) {
 
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md bg-muted">
-        <MapPin className="col-start-1 row-start-1 size-4 text-muted-foreground" />
-        {activity.imageUrl && <ActivityImage key={activity.imageUrl} src={activity.imageUrl} />}
-      </span>
+      <PlacePhoto src={activity.imageUrl} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="line-clamp-2 text-sm/5 font-medium" title={title}>
           {title}
@@ -164,22 +159,6 @@ export function ActivityContent({ activity }: { activity: Activity }) {
         )}
       </span>
     </span>
-  );
-}
-
-function ActivityImage({ src }: { src: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
-
-  return (
-    <Image
-      src={src}
-      alt=""
-      width={80}
-      height={80}
-      className="col-start-1 row-start-1 size-full object-cover"
-      onError={() => setFailed(true)}
-    />
   );
 }
 

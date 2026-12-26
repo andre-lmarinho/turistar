@@ -14,7 +14,8 @@ const places: AutocompletePlace[] = [
     longitude: -9.216,
     placeId: "tower",
     formatted: "Avenida Brasília, Lisbon",
-    category: "Monument",
+    summary: "16th-century tower",
+    area: "Belém",
   },
   {
     name: "Belém Palace",
@@ -22,7 +23,8 @@ const places: AutocompletePlace[] = [
     longitude: -9.2006,
     placeId: "palace",
     formatted: "Praça Afonso de Albuquerque, Lisbon",
-    category: "Museum",
+    kind: "museum",
+    area: "Belém",
   },
 ];
 
@@ -83,7 +85,7 @@ export const NoResults: Story = {
   args: { response: async () => Response.json({ results: [] }) },
   play: async ({ canvasElement }) => {
     await search(canvasElement);
-    await expect(screen.findByText("No suggestions found.")).resolves.toBeInTheDocument();
+    await expect(screen.findByText(/^No places found/)).resolves.toBeInTheDocument();
   },
 };
 

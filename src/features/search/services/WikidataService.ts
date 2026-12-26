@@ -1,5 +1,7 @@
 import "server-only";
 
+import { commonsImageUrl } from "../lib/commonsImage";
+
 type WikidataEntityResponse = {
   entities?: Record<
     string,
@@ -33,7 +35,7 @@ export async function fetchWikidataImage(entityId: string): Promise<string | und
 
     if (!fileName) return undefined;
 
-    return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(fileName)}?width=400`;
+    return commonsImageUrl(fileName);
   } catch (error) {
     console.error(`Failed to fetch Wikidata image for ${entityId}`, error);
     return undefined;

@@ -1,7 +1,7 @@
 import "server-only";
 
-import type { PlaceDetails } from "../types";
-import { fetchGeoapifyPlaceDetails } from "./GeoapifyService";
+import type { Coordinates, PlaceDetails } from "../types";
+import { fetchAddress, fetchGeoapifyPlaceDetails } from "./GeoapifyService";
 import { fetchWikidataImage } from "./WikidataService";
 
 export async function fetchPlaceDetails(placeId: string): Promise<PlaceDetails> {
@@ -11,4 +11,9 @@ export async function fetchPlaceDetails(placeId: string): Promise<PlaceDetails> 
     description,
     imageUrl: wikidataId ? await fetchWikidataImage(wikidataId) : undefined,
   };
+}
+
+/** Details of a place that only Wikipedia found. The search already has its picture. */
+export async function fetchPointDetails(point: Coordinates, language: string): Promise<PlaceDetails> {
+  return { address: await fetchAddress(point, language) };
 }

@@ -13,7 +13,7 @@ export function getPlaceSelectionValues(selection: AutocompletePlace) {
     description: selection.description,
     latitude: selection.latitude,
     longitude: selection.longitude,
-    imageUrl: undefined as string | undefined,
+    imageUrl: selection.imageUrl,
   };
 }
 
@@ -26,12 +26,12 @@ export function usePlaceSelection() {
   const selectPlace = async (selection: AutocompletePlace) => {
     cancelSelection();
     const fallback = getPlaceSelectionValues(selection);
-    const { placeId } = selection;
-    if (!placeId) return fallback;
+    const { placeId, latitude, longitude } = selection;
+    const params = new URLSearchParams(placeId ? { placeId } : { lat: `${latitude}`, lon: `${longitude}` });
     const controller = new AbortController();
     pending.current = controller;
     try {
-      const response = await fetch(`/api/places/details?placeId=${encodeURIComponent(placeId)}`, {
+      const response = await fetch(`/api/places/details?${params}`, {
         signal: controller.signal,
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -41,11 +41,17 @@ export function usePlaceSelection() {
         ...fallback,
         address: details.address || fallback.address,
         description: details.description || fallback.description,
-        imageUrl: details.imageUrl,
+        imageUrl: fallback.imageUrl ?? details.imageUrl,
       };
     } catch (error) {
       if (controller.signal.aborted) return null;
-      console.warn("Place details lookup failed", { operation: "placeDetails", placeId, error });
+      console.warn("Place details lookup failed", {
+        operation: "placeDetails",
+        placeId,
+        latitude,
+        longitude,
+        error,
+      });
       return fallback;
     }
   };

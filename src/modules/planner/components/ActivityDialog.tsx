@@ -205,7 +205,8 @@ function ActivityEditor({
         ...place,
         title: keepsTitle ? draft.title : place.title,
         description: keepsNotes ? draft.description : description,
-        imageUrl: place.imageUrl ?? draft.imageUrl,
+        // A photo always belongs to its place.
+        imageUrl: place.imageUrl ?? "",
       };
     };
     setDraft(withPlace(getPlaceSelectionValues(value)));

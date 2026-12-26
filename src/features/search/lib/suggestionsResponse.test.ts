@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { suggestionsResponse } from "./suggestionsResponse";
 
 const { getViewer } = vi.hoisted(() => ({ getViewer: vi.fn() }));
+vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
 vi.mock("@/features/auth/lib/session", () => ({ getViewer }));
 
 const search = vi.fn();

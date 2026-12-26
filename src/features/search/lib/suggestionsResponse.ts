@@ -2,22 +2,13 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { getUnauthorizedResponse } from "@/features/auth/lib/routeAuth";
 
-import { type AutocompletePlace, MIN_SEARCH_LENGTH } from "../types";
-
-function readCoordinates(params: URLSearchParams) {
-  const read = (key: string) => {
-    const value = params.get(key)?.trim();
-    return value ? Number(value) : Number.NaN;
-  };
-  const latitude = read("lat");
-  const longitude = read("lon");
-  return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : undefined;
-}
+import { type AutocompletePlace, type Coordinates, MIN_SEARCH_LENGTH } from "../types";
+import { readCoordinates } from "./placeRequest";
 
 /** Answers a suggestion request: `text` is the search, and `lat` with `lon` favor places nearby. */
 export async function suggestionsResponse(
   request: NextRequest,
-  search: (text: string, near?: { latitude: number; longitude: number }) => Promise<AutocompletePlace[]>
+  search: (text: string, near?: Coordinates) => Promise<AutocompletePlace[]>
 ): Promise<NextResponse> {
   const unauthorized = await getUnauthorizedResponse();
   if (unauthorized) return unauthorized;
