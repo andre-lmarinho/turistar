@@ -11,6 +11,7 @@ import { IconButton } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
 
 import { activityDialogHandle } from "../components/ActivityDialog";
+import { activityImage } from "../lib/activityImage";
 import styles from "./MapView.module.css";
 
 const tileAttribution =
@@ -160,8 +161,9 @@ export const MapView = React.memo(function MapView({
               const dayNumber = dayIndex + 1;
               const markerLabel = `${label} · ${t("day")} ${dayNumber}`;
               const background = "var(--primary)";
-              const image = activity.imageUrl?.trim()
-                ? `<img src="${escapeAttribute(activity.imageUrl.trim())}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-full);" />`
+              const { src } = activityImage(activity);
+              const image = src
+                ? `<img src="${escapeAttribute(src)}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-full);" />`
                 : pinIcon;
               // One day shows when each place comes. All days show which day it belongs to.
               const badge = selectedDayId === null ? dayNumber : escapeAttribute(activity.startTime ?? "");

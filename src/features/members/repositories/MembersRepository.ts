@@ -6,7 +6,7 @@ import { z } from "zod";
 import { DayPlanSchema } from "@/features/activity/types";
 import { displayTitle } from "@/features/plan/lib/displayTitle";
 import { ApplicationError, SupabaseError } from "@/lib/errors";
-import { photoUrl } from "@/lib/storage/photoStorage";
+import { photoUrl } from "@/lib/storage/photoUrl";
 import type { Database } from "@/supabase/types";
 
 import type { PlanInvite, ShareMember, ShareTier } from "../types";

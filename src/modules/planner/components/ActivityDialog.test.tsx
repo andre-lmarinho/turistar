@@ -1,8 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { mockTRPC } from "@tests/utils/trpc";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Activity, DayPlan } from "@/features/activity/types";
+import { fitPhoto } from "@/modules/shell/encodePhoto";
 import { ActivityDialog, activityDialogHandle } from "./ActivityDialog";
+
+vi.mock("@/modules/shell/encodePhoto", () => ({ fitPhoto: vi.fn() }));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -26,9 +30,12 @@ function openEditor({
   createActivity = vi.fn(() => true),
   moveActivity = vi.fn(),
   deleteActivity = vi.fn(),
+  isDemo = false,
 } = {}) {
   render(
     <ActivityDialog
+      planId="plan-1"
+      isDemo={isDemo}
       days={[
         { ...days[0], activities: [existing] },
         { id: "2024-01-02", label: "Day 2", activities: [] },
@@ -42,6 +49,46 @@ function openEditor({
     activityDialogHandle.openWithPayload(isNew ? { dayId: days[0].id } : { activityId: existing.id })
   );
 }
+
+describe("the photo of an activity", () => {
+  const photo = "trips/a/b.jpg";
+  const placePhoto = "https://commons.wikimedia.org/museum.jpg";
+  const image = () => screen.getByRole("dialog").querySelector("img");
+
+  it("shows the photo of the place, which a person can replace but not remove", () => {
+    openEditor({ existing: { ...activity, imageUrl: placePhoto } });
+    expect(image()).toHaveAttribute("src", placePhoto);
+    expect(screen.getByRole("button", { name: "Change photo" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  });
+
+  it("goes back to the photo of the place when a person removes theirs", async () => {
+    const updateActivity = vi.fn();
+    openEditor({ existing: { ...activity, imageUrl: placePhoto, photo }, updateActivity });
+    expect(image()).toHaveAttribute("src", `https://photos.example.test/${photo}`);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(updateActivity).toHaveBeenCalledWith(activity.id, { photo: "" }));
+  });
+
+  it("saves a chosen photo in the activity", async () => {
+    vi.mocked(fitPhoto).mockResolvedValue("/9j/");
+    const addPhoto = vi.fn().mockResolvedValue({ photo });
+    mockTRPC({ "viewer.plan.addPhoto": addPhoto });
+    const updateActivity = vi.fn();
+    openEditor({ updateActivity });
+    fireEvent.change(screen.getByLabelText("Choose photo", { selector: "input" }), {
+      target: { files: [new File(["photo"], "beach.jpg")] },
+    });
+    await waitFor(() => expect(updateActivity).toHaveBeenCalledWith(activity.id, { photo }));
+    expect(addPhoto.mock.calls[0][0]).toEqual({ planId: "plan-1", image: "/9j/" });
+  });
+
+  it("only shows the photo in the demo", () => {
+    openEditor({ existing: { ...activity, imageUrl: placePhoto }, isDemo: true });
+    expect(image()).toHaveAttribute("src", placePhoto);
+    expect(screen.queryByRole("button", { name: "Change photo" })).not.toBeInTheDocument();
+  });
+});
 
 describe("ActivityDialog", () => {
   it.each(["Cancel", "Add activity"])("keeps a new activity local before clicking %s", (action) => {
@@ -447,7 +494,14 @@ it("closes when someone else deletes the open activity", () => {
     deleteActivity: vi.fn(),
   };
   const dialog = (plan: DayPlan[]) => (
-    <ActivityDialog days={plan} destCoords={null} onActivityDay={vi.fn()} {...actions} />
+    <ActivityDialog
+      planId="plan-1"
+      isDemo={false}
+      days={plan}
+      destCoords={null}
+      onActivityDay={vi.fn()}
+      {...actions}
+    />
   );
   const { rerender } = render(dialog(days));
   act(() => activityDialogHandle.openWithPayload({ activityId: activity.id }));

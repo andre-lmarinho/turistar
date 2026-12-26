@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { discardTripPhotos } from "@/features/activity/services/tripPhotos";
 import type { BudgetRepository } from "@/features/budget/repositories/BudgetRepository";
 import type { EventsRepository } from "@/features/events/repositories/EventsRepository";
 import { fetchPlaceDetails } from "@/features/search/services/fetchPlaceDetails";
@@ -7,6 +8,8 @@ import { fetchPlaceDetails } from "@/features/search/services/fetchPlaceDetails"
 import type { PlanRepository } from "../repositories/PlanRepository";
 import { PlanService } from "./PlanService";
 
+vi.mock("@/features/activity/services/tripPhotos", () => ({ discardTripPhotos: vi.fn() }));
+vi.mock("@/supabase/serviceRole", () => ({ createSupabaseServiceRoleClient: () => "admin client" }));
 vi.mock("@/features/search/services/fetchPlaceDetails", () => ({ fetchPlaceDetails: vi.fn() }));
 
 const PLAN_ID = "123e4567-e89b-42d3-a456-426614174000";
@@ -87,6 +90,13 @@ describe("access to a plan", () => {
     expect(repo.deletePlan).not.toHaveBeenCalled();
     await serviceFor("owner").deletePlan(PLAN_ID);
     expect(repo.deletePlan).toHaveBeenCalledWith(PLAN_ID);
+    expect(discardTripPhotos).toHaveBeenCalledExactlyOnceWith("admin client", PLAN_ID);
+  });
+
+  it("keeps the photos of a plan that could not be deleted", async () => {
+    repo.deletePlan.mockRejectedValue(new Error("offline"));
+    await expect(serviceFor("owner").deletePlan(PLAN_ID)).rejects.toThrow("offline");
+    expect(discardTripPhotos).not.toHaveBeenCalled();
   });
 });
 

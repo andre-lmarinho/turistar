@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ApplicationError, SupabaseError } from "@/lib/errors";
-import { photoUrl } from "@/lib/storage/photoStorage";
+import { photoUrl } from "@/lib/storage/photoUrl";
 import type { Database } from "@/supabase/types";
 
 import type { Profile, ProfileUpdate } from "../types";

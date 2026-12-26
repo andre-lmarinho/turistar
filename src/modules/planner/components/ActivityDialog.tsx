@@ -29,6 +29,7 @@ import { cn } from "@/ui/utils/cn";
 import { useMoney } from "../hooks/useMoney";
 import type { usePlannerDocument } from "../hooks/usePlannerDocument";
 import { formatTripDay } from "../lib/tripDay";
+import { ActivityPhoto } from "./ActivityPhoto";
 
 type ActivityDialogPayload = { activityId: string } | { dayId: string };
 
@@ -39,6 +40,9 @@ type ActivityDialogProps = Pick<
   ReturnType<typeof usePlannerDocument>,
   "days" | "createActivity" | "updateActivity" | "deleteActivity" | "moveActivity"
 > & {
+  planId: string;
+  /** Visitors share the demo account, so a photo there would show to strangers. */
+  isDemo: boolean;
   /** Places near the destination come first in the search. */
   destCoords: { lat: number; lng: number } | null;
   /** Called with the day that an activity was added or moved to. */
@@ -102,6 +106,8 @@ export const ActivityDialog = memo(function ActivityDialog(props: ActivityDialog
 });
 
 function ActivityEditor({
+  planId,
+  isDemo,
   days,
   destCoords,
   createActivity,
@@ -419,6 +425,15 @@ function ActivityEditor({
             className={cn(inputStyles, "min-h-20 resize-y py-2")}
           />
         </section>
+
+        {!isNew && (
+          <ActivityPhoto
+            planId={planId}
+            activity={activity}
+            canChange={!isDemo}
+            onChange={(photo) => updateActivity(activity.id, { photo })}
+          />
+        )}
       </div>
 
       {saveError === "save" ? (

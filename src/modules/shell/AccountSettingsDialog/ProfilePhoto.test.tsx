@@ -3,8 +3,8 @@ import { mockTRPC } from "@tests/utils/trpc";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ProfilePhoto } from "./ProfilePhoto";
 
-const mocks = vi.hoisted(() => ({ cropPhoto: vi.fn(), setPhoto: vi.fn(), refresh: vi.fn() }));
-vi.mock("./cropPhoto", () => ({ cropPhoto: mocks.cropPhoto }));
+const mocks = vi.hoisted(() => ({ squarePhoto: vi.fn(), setPhoto: vi.fn(), refresh: vi.fn() }));
+vi.mock("../encodePhoto", () => ({ squarePhoto: mocks.squarePhoto }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 
 const file = new File(["photo"], "beach.jpg", { type: "image/jpeg" });
@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mockTRPC({ "viewer.profile.setPhoto": mocks.setPhoto });
   mocks.setPhoto.mockResolvedValue(undefined);
-  mocks.cropPhoto.mockResolvedValue("/9j/");
+  mocks.squarePhoto.mockResolvedValue("/9j/");
 });
 
 it("saves the photo as soon as it is chosen", async () => {
@@ -27,7 +27,7 @@ it("saves the photo as soon as it is chosen", async () => {
   expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
   choose();
   await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
-  expect(mocks.cropPhoto).toHaveBeenCalledWith(file);
+  expect(mocks.squarePhoto).toHaveBeenCalledWith(file);
   expect(mocks.setPhoto.mock.calls[0][0]).toEqual({ image: "/9j/" });
   expect(screen.getByRole("status")).toHaveTextContent("Photo saved.");
 });
@@ -43,7 +43,7 @@ it("removes the photo and keeps the focus in the row", async () => {
 it.each([
   [
     "is not a photo",
-    () => mocks.cropPhoto.mockRejectedValue(new Error("no image")),
+    () => mocks.squarePhoto.mockRejectedValue(new Error("no image")),
     "Unable to open this photo. Try a JPG or PNG.",
   ],
   [

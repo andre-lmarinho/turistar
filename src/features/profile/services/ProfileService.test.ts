@@ -11,7 +11,7 @@ const repo = {
   fetchPhotoPath: vi.fn(),
   updatePhotoPath: vi.fn(),
 };
-const photos = { upload: vi.fn(), remove: vi.fn() };
+const photos = { upload: vi.fn(), discard: vi.fn() };
 const service = new ProfileService(repo as unknown as ProfileRepository, photos as unknown as PhotoStorage);
 
 beforeEach(() => vi.resetAllMocks());
@@ -34,40 +34,34 @@ describe("ProfileService", () => {
 });
 
 describe("the photo of a profile", () => {
-  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString("base64");
-  const newPath = expect.stringMatching(/^user-1\/[0-9a-f-]{36}\.jpg$/);
+  const jpeg = "/9j/";
+  const newPath = "user-1/new.jpg";
 
   beforeEach(() => {
     repo.fetchPhotoPath.mockResolvedValue("user-1/old.jpg");
-    photos.remove.mockResolvedValue(undefined);
+    photos.upload.mockResolvedValue(newPath);
   });
 
   it("replaces the old file only after the profile shows the new one", async () => {
     await service.setPhoto("user-1", jpeg);
-    expect(photos.upload).toHaveBeenCalledWith(newPath, Buffer.from(jpeg, "base64"));
+    expect(photos.upload).toHaveBeenCalledWith("user-1", jpeg);
     expect(repo.updatePhotoPath).toHaveBeenCalledWith("user-1", newPath);
-    expect(photos.remove).toHaveBeenCalledExactlyOnceWith("user-1/old.jpg");
+    expect(photos.discard).toHaveBeenCalledExactlyOnceWith(["user-1/old.jpg"]);
     expect(repo.updatePhotoPath.mock.invocationCallOrder[0]).toBeLessThan(
-      photos.remove.mock.invocationCallOrder[0]
+      photos.discard.mock.invocationCallOrder[0]
     );
   });
 
   it("keeps the old photo and deletes the new file when the profile does not change", async () => {
     repo.updatePhotoPath.mockRejectedValue(new Error("offline"));
     await expect(service.setPhoto("user-1", jpeg)).rejects.toThrow("offline");
-    expect(photos.remove).toHaveBeenCalledExactlyOnceWith(newPath);
+    expect(photos.discard).toHaveBeenCalledExactlyOnceWith([newPath]);
   });
 
   it("removes the photo", async () => {
     await service.setPhoto("user-1", null);
     expect(photos.upload).not.toHaveBeenCalled();
     expect(repo.updatePhotoPath).toHaveBeenCalledWith("user-1", null);
-    expect(photos.remove).toHaveBeenCalledExactlyOnceWith("user-1/old.jpg");
-  });
-
-  it("refuses a file that is not a JPEG", async () => {
-    const html = Buffer.from("<script>").toString("base64");
-    await expect(service.setPhoto("user-1", html)).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    expect(photos.upload).not.toHaveBeenCalled();
+    expect(photos.discard).toHaveBeenCalledExactlyOnceWith(["user-1/old.jpg"]);
   });
 });

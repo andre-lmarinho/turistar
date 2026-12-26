@@ -54,8 +54,8 @@ it.each([
 ] satisfies ActivityPatch[])(
   "persists coordinates through the real service, event log, and snapshot: %j",
   async (patch) => {
-    await appendEvents(events, planId, 0, [createDay()]);
-    const appended = await appendEvents(events, planId, 1, [updateActivity(patch)]);
+    await appendEvents(owner.client, planId, 0, [createDay()]);
+    const appended = await appendEvents(owner.client, planId, 1, [updateActivity(patch)]);
     expect(appended.version).toBe(2);
     expect((await events.fetchEvents(planId, 0)).map(({ version }) => version)).toEqual([1, 2]);
     expect((await events.fetchEvents(planId, 1))[0].payload).toEqual({ activityId: "activity-1", patch });
@@ -72,9 +72,9 @@ it.each([
 );
 
 it("preserves the event log and snapshot when a stale writer appends", async () => {
-  await appendEvents(events, planId, 0, [createDay()]);
+  await appendEvents(owner.client, planId, 0, [createDay()]);
   const before = await events.fetchSnapshot(planId);
-  expect(await appendEvents(events, planId, 0, [updateActivity({ title: "Stale edit" })])).toEqual({
+  expect(await appendEvents(owner.client, planId, 0, [updateActivity({ title: "Stale edit" })])).toEqual({
     version: 1,
     events: [],
   });
@@ -96,10 +96,10 @@ it("rolls back an entire RPC batch when its second event violates database valid
 });
 
 it("serializes concurrent writers sharing a base version", async () => {
-  await appendEvents(events, planId, 0, [createDay()]);
+  await appendEvents(owner.client, planId, 0, [createDay()]);
   const results = await Promise.allSettled([
-    appendEvents(events, planId, 1, [updateActivity({ title: "First contender" })]),
-    appendEvents(events, planId, 1, [updateActivity({ title: "Second contender" })]),
+    appendEvents(owner.client, planId, 1, [updateActivity({ title: "First contender" })]),
+    appendEvents(owner.client, planId, 1, [updateActivity({ title: "Second contender" })]),
   ]);
   const writes = results.map((result) => {
     if (result.status === "rejected") throw result.reason;
@@ -124,9 +124,8 @@ it("allows invited members to write while denying outsider and anonymous access"
     _email: member.email,
   });
   expect(inviteError).toBeNull();
-  const memberEvents = new EventsRepository(member.client);
   const spoofed = { ...createDay(), actorId: outsider.data.user.id, actor_id: outsider.data.user.id };
-  await appendEvents(memberEvents, planId, 0, [spoofed]);
+  await appendEvents(member.client, planId, 0, [spoofed]);
   const { data: actors } = await owner.client.from("plan_events").select("actor_id").eq("plan_id", planId);
   expect(actors).toEqual([{ actor_id: member.data.user.id }]);
   const before = await events.fetchSnapshot(planId);

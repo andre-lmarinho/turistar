@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { discardTripPhotos } from "@/features/activity/services/tripPhotos";
 import type { Viewer } from "@/features/auth/lib/session";
 import { BudgetRepository } from "@/features/budget/repositories/BudgetRepository";
 import { isDemoUser } from "@/features/demo/lib/demo";
@@ -9,6 +10,7 @@ import { EventsRepository } from "@/features/events/repositories/EventsRepositor
 import { fetchPlaceDetails } from "@/features/search/services/fetchPlaceDetails";
 import { ApplicationError } from "@/lib/errors";
 import { isUuid } from "@/lib/uuid";
+import { createSupabaseServiceRoleClient } from "@/supabase/serviceRole";
 import type { Database } from "@/supabase/types";
 
 import { buildDaysFromRange } from "../lib/buildDaysFromRange";
@@ -104,6 +106,7 @@ export class PlanService {
     const { plan, isOwner } = await this.requireAccess(planId);
     if (!isOwner) throw new ApplicationError("FORBIDDEN", "Only the owner can delete this planner.");
     await this.repo.deletePlan(plan.id);
+    await discardTripPhotos(createSupabaseServiceRoleClient(), plan.id);
   }
 
   private async requireAccess(identifier: string) {

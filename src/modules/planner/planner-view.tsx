@@ -264,6 +264,8 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
 
       <TripCurrency value={trip.currency}>
         <ActivityDialog
+          planId={planId}
+          isDemo={experience.isDemo}
           days={days}
           createActivity={createActivity}
           updateActivity={updateActivity}
