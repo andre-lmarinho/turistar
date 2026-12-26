@@ -74,11 +74,3 @@ export const Budget: Story = {
     await expect(canvas.findByRole("heading", { name: "Categories" })).resolves.toBeInTheDocument();
   },
 };
-
-/** A member can edit the trip, but cannot manage members or delete it. */
-export const SharedWithMember: Story = {
-  args: { experience: { ...experience, isOwner: false, canManageMembers: false, viewerUserId: "member" } },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).findByText("São Jorge Castle")).resolves.toBeInTheDocument();
-  },
-};

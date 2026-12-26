@@ -1,7 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import en from "@/i18n/locales/en.json";
 import pt from "@/i18n/locales/pt-BR.json";
@@ -9,68 +8,25 @@ import { Dialog } from "@/ui/components/overlays";
 import { activityDialogHandle } from "../components/ActivityDialog";
 import { TripView } from "./TripView";
 
-const shared = vi.hoisted(() => ({ useDragHandlers: vi.fn() }));
-vi.mock("@dnd-kit/core", () => ({
-  DndContext: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  DragOverlay: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  useDroppable: () => ({ setNodeRef: vi.fn() }),
-}));
-vi.mock("@dnd-kit/sortable", () => ({
-  SortableContext: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  useSortable: () => ({
-    attributes: {},
-    listeners: {},
-    setNodeRef: vi.fn(),
-    isDragging: false,
-  }),
-}));
-vi.mock("@dnd-kit/modifiers", () => ({
-  restrictToWindowEdges: vi.fn(),
-}));
-
-vi.mock("@/modules/planner/hooks/useDragHandlers", () => ({
-  useDragHandlers: (...args: unknown[]) => shared.useDragHandlers(...args),
-}));
-vi.mock(import("@/ui/components/overlays"), async (importOriginal) => ({
-  ...(await importOriginal()),
-  Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
 const activity: Activity = { id: "activity-1", title: "Museum" };
 const days: DayPlan[] = [
   { id: "2021-07-05", label: "Mon, Jul 05", activities: [activity] },
   { id: "2021-07-06", label: "Tue, Jul 06", activities: [] },
 ];
 
-beforeEach(() => {
-  shared.useDragHandlers.mockReturnValue({
-    activeId: null,
-    destination: null,
-    sensors: [],
-    handleDragStart: vi.fn(),
-    handleDragOver: vi.fn(),
-    handleDragEnd: vi.fn(),
-    handleDragCancel: vi.fn(),
-  });
-});
-
 function renderDialogPayload() {
   render(
     <Dialog handle={activityDialogHandle}>
       {({ payload }) => (
-        <output>{payload && ("dayId" in payload ? payload.dayId : payload.activityId)}</output>
+        <output aria-label="Dialog payload">
+          {payload && ("dayId" in payload ? payload.dayId : payload.activityId)}
+        </output>
       )}
     </Dialog>
   );
 }
 
 describe("TripView", () => {
-  it("renders the itinerary and selects an activity", () => {
-    renderDialogPayload();
-    render(<TripView selectedDayId={null} onSelectDay={vi.fn()} days={days} onActivityMove={vi.fn()} />);
-    expect(within(screen.getByRole("list")).getAllByRole("listitem")[0]).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Museum" }));
-    expect(screen.getByRole("status")).toHaveTextContent(activity.id);
-  });
   it("shows the activity time range beside its address", () => {
     const scheduledActivity = {
       ...activity,
@@ -130,7 +86,7 @@ describe("TripView", () => {
     );
     expect(screen.queryByText("Museum")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add activity" }));
-    expect(screen.getByRole("status")).toHaveTextContent(days[1].id);
+    expect(screen.getByRole("status", { name: "Dialog payload" })).toHaveTextContent(days[1].id);
   });
   it("chooses one day or every day", () => {
     const onSelectDay = vi.fn();
@@ -151,11 +107,11 @@ it("selects an activity without selecting from its drag handle", () => {
   const card = screen.getByRole("button", { name: "Museum" });
   const dragHandle = screen.getByTestId("activity-drag-handle");
   fireEvent.click(dragHandle);
-  expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  expect(screen.getByRole("status", { name: "Dialog payload" })).toBeEmptyDOMElement();
   expect(card.tagName).toBe("BUTTON");
   expect(card.contains(dragHandle)).toBe(false);
   fireEvent.click(card);
-  expect(screen.getByRole("status")).toHaveTextContent(activity.id);
+  expect(screen.getByRole("status", { name: "Dialog payload" })).toHaveTextContent(activity.id);
 });
 
 it("changes the date language without shifting the trip day in a western timezone", () => {

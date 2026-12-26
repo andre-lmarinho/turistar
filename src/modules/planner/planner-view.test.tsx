@@ -49,7 +49,7 @@ vi.mock("@/modules/planner/hooks/usePlannerDocument", () => ({
 }));
 
 vi.mock("@/modules/planner/views/BudgetView/BudgetView", () => ({
-  BudgetView: () => <div data-testid="budget-board" />,
+  BudgetView: () => null,
 }));
 
 vi.mock("@/modules/planner/views/MapView", async () => {
@@ -62,11 +62,6 @@ vi.mock("@/modules/planner/views/MapView", async () => {
     ),
   };
 });
-
-vi.mock("@/ui/components/inputs", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/ui/components/inputs")>()),
-  DateRangePicker: () => null,
-}));
 
 async function chooseSelectOption(trigger: HTMLElement, label: string) {
   fireEvent.click(trigger);
@@ -85,7 +80,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 it("keeps the selected itinerary day across view changes when opening a marker from another day", async () => {
@@ -161,7 +155,7 @@ describe("PlannerView", () => {
     expect(updatePlanMock).not.toHaveBeenCalled();
   });
 
-  it("persists the title on blur when editable", async () => {
+  it("persists the title on blur", async () => {
     render(<PlannerView experience={experience} />);
 
     const input = screen.getByLabelText("Planner title");

@@ -18,10 +18,8 @@
 
 @supports (animation-timeline: scroll(self inline)) {
   .dayNavigation {
-    --fade-direction: to right;
-
     mask-image: linear-gradient(
-      var(--fade-direction),
+      to right,
       transparent,
       black var(--days-fade-start),
       black calc(100% - var(--days-fade-end)),
@@ -36,10 +34,6 @@
     animation-range:
       0px 16px,
       calc(100% - 16px) 100%;
-  }
-
-  .dayNavigation:dir(rtl) {
-    --fade-direction: to left;
   }
 }
 
@@ -97,14 +91,6 @@
     .dayNavigation::scroll-button(inline-end) {
       content: "›";
       inset-inline-end: 0;
-    }
-
-    .dayNavigation:dir(rtl)::scroll-button(inline-start) {
-      content: "›";
-    }
-
-    .dayNavigation:dir(rtl)::scroll-button(inline-end) {
-      content: "‹";
     }
 
     .dayNavigation::scroll-button(*):disabled {
