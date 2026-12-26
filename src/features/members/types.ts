@@ -14,5 +14,3 @@ export type ShareMembersData = {
   ownerId: string | null;
   members: ShareMember[];
 };
-
-export type AddMemberResult = Pick<ShareMember, "userId" | "tier">;

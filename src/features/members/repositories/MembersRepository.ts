@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApplicationError, SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
-import type { AddMemberResult, ShareMember, ShareTier } from "../types";
+import type { ShareMember, ShareTier } from "../types";
 
 export class MembersRepository {
   constructor(private readonly client: SupabaseClient<Database>) {}
@@ -28,10 +28,12 @@ export class MembersRepository {
     }));
   }
 
-  async addMemberByEmail(planId: string, email: string, tier: ShareTier): Promise<AddMemberResult> {
-    const { data, error } = await this.client
-      .rpc("add_plan_member_by_email", { _plan_id: planId, _email: email, _tier: tier })
-      .single();
+  async addMemberByEmail(planId: string, email: string, tier: ShareTier): Promise<void> {
+    const { error } = await this.client.rpc("add_plan_member_by_email", {
+      _plan_id: planId,
+      _email: email,
+      _tier: tier,
+    });
 
     if (error?.message.includes("user not registered")) {
       throw new ApplicationError("PRECONDITION_FAILED", "addMemberByEmail: user not registered");
@@ -39,8 +41,6 @@ export class MembersRepository {
     if (error) {
       throw new SupabaseError({ operation: "addMemberByEmail", identifiers: { planId, tier }, error });
     }
-
-    return { userId: data.user_id, tier: data.tier };
   }
 
   async updateMemberTier(planId: string, userId: string, tier: ShareTier): Promise<void> {

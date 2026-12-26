@@ -11,14 +11,13 @@ const member: ShareMember = {
 
 function policy(overrides: {
   member?: ShareMember;
-  ownerId?: string | null;
   adminCount?: number;
   viewerUserId?: string;
   canManageMembers?: boolean;
 }) {
   return resolveMemberRowPolicy({
     member: overrides.member ?? member,
-    ownerId: overrides.ownerId ?? "owner-1",
+    ownerId: "owner-1",
     adminCount: overrides.adminCount ?? 1,
     viewerUserId: overrides.viewerUserId ?? "viewer-1",
     canManageMembers: overrides.canManageMembers ?? true,
@@ -55,7 +54,7 @@ describe("resolveMemberRowPolicy", () => {
     expect(result.canRemove).toBe(false);
   });
 
-  it("lets admins manage other members but never the owner", () => {
+  it("lets admins manage other members", () => {
     const result = policy({ member: { ...member, userId: "user-2" }, viewerUserId: "user-1", adminCount: 2 });
 
     expect(result.canManageMember).toBe(true);

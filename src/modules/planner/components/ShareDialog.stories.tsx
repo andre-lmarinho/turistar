@@ -106,7 +106,7 @@ export const InviteValidationError: Story = {
     const dialog = await sharingDialog();
     await userEvent.type(dialog.getByRole("textbox", { name: "Email address…" }), "not-an-email");
     await userEvent.click(dialog.getByRole("button", { name: "Share" }));
-    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(messages.enterValidEmail);
+    await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(messages.emailInvalid);
   },
 };
 
