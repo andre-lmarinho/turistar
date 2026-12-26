@@ -62,7 +62,7 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
           description={t("sharePlannerDescription")}
           closeDisabled={members.isMutating}
         />
-        <div className="grid gap-8 p-4 sm:p-5">
+        <div className="grid grid-cols-1 gap-8 p-4 sm:p-5">
           {isDemo || !canManageMembers ? (
             <p className="text-sm text-muted-foreground">
               {t(isDemo ? "demoActionUnavailable" : "onlyAdminsInvite")}
