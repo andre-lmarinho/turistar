@@ -41,7 +41,8 @@ const DESTINATIONS = [
   },
 ] as const;
 
-const ROUTES = ["M191 28 Q229 28 252 79", "M252 79 Q291 61 326 87"] as const;
+const [PARIS, ALPS, VENICE] = DESTINATIONS.map(({ point }) => point.join(" "));
+const ROUTES = [`M${PARIS} Q229 28 ${ALPS}`, `M${ALPS} Q291 61 ${VENICE}`];
 
 const FEATURES = [
   {
@@ -87,10 +88,7 @@ export function SignupShowcase() {
         className={`${styles.showcase} relative isolate m-3 hidden min-h-0 min-w-0 rounded-xl border bg-muted/50 lg:flex lg:flex-col`}>
         <label
           className={`${styles.motionControl} flex shrink-0 items-center justify-end gap-2 px-5 pt-4 text-xs text-muted-foreground`}>
-          <input
-            type="checkbox"
-            className={`${styles.pause} size-3.5 accent-teal-700 dark:accent-teal-300`}
-          />
+          <input type="checkbox" className={`${styles.pause} size-3.5 accent-(--accent)`} />
           {t("pauseShowcaseAnimation")}
         </label>
 
@@ -103,10 +101,8 @@ export function SignupShowcase() {
 
                 {/* Equal Earth graticule at 10° intervals */}
                 <g fill="none" stroke="currentColor" strokeWidth=".12" strokeDasharray=".2 .6" opacity=".65">
-                  {/* Parallels */}
                   <path d="M40 300.1H960 M29.8 265.4H970.2 M26.3 230H973.7 M29.8 194.6H970.2 M40 159.9H960 M57 126.2H943 M80.2 94.4H919.8 M109.3 65.2H890.7 M143.2 39.5H856.8 M178.6 18.7H821.4 M207.7 4.6H792.3" />
 
-                  {/* Western meridians */}
                   <path d="M397.8 300.1L395.5 265.4L394.7 230L395.5 194.6L397.8 159.9L401.5 126.2L406.7 94.4L413.2 65.2L420.7 39.5L428.6 18.7L435 4.6" />
 
                   <path d="M423.3 300.1L421.6 265.4L421.1 230L421.6 194.6L423.3 159.9L426.2 126.2L430 94.4L434.9 65.2L440.5 39.5L446.4 18.7L451.3 4.6" />
@@ -115,10 +111,8 @@ export function SignupShowcase() {
 
                   <path d="M474.4 300.1L473.9 265.4L473.7 230L473.9 194.6L474.4 159.9L475.4 126.2L476.7 94.4L478.3 65.2L480.2 39.5L482.1 18.7L483.8 4.6" />
 
-                  {/* Prime meridian */}
                   <path d="M500 300.1V4.6" />
 
-                  {/* Eastern meridians */}
                   <path d="M525.6 300.1L526.1 265.4L526.3 230L526.1 194.6L525.6 159.9L524.6 126.2L523.3 94.4L521.7 65.2L519.8 39.5L517.9 18.7L516.2 4.6" />
 
                   <path d="M551.1 300.1L552.2 265.4L552.6 230L552.2 194.6L551.1 159.9L549.2 126.2L546.6 94.4L543.4 65.2L539.6 39.5L535.7 18.7L532.5 4.6" />
@@ -174,7 +168,7 @@ export function SignupShowcase() {
               aria-hidden="true"
               focusable="false"
               viewBox="0 0 600 620"
-              className="pointer-events-none absolute inset-0 -z-10 size-full text-teal-700 dark:text-teal-300">
+              className="pointer-events-none absolute inset-0 -z-10 size-full text-(--accent)">
               {ROUTES.map((path, index) => (
                 <g key={path} data-leg={index}>
                   <path
@@ -288,7 +282,7 @@ export function SignupShowcase() {
                   </span>
 
                   <span
-                    className={`${styles.collectedMark} absolute inset-e-[2cqw] top-[2cqw] grid size-[4cqw] place-items-center rounded-full bg-teal-700 text-white dark:bg-teal-300 dark:text-teal-950`}>
+                    className={`${styles.collectedMark} absolute inset-e-[2cqw] top-[2cqw] grid size-[4cqw] place-items-center rounded-full bg-(--accent) text-white dark:text-teal-950`}>
                     <Check aria-hidden="true" className="size-[2.5cqw]" />
                   </span>
                 </label>
@@ -298,10 +292,7 @@ export function SignupShowcase() {
             <div className="absolute bottom-[8%] left-[7%] z-20 w-[44%] rounded-xl border bg-card/95 p-[2.5cqw] shadow-sm backdrop-blur-sm">
               <div className="mb-[2cqw] flex items-center justify-between gap-[1.5cqw]">
                 <div className="flex items-center gap-[1.3cqw]">
-                  <Plane
-                    aria-hidden="true"
-                    className="size-[2.8cqw] shrink-0 text-teal-700 dark:text-teal-300"
-                  />
+                  <Plane aria-hidden="true" className="size-[2.8cqw] shrink-0 text-(--accent)" />
 
                   <span className="wrap-anywhere text-xs/4 font-semibold">{t("itinerary")}</span>
                 </div>
@@ -316,7 +307,7 @@ export function SignupShowcase() {
                     data-stop={index}
                     className={`${styles.stop} relative flex items-center gap-[1.5cqw] rounded-md px-[1.2cqw] py-[1.4cqw]`}>
                     <span
-                      className={`${styles.stopMarker} relative z-10 size-[1.2cqw] shrink-0 rounded-full border border-teal-700 bg-card dark:border-teal-300`}
+                      className={`${styles.stopMarker} relative z-10 size-[1.2cqw] shrink-0 rounded-full border border-(--accent) bg-card`}
                     />
 
                     <span className="font-mono text-xs/4 text-muted-foreground">0{index + 1}</span>
@@ -333,9 +324,7 @@ export function SignupShowcase() {
               <div className="mt-[2cqw] grid grid-cols-3 gap-[.8cqw]">
                 {DESTINATIONS.map(({ label }, index) => (
                   <span key={label} data-stop={index} className="h-[.6cqw] rounded-full bg-muted">
-                    <span
-                      className={`${styles.progress} block size-full rounded-full bg-teal-700 dark:bg-teal-300`}
-                    />
+                    <span className={`${styles.progress} block size-full rounded-full bg-(--accent)`} />
                   </span>
                 ))}
               </div>
@@ -355,9 +344,9 @@ export function SignupShowcase() {
               </div>
 
               <div className="mt-[1.8cqw] flex h-[.85cqw] gap-[.5cqw]">
-                <span className="w-[45%] rounded-full bg-teal-700 dark:bg-teal-300" />
-                <span className="w-[30%] rounded-full bg-teal-700/55 dark:bg-teal-300/55" />
-                <span className="w-[25%] rounded-full bg-teal-700/20 dark:bg-teal-300/20" />
+                <span className="w-[45%] rounded-full bg-(--accent)" />
+                <span className="w-[30%] rounded-full bg-(--accent)/55" />
+                <span className="w-[25%] rounded-full bg-(--accent)/20" />
               </div>
             </div>
 
@@ -409,7 +398,7 @@ export function SignupShowcase() {
           {FEATURES.map(({ Icon, title, description }) => (
             <li key={title} className="flex min-w-0 flex-col gap-2">
               <div className="flex items-center gap-2">
-                <Icon aria-hidden="true" className="size-5 shrink-0 text-teal-700 dark:text-teal-300" />
+                <Icon aria-hidden="true" className="size-5 shrink-0 text-(--accent)" />
 
                 <span className="text-sm font-medium leading-snug">{t(title)}</span>
               </div>

@@ -49,13 +49,7 @@ export function DemoView({ ownAccount }: { ownAccount: boolean }) {
   }
 
   return (
-    <AccessShell
-      title={t("demoTitle")}
-      footer={
-        <Link href="/" className="text-foreground font-medium hover:underline underline-offset-4">
-          {t("backHome")}
-        </Link>
-      }>
+    <AccessShell title={t("demoTitle")} footer={<Link href="/">{t("backHome")}</Link>}>
       <div ref={startOnce} className="grid gap-4">
         <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
           {t(ownAccount ? "demoOwnAccount" : "demoDescription")}

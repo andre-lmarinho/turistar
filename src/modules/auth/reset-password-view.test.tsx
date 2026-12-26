@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "@/i18n/locales/en.json";
@@ -15,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mocks.params,
 }));
-vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/modules/shell/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/exchangeResetPasswordSession", () => ({
   exchangeResetPasswordSession: mocks.exchange,
 }));
@@ -29,11 +28,7 @@ beforeEach(() => {
 describe("ResetPasswordView", () => {
   it("shows recovery options when the reset link is invalid", async () => {
     mocks.exchange.mockRejectedValue(new Error("Expired"));
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <ResetPasswordView nextPath="/u/profile" />
-      </NextIntlClientProvider>
-    );
+    render(<ResetPasswordView nextPath="/u/profile" />);
 
     expect(await screen.findByText(en.invalidResetLink)).toBeVisible();
 
@@ -47,11 +42,7 @@ describe("ResetPasswordView", () => {
 
   it.each([true, false])("shows the correct result after password update (success=%s)", async (ok) => {
     if (!ok) mocks.update.mockRejectedValue(new Error("Internal update failure"));
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <ResetPasswordView nextPath={null} />
-      </NextIntlClientProvider>
-    );
+    render(<ResetPasswordView nextPath={null} />);
 
     await waitFor(() => expect(screen.getByRole("button", { name: en.updatePassword })).toBeEnabled());
     fireEvent.change(screen.getByLabelText(en.newPassword), { target: { value: "safe-password" } });

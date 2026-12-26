@@ -32,13 +32,7 @@ export function ForgotPasswordView({ nextPath }: { nextPath: string | null }) {
   return (
     <AccessShell
       title={t("forgotPasswordTitle")}
-      footer={
-        <Link
-          href={buildLoginHref(nextPath)}
-          className="text-foreground font-medium hover:underline underline-offset-4">
-          {t("backToLogin")}
-        </Link>
-      }>
+      footer={<Link href={buildLoginHref(nextPath)}>{t("backToLogin")}</Link>}>
       <Form
         form={formMethods}
         onSubmit={handleSubmit}
@@ -48,7 +42,6 @@ export function ForgotPasswordView({ nextPath }: { nextPath: string | null }) {
         <EmailField
           label={t("email")}
           placeholder={t("emailPlaceholder")}
-          autoComplete="email"
           readOnly={formState.isSubmitting}
           required
           {...register("email", {

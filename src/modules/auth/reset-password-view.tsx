@@ -67,11 +67,7 @@ export function ResetPasswordView({ nextPath }: { nextPath: string | null }) {
   return (
     <AccessShell
       title={t("resetPasswordTitle")}
-      footer={
-        <Link href={buildLoginHref(nextPath)} className="text-foreground hover:underline">
-          {t("backToLogin")}
-        </Link>
-      }>
+      footer={<Link href={buildLoginHref(nextPath)}>{t("backToLogin")}</Link>}>
       {exchangeState === "validating" ? (
         <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
           <Spinner className="size-4 shrink-0" />
