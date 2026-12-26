@@ -1,3 +1,5 @@
+import type { PlaceKind } from "./lib/placeKinds";
+
 export interface AutocompletePlace {
   name: string;
   latitude: number;
@@ -5,10 +7,17 @@ export interface AutocompletePlace {
   placeId?: string;
   formatted?: string;
   description?: string;
-  category?: string;
+  kind?: PlaceKind;
+  /** What the place is, in a few words. */
+  summary?: string;
+  /** Where it is: the neighborhood, the street, or the city and country when it is far away. */
+  area?: string;
+  imageUrl?: string;
   /** The ISO code, or the name when the provider has no code. */
   country?: string;
 }
+
+export type Coordinates = Pick<AutocompletePlace, "latitude" | "longitude">;
 
 /** A place that the traveler typed or picked. Only a picked one has more than its name. */
 export type Destination = Pick<AutocompletePlace, "name"> & Partial<AutocompletePlace>;
@@ -23,3 +32,6 @@ export type PlaceDetails = {
 };
 
 export const MIN_SEARCH_LENGTH = 3;
+
+/** How far from the destination a place still belongs to the trip. */
+export const REGION_RADIUS_KM = 40;

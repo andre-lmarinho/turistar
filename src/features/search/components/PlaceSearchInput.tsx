@@ -9,8 +9,10 @@ import { inputStyles } from "@/ui/components/inputs";
 import { popupStyles } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 import { usePlaceSuggestions } from "../hooks/usePlaceSuggestions";
+import { labelOfKind } from "../lib/placeKinds";
 import type { AutocompletePlace, PlaceSearch } from "../types";
 import { MIN_SEARCH_LENGTH } from "../types";
+import { PlacePhoto } from "./PlacePhoto";
 
 type Props = Omit<ComponentProps<"input">, "value" | "onChange"> & {
   source: PlaceSearch;
@@ -36,6 +38,8 @@ export function PlaceSearchInput({
   const open = requested && searchable;
   const { data, isError } = usePlaceSuggestions(source, searchable ? query : "", latitude, longitude);
   const busy = open && !data && !isError;
+  // A column of equal pins would say nothing.
+  const hasPhotos = data?.some(({ imageUrl }) => imageUrl) ?? false;
   return (
     <Autocomplete.Root
       value={value}
@@ -74,7 +78,9 @@ export function PlaceSearchInput({
                 {t("loadingDefault")}
               </Autocomplete.Status>
             ) : !data?.length ? (
-              <Autocomplete.Status className="block px-3 py-2">{t("noSuggestionsFound")}</Autocomplete.Status>
+              <Autocomplete.Status className="block px-3 py-2">
+                {t(source === "search" ? "noPlacesFound" : "noSuggestionsFound")}
+              </Autocomplete.Status>
             ) : null}
             <Autocomplete.List>
               {(place) => (
@@ -82,13 +88,12 @@ export function PlaceSearchInput({
                   key={place.placeId ?? `${place.name}:${place.latitude}:${place.longitude}`}
                   value={place}
                   onClick={() => onChange(place)}
-                  className="flex min-h-9 cursor-pointer flex-col justify-center gap-0.5 rounded-sm px-3 py-2 wrap-anywhere data-highlighted:bg-interactive-hover data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring">
-                  <span>{place.name}</span>
-                  {source === "search" ? (
-                    <span className="text-muted-foreground text-xs">
-                      {[place.formatted, place.category].filter(Boolean).join(" · ")}
-                    </span>
-                  ) : null}
+                  className="flex min-h-9 cursor-pointer items-center gap-3 rounded-sm px-3 py-2 wrap-anywhere data-highlighted:bg-interactive-hover data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring">
+                  {hasPhotos && <PlacePhoto src={place.imageUrl} />}
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span>{place.name}</span>
+                    {source === "search" && <PlaceSummary place={place} />}
+                  </span>
                 </Autocomplete.Item>
               )}
             </Autocomplete.List>
@@ -97,4 +102,12 @@ export function PlaceSearchInput({
       </Autocomplete.Portal>
     </Autocomplete.Root>
   );
+}
+
+/** What the place is and where, so that the traveler can tell two of the same name apart. */
+function PlaceSummary({ place: { kind, summary, area } }: { place: AutocompletePlace }) {
+  const t = useTranslations();
+  const text = [summary ?? (kind && t(labelOfKind(kind))), area].filter(Boolean).join(" · ");
+  if (!text) return null;
+  return <span className="line-clamp-2 text-xs text-muted-foreground first-letter:uppercase">{text}</span>;
 }

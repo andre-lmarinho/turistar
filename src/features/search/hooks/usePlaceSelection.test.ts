@@ -49,6 +49,18 @@ describe("usePlaceSelection", () => {
     });
   });
 
+  it("asks by coordinates for a place without an ID, and keeps its photo", async () => {
+    const fetch = vi.fn().mockResolvedValue(Response.json({ address: "Piazza di Trevi" }));
+    vi.stubGlobal("fetch", fetch);
+    const { result } = renderHook(() => usePlaceSelection());
+    const fountain = { name: "Fontana di Trevi", latitude: 41.9, longitude: 12.48, imageUrl: "fountain.jpg" };
+    await expect(result.current.selectPlace(fountain)).resolves.toMatchObject({
+      address: "Piazza di Trevi",
+      imageUrl: "fountain.jpg",
+    });
+    expect(fetch.mock.calls[0][0]).toBe("/api/places/details?lat=41.9&lon=12.48");
+  });
+
   it.each(["network", "http", "json"])("keeps suggestion data on a %s failure", async (failure) => {
     const fetch = vi.fn();
     if (failure === "network") fetch.mockRejectedValue(new Error("offline"));

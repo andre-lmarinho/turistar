@@ -115,7 +115,11 @@ exception: a server-only helper uses the privileged client and returns a boolean
 
 ## External services and demo
 
-- **Search:** Browser hooks call `/api/places/*`. Server handlers call Geoapify. Plan cover lookup can also request an image from Wikidata.
+- **Search:** Browser hooks call `/api/places/*`. Destinations come from Geoapify. Places in a trip come from Geoapify and
+  from the Wikipedia of the visitor's language, which adds well-known names and photos. The search stays within 40 km of the
+  destination, and looks further only when nothing there matches. Wikipedia needs no key, but allows 200 requests a minute
+  only to an app that names its address, so the requests carry `NEXT_PUBLIC_SITE_URL`. Without Wikipedia, the search uses
+  Geoapify alone. Plan cover lookup can also request an image from Wikidata.
 - **Maps:** Leaflet shows the activities. `/api/tiles/*` requests CARTO tiles with a server-side key.
 - **Analytics:** the optional [PostHog provider](src/app/PostHogProvider.tsx) records page views,
   duration, and signed-in account IDs. Configuration is listed in [Contributing](CONTRIBUTING.md#configuration).
