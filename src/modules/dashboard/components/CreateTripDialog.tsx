@@ -1,20 +1,21 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { addDays, differenceInCalendarDays, format } from "date-fns";
+import { addDays, differenceInCalendarDays } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { DateRange } from "react-day-picker";
-import { useController, useForm } from "react-hook-form";
+import { useController, useForm, useWatch } from "react-hook-form";
 
+import { formatDay } from "@/features/activity/lib/dayOperations";
 import { tripNameSuggestion } from "@/features/plan/lib/tripNameSuggestion";
 import type { NewTrip } from "@/features/plan/types";
-import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
-import type { AutocompletePlace } from "@/features/search/types";
+import { DestinationField, destinationShortName } from "@/features/search/components/DestinationField";
+import type { Destination } from "@/features/search/types";
 import { planPath } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
-import { DateRangePicker, FieldErrorMessage, Form, InputField } from "@/ui/components/inputs";
+import { DateRangePicker, FieldErrorMessage, Form, InputField, Label } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
 
 type InitialCountry = {
@@ -22,8 +23,9 @@ type InitialCountry = {
   country: string;
 };
 
-export const { handle: createTripDialogHandle, Trigger: CreateTripDialogTrigger } =
-  createDialog<InitialCountry>();
+const { handle: createTripDialogHandle, Trigger: CreateTripDialogTrigger } = createDialog<InitialCountry>();
+
+export { CreateTripDialogTrigger };
 
 export function CreateTripDialog() {
   const router = useRouter();
@@ -63,14 +65,10 @@ export function CreateTripDialog() {
 }
 
 type TripCreationValues = {
-  destination: Pick<AutocompletePlace, "name"> & Partial<AutocompletePlace>;
+  destination: Destination;
   range: DateRange | null;
   titleOverride: string | null;
 };
-
-function shortName(name: string) {
-  return name.split(",")[0].trim();
-}
 
 function TripCreationForm({
   initialCountry,
@@ -91,13 +89,7 @@ function TripCreationForm({
     },
   });
   const { control } = form;
-  const destination = useController({
-    control,
-    name: "destination",
-    rules: {
-      validate: (place) => Boolean(shortName(place.name)) || "chooseDestination",
-    },
-  });
+  const place = useWatch({ control, name: "destination" });
   const title = useController({
     control,
     name: "titleOverride",
@@ -113,9 +105,8 @@ function TripCreationForm({
     },
   });
   const { from, to } = dates.field.value ?? {};
-  const place = destination.field.value;
 
-  const name = shortName(place.name);
+  const name = destinationShortName(place);
   const suggestion = from && to ? tripNameSuggestion(from, to) : null;
   const suggestedTitle =
     name && suggestion
@@ -137,8 +128,8 @@ function TripCreationForm({
           country: place.country,
           placeId: place.placeId,
         },
-        startDate: format(from, "yyyy-MM-dd"),
-        endDate: format(to, "yyyy-MM-dd"),
+        startDate: formatDay(from).id,
+        endDate: formatDay(to).id,
       });
     } catch (err) {
       console.error("Failed to create plan", {
@@ -151,25 +142,7 @@ function TripCreationForm({
 
   return (
     <Form form={form} onSubmit={submit} noValidate className="grid gap-5 p-4 sm:p-5">
-      <div className="grid gap-2">
-        <label htmlFor="dest-input" className="text-sm font-medium">
-          {t("destinationLabel")}
-        </label>
-        <PlaceSearchInput
-          {...destination.field}
-          id="dest-input"
-          source="city-country"
-          value={place.name}
-          onChange={(value) =>
-            destination.field.onChange(typeof value === "string" ? { name: value } : value)
-          }
-          placeholder={t("destinationLabel")}
-          disabled={loading}
-          aria-invalid={destination.fieldState.invalid}
-          aria-describedby={destination.fieldState.invalid ? "destination-error" : undefined}
-        />
-        <FieldErrorMessage fieldName="destination" id="destination-error" />
-      </div>
+      <DestinationField id="dest-input" disabled={loading} />
       <InputField
         {...title.field}
         id="trip-name"
@@ -178,15 +151,14 @@ function TripCreationForm({
         disabled={loading}
       />
       <div className="grid gap-2">
-        <label id="daterange-label" htmlFor="travel-dates" className="text-sm font-medium">
+        <Label id="daterange-label" htmlFor="travel-dates" className="mb-0">
           {t("travelDatesLabel")}
-        </label>
+        </Label>
         <DateRangePicker
           {...dates.field}
           id="travel-dates"
           value={dates.field.value ?? undefined}
           onChange={(value) => dates.field.onChange(value ?? null)}
-          resetOnSelect
           disabled={loading}
           aria-labelledby="daterange-label travel-dates"
           aria-describedby={dates.fieldState.invalid ? "dates-error" : undefined}

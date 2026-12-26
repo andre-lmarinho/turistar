@@ -22,11 +22,10 @@ interface Props extends Omit<React.ComponentPropsWithoutRef<"button">, "value" |
   value: DateRange | undefined;
   onChange: (range: DateRange | undefined) => void;
   disabled?: boolean;
-  resetOnSelect?: boolean;
 }
 
 export const DateRangePicker = React.forwardRef<HTMLButtonElement, Props>(function DateRangePicker(
-  { className, value, onChange, disabled = false, resetOnSelect = false, ...props },
+  { className, value, onChange, disabled = false, ...props },
   ref
 ) {
   const [open, setOpen] = React.useState(false);
@@ -55,11 +54,11 @@ export const DateRangePicker = React.forwardRef<HTMLButtonElement, Props>(functi
         <span className="min-w-0 flex-1 truncate text-start">{label}</span>
         <CalendarIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
       </PopoverTriggerButton>
-      <PopoverContent aria-label={t("pickDateRange")} align="start" side="bottom" sideOffset={8}>
+      <PopoverContent aria-label={t("pickDateRange")} align="start">
         <Calendar
           locale={locale}
           mode="range"
-          resetOnSelect={resetOnSelect}
+          resetOnSelect
           selected={value}
           onSelect={onChange}
           defaultMonth={value?.from}

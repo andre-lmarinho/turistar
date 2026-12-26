@@ -14,7 +14,6 @@ type PopoverContentProps = React.HTMLAttributes<HTMLDivElement> & {
   title?: string;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
-  sideOffset?: number;
   anchor?: PopoverPrimitive.Positioner.Props["anchor"];
   keepMounted?: boolean;
 };
@@ -25,7 +24,6 @@ function PopoverContent({
   children,
   align = "center",
   side = "bottom",
-  sideOffset = 4,
   anchor,
   keepMounted,
   ...props
@@ -39,7 +37,7 @@ function PopoverContent({
         anchor={anchor}
         align={align}
         side={side}
-        sideOffset={sideOffset}
+        sideOffset={8}
         positionMethod="fixed"
         collisionPadding={16}
         className="z-60">

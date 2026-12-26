@@ -40,7 +40,6 @@ export function TravelMap({ destinations }: TravelMapProps) {
     queryFn: ({ signal }) => loadMapCountries(signal),
     staleTime: Infinity,
     retry: false,
-    refetchOnWindowFocus: false,
   });
 
   const countries = useMemo(() => buildCountrySummaries(destinations), [destinations]);
@@ -128,7 +127,6 @@ export function TravelMap({ destinations }: TravelMapProps) {
                   title={selected.name}
                   anchor={selected.anchor}
                   side="top"
-                  sideOffset={8}
                   className="w-64 space-y-3 rounded-lg p-3">
                   {selectedSummary && (
                     <>
@@ -160,7 +158,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
 
                               <ChevronRight
                                 aria-hidden="true"
-                                className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+                                className="size-4 shrink-0 text-muted-foreground"
                               />
                             </Link>
                           </li>

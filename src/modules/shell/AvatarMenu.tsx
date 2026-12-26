@@ -54,9 +54,7 @@ export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
         <PopoverContent
           aria-label={t("accountMenu")}
           className="w-48 max-w-[calc(100vw-2rem)] p-1"
-          side="bottom"
-          align="end"
-          sideOffset={8}>
+          align="end">
           <p className="px-2 py-1.5 text-muted-foreground truncate text-xs">
             {displayName ?? t("travelerFallback")}
           </p>
