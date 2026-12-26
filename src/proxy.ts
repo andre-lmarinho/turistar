@@ -2,7 +2,6 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { clientEnv } from "@/lib/env/clientEnv";
 import { buildCsp } from "@/lib/security/securityHeaders";
-import { isE2E } from "@/supabase/e2e";
 
 // It exists for the two jobs that cannot live anywhere else: refreshing the
 // Supabase session cookie on navigation (a Server Component cannot write
@@ -26,11 +25,6 @@ export async function proxy(request: NextRequest) {
     return next;
   };
   let response = createResponse();
-
-  // E2E runs against a mocked Supabase; server components own auth there.
-  if (isE2E) {
-    return response;
-  }
 
   const supabase = createServerClient(
     clientEnv.NEXT_PUBLIC_SUPABASE_URL,

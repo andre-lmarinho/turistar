@@ -6,12 +6,15 @@ import { cookies } from "next/headers";
 
 import { clientEnv } from "@/lib/env/clientEnv";
 
-import { getE2EClient } from "./e2e";
 import type { Database } from "./types";
 
 export function createSupabaseServerClient(): SupabaseClient<Database> {
-  const e2eClient = getE2EClient();
-  if (e2eClient) return e2eClient;
+  // The bundler removes the mock from production only while this check is written out here.
+  if (process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_E2E === "1") {
+    const { getSupabaseServerMock } =
+      require("../../tests/e2e/mocks/supabase/server") as typeof import("../../tests/e2e/mocks/supabase/server");
+    return getSupabaseServerMock();
+  }
 
   const cookieStorePromise = cookies();
 

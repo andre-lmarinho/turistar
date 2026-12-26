@@ -1,7 +1,5 @@
 import "server-only";
 
-import { isE2E } from "@/supabase/e2e";
-
 import type { AutocompletePlace } from "../types";
 
 interface Place {
@@ -37,9 +35,8 @@ async function geocode(
   kind: "autocomplete" | "search",
   text: string,
   limit: number,
-  near: Coordinates | undefined
+  near?: Coordinates
 ): Promise<Place[]> {
-  if (isE2E) return [];
   const params = new URLSearchParams({ text, format: "json", limit: String(limit) });
   if (near) params.set("bias", `proximity:${near.longitude},${near.latitude}`);
   const places = await request(`v1/geocode/${kind}`, params);
@@ -62,9 +59,9 @@ function toAutocompletePlace(place: Place, name: string): AutocompletePlace {
 const DESTINATION_TYPES = ["city", "state", "country"];
 
 /** Suggests trip destinations, with cities before states and countries. */
-export async function searchDestinations(text: string, near?: Coordinates): Promise<AutocompletePlace[]> {
+export async function searchDestinations(text: string): Promise<AutocompletePlace[]> {
   const rank = (place: Place) => DESTINATION_TYPES.indexOf(place.result_type ?? "");
-  return (await geocode("autocomplete", text, 5, near))
+  return (await geocode("autocomplete", text, 5))
     .filter((place) => rank(place) >= 0)
     .sort((a, b) => rank(a) - rank(b))
     .map((place) => toAutocompletePlace(place, place.formatted ?? place.name ?? text));
