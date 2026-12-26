@@ -56,7 +56,7 @@ export function ExpenseDialog({ ledger, days }: ExpenseDialogProps) {
         const isEditing = payload !== undefined;
 
         return (
-          <DialogContent className="w-[calc(100%-2rem)] max-w-xl">
+          <DialogContent className="max-w-xl">
             <DialogHeader
               title={t(isEditing ? "editEntry" : "addExpense")}
               description={t(isEditing ? "editExpenseDescription" : "addExpenseDescription")}

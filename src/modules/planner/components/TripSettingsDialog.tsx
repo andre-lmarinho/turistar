@@ -107,7 +107,7 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
         if (dirty) setDiscardOpen(true);
         else onClose();
       }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-xl">
+      <DialogContent className="max-w-xl">
         <DialogHeader title={t("tripSettings")} description={t("tripSettingsHint")} closeDisabled={busy} />
         <Form form={form} noValidate className="grid gap-5 p-4 sm:p-5" onSubmit={save}>
           <DestinationField id="trip-destination" disabled={busy} />
