@@ -16,6 +16,8 @@ export const ActivitySchema = z.object({
   budget: z.number().optional(),
   latitude: z.number().optional(),
   longitude: z.number().optional(),
+  /** Whether each person, by user ID, wants this. An update changes only the people it names. */
+  votes: z.record(z.string(), z.boolean()).optional(),
 });
 
 export type Activity = z.infer<typeof ActivitySchema>;

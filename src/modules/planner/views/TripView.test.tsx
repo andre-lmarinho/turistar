@@ -238,6 +238,31 @@ describe("ideas", () => {
     expect(inform).toHaveBeenCalledWith("Aquarium is now on Tue, Jul 06");
   });
 
+  it("votes for an idea, and shows who wants it", () => {
+    const person = (userId: string) => ({
+      userId,
+      tier: "member" as const,
+      displayName: userId,
+      photoUrl: null,
+    });
+    const onVote = vi.fn();
+    const voting = (voters: string[]) => ({ viewerId: "Bia", votersOf: () => voters.map(person), onVote });
+    const { rerender } = render(view(IDEAS_ID));
+    expect(screen.queryByRole("button", { name: "Vote for Aquarium" })).not.toBeInTheDocument();
+
+    rerender(view(IDEAS_ID, { voting: voting(["Ana"]) }));
+    expect(screen.getByRole("img", { name: "Votes: Ana" })).toBeInTheDocument();
+    const heart = screen.getByRole("button", { name: "Vote for Aquarium" });
+    expect(heart).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(heart);
+    expect(onVote).toHaveBeenLastCalledWith("idea-1", true);
+
+    rerender(view(IDEAS_ID, { voting: voting(["Ana", "Bia"]) }));
+    expect(heart).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(heart);
+    expect(onVote).toHaveBeenLastCalledWith("idea-1", false);
+  });
+
   it("adds to the ideas, and explains them while there are none", () => {
     renderDialogPayload();
     render(view(IDEAS_ID, { ideas: [] }));

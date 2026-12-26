@@ -12,6 +12,7 @@ import { ActivityDrag } from "../components/ActivityDrag";
 import { DayNavigation } from "../components/DayNavigation";
 import { DaySection } from "../components/DaySection";
 import { IdeasSection } from "../components/IdeasSection";
+import type { Voting } from "../hooks/useVoting";
 
 /** The map keeps its places clear of this panel. */
 export const ITINERARY_PANEL_ID = "trip-itinerary-panel";
@@ -19,6 +20,7 @@ export const ITINERARY_PANEL_ID = "trip-itinerary-panel";
 const panelWidth = "md:[--itinerary-width:clamp(18rem,28vw,27rem)]";
 
 interface TripViewProps extends Itinerary {
+  voting?: Voting;
   /** Shows on top until the trip has an activity or an idea. */
   emptyState?: ReactNode;
   /** `IDEAS_ID` shows the ideas. Null shows every day. */
@@ -30,6 +32,7 @@ interface TripViewProps extends Itinerary {
 export function TripView({
   days,
   ideas,
+  voting,
   emptyState,
   selectedDayId,
   onSelectDay,
@@ -63,7 +66,13 @@ export function TripView({
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-2 scrollbar-thin [scrollbar-color:var(--border)_transparent]">
               {start}
               {selectedDayId === IDEAS_ID ? (
-                <IdeasSection days={days} ideas={ideas} single={!start} onActivityMove={onActivityMove} />
+                <IdeasSection
+                  days={days}
+                  ideas={ideas}
+                  single={!start}
+                  voting={voting}
+                  onActivityMove={onActivityMove}
+                />
               ) : (
                 <ol aria-label={t("daysLabel")} className="space-y-3">
                   {days.map((day, index) =>

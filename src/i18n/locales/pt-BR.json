@@ -342,5 +342,8 @@
   "chooseDay": "Escolher dia",
   "chooseDayFor": "Escolher um dia para {title}",
   "ideaBudgetHint": "Entra no orçamento quando a ideia ganhar um dia.",
-  "ideaPlanned": "{title} foi para {day}"
+  "ideaPlanned": "{title} foi para {day}",
+  "vote": "Votar",
+  "voteFor": "Votar em {title}",
+  "votedBy": "Votos: {names}"
 }

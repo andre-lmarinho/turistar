@@ -27,6 +27,7 @@ import { TripSettingsDialog } from "./components/TripSettingsDialog";
 import { TripCurrency } from "./hooks/useMoney";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
 import { useToday } from "./hooks/useToday";
+import { useVoting } from "./hooks/useVoting";
 
 import { BoardView } from "./views/BoardView";
 import { BudgetView } from "./views/BudgetView/BudgetView";
@@ -112,7 +113,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
   const t = useTranslations();
   const {
     days,
-    ideas,
+    ideas: savedIdeas,
     createActivity,
     updateActivity,
     deleteActivity,
@@ -126,6 +127,13 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
     range,
     changeRange,
   } = usePlannerDocument(planId, experience.initialItinerary);
+  const { ideas, voting } = useVoting({
+    planId,
+    viewerId: experience.viewerUserId,
+    ideas: savedIdeas,
+    updateActivity,
+    enabled: !experience.isDemo,
+  });
   const syncing = isPending || isLoading;
   const destinationCoordinates = useDestinationCoordinates(trip.coordinates ? undefined : trip.destination);
   const destCoords = trip.coordinates ?? destinationCoordinates;
@@ -228,6 +236,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
               <TripView
                 days={days}
                 ideas={ideas}
+                voting={voting}
                 emptyState={
                   days.length > 0 && (
                     <ExploreCard
@@ -255,7 +264,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
           {mode === "kanban" || mode === "map" ? (
             <>
               <div className="hidden min-h-0 min-w-0 flex-1 md:flex">
-                <BoardView days={days} ideas={ideas} onActivityMove={moveActivity} />
+                <BoardView days={days} ideas={ideas} voting={voting} onActivityMove={moveActivity} />
               </div>
               <div className="flex min-h-0 min-w-0 flex-1 flex-col md:hidden">
                 <DayNavigation

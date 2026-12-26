@@ -59,6 +59,8 @@ Events that arrive out of order wait in a buffer. Missing versions trigger a fet
 - **Drag and drop:** `getActivityDestination` finds the insertion point in the current days, and the UI marks it with a line.
   Cards stay in place until the drop, which sends one move.
 - **Ideas:** activities without a day live in `ideas`, beside `days`. Activity operations reach them with `IDEAS_ID` where a day ID would be. Day operations never change them.
+- **Votes:** `votes` holds one answer per person. An update changes only the people it names, so two votes at the same time both count.
+  The server does not check who votes for whom. Like every itinerary edit, it trusts the people on the trip.
 - **Dates:** shifting a range without changing its length keeps activities on the same trip-day. Resizing keeps overlapping dates and moves activities from removed days to the first or last remaining day.
 
 The reducer applies events in server version order. Edits to different fields combine. For the same field, the later event wins.
