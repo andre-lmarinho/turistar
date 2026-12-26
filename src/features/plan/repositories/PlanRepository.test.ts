@@ -36,27 +36,6 @@ describe("PlanRepository", () => {
     expect(chain.eq).toHaveBeenCalledWith(column, "value");
   });
 
-  it("clears stored coordinates when the destination is free text", async () => {
-    const { supabase, chain } = buildTableMock("plans", { data: { id: "plan-1" }, error: null });
-
-    await new PlanRepository(supabase).updatePlan("plan-1", { destination: { name: "Somewhere" } });
-
-    expect(chain.update).toHaveBeenCalledWith({
-      destination_name: "Somewhere",
-      destination_country: null,
-      latitude: null,
-      longitude: null,
-    });
-  });
-
-  it("changes only the given fields and stores a blank description as none", async () => {
-    const { supabase, chain } = buildTableMock("plans", { data: { id: "plan-1" }, error: null });
-
-    await new PlanRepository(supabase).updatePlan("plan-1", { description: "" });
-
-    expect(chain.update).toHaveBeenCalledWith({ description: null });
-  });
-
   it("reports a failed dashboard query instead of showing no plans", async () => {
     const { supabase } = buildRpcMock("get_user_plan_summaries", {
       data: null,

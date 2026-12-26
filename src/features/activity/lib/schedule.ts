@@ -5,7 +5,7 @@ function timeToMinutes(time: string): number | null {
 }
 
 function timeFromMinutes(minutes: number): string {
-  const normalized = ((minutes % 1440) + 1440) % 1440;
+  const normalized = minutes % 1440;
   const hours = Math.floor(normalized / 60);
   const remainder = normalized % 60;
   return `${String(hours).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;

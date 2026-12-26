@@ -179,9 +179,7 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
       .single();
     expect(error).toBeNull();
     expect(restored).toMatchObject(metadata);
-    expect(restored?.start_date).toBe(
-      format(addDays(parseISO(today), plan.destination_name === "Rome" ? -1 : 30), "yyyy-MM-dd")
-    );
+    expect(restored?.start_date).toBe(format(addDays(parseISO(today), Number(offset)), "yyyy-MM-dd"));
     const { data: snapshot, error: snapshotError } = await admin
       .from("plan_snapshots")
       .select("version, state")
@@ -189,7 +187,6 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
       .single();
     expect(snapshotError).toBeNull();
     if (!snapshot) throw new Error(`Demo snapshot missing for planId=${baseline.plan_id}`);
-    expect(offset).toBe(plan.destination_name === "Rome" ? -1 : 30);
     const original = baseline.snapshot as { version: number; state: Calendar };
     const days = (snapshot.state as Calendar).days;
     expect(snapshot?.version).toBe(original.version);

@@ -50,9 +50,15 @@ it("patches settings independently and prevents writes from outside the trip", a
   expect(await new PlanRepository(member.client).fetchPlan("id", planId)).toMatchObject({
     title: "New trip title",
   });
-  await repo.updatePlan(planId, { description: null });
+  await repo.updatePlan(planId, { description: "" });
   expect(await repo.fetchPlan("id", planId)).toMatchObject({
     description: null,
     destination: "Quito",
+  });
+  await repo.updatePlan(planId, { destination: { name: "Somewhere" } });
+  expect(await repo.fetchPlan("id", planId)).toMatchObject({
+    destination: "Somewhere",
+    latitude: null,
+    longitude: null,
   });
 });

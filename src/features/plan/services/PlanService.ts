@@ -15,6 +15,10 @@ import { buildDaysFromRange } from "../lib/buildDaysFromRange";
 import { PlanRepository } from "../repositories/PlanRepository";
 import type { NewTrip, PlannerExperience, TripChanges, UserDestination, UserPlannerSummary } from "../types";
 
+function displayTitle({ title, destination }: { title: string | null; destination: string | null }): string {
+  return title?.trim() || destination || "Untitled plan";
+}
+
 export class PlanService {
   constructor(
     private readonly repo: PlanRepository,
@@ -30,12 +34,11 @@ export class PlanService {
       this.eventsRepo.fetchSnapshot(plan.id),
       this.budgetRepo.fetchEntries(plan.id),
     ]);
-    const destination = plan.destination ?? "Destination TBD";
 
     return {
       planId: plan.id,
-      title: plan.title?.trim() || destination,
-      destination,
+      title: displayTitle(plan),
+      destination: plan.destination ?? "",
       description: plan.description,
       coordinates:
         plan.latitude !== null && plan.longitude !== null
@@ -54,7 +57,7 @@ export class PlanService {
   async getUserDashboard(): Promise<{ plans: UserPlannerSummary[]; destinations: UserDestination[] }> {
     const summaries = (await this.repo.fetchPlanSummaries()).map((summary) => ({
       ...summary,
-      title: summary.title?.trim() || summary.destination || "Untitled plan",
+      title: displayTitle(summary),
     }));
 
     return {
