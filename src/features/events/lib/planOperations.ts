@@ -1,5 +1,6 @@
 import { activityGroups, formatDay } from "@/features/activity/lib/dayOperations";
 import { midpoint, POSITION_SCALE } from "@/features/activity/lib/gapOrdering";
+import { addNights, isStay, nightsBetween } from "@/features/activity/lib/stays";
 import type { ActivityGroup, DayPlan, Itinerary } from "@/features/activity/types";
 import type { PlanOperation } from "../types";
 import { applyEvent, normalizeItinerary } from "./eventReducer";
@@ -111,6 +112,11 @@ export function changeDateRangeOperations(days: DayPlan[], dates: Date[]): PlanO
         beforeActivityId,
       })) {
         append(operation);
+      }
+      // A shift moves the whole stay. A resize keeps the check-out date.
+      if (isStay(activity) && days.length !== dates.length) {
+        const nights = nightsBetween(target.id, addNights(day.id, activity.nights));
+        append({ type: "activity.updated", payload: { activityId: activity.id, patch: { nights } } });
       }
     }
     // A collaborator can add an activity between this edit and its replay.

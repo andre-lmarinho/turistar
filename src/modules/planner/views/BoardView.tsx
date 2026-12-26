@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { memo, useCallback, useRef } from "react";
 
+import type { Stay } from "@/features/activity/lib/stays";
 import type { Itinerary } from "@/features/activity/types";
 import type { ActivityDestination, ActivityMove } from "@/features/events/lib/planOperations";
 
@@ -14,6 +15,7 @@ import { useToday } from "../hooks/useToday";
 import type { Voting } from "../hooks/useVoting";
 
 interface BoardProps extends Itinerary {
+  stays: Stay[];
   voting?: Voting;
   onActivityMove: (activityId: string, destination: ActivityDestination) => void;
   onIdeasPlan: (moves: ActivityMove[]) => void;
@@ -31,6 +33,7 @@ const scrollIntoStart = (column: HTMLLIElement | null) =>
 export const BoardView = memo(function Board({
   days,
   ideas,
+  stays,
   voting,
   onActivityMove,
   onIdeasPlan,
@@ -91,7 +94,7 @@ export const BoardView = memo(function Board({
         </li>
         {days.map((day, dayIndex) => (
           <li key={day.id} ref={day.id === today ? scrollIntoStart : undefined} className={columnStyles}>
-            <DaySection day={day} dayNumber={dayIndex + 1} />
+            <DaySection day={day} dayNumber={dayIndex + 1} stays={stays} />
           </li>
         ))}
       </ul>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { activityGroups } from "@/features/activity/lib/dayOperations";
+import type { Stay } from "@/features/activity/lib/stays";
 import type { Activity, DayPlan, Itinerary } from "@/features/activity/types";
 import { applyEvent } from "@/features/events/lib/eventReducer";
 import {
@@ -72,6 +73,20 @@ export const lisbonIdeas: Activity[] = [
 ];
 
 export const emptyDays: DayPlan[] = lisbonDays.map((day) => ({ ...day, activities: [] }));
+
+const hotel: Activity = {
+  id: "hotel",
+  title: "Hotel Lisboa Plaza",
+  address: "Travessa do Salitre 7, Lisbon",
+  latitude: 38.7196,
+  longitude: -9.1468,
+  startTime: "15:00",
+  checkOutTime: "11:00",
+  nights: lisbonDays.length - 1,
+};
+export const lisbonStays: Stay[] = [
+  { activity: hotel, checkIn: lisbonDays[0].id, checkOut: lisbonDays[lisbonDays.length - 1].id },
+];
 
 /** Keeps the trip in memory, so dragging an activity works as in the planner. */
 export function useStoryDays(initialDays: DayPlan[], initialIdeas: Activity[] = []) {

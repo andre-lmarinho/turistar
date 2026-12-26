@@ -203,3 +203,26 @@ describe("ideas", () => {
     expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "i1" });
   });
 });
+
+it("shows a stay on each of its days, and never as a numbered activity", () => {
+  const days = ["2027-04-10", "2027-04-11", "2027-04-12"].map((id) => ({ id, label: "", activities: [] }));
+  const stays = [
+    {
+      activity: { id: "hotel", title: "Hotel", latitude: 3, longitude: 3, nights: 1 },
+      checkIn: "2027-04-10",
+      checkOut: "2027-04-11",
+    },
+  ];
+  const view = (selectedDayId: string | null) => (
+    <MapView days={days} stays={stays} destCoords={null} selectedDayId={selectedDayId} />
+  );
+  const titles = () => shared.markers.map(({ title }) => title);
+  const { rerender } = render(view(null));
+  expect(titles()).toEqual(["Hotel · Lodging"]);
+  shared.markers.length = 0;
+  rerender(view("2027-04-11"));
+  expect(titles()).toEqual(["Hotel · Lodging"]);
+  shared.markers.length = 0;
+  rerender(view("2027-04-12"));
+  expect(titles()).toEqual([]);
+});

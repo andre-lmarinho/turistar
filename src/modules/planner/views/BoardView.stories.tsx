@@ -3,13 +3,19 @@ import type { ComponentProps } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { BoardView } from "./BoardView";
-import { emptyDays, lisbonDays, lisbonIdeas, useStoryDays } from "./stories.fixtures";
+import { emptyDays, lisbonDays, lisbonIdeas, lisbonStays, useStoryDays } from "./stories.fixtures";
 
-function BoardViewStory({ days: initialDays, ideas: initialIdeas }: ComponentProps<typeof BoardView>) {
+function BoardViewStory({ days: initialDays, ideas: initialIdeas, stays }: ComponentProps<typeof BoardView>) {
   const { days, ideas, moveActivity, moveActivities } = useStoryDays(initialDays, initialIdeas);
   return (
     <div className="flex h-128 overflow-hidden rounded-xl border">
-      <BoardView days={days} ideas={ideas} onActivityMove={moveActivity} onIdeasPlan={moveActivities} />
+      <BoardView
+        days={days}
+        ideas={ideas}
+        stays={stays}
+        onActivityMove={moveActivity}
+        onIdeasPlan={moveActivities}
+      />
     </div>
   );
 }
@@ -17,7 +23,7 @@ function BoardViewStory({ days: initialDays, ideas: initialIdeas }: ComponentPro
 const meta = {
   title: "App/Planner/BoardView",
   component: BoardView,
-  args: { days: lisbonDays, ideas: lisbonIdeas, onActivityMove: () => {}, onIdeasPlan: () => {} },
+  args: { days: lisbonDays, ideas: lisbonIdeas, stays: [], onActivityMove: () => {}, onIdeasPlan: () => {} },
   render: (args) => <BoardViewStory {...args} />,
 } satisfies Meta<typeof BoardView>;
 
@@ -25,6 +31,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const Lodging: Story = {
+  args: { stays: lisbonStays },
+};
 
 export const NoActivities: Story = {
   args: { days: emptyDays, ideas: [] },

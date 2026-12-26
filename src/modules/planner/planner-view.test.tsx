@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { chooseSelectOption } from "@tests/utils/select";
 import { mockTRPC } from "@tests/utils/trpc";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
@@ -74,11 +75,6 @@ vi.mock("@/modules/planner/views/MapView", async () => {
     ),
   };
 });
-
-async function chooseSelectOption(trigger: HTMLElement, label: string) {
-  fireEvent.click(trigger);
-  fireEvent.keyDown(await screen.findByRole("option", { name: label }), { key: "Enter" });
-}
 
 beforeEach(() => {
   mockTRPC({ "viewer.plan.update": updatePlanMock });

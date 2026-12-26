@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseSelectOption } from "@tests/utils/select";
 import { mockTRPC } from "@tests/utils/trpc";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -522,4 +523,60 @@ it("vetoes a close request for an invalid edit and lets Cancel discard it", () =
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(updateActivity).not.toHaveBeenCalled();
+});
+
+describe("a stay", () => {
+  const hotel: Activity = { id: "hotel", title: "Hotel", nights: 1, startTime: "15:00", budget: 200 };
+
+  it("comes with the dates of the whole trip, and saves what the person adds", () => {
+    const createActivity = vi.fn(() => true);
+    openEditor({ isNew: true, createActivity });
+    fireEvent.click(screen.getByRole("button", { name: "Lodging" }));
+    expect(screen.getByRole("combobox", { name: "Check-in day" })).toHaveTextContent("Mon, Jan 01");
+    expect(screen.getByRole("combobox", { name: "Check-out day" })).toHaveTextContent("Tue, Jan 02");
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Hotel" } });
+    fireEvent.change(screen.getByLabelText("Check-out time"), { target: { value: "11:00" } });
+    fireEvent.change(screen.getByLabelText("Booking code"), { target: { value: "ABC123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add lodging" }));
+    expect(createActivity).toHaveBeenCalledExactlyOnceWith(days[0].id, {
+      id: expect.any(String),
+      title: "Hotel",
+      nights: 1,
+      checkOutTime: "11:00",
+      bookingCode: "ABC123",
+    });
+  });
+
+  it("leaves nothing behind when the person goes back to an activity", () => {
+    const createActivity = vi.fn(() => true);
+    openEditor({ isNew: true, createActivity });
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Park" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lodging" }));
+    fireEvent.change(screen.getByLabelText("Booking code"), { target: { value: "ABC123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Activity" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add activity" }));
+    expect(createActivity).toHaveBeenCalledExactlyOnceWith(days[0].id, {
+      id: expect.any(String),
+      title: "Park",
+    });
+  });
+
+  it("keeps the check-out when the check-in moves", async () => {
+    const moveActivity = vi.fn();
+    const updateActivity = vi.fn();
+    openEditor({ existing: { ...hotel, nights: 2 }, moveActivity, updateActivity });
+    expect(screen.queryByRole("button", { name: "Activity" })).not.toBeInTheDocument();
+    await chooseSelectOption(screen.getByRole("combobox", { name: "Check-in day" }), "Tue, Jan 02");
+    expect(moveActivity).toHaveBeenCalledWith("hotel", { toDayId: "2024-01-02" });
+    expect(updateActivity).toHaveBeenCalledWith("hotel", { nights: 1 });
+  });
+
+  it("does not move the check-in when the rest cannot be saved", async () => {
+    const moveActivity = vi.fn();
+    openEditor({ existing: { ...hotel, nights: 2 }, moveActivity });
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "" } });
+    await chooseSelectOption(screen.getByRole("combobox", { name: "Check-in day" }), "Tue, Jan 02");
+    expect(moveActivity).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter an activity title.")).toBeInTheDocument();
+  });
 });

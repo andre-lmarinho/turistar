@@ -18,6 +18,10 @@ export const ActivitySchema = z.object({
   longitude: z.number().optional(),
   /** Whether each person, by user ID, wants this. An update changes only the people it names. */
   votes: z.record(z.string(), z.boolean()).optional(),
+  /** Only a stay has nights. The first one is the night of the day it is in, and `startTime` is its check-in. */
+  nights: z.number().optional(),
+  checkOutTime: z.string().optional(),
+  bookingCode: z.string().optional(),
 });
 
 export type Activity = z.infer<typeof ActivitySchema>;

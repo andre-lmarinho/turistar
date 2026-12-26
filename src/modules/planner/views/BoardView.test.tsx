@@ -40,7 +40,7 @@ function renderDialogPayload() {
 
 describe("BoardView", () => {
   it("renders days and activities", () => {
-    render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} onIdeasPlan={vi.fn()} />);
+    render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} onIdeasPlan={vi.fn()} stays={[]} />);
 
     expect(screen.getByText("Mon, Jul 5")).toBeInTheDocument();
     expect(screen.getByText("Museum")).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe("BoardView", () => {
 
   it("opens the activity dialog for the day", () => {
     renderDialogPayload();
-    render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} onIdeasPlan={vi.fn()} />);
+    render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} onIdeasPlan={vi.fn()} stays={[]} />);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Add activity" })[0]);
 
@@ -68,6 +68,7 @@ it.each(["preview", "removed"])(
         days={[{ ...days[0], activities: [activity, preview] }]}
         onActivityMove={vi.fn()}
         onIdeasPlan={vi.fn()}
+        stays={[]}
       />
     );
     expect(screen.getAllByText("New remote title")).toHaveLength(activeId === "preview" ? 2 : 1);
@@ -78,13 +79,13 @@ it.each(["preview", "removed"])(
 
 it("opens the selected activity", () => {
   renderDialogPayload();
-  render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} onIdeasPlan={vi.fn()} />);
+  render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} onIdeasPlan={vi.fn()} stays={[]} />);
   fireEvent.click(screen.getByRole("button", { name: "Museum" }));
   expect(screen.getByRole("status", { name: "Dialog payload" })).toHaveTextContent(activity.id);
 });
 
 it("stops background drag scrolling when the mouse is released", () => {
-  render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} onIdeasPlan={vi.fn()} />);
+  render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} onIdeasPlan={vi.fn()} stays={[]} />);
   const board = screen.getByRole("list", { name: "Days" });
   fireEvent.mouseDown(board, { clientX: 100 });
   fireEvent.mouseMove(document, { clientX: 40 });
