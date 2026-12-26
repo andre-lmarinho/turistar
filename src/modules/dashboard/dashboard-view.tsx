@@ -5,6 +5,7 @@ import { HighlightedTrip } from "@/modules/dashboard/components/HighlightedTrip"
 import { TravelMap } from "@/modules/dashboard/components/TravelMap/TravelMap";
 import { TripsSection } from "@/modules/dashboard/components/TripsSection";
 import { arrangeTrips } from "@/modules/dashboard/lib/dashboardModel";
+import { KeepTrip } from "@/modules/shell/KeepTrip";
 import { Button } from "@/ui/components/button";
 
 interface DashboardViewProps {
@@ -24,6 +25,7 @@ export async function DashboardView({ plans, destinations }: DashboardViewProps)
       <h1 className="sr-only">{t("dashboardHeading")}</h1>
 
       <HighlightedTrip trip={highlighted} />
+      {highlighted?.inProgress ? <KeepTrip planId={highlighted.plan.id} /> : null}
       <TripsSection id="next-trips" title={t("nextTrips")} trips={next} />
       <TripsSection id="previous-trips" title={t("previousTrips")} trips={previous} />
       <TravelMap destinations={destinations} />

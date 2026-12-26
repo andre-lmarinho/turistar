@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { formatDay } from "@/features/activity/lib/dayOperations";
 import type { Itinerary } from "@/features/activity/types";
 import { useTRPC } from "@/trpc/client";
 import {
@@ -12,8 +13,9 @@ import {
   toEventInserts,
 } from "../lib/collaborationEngine";
 import { normalizeItinerary } from "../lib/eventReducer";
+import { localCopyKey, readLocalCopy, writeLocalCopy } from "../lib/localCopy";
 import { subscribeToEvents } from "../services/eventsRealtimeClient";
-import type { EventRecord, PlanOperation } from "../types";
+import type { EventRecord, PlanOperation, Snapshot } from "../types";
 
 class VersionGapError extends Error {
   constructor(
@@ -26,9 +28,18 @@ class VersionGapError extends Error {
   }
 }
 
-function createSession(initial: Itinerary) {
+/** A plan as its page brought it. The page can be a copy that this device kept. */
+export type OpenedPlan = {
+  planId: string;
+  viewerUserId: string;
+  initialItinerary: Snapshot;
+  /** When the server made the page, as an ISO date. */
+  loadedAt: string;
+};
+
+function createSession({ initialItinerary, loadedAt }: OpenedPlan) {
   // The first append creates the days, because a new plan has none on the server.
-  const { days: seed, ideas } = normalizeItinerary(initial);
+  const { days: seed, ideas } = normalizeItinerary(initialItinerary);
   const queue: CollaborationQueue = {
     loaded: false,
     confirmed: { days: seed, ideas, version: 0 },
@@ -38,6 +49,9 @@ function createSession(initial: Itinerary) {
   return {
     seed,
     queue,
+    pageVersion: initialItinerary.version,
+    /** When the server last confirmed something. */
+    syncedAt: Date.parse(loadedAt),
     seedRequired: false,
     seedQueued: false,
     active: true,
@@ -52,6 +66,7 @@ type Session = ReturnType<typeof createSession>;
 
 function acknowledge(session: Session, events: EventRecord[]) {
   session.queue = acknowledgeEvents(session.queue, events);
+  session.syncedAt = Date.now();
   const { received, confirmed } = session.queue;
   if (
     session.error instanceof VersionGapError &&
@@ -62,9 +77,27 @@ function acknowledge(session: Session, events: EventRecord[]) {
   }
 }
 
+/** Continues from the copy on this device when the page is older, or does not have all the edits. */
+function restoreCopy(session: Session, key: string) {
+  const copy = readLocalCopy(key);
+  if (!copy || (copy.pending.length === 0 && copy.confirmed.version <= session.pageVersion)) return;
+  session.queue = { ...session.queue, confirmed: copy.confirmed, pending: copy.pending };
+  session.seedQueued = copy.seedQueued;
+  session.syncedAt = copy.syncedAt;
+}
+
+/** Keeps a copy of a trip in progress, to read it without internet, and of edits that are not saved yet. */
+function saveCopy({ queue: { confirmed, pending }, seedQueued, syncedAt }: Session, key: string) {
+  const today = formatDay(new Date()).id;
+  const needsCopy = pending.length > 0 || confirmed.days.some(({ id }) => id === today);
+  writeLocalCopy(key, needsCopy ? { confirmed, pending, seedQueued, syncedAt } : null);
+}
+
 /** Synchronizes one plan. To show another plan, remount the component with a `key`. */
-export function usePlanCollaboration(planId: string, initial: Itinerary) {
-  const [session] = useState(() => createSession(initial));
+export function usePlanCollaboration(plan: OpenedPlan) {
+  const { planId } = plan;
+  const copyKey = localCopyKey(planId, plan.viewerUserId);
+  const [session] = useState(() => createSession(plan));
   const [, render] = useReducer((value: number) => value + 1, 0);
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -75,9 +108,10 @@ export function usePlanCollaboration(planId: string, initial: Itinerary) {
   const flushRef = useRef(() => Promise.resolve());
   const publish = useCallback(() => {
     if (!session.active) return;
+    saveCopy(session, copyKey);
     render();
     queueMicrotask(() => void flushRef.current());
-  }, [session]);
+  }, [copyKey, session]);
 
   const load = useCallback((): Promise<boolean> => {
     if (!session.active) return Promise.resolve(false);
@@ -179,7 +213,6 @@ export function usePlanCollaboration(planId: string, initial: Itinerary) {
           }
         }
       } catch (error) {
-        // The queue lives in memory only, so closing the tab loses edits that are still unsent.
         if (current() && session.queue.pending.length) session.error = error;
       } finally {
         if (current()) {
@@ -194,10 +227,21 @@ export function usePlanCollaboration(planId: string, initial: Itinerary) {
   }, [load, planId, publish, session]);
   flushRef.current = flush;
 
+  const retryPending = useCallback(async () => {
+    if (session.sending) return session.sending;
+    // Resolve uncertain writes by ID before resending at a newer base version.
+    if (!(await load())) return;
+    session.error = null;
+    publish();
+    await flush();
+  }, [flush, load, publish, session]);
+
   // biome-ignore lint/plugin/no-use-effect: keeps the realtime channel open for this plan.
   useEffect(() => {
     session.active = true;
     session.generation += 1;
+    // The first render shows the page as it came, because the server rendered the same.
+    if (!session.queue.loaded) restoreCopy(session, copyKey);
     const channel = subscribeToEvents(planId, {
       onEvent(event) {
         if (!session.active) return;
@@ -213,14 +257,19 @@ export function usePlanCollaboration(planId: string, initial: Itinerary) {
       },
     });
     void load();
+    const resume = () => {
+      if (session.error) void retryPending();
+    };
+    window.addEventListener("online", resume);
     return () => {
+      window.removeEventListener("online", resume);
       session.active = false;
       session.generation += 1;
       session.loading = null;
       session.sending = null;
       void channel.unsubscribe();
     };
-  }, [load, planId, publish, session]);
+  }, [copyKey, load, planId, publish, retryPending, session]);
 
   const dispatch = useCallback(
     (build: (itinerary: Itinerary) => PlanOperation[]) => {
@@ -234,15 +283,6 @@ export function usePlanCollaboration(planId: string, initial: Itinerary) {
     },
     [publish, session]
   );
-
-  const retryPending = useCallback(async () => {
-    if (session.sending) return session.sending;
-    // Resolve uncertain writes by ID before resending at a newer base version.
-    if (!(await load())) return;
-    session.error = null;
-    publish();
-    await flush();
-  }, [flush, load, publish, session]);
 
   const discardPending = useCallback(() => {
     if (session.sending) return;
@@ -260,6 +300,7 @@ export function usePlanCollaboration(planId: string, initial: Itinerary) {
     retryPending,
     discardPending,
     hasPendingChanges: pending.length > 0,
+    syncedAt: session.syncedAt,
     isPending: session.sending !== null,
     isLoading: session.loading !== null || (!loaded && !session.error),
     error: session.error,

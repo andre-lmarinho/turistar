@@ -16,7 +16,14 @@ const days: DayPlan[] = [
 ];
 
 const renderDocument = () =>
-  renderHook(() => usePlannerDocument("plan-1", { days, ideas: [] })).result.current;
+  renderHook(() =>
+    usePlannerDocument({
+      planId: "plan-1",
+      viewerUserId: "me",
+      initialItinerary: { days, ideas: [], version: 1 },
+      loadedAt: "2025-01-10T12:00:00.000Z",
+    })
+  ).result.current;
 
 /** The operations that the last edit makes on the given days. */
 const operationsOn = (current: DayPlan[]): PlanOperation[] =>

@@ -51,6 +51,17 @@ If a request is already pending, the hook sends another request after it complet
 
 Events that arrive out of order wait in a buffer. Missing versions trigger a fetch. If that fetch leaves a buffered gap, the error clears when the missing versions arrive and the queue resumes automatically. Other errors, including failed appends whose outcome is unknown, still require Retry.
 
+## Without internet
+
+[localCopy.ts](lib/localCopy.ts) stores one copy per trip and viewer in `localStorage`: the confirmed state, the pending edits, and the time of the last sync.
+The hook writes it at each change while there are pending edits or the trip is in progress. Otherwise it removes it.
+
+On open, the hook continues from the copy if it has pending edits or a newer version than the page.
+The copy keeps its own confirmed version, so the first load asks for history from there and finds the edits that the server already saved.
+Edits made without internet follow the same conflict rules as any other edit. The browser's `online` event retries after a failure.
+
+The page itself comes from the service worker, [sw.js](../../../public/sw.js), which keeps one trip. Signing out removes the page and the copies.
+
 ## Editing behavior
 
 - **Activity dialog:** saves only changed fields, so changing a title preserves another collaborator's notes. A new activity stays in a local draft until creation is accepted. If its day was removed, the editor keeps the draft so the user can choose another day and try again.
@@ -71,8 +82,9 @@ Numeric midpoint positions determine order. Positions can be equal, and replay m
 
 ## Limits
 
-The hook keeps pending edits in memory. A reload, a closed page, or a different plan can remove unsynced changes.
-Offline support needs persistent local storage and rules for offline conflicts.
+Two open tabs of the same trip share one copy on the device, and the last one to change wins. If both have
+unsaved edits and close without internet, the edits of one tab are lost.
+Only itinerary edits wait on the device. Expenses, trip details, and members need internet.
 
 ## Tests
 

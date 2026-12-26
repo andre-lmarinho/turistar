@@ -95,11 +95,20 @@ The append RPC checks access and the base version. It saves the events and snaps
 
 The browser processes events from HTTP and Realtime in version order. For conflicts or gaps, the browser requests missing events.
 If a write returns an error, the edit remains pending. The user can retry or discard it.
-The browser keeps pending edits in memory. A reload or a different plan can remove them.
+The browser also stores pending edits on the device, so a reload does not remove them.
 
 These rules apply to itinerary days, activities, and ideas. Plan metadata, expenses, and members use their own
 tRPC procedures and repositories. See [Events](src/features/events/README.md) for ordering, retries,
 recovery, and known limits.
+
+## Opening a trip without internet
+
+The trip in progress opens without internet, and nobody has to ask for it. The planner and the dashboard tell
+[`sw.js`](public/sw.js) which trip that is, and the service worker keeps its page and code. It runs only in production.
+It prefers the network and shows the kept page when a request fails, the server returns an error, or 4 seconds pass.
+Other addresses lead to the kept trip. A page that redirects or returns 4xx removes it, because the person lost access.
+The itinerary has a newer copy in `localStorage`, described in [Events](src/features/events/README.md#without-internet).
+Photos and map tiles come from the browser's own cache, so some can be missing.
 
 ## Authentication and permissions
 

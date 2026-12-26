@@ -13,7 +13,8 @@ vi.mock("@/modules/shell/AccountSettingsDialog/AccountSettingsDialog", () => ({
 beforeEach(() => vi.clearAllMocks());
 
 describe("AvatarMenu sign out", () => {
-  it("ends only the current browser's session", async () => {
+  it("ends only the current browser's session and removes its copies of trips", async () => {
+    window.localStorage.setItem("turistar.trip.p1.me", "{}");
     mocks.signOut.mockResolvedValue({ error: null });
     render(
       <AvatarMenu displayName="Traveler" photoUrl={null} slug="traveler" email="traveler@example.test" />
@@ -23,6 +24,7 @@ describe("AvatarMenu sign out", () => {
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(window.localStorage).toHaveLength(0);
   });
 
   it.each([

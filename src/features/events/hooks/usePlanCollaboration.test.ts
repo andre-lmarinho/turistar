@@ -2,9 +2,10 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { mockTRPC } from "@tests/utils/trpc";
 import { vi } from "vitest";
 
+import { formatDay } from "@/features/activity/lib/dayOperations";
 import type { DayPlan } from "@/features/activity/types";
 import type { EventInsert, EventRecord, PlanOperation, Snapshot } from "@/features/events/types";
-import { usePlanCollaboration } from "./usePlanCollaboration";
+import { type OpenedPlan, usePlanCollaboration } from "./usePlanCollaboration";
 
 type AppendInput = { planId: string; baseVersion: number; events: EventInsert[] };
 type AppendResult = { version: number; events: EventRecord[] };
@@ -65,13 +66,22 @@ const remote: EventRecord = {
 function emit(event: EventRecord) {
   act(() => mocks.subscribe.mock.calls.at(-1)?.[1].onEvent(event));
 }
+function opened(days = [day], version = 1): OpenedPlan {
+  return {
+    planId: "p1",
+    viewerUserId: "me",
+    initialItinerary: { days, ideas: [], version },
+    loadedAt: "2026-09-10T12:00:00.000Z",
+  };
+}
 async function loaded() {
-  const hook = renderHook(() => usePlanCollaboration("p1", { days: [day], ideas: [] }));
+  const hook = renderHook(() => usePlanCollaboration(opened()));
   await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
   return hook;
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
   vi.clearAllMocks();
   mocks.fetchSnapshot.mockReset().mockResolvedValue(snapshot());
   mocks.fetchEvents.mockReset().mockResolvedValue([]);
@@ -190,7 +200,7 @@ describe("usePlanCollaboration", () => {
     const response = deferred<AppendResult>();
     mocks.fetchSnapshot.mockReturnValue(initial.promise);
     mocks.appendEvents.mockReturnValue(response.promise);
-    const { result } = renderHook(() => usePlanCollaboration("p1", { days: [day], ideas: [] }));
+    const { result } = renderHook(() => usePlanCollaboration(opened()));
     act(() => result.current.dispatch(() => update("Early edit")));
     expect(result.current.days[0].activities[0].title).toBe("Early edit");
     expect(mocks.appendEvents).not.toHaveBeenCalled();
@@ -213,7 +223,7 @@ describe("usePlanCollaboration", () => {
       { id: "2026-09-11", label: "Day 2", position: "2048", activities: [] },
     ];
     mocks.fetchSnapshot.mockResolvedValue(snapshot(0, []));
-    const { result } = renderHook(() => usePlanCollaboration("p1", { days: seeds, ideas: [] }));
+    const { result } = renderHook(() => usePlanCollaboration(opened(seeds)));
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     act(() =>
       result.current.dispatch(() => [
@@ -248,7 +258,7 @@ describe("usePlanCollaboration", () => {
   test("catches changes missed when subscription becomes ready during initial loading", async () => {
     const initialEvents = deferred<EventRecord[]>();
     mocks.fetchEvents.mockReturnValueOnce(initialEvents.promise).mockResolvedValue([remote]);
-    const { result } = renderHook(() => usePlanCollaboration("p1", { days: [day], ideas: [] }));
+    const { result } = renderHook(() => usePlanCollaboration(opened()));
     await waitFor(() => expect(mocks.fetchEvents).toHaveBeenCalledTimes(1));
     act(() => mocks.subscribe.mock.calls.at(-1)?.[1].onReady());
     await act(async () => initialEvents.resolve([]));
@@ -285,7 +295,7 @@ describe("usePlanCollaboration", () => {
 
 it("allows retry after initial loading fails and keeps edits queued in the meantime", async () => {
   mocks.fetchSnapshot.mockRejectedValueOnce(new Error("Offline"));
-  const { result } = renderHook(() => usePlanCollaboration("p1", { days: [day], ideas: [] }));
+  const { result } = renderHook(() => usePlanCollaboration(opened()));
   await waitFor(() => expect(result.current.error).toBeTruthy());
   expect(result.current.isLoading).toBe(false);
   act(() => result.current.dispatch(() => update("Early offline edit")));
@@ -379,7 +389,7 @@ it("stops retrying an unconfirmed response that makes no progress", async () => 
 
 it("keeps queued edits when fetched history contains a missing version", async () => {
   mocks.fetchEvents.mockResolvedValue([{ ...remote, version: 3 }]);
-  const { result } = renderHook(() => usePlanCollaboration("p1", { days: [day], ideas: [] }));
+  const { result } = renderHook(() => usePlanCollaboration(opened()));
   act(() => result.current.dispatch(() => update("Keep draft")));
   await waitFor(() =>
     expect(result.current.error).toEqual(
@@ -394,4 +404,104 @@ it("keeps queued edits when fetched history contains a missing version", async (
   await act(async () => result.current.retryPending());
   expect(result.current.hasPendingChanges).toBe(false);
   expect(result.current.error).toBeNull();
+});
+
+describe("the copy on this device", () => {
+  const today = formatDay(new Date()).id;
+  const tripToday = [{ ...day, id: today }];
+  const copies = () => Object.keys(window.localStorage);
+
+  it("brings back an edit that was not saved, and saves it once", async () => {
+    mocks.appendEvents.mockRejectedValueOnce(new Error("Network unavailable"));
+    const first = await loaded();
+    act(() => void first.result.current.dispatch(() => update("Keep me")));
+    await waitFor(() => expect(first.result.current.error).toBeTruthy());
+    const [sent] = mocks.appendEvents.mock.calls[0][0].events;
+    first.unmount();
+
+    const { result } = await loaded();
+    await waitFor(() => expect(result.current.hasPendingChanges).toBe(false));
+    expect(mocks.appendEvents).toHaveBeenCalledTimes(2);
+    expect(mocks.appendEvents.mock.calls[1][0].events).toEqual([sent]);
+    expect(result.current.days[0].activities[0].title).toBe("Keep me");
+    expect(copies()).toEqual([]);
+  });
+
+  it("does not send again an edit that the server saved without answering", async () => {
+    mocks.appendEvents.mockRejectedValueOnce(new Error("Response lost"));
+    const first = await loaded();
+    act(() => void first.result.current.dispatch(() => update("Already saved")));
+    await waitFor(() => expect(first.result.current.error).toBeTruthy());
+    first.unmount();
+
+    const accepted = stored(mocks.appendEvents.mock.calls[0][0]);
+    const saved = [{ ...day, activities: [{ ...day.activities[0], title: "Already saved" }] }];
+    mocks.fetchSnapshot.mockResolvedValue(snapshot(2, saved));
+    mocks.fetchEvents.mockImplementation(async ({ sinceVersion }) =>
+      accepted.events.filter(({ version }) => version > sinceVersion)
+    );
+    const { result } = renderHook(() => usePlanCollaboration(opened(saved, 2)));
+    await waitFor(() => expect(result.current.hasPendingChanges).toBe(false));
+    expect(mocks.appendEvents).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not create the days of a new plan twice", async () => {
+    mocks.fetchSnapshot.mockResolvedValue(snapshot(0, []));
+    mocks.appendEvents.mockRejectedValueOnce(new Error("Network unavailable"));
+    const first = renderHook(() => usePlanCollaboration(opened([day], 0)));
+    await waitFor(() => expect(first.result.current.isLoading).toBe(false));
+    act(() => void first.result.current.dispatch(() => update("First edit")));
+    await waitFor(() => expect(first.result.current.error).toBeTruthy());
+    first.unmount();
+
+    const { result } = renderHook(() => usePlanCollaboration(opened([day], 0)));
+    await waitFor(() => expect(result.current.hasPendingChanges).toBe(false));
+    const types = mocks.appendEvents.mock.calls[1][0].events.map(({ type }) => type);
+    expect(types).toEqual(["day.created", "activity.updated"]);
+  });
+
+  it("shows a trip in progress as this device last saw it when the page is older", async () => {
+    mocks.fetchSnapshot.mockResolvedValue(snapshot(1, tripToday));
+    const first = renderHook(() => usePlanCollaboration(opened(tripToday)));
+    await waitFor(() => expect(first.result.current.isLoading).toBe(false));
+    emit(remote);
+    const { syncedAt } = first.result.current;
+    first.unmount();
+
+    mocks.fetchSnapshot.mockRejectedValue(new Error("Offline"));
+    const { result } = renderHook(() => usePlanCollaboration(opened(tripToday)));
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.days[0].activities[0].description).toBe("Remote note");
+    expect(result.current.syncedAt).toBe(syncedAt);
+  });
+
+  it("prefers a page that is newer than the copy", async () => {
+    mocks.fetchSnapshot.mockResolvedValue(snapshot(1, tripToday));
+    const first = renderHook(() => usePlanCollaboration(opened(tripToday)));
+    await waitFor(() => expect(first.result.current.isLoading).toBe(false));
+    first.unmount();
+
+    mocks.fetchSnapshot.mockRejectedValue(new Error("Offline"));
+    const newer = [{ ...tripToday[0], activities: [{ id: "a1", title: "Dinner" }] }];
+    const { result } = renderHook(() => usePlanCollaboration(opened(newer, 5)));
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.days[0].activities[0].title).toBe("Dinner");
+  });
+
+  it("keeps no copy of a saved trip on other dates, and ignores a copy it cannot read", async () => {
+    window.localStorage.setItem("turistar.trip.p1.me", "{broken");
+    const { result } = await loaded();
+    expect(result.current.days[0].activities[0].title).toBe("Breakfast");
+    expect(copies()).toEqual([]);
+  });
+
+  it("saves the waiting edits when the connection returns", async () => {
+    mocks.appendEvents.mockRejectedValueOnce(new Error("Failed to fetch"));
+    const { result } = await loaded();
+    act(() => void result.current.dispatch(() => update("On the train")));
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(result.current.hasPendingChanges).toBe(false));
+    expect(result.current.error).toBeNull();
+  });
 });

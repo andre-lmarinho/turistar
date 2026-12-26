@@ -69,8 +69,9 @@ const baseTrip: PlannerExperience = {
   isDemo: false,
   isOwner: true,
   canManageMembers: true,
-  initialItinerary: { days: [], ideas: [] },
+  initialItinerary: { days: [], ideas: [], version: 0 },
   initialEntries: [],
+  loadedAt: "2026-09-10T12:00:00.000Z",
 };
 
 type SettingsProps = Parameters<typeof TripSettingsDialog>[0];

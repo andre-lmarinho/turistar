@@ -18,8 +18,9 @@ const experience: PlannerExperience = {
   isDemo: false,
   isOwner: true,
   canManageMembers: true,
-  initialItinerary: { days: lisbonDays, ideas: [] },
+  initialItinerary: { days: lisbonDays, ideas: [], version: 0 },
   initialEntries: entriesByCategory,
+  loadedAt: "2026-09-10T12:00:00.000Z",
 };
 
 const meta = {

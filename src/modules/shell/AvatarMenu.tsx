@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 
 import { buildLoginHref } from "@/lib/urls/paths";
 import { AccountSettingsDialog } from "@/modules/shell/AccountSettingsDialog/AccountSettingsDialog";
-import { supabase } from "@/supabase/client";
+import { signOut } from "@/modules/shell/signOut";
 import { Button } from "@/ui/components/button";
 import { Avatar } from "@/ui/components/display";
 import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
@@ -31,9 +31,7 @@ export function AvatarMenu({ displayName, photoUrl, slug, email }: AvatarMenuPro
     signOutInFlight.current = true;
     setSigningOut(true);
     try {
-      // The default scope ends every session of the account, and all demo visitors share one account.
-      // "local" clears this browser's session before calling the server, so a failed request still signs out.
-      await supabase.auth.signOut({ scope: "local" });
+      await signOut();
     } catch {
       // If the session survived, /login sends the person back to the dashboard.
     }
