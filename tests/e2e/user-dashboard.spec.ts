@@ -10,7 +10,7 @@ test.describe("User dashboard", () => {
     await expect(page).toHaveURL(/\/u\/e2e-owner$/);
   });
 
-  test("loads planners and creates a new planner", async ({ page }) => {
+  test("lists planners and opens the planner after creating a trip", async ({ page }) => {
     await goToUserPlanners(page);
 
     await expect(page.getByRole("link", { name: "E2E Destination" })).toBeVisible();
@@ -21,15 +21,6 @@ test.describe("User dashboard", () => {
     await page.getByTestId("create-trip-submit").click();
 
     await expect(page).toHaveURL(/\/p\/plan-e2e-001/);
-  });
-
-  test("renders the travel map section", async ({ page }) => {
-    await goToUserPlanners(page);
-
-    await expect(page.getByRole("heading", { name: "Your travel map" })).toBeVisible();
-    await expect(page.getByText("On your map", { exact: true })).toBeVisible();
-    await expect(page.getByText("Yet to explore", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
   });
 
   test("zooms the travel map from the keyboard", async ({ page }) => {

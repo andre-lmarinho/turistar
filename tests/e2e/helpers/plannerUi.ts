@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 
 import { authenticateE2EUser, E2E_USER_SLUG } from "./auth";
 
-type PlannerMode = "planner" | "map" | "budget";
+type PlannerMode = "planner" | "budget";
 
 export async function goToUserPlanners(page: Page) {
   await authenticateE2EUser(page);
@@ -11,9 +11,9 @@ export async function goToUserPlanners(page: Page) {
   await expect(page.getByRole("heading", { name: "Your travels" })).toBeVisible();
 }
 
-export async function goToPlannerPage(page: Page, planSlug = "plan-e2e-001") {
+export async function goToPlannerPage(page: Page) {
   await authenticateE2EUser(page);
-  await page.goto(`/p/${planSlug}`);
+  await page.goto("/p/plan-e2e-001");
   await expect(page.getByRole("list", { name: /days/i })).toBeVisible();
   await page.waitForLoadState("networkidle");
 }
@@ -30,8 +30,6 @@ export async function openPlannerMode(page: Page, mode: PlannerMode) {
 
   await expect(modeButton).toHaveAttribute("aria-pressed", "true");
   await waitForPlannerMode(page, mode);
-
-  return modeButton;
 }
 
 export async function openInlineActivity(page: Page) {
@@ -60,25 +58,15 @@ export async function openPlannerCreationPopover(page: Page) {
   const createButton = page.getByTestId("create-trip-trigger").first();
   await expect(createButton).toBeVisible();
   await createButton.click();
-
-  const heading = page.getByRole("heading", { name: /create a trip/i });
-
-  return heading;
 }
 
-export async function openPlannerDateSettings(page: Page) {
+export async function openTripSettings(page: Page) {
   await page.getByRole("button", { name: "Trip settings" }).click();
-  return page.getByRole("button", { name: /travel dates/i });
 }
 
 async function waitForPlannerMode(page: Page, mode: PlannerMode) {
   if (mode === "planner") {
     await expect(page.getByRole("list", { name: /days/i })).toBeVisible();
-    return;
-  }
-
-  if (mode === "map") {
-    await expect(page.getByRole("button", { name: /zoom in/i }).first()).toBeVisible();
     return;
   }
 

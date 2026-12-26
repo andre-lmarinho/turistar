@@ -98,7 +98,8 @@ a production build, and browser tests. The [Docker workflow](.github/workflows/d
 self-hosting images and waits for the app to become healthy.
 
 Shared helpers live in `tests/utils`. `supabase.ts` mocks the Supabase client for repository tests.
-`trpc.tsx` answers tRPC calls in component tests: `mockTRPC({ "viewer.plan.update": fn })` registers one
+`trpcClient.tsx` is the fake tRPC client that component tests and stories share.
+`trpc.tsx` answers calls in component tests: `mockTRPC({ "viewer.plan.update": fn })` registers one
 procedure, and `createTRPCWrapper()` gives a test its own query cache to seed or read.
 
 ### Integration tests
@@ -109,7 +110,7 @@ pnpm db:migrate
 pnpm test:integration
 ```
 
-Integration mode selects `.integration-test.ts` files. It uses real local Supabase clients and skips the unit-test setup and Supabase mock.
+Integration mode selects `.integration-test.ts` files. It uses real local Supabase clients and skips the unit-test setup.
 The test helper reads local credentials from `pnpm exec supabase status`. It keeps the credentials in memory.
 Use the local Auth configuration with email confirmation disabled.
 
@@ -212,7 +213,7 @@ The UI supports English and Brazilian Portuguese through `next-intl`. A `turista
 
 - Add each key to both [`en.json`](src/i18n/locales/en.json) and [`pt-BR.json`](src/i18n/locales/pt-BR.json). The tests compare the two.
 - Keep complete sentences in messages. Use parameters and plurals to avoid joining translated fragments.
-- For a new locale, update `config.ts`, the catalog loaders in `request.ts`, the language selector, and the catalog tests.
+- For a new locale, update [`config.ts`](src/i18n/config.ts), add its catalog to `locales`, and update the catalog tests.
 
 ## Pull requests
 

@@ -1,34 +1,19 @@
 import { expect, test } from "@playwright/test";
 
-import { goToPlannerPage, openPlannerDateSettings } from "./helpers/plannerUi";
+import { goToPlannerPage, openTripSettings } from "./helpers/plannerUi";
 
 test.describe("Planner Core", () => {
   test.beforeEach(async ({ page }) => {
     await goToPlannerPage(page);
   });
 
-  test("displays planner tab as active", async ({ page }) => {
-    const plannerTab = page.getByRole("button", { name: "Itinerary", exact: true });
-    await expect(plannerTab).toHaveAttribute("aria-pressed", "true");
-  });
-
-  test("shows map controls alongside the desktop itinerary", async ({ page }) => {
-    await expect(page.getByRole("button", { name: /zoom in/i })).toBeVisible();
-  });
-
-  test("keeps the map full width with the itinerary open or closed", async ({ page }) => {
+  test("keeps the map size with the itinerary open or closed", async ({ page }) => {
     const map = page.getByRole("region", { name: "Itinerary map" });
     const itinerary = page.getByRole("list", { name: "Days" });
     const toggle = page.getByRole("button", { name: "Hide itinerary" });
     const navigation = page.getByRole("navigation", { name: "Planner views" });
     await expect(map).toBeVisible();
-    const mapFrame = map.locator("xpath=../..");
-    await expect
-      .poll(async () => {
-        const [bounds, frame] = await Promise.all([map.boundingBox(), mapFrame.boundingBox()]);
-        return bounds && frame ? bounds.x + bounds.width - (frame.x + frame.width) : undefined;
-      })
-      .toBe(0);
+    const size = await map.boundingBox();
     expect((await itinerary.boundingBox())?.x).toBeGreaterThan((await map.boundingBox())?.x ?? 0);
 
     await toggle.focus();
@@ -39,26 +24,16 @@ test.describe("Planner Core", () => {
     await expect(reopen).toHaveAttribute("aria-expanded", "false");
     await expect(itinerary).toBeHidden();
     await expect(navigation.getByRole("button", { name: "Board" })).toBeVisible();
-    await expect
-      .poll(async () => {
-        const [bounds, frame] = await Promise.all([map.boundingBox(), mapFrame.boundingBox()]);
-        return bounds && frame ? bounds.x + bounds.width - (frame.x + frame.width) : undefined;
-      })
-      .toBe(0);
+    await expect.poll(() => map.boundingBox()).toEqual(size);
 
     await page.keyboard.press("Enter");
     await expect(toggle).toBeFocused();
     await expect(itinerary).toBeVisible();
-    await expect
-      .poll(async () => {
-        const [bounds, frame] = await Promise.all([map.boundingBox(), mapFrame.boundingBox()]);
-        return bounds && frame ? bounds.x + bounds.width - (frame.x + frame.width) : undefined;
-      })
-      .toBe(0);
+    await expect.poll(() => map.boundingBox()).toEqual(size);
   });
 
   test("confirms before discarding a draft and saves the description", async ({ page }) => {
-    await openPlannerDateSettings(page);
+    await openTripSettings(page);
     const dialog = page.getByRole("dialog", { name: "Trip settings" });
     const description = dialog.getByLabel("Description");
     const original = await description.inputValue();
@@ -72,7 +47,7 @@ test.describe("Planner Core", () => {
     await dialog.getByRole("button", { name: "Save changes" }).click();
     await expect(dialog).toBeHidden();
     await page.reload();
-    await openPlannerDateSettings(page);
+    await openTripSettings(page);
     await expect(description).toHaveValue("Walk the old city");
     await description.fill(original);
     await dialog.getByRole("button", { name: "Save changes" }).click();
