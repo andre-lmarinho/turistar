@@ -9,6 +9,8 @@ const withMDX = createMDX({
 });
 
 const nextConfig: NextConfig = {
+  // Only the Docker image runs the standalone server. `next start` does not support it.
+  output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   reactStrictMode: true,
   poweredByHeader: false,
   productionBrowserSourceMaps: false,

@@ -1,0 +1,19 @@
+# Only what the image build reads. Everything else, such as .env files, stays out of the build context.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!next.config.ts
+!tsconfig.json
+!public
+!src
+# src/supabase/e2e.ts imports these, so the type check needs them.
+!tests/e2e/mocks
+!tests/e2e/fixtures
+!supabase/config.toml
+!supabase/migrations
+**/.env*
+**/*.test.ts
+**/*.test.tsx
+**/*.integration-test.ts
+**/*.stories.tsx
