@@ -1,5 +1,6 @@
 import "server-only";
 
+import { categoryOfKind } from "../lib/placeKinds";
 import { isOfKind, mergePlaces, rankPlaces, searchedKind } from "../lib/placeRanking";
 import type { AutocompletePlace, Coordinates } from "../types";
 import { listNearby, searchNearby, searchWorldwide } from "./GeoapifyService";
@@ -22,7 +23,7 @@ export async function searchPlaces(
   if (kind && near) {
     const [known, places] = await Promise.all([
       searchWikipedia(text, language, near),
-      listNearby(kind, language, near),
+      listNearby(categoryOfKind(kind), language, near),
     ]);
     const wellKnown = known.filter((place) => isOfKind(kind, place)).slice(0, MAX_KNOWN_OF_KIND);
     const listed = mergePlaces([...wellKnown, ...places]);

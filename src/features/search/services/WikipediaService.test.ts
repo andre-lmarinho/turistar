@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { searchWikipedia } from "./WikipediaService";
+import { listWellKnown, searchWikipedia } from "./WikipediaService";
 
 const fetchMock = vi.fn();
 const rome = { latitude: 41.8933, longitude: 12.4829 };
@@ -70,4 +70,44 @@ it("gives no places when Wikipedia refuses the request", async () => {
   fetchMock.mockResolvedValue(new Response(null, { status: 429 }));
   await expect(searchWikipedia("museu", "pt")).resolves.toEqual([]);
   expect(log).toHaveBeenCalledOnce();
+});
+
+it("joins the article of a place in both editions, with the name and the best position of the two", async () => {
+  const page = (index: number, title: string, id: string, more = {}) => ({
+    index,
+    title,
+    coordinates: [{ lat: 41.89, lon: 12.47 }],
+    pageprops: { wikibase_item: id },
+    ...more,
+  });
+  const editions: Record<string, object[]> = {
+    "pt.wikipedia.org": [
+      page(1, "Roma", "Q1"),
+      page(2, "Panteão (Roma)", "Q2", { description: "Edifício romano" }),
+      page(3, "Artigo sem código", "", { pageprops: undefined }),
+    ],
+    "en.wikipedia.org": [
+      page(1, "Pantheon, Rome", "Q2", {
+        langlinks: [{ title: "Panteão (Roma)" }],
+        pageprops: { wikibase_item: "Q2", page_image_free: "Pantheon.jpg" },
+      }),
+      page(2, "Trevi Fountain", "Q3", { langlinks: [{ title: "Fontana di Trevi" }] }),
+      page(3, "Not translated", "Q4"),
+    ],
+  };
+  fetchMock.mockImplementation(async (address: string) =>
+    Response.json({ query: { pages: editions[new URL(address).hostname] } })
+  );
+
+  const places = await listWellKnown("pt", rome, 15);
+  expect(places.map(({ titles }) => titles)).toEqual([
+    ["Panteão", "Panteão", "Pantheon, Rome"],
+    ["Roma"],
+    ["Fontana di Trevi", "Trevi Fountain"],
+  ]);
+  expect(places[0].place).toMatchObject({
+    name: "Panteão",
+    summary: "Edifício romano",
+    imageUrl: "https://commons.wikimedia.org/wiki/Special:FilePath/Pantheon.jpg?width=400",
+  });
 });

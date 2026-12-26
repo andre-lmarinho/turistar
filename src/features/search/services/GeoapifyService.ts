@@ -1,6 +1,6 @@
 import "server-only";
 
-import { categoryOfKind, kindOfCategory, type PlaceKind } from "../lib/placeKinds";
+import { kindOfCategory } from "../lib/placeKinds";
 import { type AutocompletePlace, type Coordinates, REGION_RADIUS_KM } from "../types";
 
 interface Place {
@@ -37,8 +37,8 @@ async function request(path: string, params: URLSearchParams) {
   return body.results ?? body.features?.map((f) => f.properties) ?? [];
 }
 
-const around = ({ latitude, longitude }: Coordinates) => ({
-  filter: `circle:${longitude},${latitude},${REGION_RADIUS_KM * 1000}`,
+const around = ({ latitude, longitude }: Coordinates, radiusKm = REGION_RADIUS_KM) => ({
+  filter: `circle:${longitude},${latitude},${radiusKm * 1000}`,
   bias: `proximity:${longitude},${latitude}`,
 });
 
@@ -99,9 +99,9 @@ export async function searchWorldwide(text: string, language: string) {
   return places.map((place) => toNamedPlace(place, [place.city, place.country].filter(Boolean).join(", ")));
 }
 
-/** Lists places of one kind, with the closest to the destination first. */
-export async function listNearby(kind: PlaceKind, language: string, near: Coordinates) {
-  const params = { categories: categoryOfKind(kind), limit: "10", lang: language, ...around(near) };
+/** Lists places of the Geoapify categories, with the closest to the destination first. */
+export async function listNearby(categories: string, language: string, near: Coordinates, radiusKm?: number) {
+  const params = { categories, limit: "10", lang: language, ...around(near, radiusKm) };
   const places = await request("v2/places", new URLSearchParams(params));
   return places.filter(({ name }) => name).map((place) => toNamedPlace(place, neighborhood(place)));
 }

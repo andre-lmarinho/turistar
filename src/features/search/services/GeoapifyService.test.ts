@@ -105,7 +105,7 @@ it("lists only named places of a kind", async () => {
       ],
     })
   );
-  await expect(listNearby("restaurant", "pt", rome)).resolves.toMatchObject([
+  await expect(listNearby("catering.restaurant", "pt", rome)).resolves.toMatchObject([
     { name: "Da Enzo", kind: "restaurant" },
   ]);
   expect(requested().searchParams.get("categories")).toBe("catering.restaurant");
