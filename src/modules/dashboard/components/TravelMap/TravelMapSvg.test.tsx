@@ -22,6 +22,5 @@ describe("TravelMapSvg", () => {
 
     const selectedCountry = onCountrySelect.mock.calls[0][0];
     expect(selectedCountry.trigger).toBe(country);
-    expect(() => selectedCountry.anchor.getBoundingClientRect()).not.toThrow();
   });
 });

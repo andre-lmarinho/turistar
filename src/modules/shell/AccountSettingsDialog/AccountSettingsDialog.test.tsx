@@ -229,7 +229,7 @@ describe("AccountSettingsDialog", () => {
     expect(screen.getByRole("button", { name: "Change password" })).toBeEnabled();
   });
 
-  it("shows every language and changes it at once", async () => {
+  it("reports a language that could not be saved", async () => {
     mocks.setLocale.mockRejectedValueOnce(new Error("Cookie failure"));
     render(dialog());
     expect(screen.getByRole("radio", { name: "English" })).toBeChecked();

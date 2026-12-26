@@ -62,7 +62,7 @@ export function TripsSection({ id, title, trips }: TripsSectionProps) {
 
                   <ChevronRight
                     aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground rtl:rotate-180"
+                    className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
                   />
                 </div>
               </Link>
