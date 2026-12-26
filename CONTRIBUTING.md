@@ -223,6 +223,8 @@ The UI supports English and Brazilian Portuguese through `next-intl`. A `turista
 - Keep secrets, `.env` files, generated build artifacts, and unrelated changes out of the diff.
 - Update documentation when changing a workflow, command, or public behavior.
 
+When you switch branches, a [Git hook](.husky/post-checkout) deletes the local branches that are finished: the remote one is gone, and `main` has the same changes. It keeps a branch with any other work, and prints how to bring back what it deleted. It needs Git to notice deleted remote branches, which `git config --global fetch.prune true` turns on.
+
 ### Documentation style
 
 Write repository documentation in English. Use the root README to introduce the product.
@@ -237,7 +239,8 @@ Add a README to a folder only when its behavior needs more than a few paragraphs
 These commands require access to the linked Vercel project. Use `VERCEL_TOKEN` for non-interactive authentication.
 
 Configure hosted Supabase, provider keys, and Auth redirect URLs for the target environment.
-CI does not deploy migrations, and turistar.me has no defined migration or rollback procedure. Agree on both with a maintainer before you change its database.
+A merge to `main` deploys turistar.me: Vercel builds the app, and the Supabase integration applies new migrations to the production database. The integration reports as the `Supabase Preview` check on the commit in `main`, and skips pull requests.
+The two finish at different times, so a migration must also work with the app that is already live. There is no automatic way back: to undo a migration, merge another one.
 turistar.me sets `NEXT_PUBLIC_SITE_URL` and `OFFICIAL_INSTANCE` in its Vercel project, for production and previews.
 
 The [`Dockerfile`](Dockerfile) and [`compose.yaml`](compose.yaml) run the app on another domain. [Self-hosting](docs/self-hosting.md) has the steps.

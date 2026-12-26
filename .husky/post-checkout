@@ -1,0 +1,18 @@
+# Deletes local branches that are finished: GitHub deleted the remote one, and main has the same changes.
+# A branch with work that main does not have stays. Each line it prints has the command that brings one back.
+[ "$3" = 1 ] || exit 0
+git rev-parse -q --verify origin/main > /dev/null || exit 0
+
+git for-each-ref refs/heads --format='%(refname:short) %(worktreepath) %(upstream:track)' |
+  sed -n 's/ \{1,\}\[gone\]$//p' |
+  while read -r branch worktree; do
+    [ -z "$worktree" ] || continue
+    base=$(git merge-base origin/main "$branch") || continue
+    # A squash merge leaves none of the branch's commits in main, so compare the whole change as one commit.
+    squashed=$(git commit-tree "$branch^{tree}" -p "$base" -m squashed) || continue
+    case $(git cherry origin/main "$squashed") in
+      +*) continue ;;
+    esac
+    tip=$(git rev-parse --short "$branch")
+    git branch -q -D "$branch" && echo "Deleted the merged branch $branch. To restore it: git branch $branch $tip"
+  done

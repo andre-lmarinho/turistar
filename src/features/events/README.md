@@ -72,7 +72,7 @@ The page itself comes from the service worker, [sw.js](../../../public/sw.js), w
 - **Ideas:** activities without a day live in `ideas`, beside `days`. Activity operations reach them with `IDEAS_ID` where a day ID would be. Day operations never change them.
 - **Votes:** `votes` holds one answer per person. An update changes only the people it names, so two votes at the same time both count.
   The server does not check who votes for whom. Like every itinerary edit, it trusts the people on the trip.
-- **Dates:** shifting a range without changing its length keeps activities on the same trip-day. Resizing keeps overlapping dates and moves activities from removed days to the first or last remaining day.
+- **Dates:** shifting a range without changing its length keeps activities on the same trip-day. Resizing keeps overlapping dates and moves activities from removed days to the first or last remaining day. A stay that moves this way keeps its check-out date.
 
 The reducer applies events in server version order. Edits to different fields combine. For the same field, the later event wins.
 A move uses the activity ID even if the source day changes. The reducer ignores edits and deletes for missing activities and moves to missing days.
