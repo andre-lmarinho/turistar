@@ -6,6 +6,7 @@ import { z } from "zod";
 import { DayPlanSchema } from "@/features/activity/types";
 import { displayTitle } from "@/features/plan/lib/displayTitle";
 import { ApplicationError, SupabaseError } from "@/lib/errors";
+import { photoUrl } from "@/lib/storage/photoStorage";
 import type { Database } from "@/supabase/types";
 
 import type { PlanInvite, ShareMember, ShareTier } from "../types";
@@ -16,7 +17,7 @@ export class MembersRepository {
   async fetchMembers(planId: string): Promise<ShareMember[]> {
     const { data, error } = await this.client
       .from("plan_members")
-      .select("user_id, tier, profiles!plan_members_user_id_fkey(display_name)")
+      .select("user_id, tier, profiles!plan_members_user_id_fkey(display_name, avatar_url)")
       .eq("plan_id", planId)
       .order("created_at");
 
@@ -28,6 +29,7 @@ export class MembersRepository {
       userId: row.user_id,
       tier: row.tier,
       displayName: row.profiles?.display_name ?? null,
+      photoUrl: photoUrl(this.client, row.profiles?.avatar_url),
     }));
   }
 

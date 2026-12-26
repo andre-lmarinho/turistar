@@ -38,7 +38,7 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
 
       - name: Start local Supabase
-        run: pnpm exec supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta > /dev/null
+        run: pnpm exec supabase start --exclude studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta > /dev/null
 
       - name: Rebuild database from migrations and seed
         run: pnpm exec supabase db reset

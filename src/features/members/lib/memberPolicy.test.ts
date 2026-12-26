@@ -7,6 +7,7 @@ const member: ShareMember = {
   userId: "user-1",
   tier: "admin",
   displayName: null,
+  photoUrl: null,
 };
 
 function policy(overrides: {

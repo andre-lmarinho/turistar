@@ -43,8 +43,9 @@ describe("buildCsp", () => {
   it.each([
     ["https://db.example.com/supabase", "https://db.example.com", "wss://db.example.com"],
     ["http://localhost:54321", "http://localhost:54321", "ws://localhost:54321"],
-  ])("connects to the API and realtime of the Supabase at %s", (supabaseUrl, api, realtime) => {
+  ])("connects to the API, realtime, and photos of the Supabase at %s", (supabaseUrl, api, realtime) => {
     expect(readCsp({ supabaseUrl }).get("connect-src")).toEqual(expect.arrayContaining([api, realtime]));
+    expect(readCsp({ supabaseUrl }).get("img-src")).toContain(api);
   });
 
   it("lets PostHog load its scripts and send events", () => {

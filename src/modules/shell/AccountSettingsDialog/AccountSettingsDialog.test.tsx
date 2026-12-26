@@ -32,6 +32,7 @@ function dialog(onOpenChange = vi.fn(), email = "traveler@example.test") {
       open
       onOpenChange={onOpenChange}
       displayName="Traveler"
+      photoUrl={null}
       slug="traveler"
       email={email}
     />
@@ -73,6 +74,7 @@ describe("AccountSettingsDialog", () => {
         open={false}
         onOpenChange={onOpenChange}
         displayName="Traveler"
+        photoUrl={null}
         slug="traveler"
         email="traveler@example.test"
       />

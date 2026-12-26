@@ -19,6 +19,7 @@ choices are in the [decision records](docs/adr/README.md), and the domain words 
 | Profile          | Display name, avatar, and unique dashboard slug in `profiles`, associated with an Auth user.                              |
 
 Snapshots contain days and activities. Budget entries, membership, and profiles use separate tables.
+A profile keeps the path of its photo, not an address. `src/lib/storage` is the only code that knows which service holds the files.
 The database also retains `plans.budget`. It does not contribute to the totals, which add activity costs to budget entries.
 `plans.currency` only chooses the symbol of every amount in the trip. A new trip takes it from the language of its creator, and a change converts nothing.
 An entry without a day covers the whole trip. When the trip dates change, a database trigger moves entries by the same rule as activities.

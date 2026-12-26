@@ -20,11 +20,13 @@ import { focusElement } from "@/ui/utils/focusElement";
 
 import { AccountPreferences } from "./AccountPreferences";
 import { ChangePassword, CURRENT_PASSWORD_ID } from "./ChangePassword";
+import { ProfilePhoto } from "./ProfilePhoto";
 
 type AccountSettingsDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   displayName: string | null;
+  photoUrl: string | null;
   slug: string;
   email: string | null;
 };
@@ -35,6 +37,7 @@ export function AccountSettingsDialog({
   open,
   onOpenChange,
   displayName,
+  photoUrl,
   slug,
   email,
 }: AccountSettingsDialogProps) {
@@ -95,6 +98,9 @@ export function AccountSettingsDialog({
         />
         <div className="grid gap-8 p-4 sm:p-5">
           <AccountPreferences />
+
+          {/* Visitors share the demo account, so a photo there would show to strangers. */}
+          {!isDemoUser(email) && <ProfilePhoto displayName={displayName} photoUrl={photoUrl} />}
 
           <div>
             {editing === "profile" ? (

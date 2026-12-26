@@ -15,7 +15,9 @@ beforeEach(() => vi.clearAllMocks());
 describe("AvatarMenu sign out", () => {
   it("ends only the current browser's session", async () => {
     mocks.signOut.mockResolvedValue({ error: null });
-    render(<AvatarMenu displayName="Traveler" slug="traveler" email="traveler@example.test" />);
+    render(
+      <AvatarMenu displayName="Traveler" photoUrl={null} slug="traveler" email="traveler@example.test" />
+    );
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
@@ -28,7 +30,9 @@ describe("AvatarMenu sign out", () => {
     ["throws", () => mocks.signOut.mockRejectedValue(new Error("Storage failure"))],
   ])("leaves for the login page when Supabase %s", async (_case, failSignOut) => {
     failSignOut();
-    render(<AvatarMenu displayName="Traveler" slug="traveler" email="traveler@example.test" />);
+    render(
+      <AvatarMenu displayName="Traveler" photoUrl={null} slug="traveler" email="traveler@example.test" />
+    );
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
@@ -44,7 +48,9 @@ describe("AvatarMenu sign out", () => {
         resolve = resolvePromise;
       })
     );
-    render(<AvatarMenu displayName="Traveler" slug="traveler" email="traveler@example.test" />);
+    render(
+      <AvatarMenu displayName="Traveler" photoUrl={null} slug="traveler" email="traveler@example.test" />
+    );
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     const button = await screen.findByRole("button", { name: "Log out" });
     fireEvent.click(button);

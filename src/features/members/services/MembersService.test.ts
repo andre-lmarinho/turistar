@@ -51,11 +51,11 @@ describe("MembersService", () => {
     const member = { userId: "user-2", tier: "member", displayName: "Member" };
     fetchPlanIdentity.mockResolvedValue({ id: "plan-1", ownerId: "owner-1" });
     fetchMembers.mockResolvedValue([member]);
-    fetchProfile.mockResolvedValue({ slug: "owner-slug", displayName: "Owner" });
+    fetchProfile.mockResolvedValue({ slug: "owner-slug", displayName: "Owner", photoUrl: "owner.jpg" });
 
     await expect(service.getMembers("plan-1")).resolves.toEqual({
       ownerId: "owner-1",
-      members: [{ userId: "owner-1", tier: "admin", displayName: "Owner" }, member],
+      members: [{ userId: "owner-1", tier: "admin", displayName: "Owner", photoUrl: "owner.jpg" }, member],
       inviteToken: null,
     });
   });
