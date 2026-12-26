@@ -16,6 +16,7 @@ const plan = {
   title: "Trip",
   destination: "Rome",
   description: null,
+  currency: "BRL",
   startDate: "2026-09-10",
   endDate: "2026-09-11",
   latitude: 0,
@@ -121,7 +122,9 @@ describe("createPlan", () => {
   };
 
   it("rejects a reversed date range before it looks up a cover or writes", async () => {
-    await expect(serviceFor("owner").createPlan({ ...trip, endDate: "2024-01-09" })).rejects.toMatchObject({
+    await expect(
+      serviceFor("owner").createPlan({ ...trip, endDate: "2024-01-09" }, "BRL")
+    ).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
     expect(fetchPlaceDetails).not.toHaveBeenCalled();
@@ -133,15 +136,20 @@ describe("createPlan", () => {
       address: "Paris, France",
       imageUrl: "https://upload.wikimedia.org/image.jpg",
     });
-    await expect(serviceFor("owner").createPlan(trip)).resolves.toEqual({ planId: PLAN_ID });
-    expect(repo.createPlan).toHaveBeenCalledWith("owner", trip, "https://upload.wikimedia.org/image.jpg");
+    await expect(serviceFor("owner").createPlan(trip, "BRL")).resolves.toEqual({ planId: PLAN_ID });
+    expect(repo.createPlan).toHaveBeenCalledWith(
+      "owner",
+      trip,
+      "BRL",
+      "https://upload.wikimedia.org/image.jpg"
+    );
   });
 
   it("creates the plan without a cover when the lookup fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.mocked(fetchPlaceDetails).mockRejectedValue(new Error("provider unavailable"));
-    await expect(serviceFor("owner").createPlan(trip)).resolves.toEqual({ planId: PLAN_ID });
-    expect(repo.createPlan).toHaveBeenCalledWith("owner", trip, undefined);
+    await expect(serviceFor("owner").createPlan(trip, "BRL")).resolves.toEqual({ planId: PLAN_ID });
+    expect(repo.createPlan).toHaveBeenCalledWith("owner", trip, "BRL", undefined);
   });
 });
 

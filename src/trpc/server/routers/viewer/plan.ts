@@ -1,3 +1,6 @@
+import { getLocale } from "next-intl/server";
+
+import { DEFAULT_CURRENCY } from "@/features/plan/lib/defaultCurrency";
 import { createPlanService } from "@/features/plan/services/PlanService";
 import { NewTripSchema, TripChangesSchema } from "@/features/plan/types";
 
@@ -8,7 +11,9 @@ import { router } from "../../trpc";
 export const planRouter = router({
   create: authedProcedure
     .input(NewTripSchema)
-    .mutation(({ ctx, input }) => createPlanService(ctx.supabase, ctx.viewer).createPlan(input)),
+    .mutation(async ({ ctx, input }) =>
+      createPlanService(ctx.supabase, ctx.viewer).createPlan(input, DEFAULT_CURRENCY[await getLocale()])
+    ),
   update: planProcedure
     .input(TripChangesSchema)
     .mutation(({ ctx, input: { planId, ...changes } }) =>

@@ -40,7 +40,7 @@ It works on a phone too, with the itinerary, the map, and the budget one tap apa
   <img src=".github/assets/mobile-light.webp" alt="Four phone screens: the dashboard with a trip in progress, today's itinerary, the same places on the map, and the budget.">
 </picture>
 
-The app is available in English and Brazilian Portuguese. It doesn't book flights or hotels. Expense splitting, multiple currencies, and offline access aren't supported yet.
+The app is available in English and Brazilian Portuguese. It doesn't book flights or hotels. Expense splitting, more than one currency in a trip, and offline access aren't supported yet.
 
 ## How it works
 

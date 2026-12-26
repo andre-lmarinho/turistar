@@ -15,7 +15,7 @@ import {
   DialogHeader,
   toast,
 } from "@/ui/components/overlays";
-import { CURRENCY_SYMBOL } from "../../../lib/currency";
+import { useMoney } from "../../../hooks/useMoney";
 import { formatTripDay } from "../../../lib/tripDay";
 import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
 import { CATEGORY_META } from "../lib/categoryPresentation";
@@ -109,6 +109,7 @@ function ExpenseFormBody({
 }: ExpenseFormBodyProps) {
   const t = useTranslations();
   const format = useFormatter();
+  const { symbol } = useMoney();
   const form = useForm<ExpenseDraft>({ defaultValues: initialValues });
   const {
     register,
@@ -183,7 +184,7 @@ function ExpenseFormBody({
         </div>
         <InputField
           id={`amount-${idSuffix}`}
-          addOnPrefix={CURRENCY_SYMBOL}
+          addOnPrefix={symbol}
           label={t("amountLabel")}
           type="text"
           inputMode="decimal"

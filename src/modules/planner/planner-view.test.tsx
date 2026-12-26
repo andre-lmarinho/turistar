@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { mockTRPC } from "@tests/utils/trpc";
 import { afterEach, beforeEach, vi } from "vitest";
 import { formatDay } from "@/features/activity/lib/dayOperations";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/types";
 import { toast } from "@/ui/components/overlays";
+import { activityDialogHandle } from "./components/ActivityDialog";
 import { PlannerView } from "./planner-view";
 
 const { updatePlanMock, createActivityMock, discardPendingMock, documentState, actions } = vi.hoisted(() => ({
@@ -20,6 +21,7 @@ const experience = {
   title: "Trip",
   destination: "Lisbon",
   description: null,
+  currency: "BRL",
   coordinates: { lat: 38.7, lng: -9.1 },
   viewerUserId: "user-1",
   isDemo: false,
@@ -48,9 +50,10 @@ vi.mock("@/modules/planner/hooks/usePlannerDocument", () => ({
   }),
 }));
 
-vi.mock("@/modules/planner/views/BudgetView/BudgetView", () => ({
-  BudgetView: () => null,
-}));
+vi.mock("@/modules/planner/views/BudgetView/BudgetView", async () => {
+  const { useMoney } = await import("./hooks/useMoney");
+  return { BudgetView: () => <p>Budget in {useMoney().symbol}</p> };
+});
 
 vi.mock("@/modules/planner/views/MapView", async () => {
   const { activityDialogHandle } = await import("./components/ActivityDialog");
@@ -102,6 +105,14 @@ it("keeps the selected itinerary day across view changes when opening a marker f
   fireEvent.click(screen.getByTestId("planner-mode-map"));
   fireEvent.click(screen.getByTestId("planner-mode-kanban"));
   expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
+});
+
+it("shows the budget and the activity costs in the currency of the trip", async () => {
+  documentState.days = [{ id: "2026-12-16", label: "Day", activities: [{ id: "a", title: "Museum" }] }];
+  render(<PlannerView experience={experience} />);
+  expect(screen.getByText("Budget in R$")).toBeInTheDocument();
+  act(() => activityDialogHandle.openWithPayload({ activityId: "a" }));
+  expect(within(await screen.findByRole("dialog")).getByText("R$")).toBeInTheDocument();
 });
 
 it("opens on the current day during the trip until another day is chosen", () => {

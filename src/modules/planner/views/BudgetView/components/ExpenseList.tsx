@@ -6,7 +6,7 @@ import type { CategoryKey, Entry } from "@/features/budget/types";
 import { ActivityDialogTrigger } from "@/modules/planner/components/ActivityDialog";
 import { Button } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
-import { formatMoney } from "../../../lib/currency";
+import { useMoney } from "../../../hooks/useMoney";
 import { formatTripDay } from "../../../lib/tripDay";
 import { CATEGORY_META } from "../lib/categoryPresentation";
 import { AmountDisplay } from "./AmountDisplay";
@@ -53,6 +53,7 @@ function groupByDay(days: DayPlan[], entries: Entry[]) {
 export function ExpenseList({ days, entries, disabled, isStale, isFetching, onRetry }: Props) {
   const t = useTranslations();
   const format = useFormatter();
+  const money = useMoney();
   const groups = groupByDay(days, entries);
 
   return (
@@ -81,10 +82,7 @@ export function ExpenseList({ days, entries, disabled, isStale, isFetching, onRe
                 <h4 id={headingId}>{day ? formatTripDay(format, day) : t("wholeTrip")}</h4>
                 {rows.length > 1 ? (
                   <span className="tabular-nums">
-                    {formatMoney(
-                      format,
-                      rows.reduce((sum, row) => sum + rowAmount(row), 0)
-                    )}
+                    {money.format(rows.reduce((sum, row) => sum + rowAmount(row), 0))}
                   </span>
                 ) : null}
               </div>

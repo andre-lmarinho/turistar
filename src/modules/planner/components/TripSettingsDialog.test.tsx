@@ -63,6 +63,7 @@ const baseTrip: PlannerExperience = {
   destination: "Lisbon",
   title: "Trip",
   description: "Notes",
+  currency: "USD",
   coordinates: { lat: 38.7, lng: -9.1 },
   viewerUserId: "owner",
   isDemo: false,
@@ -148,6 +149,21 @@ describe("TripSettingsDialog general", () => {
       destination: "Porto, Norte, Portugal",
       coordinates: { lat: 41.15, lng: -8.61 },
     });
+  });
+
+  it("changes the currency, and says that the amounts stay the same", async () => {
+    const props = renderSettings();
+    const currency = screen.getByRole("combobox", { name: "Currency" });
+    expect(currency).toHaveTextContent("US Dollar ($)");
+    fireEvent.click(currency);
+    fireEvent.keyDown(await screen.findByRole("option", { name: "Brazilian Real (R$)" }), { key: "Enter" });
+    expect(screen.getByText("Amounts stay the same. Only the symbol changes.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(shared.updatePlan).toHaveBeenCalledWith({ planId: "plan-1", currency: "BRL" })
+    );
+    expect(props.onSaved).toHaveBeenCalledWith({ currency: "BRL" });
   });
 
   it("requires a destination before saving", async () => {

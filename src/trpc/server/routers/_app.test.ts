@@ -9,6 +9,8 @@ import { createCallerFactory } from "../trpc";
 import { appRouter } from "./_app";
 
 const { serviceRoleClient } = vi.hoisted(() => ({ serviceRoleClient: vi.fn() }));
+const { getLocale } = vi.hoisted(() => ({ getLocale: vi.fn() }));
+vi.mock("next-intl/server", () => ({ getLocale }));
 vi.mock("@/supabase/serviceRole", () => ({ createSupabaseServiceRoleClient: serviceRoleClient }));
 
 const viewer: Viewer = { id: "00000000-0000-4000-8000-000000000001", email: "user@example.com" };
@@ -41,6 +43,25 @@ describe("viewer procedures", () => {
     await expect(
       callerFor({ supabase, viewer }).viewer.budget.entries({ planId: "plan-1" })
     ).resolves.toEqual([entry]);
+  });
+
+  it.each([
+    ["pt-BR", "BRL"],
+    ["en", "USD"],
+  ])("start a trip created in %s in %s", async (locale, currency) => {
+    getLocale.mockResolvedValue(locale);
+    const supabase = createMockSupabaseClient();
+    vi.mocked(supabase.rpc).mockReturnValue(createQueryChain({ result_plan_id: "plan-1" }) as never);
+    await callerFor({ supabase, viewer }).viewer.plan.create({
+      title: "Trip",
+      destination: { name: "Rome" },
+      startDate: "2027-04-10",
+      endDate: "2027-04-12",
+    });
+    expect(supabase.rpc).toHaveBeenCalledWith(
+      "create_full_plan",
+      expect.objectContaining({ _currency: currency })
+    );
   });
 
   it("reject a plan update that changes nothing", async () => {

@@ -31,5 +31,6 @@ export {
   Trash2,
   Upload,
   Utensils,
+  Wallet,
   X,
 } from "lucide-react";

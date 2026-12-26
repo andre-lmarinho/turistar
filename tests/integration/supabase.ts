@@ -33,12 +33,16 @@ export async function signup(username = `integration-${randomUUID().slice(0, 8)}
 export async function createPlan(client: SupabaseClient<Database>) {
   const { data } = await client.auth.getUser();
   if (!data.user) throw new Error("createPlan fixture requires a signed-in client.");
-  const id = await new PlanRepository(client).createPlan(data.user.id, {
-    title: "Integration test",
-    destination: { name: "Test destination" },
-    startDate: "2026-10-01",
-    endDate: "2026-10-02",
-  });
+  const id = await new PlanRepository(client).createPlan(
+    data.user.id,
+    {
+      title: "Integration test",
+      destination: { name: "Test destination" },
+      startDate: "2026-10-01",
+      endDate: "2026-10-02",
+    },
+    "BRL"
+  );
   planIds.add(id);
   return id;
 }

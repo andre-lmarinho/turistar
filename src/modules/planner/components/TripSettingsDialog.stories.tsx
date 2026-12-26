@@ -18,6 +18,7 @@ const trip: PlannerExperience = {
   title: "Rome with friends",
   destination: "Rome",
   description: null,
+  currency: "USD",
   coordinates: null,
   initialDays: [],
   initialEntries: [],

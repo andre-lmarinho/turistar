@@ -1,9 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { CATEGORY_KEYS } from "@/features/budget/types";
-import { formatMoney } from "../../../lib/currency";
+import { useMoney } from "../../../hooks/useMoney";
 import { CATEGORY_META } from "../lib/categoryPresentation";
 import type { CategoryTotals } from "../lib/money";
 
@@ -14,7 +14,7 @@ interface Props {
 
 export function CategoryBreakdown({ totals, total }: Props) {
   const t = useTranslations();
-  const format = useFormatter();
+  const money = useMoney();
   const sorted = CATEGORY_KEYS.toSorted((a, b) => totals[b] - totals[a]);
 
   return (
@@ -36,9 +36,7 @@ export function CategoryBreakdown({ totals, total }: Props) {
                 <Icon size={16} aria-hidden="true" className="text-muted-foreground shrink-0" />
                 <span className="wrap-anywhere text-sm">{label}</span>
               </span>
-              <span className="wrap-anywhere text-sm font-medium tabular-nums">
-                {formatMoney(format, value)}
-              </span>
+              <span className="wrap-anywhere text-sm font-medium tabular-nums">{money.format(value)}</span>
             </div>
             <div
               role="progressbar"
