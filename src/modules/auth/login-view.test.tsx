@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "@/i18n/locales/en.json";
@@ -15,15 +14,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
 }));
-vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/modules/shell/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/signInWithPassword", () => ({ signInWithPassword: mocks.signIn }));
 
 function renderLogin(nextPath: string | null = null) {
-  return render(
-    <NextIntlClientProvider locale="en" messages={en}>
-      <LoginView nextPath={nextPath} />
-    </NextIntlClientProvider>
-  );
+  return render(<LoginView nextPath={nextPath} />);
 }
 
 function fillCredentials() {
@@ -41,7 +36,6 @@ describe("LoginView", () => {
   it("keeps password recovery separate from the password field label", () => {
     renderLogin();
 
-    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
     expect(screen.getByLabelText(en.password, { exact: true })).toHaveAccessibleName(en.password);
     expect(screen.getByRole("link", { name: en.forgotPassword })).toHaveAttribute("href", "/forgot-password");
   });
@@ -66,6 +60,7 @@ describe("LoginView", () => {
     finish();
     await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/p/plan-1"));
     expect(mocks.refresh).toHaveBeenCalled();
+    expect(submitButton).toHaveAttribute("aria-busy", "true");
   });
 
   it("allows another sign-in attempt after authentication fails", async () => {

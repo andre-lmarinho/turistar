@@ -7,16 +7,6 @@ const DEPARTURE_DURATION = 0.54;
 const ARRIVAL_DURATION = 2.6;
 const ROUTE_GAP = 1.5;
 
-if (
-  TRAVEL_SPEED <= 0 ||
-  ROUTE_CURVATURE < 0 ||
-  DEPARTURE_DURATION <= 0 ||
-  ARRIVAL_DURATION <= 0 ||
-  ROUTE_GAP < 0
-) {
-  throw new Error("Invalid animation settings");
-}
-
 // Equal Earth projection: scale 175, origin (500, 230).
 const ROUTES = [
   { from: [211, 101], to: [328, 92], origin: "US", destination: "US" },
@@ -37,7 +27,6 @@ function geometry({ from, to }) {
   const cx = (x1 + x2) / 2 + dy * bend;
   const cy = (y1 + y2) / 2 - dx * bend;
 
-  // Sample the quadratic Bézier to approximate its arc length.
   let length = 0;
   let px = x1;
   let py = y1;
@@ -59,8 +48,6 @@ const routes = ROUTES.map((route) => {
   const { path, length } = geometry(route);
   const duration = length / TRAVEL_SPEED;
 
-  if (length === 0) throw new Error(`Identical endpoints: ${route.origin}-${route.destination}`);
-
   return { ...route, path, duration };
 });
 
@@ -72,7 +59,6 @@ const cycle = routes.reduce(
 const seconds = (value) => `${value.toFixed(8)}s`;
 const percent = (time) => `${((time / cycle) * 100).toFixed(8)}%`;
 
-// A two-keyframe animation gets its entire timeline from this easing curve.
 function easing(points, end = 0) {
   return `linear(${[...points, [cycle, end]]
     .map(([time, value]) => `${value} ${percent(time)}`)
@@ -84,10 +70,8 @@ const generated = routes.map(({ duration, ...route }) => {
   const departure = DEPARTURE_DURATION;
   const arrival = departure + duration;
   const end = arrival + ARRIVAL_DURATION;
-  // Preserve the original arrival proportions when ARRIVAL_DURATION changes.
-  const arrivalScale = ARRIVAL_DURATION / 2.6;
-  const arrivalAt = (offset) => arrival + offset * arrivalScale;
-  const arrivalLead = Math.min(duration, 0.18 * arrivalScale);
+  const arrivalAt = (offset) => arrival + offset;
+  const arrivalLead = Math.min(duration, 0.18);
   const pulse = arrivalAt(1.8);
 
   // All timings are relative to the start of this route's visible window.

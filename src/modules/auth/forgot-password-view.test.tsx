@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "@/i18n/locales/en.json";
@@ -10,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   send: vi.fn(),
 }));
 
-vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/modules/shell/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/sendResetPasswordEmail", () => ({ sendResetPasswordEmail: mocks.send }));
 
 beforeEach(() => {
@@ -20,11 +19,7 @@ beforeEach(() => {
 
 describe("ForgotPasswordView", () => {
   it("validates the email and confirms when a reset link is sent", async () => {
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <ForgotPasswordView nextPath={null} />
-      </NextIntlClientProvider>
-    );
+    render(<ForgotPasswordView nextPath={null} />);
 
     fireEvent.click(screen.getByRole("button", { name: en.sendResetLink }));
     expect(await screen.findByText(en.emailRequired)).toBeVisible();
@@ -37,11 +32,7 @@ describe("ForgotPasswordView", () => {
 
   it("shows a translated error instead of a raw service message", async () => {
     mocks.send.mockRejectedValue(new Error("Internal service error"));
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <ForgotPasswordView nextPath={null} />
-      </NextIntlClientProvider>
-    );
+    render(<ForgotPasswordView nextPath={null} />);
 
     fireEvent.change(screen.getByLabelText(en.email), { target: { value: "test@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: en.sendResetLink }));
@@ -51,11 +42,7 @@ describe("ForgotPasswordView", () => {
   });
 
   it("passes the next page on to the reset email", async () => {
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <ForgotPasswordView nextPath="/p/plan-1?mode=map" />
-      </NextIntlClientProvider>
-    );
+    render(<ForgotPasswordView nextPath="/p/plan-1?mode=map" />);
 
     fireEvent.change(screen.getByLabelText(en.email), { target: { value: "test@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: en.sendResetLink }));

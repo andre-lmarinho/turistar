@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -33,7 +33,6 @@ export function LoginView({ nextPath }: { nextPath: string | null }) {
   const router = useRouter();
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
-  const authPendingRef = useRef(false);
 
   const formMethods = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -41,8 +40,6 @@ export function LoginView({ nextPath }: { nextPath: string | null }) {
   });
   const { register, formState } = formMethods;
   const handleSubmit: SubmitHandler<LoginValues> = async (values) => {
-    if (authPendingRef.current) return;
-    authPendingRef.current = true;
     setPending(true);
     setFailed(false);
 
@@ -51,7 +48,6 @@ export function LoginView({ nextPath }: { nextPath: string | null }) {
       router.push(nextPath ?? HOME_PATH);
       router.refresh();
     } catch {
-      authPendingRef.current = false;
       setPending(false);
       setFailed(true);
     }
@@ -62,13 +58,7 @@ export function LoginView({ nextPath }: { nextPath: string | null }) {
   return (
     <AccessShell
       title={t("welcomeBack")}
-      footer={
-        <Link
-          href={buildSignupHref(nextPath)}
-          className="text-foreground font-medium hover:underline underline-offset-4">
-          {t("createAccount")}
-        </Link>
-      }>
+      footer={<Link href={buildSignupHref(nextPath)}>{t("createAccount")}</Link>}>
       <Form
         form={formMethods}
         onSubmit={handleSubmit}
@@ -78,7 +68,6 @@ export function LoginView({ nextPath }: { nextPath: string | null }) {
         <EmailField
           label={t("email")}
           placeholder={t("emailPlaceholder")}
-          autoComplete="email"
           readOnly={isPending}
           required
           {...register("email")}

@@ -1,6 +1,5 @@
 import { AuthApiError, AuthSessionMissingError } from "@supabase/supabase-js";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,18 +10,15 @@ import { DemoView } from "./demo-view";
 
 const mocks = vi.hoisted(() => ({ signIn: vi.fn(), getUser: vi.fn(), refresh: vi.fn() }));
 
-vi.unmock("@supabase/supabase-js");
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
-vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/modules/shell/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/signInWithPassword", () => ({ signInWithPassword: mocks.signIn }));
 vi.mock("@/supabase/client", () => ({ supabase: { auth: { getUser: mocks.getUser } } }));
 
 function renderDemo({ ownAccount }: { ownAccount: boolean }) {
   return render(
     <StrictMode>
-      <NextIntlClientProvider locale="en" messages={en}>
-        <DemoView ownAccount={ownAccount} />
-      </NextIntlClientProvider>
+      <DemoView ownAccount={ownAccount} />
     </StrictMode>
   );
 }
