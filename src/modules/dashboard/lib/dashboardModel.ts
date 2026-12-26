@@ -76,7 +76,7 @@ export function buildCountrySummaries(destinations: UserDestination[]): TravelCo
     if (!code) continue;
     const summary = countries.get(code) ?? { code, activityCount: 0, trips: [] };
     summary.activityCount += activityCount;
-    if (!summary.trips.some(({ id }) => id === planId)) summary.trips.push({ id: planId, title: planTitle });
+    summary.trips.push({ id: planId, title: planTitle });
     countries.set(code, summary);
   }
 

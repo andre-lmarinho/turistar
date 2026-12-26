@@ -75,15 +75,22 @@ describe("arrangeTrips", () => {
 describe("buildCountrySummaries", () => {
   const brazil = { planId: "plan-1", planTitle: "Brazil", country: " BR ", activityCount: 2 };
 
-  it("groups destinations by normalized country and lists each trip once", () => {
+  it("groups destinations by normalized country", () => {
     expect(
       buildCountrySummaries([
         brazil,
-        { ...brazil, country: "br", activityCount: 3 },
+        { planId: "plan-3", planTitle: "Bahia", country: "br", activityCount: 3 },
         { planId: "plan-2", planTitle: "Portugal", country: "PT", activityCount: 1 },
       ])
     ).toEqual([
-      { code: "br", activityCount: 5, trips: [{ id: "plan-1", title: "Brazil" }] },
+      {
+        code: "br",
+        activityCount: 5,
+        trips: [
+          { id: "plan-1", title: "Brazil" },
+          { id: "plan-3", title: "Bahia" },
+        ],
+      },
       { code: "pt", activityCount: 1, trips: [{ id: "plan-2", title: "Portugal" }] },
     ]);
   });

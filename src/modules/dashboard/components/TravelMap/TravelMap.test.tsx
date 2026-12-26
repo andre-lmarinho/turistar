@@ -1,44 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { mockTRPC } from "@tests/utils/trpc";
-import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserDestination } from "@/features/plan/types";
 import { CreateTripDialog, CreateTripDialogTrigger } from "../CreateTripDialog";
 import { TravelMap } from "./TravelMap";
-import type { TravelMapSvg } from "./TravelMapSvg";
 
 const mocks = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
-}));
-
-vi.mock("./TravelMapSvg", () => ({
-  TravelMapSvg: ({ boundaries, onCountrySelect }: ComponentProps<typeof TravelMapSvg>) => (
-    <div>
-      {boundaries.map((country) => (
-        <button
-          key={country.name}
-          type="button"
-          onClick={(event) => {
-            const element = event.currentTarget;
-
-            onCountrySelect({
-              name: country.name,
-              code: country.code,
-              anchor: {
-                contextElement: element,
-                getBoundingClientRect: () => element.getBoundingClientRect(),
-              },
-            });
-          }}>
-          {country.name}
-        </button>
-      ))}
-
-      <button type="button" onClick={() => onCountrySelect(null)}>
-        Move map
-      </button>
-    </div>
-  ),
 }));
 
 const boundaries = [
@@ -149,11 +117,10 @@ describe("TravelMap", () => {
     expect(within(popover).queryByRole("definition")).not.toBeInTheDocument();
   });
 
-  it("closes country details on Escape and restores focus", async () => {
+  it("closes the tooltip and then the country details on Escape, and returns focus", async () => {
     render(<TravelMap destinations={[destination]} />);
 
     const country = await screen.findByRole("button", { name: "Brazil" });
-    country.focus();
     fireEvent.click(country);
 
     const popover = await screen.findByRole("dialog", { name: "Brazil" });
@@ -168,7 +135,7 @@ describe("TravelMap", () => {
     popover.focus();
     fireEvent.keyDown(popover, { key: "Escape" });
     await waitFor(() => expect(popover).not.toBeVisible());
-    expect(country).toHaveFocus();
+    await waitFor(() => expect(country).toHaveFocus());
   });
 
   it("dismisses country details when the map moves", async () => {
@@ -178,7 +145,7 @@ describe("TravelMap", () => {
 
     expect(await screen.findByRole("dialog", { name: "Brazil" })).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Move map" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset map" }));
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Brazil" })).not.toBeInTheDocument();

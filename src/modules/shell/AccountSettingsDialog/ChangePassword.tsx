@@ -46,7 +46,6 @@ export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: 
       className="grid gap-4"
       aria-label={t("changePassword")}
       onSubmit={async (passwords) => {
-        form.clearErrors("root.submit");
         onPendingChange(true);
         try {
           const result = await changePassword({ email, ...passwords });

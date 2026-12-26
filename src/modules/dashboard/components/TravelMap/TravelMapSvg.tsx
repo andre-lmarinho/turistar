@@ -13,7 +13,7 @@ import type { MapCountries } from "./mapCountries";
 export type SelectedCountry = {
   code: string;
   name: string;
-  trigger?: SVGPathElement;
+  trigger: SVGPathElement;
   anchor: {
     contextElement: HTMLElement;
     getBoundingClientRect: () => DOMRect;
