@@ -42,7 +42,6 @@ export const popupStyles = cva(
       },
     },
     defaultVariants: {
-      placement: "anchored",
       width: "auto",
       padding: "none",
     },
