@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { mockTRPC } from "@tests/utils/trpc";
-import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en.json";
 import { SignupForm } from "./SignupForm";
@@ -15,15 +14,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
 }));
-vi.mock("@/ui/components/inputs/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/modules/shell/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/registerWithPassword", () => ({ registerWithPassword: mocks.register }));
 
 function renderSignup(isOfficialInstance = true) {
-  return render(
-    <NextIntlClientProvider locale="en" messages={en}>
-      <SignupForm nextPath={null} isOfficialInstance={isOfficialInstance} />
-    </NextIntlClientProvider>
-  );
+  return render(<SignupForm nextPath={null} isOfficialInstance={isOfficialInstance} />);
 }
 
 function fillSignup() {
@@ -161,14 +156,18 @@ describe("SignupForm", () => {
 
     finish("signed-in");
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u"));
+    expect(submitButton).toHaveAttribute("aria-busy", "true");
   });
 
   it("allows retry after signup fails", async () => {
-    mocks.register.mockRejectedValueOnce(new Error("Authentication failed"));
+    mocks.register
+      .mockRejectedValueOnce(new Error("Authentication failed"))
+      .mockResolvedValueOnce("signed-in");
     renderSignup();
     fillSignup();
     fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
     expect(await screen.findByRole("alert")).toHaveTextContent(en.signupError);
-    expect(screen.getByRole("button", { name: en.createAccount })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u"));
   });
 });

@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useId } from "react";
-import { InputError } from "@/ui/components/inputs";
-import { languages, useLanguage } from "@/ui/components/inputs/LanguageSelect";
+import { InputError, labelStyles } from "@/ui/components/inputs";
+import { languages, useLanguage } from "../useLanguage";
 
 /** These choices apply at once, so they need no save button. */
 export function AccountPreferences() {
@@ -50,7 +50,7 @@ function Choices({ legend, value, options, pending, error, onChange }: ChoicesPr
 
   return (
     <fieldset className="min-w-0" aria-busy={pending} aria-describedby={error ? `${id}-error` : undefined}>
-      <legend className="text-foreground mb-2 block text-sm/5 font-medium">{legend}</legend>
+      <legend className={labelStyles}>{legend}</legend>
       <div className="grid auto-cols-fr grid-flow-col gap-2">
         {options.map((option) => (
           <label key={option.value} className="cursor-pointer">

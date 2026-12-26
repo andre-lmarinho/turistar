@@ -15,12 +15,11 @@ import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPas
 import { registerWithPassword } from "@/features/auth/services/registerWithPassword";
 import { normalizeUsername, validUsername } from "@/features/profile/lib/validUsername";
 import { buildLoginHref, DEMO_PATH, HOME_PATH, PRIVACY_PATH, TERMS_PATH } from "@/lib/urls/paths";
+import { LanguageSelect } from "@/modules/shell/LanguageSelect";
 import { useTRPC } from "@/trpc/client";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { Logo, Plane } from "@/ui/components/display";
 import { EmailField, Form, InputError, InputField, PasswordField } from "@/ui/components/inputs";
-
-import { LanguageSelect } from "@/ui/components/inputs/LanguageSelect";
 import { cn } from "@/ui/utils/cn";
 import styles from "./SignupForm.module.css";
 
@@ -205,7 +204,7 @@ export function SignupForm({
             className="-ms-2 mb-4 min-h-9 self-start gap-1.5 ps-1.75 pe-3 leading-none"
             disabled={isPending}
             icon="ChevronLeft"
-            iconClassName="shrink-0 rtl:rotate-180"
+            iconClassName="shrink-0"
             onClick={() => changeStep(false)}>
             {t("back")}
           </Button>
@@ -250,7 +249,6 @@ export function SignupForm({
             <EmailField
               label={t("email")}
               placeholder={t("emailPlaceholder")}
-              autoComplete="email"
               readOnly={isPending}
               required
               {...register("email")}
@@ -274,12 +272,7 @@ export function SignupForm({
               </p>
             )}
 
-            <Button
-              type="submit"
-              disabled={isPending}
-              aria-disabled={isPending}
-              loading={pending}
-              typography="prominent">
+            <Button type="submit" disabled={isPending} loading={pending} typography="prominent">
               {t("createAccount")}
             </Button>
           </Form>

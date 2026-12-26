@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "@/i18n/locales/en.json";
@@ -13,11 +12,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/i18n/actions", () => ({ setLocale: mocks.setLocale }));
 
 function renderLanguageSelect() {
-  return render(
-    <NextIntlClientProvider locale="en" messages={en}>
-      <LanguageSelect />
-    </NextIntlClientProvider>
-  );
+  return render(<LanguageSelect />);
 }
 
 beforeEach(() => {
@@ -45,9 +40,6 @@ describe("LanguageSelect", () => {
     fireEvent.keyDown(portuguese, { key: "Enter" });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(en.languageError);
-    expect(screen.getByRole("combobox", { name: en.language })).toHaveAttribute(
-      "aria-describedby",
-      expect.any(String)
-    );
+    expect(screen.getByRole("combobox", { name: en.language })).toHaveAccessibleDescription(en.languageError);
   });
 });
