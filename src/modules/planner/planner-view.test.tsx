@@ -1,17 +1,18 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { mockTRPC } from "@tests/utils/trpc";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { formatDay } from "@/features/activity/lib/dayOperations";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/types";
-import { toast } from "@/ui/components/overlays";
+import { Toaster, toast } from "@/ui/components/overlays";
 import { activityDialogHandle } from "./components/ActivityDialog";
 import { PlannerView } from "./planner-view";
 
 const { updatePlanMock, createActivityMock, discardPendingMock, documentState, actions } = vi.hoisted(() => ({
   createActivityMock: vi.fn(),
   discardPendingMock: vi.fn(),
-  actions: { update: vi.fn(), remove: vi.fn(), move: vi.fn(), retry: vi.fn() },
+  actions: { update: vi.fn(), remove: vi.fn(), move: vi.fn(), moveAll: vi.fn(), retry: vi.fn() },
   documentState: {
     days: [] as DayPlan[],
     ideas: [] as Activity[],
@@ -51,6 +52,7 @@ vi.mock("@/modules/planner/hooks/usePlannerDocument", () => ({
     updateActivity: actions.update,
     deleteActivity: actions.remove,
     moveActivity: actions.move,
+    moveActivities: actions.moveAll,
     retryPending: actions.retry,
     range: undefined,
     changeRange: vi.fn(),
@@ -178,6 +180,58 @@ it("follows an activity to the ideas, which the list of every day does not show"
   fireEvent.click(await screen.findByRole("button", { name: "Museum" }));
   expect(screen.getByRole("combobox", { name: "Change Day: Ideas" })).toBeInTheDocument();
   expect(screen.getByText("This counts in the budget once the idea has a day.")).toBeInTheDocument();
+});
+
+it("gives the ideas a day with one tap, shows the days, and takes it back with another", async () => {
+  const putBack = vi.fn();
+  actions.moveAll.mockReturnValue(putBack);
+  documentState.days = [{ id: "2099-12-03", label: "", activities: [{ id: "a", title: "Train" }] }];
+  documentState.ideas = [{ id: "b", title: "Museum" }];
+  const view = () => (
+    <>
+      <PlannerView experience={{ ...experience }} />
+      <Toaster />
+    </>
+  );
+  const { rerender } = render(view());
+  fireEvent.click(screen.getByRole("button", { name: /^Ideas/ }));
+  expect(screen.queryByRole("button", { name: "Plan my days" })).not.toBeInTheDocument();
+
+  documentState.ideas = [...documentState.ideas, { id: "c", title: "Park" }];
+  rerender(view());
+  fireEvent.click(screen.getByRole("button", { name: "Plan my days" }));
+  expect(actions.moveAll).toHaveBeenCalledWith([
+    { activityId: "b", toDayId: "2099-12-03" },
+    { activityId: "c", toDayId: "2099-12-03" },
+  ]);
+  expect(screen.getByText("Train")).toBeInTheDocument();
+
+  const message = await screen.findByRole("dialog", { name: "2 ideas now have a day" });
+  fireEvent.click(within(message).getByRole("button", { name: "Undo" }));
+  expect(putBack).toHaveBeenCalledOnce();
+  expect(screen.getByText("Museum")).toBeInTheDocument();
+  await waitFor(() => expect(message).not.toBeInTheDocument());
+});
+
+it("takes the undo away when the person leaves the trip", async () => {
+  actions.moveAll.mockReturnValue(vi.fn());
+  documentState.days = [{ id: "2099-12-03", label: "", activities: [] }];
+  documentState.ideas = [
+    { id: "b", title: "Museum" },
+    { id: "c", title: "Park" },
+  ];
+  const page = (trip: ReactNode) => (
+    <>
+      {trip}
+      <Toaster />
+    </>
+  );
+  const { rerender } = render(page(<PlannerView experience={experience} />));
+  fireEvent.click(screen.getByRole("button", { name: /^Ideas/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Plan my days" }));
+  await screen.findByRole("button", { name: "Undo" });
+  rerender(page(null));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument());
 });
 
 describe("PlannerView", () => {

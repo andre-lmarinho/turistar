@@ -6,10 +6,10 @@ import { BoardView } from "./BoardView";
 import { emptyDays, lisbonDays, lisbonIdeas, useStoryDays } from "./stories.fixtures";
 
 function BoardViewStory({ days: initialDays, ideas: initialIdeas }: ComponentProps<typeof BoardView>) {
-  const { days, ideas, moveActivity } = useStoryDays(initialDays, initialIdeas);
+  const { days, ideas, moveActivity, moveActivities } = useStoryDays(initialDays, initialIdeas);
   return (
     <div className="flex h-128 overflow-hidden rounded-xl border">
-      <BoardView days={days} ideas={ideas} onActivityMove={moveActivity} />
+      <BoardView days={days} ideas={ideas} onActivityMove={moveActivity} onIdeasPlan={moveActivities} />
     </div>
   );
 }
@@ -17,7 +17,7 @@ function BoardViewStory({ days: initialDays, ideas: initialIdeas }: ComponentPro
 const meta = {
   title: "App/Planner/BoardView",
   component: BoardView,
-  args: { days: lisbonDays, ideas: lisbonIdeas, onActivityMove: () => {} },
+  args: { days: lisbonDays, ideas: lisbonIdeas, onActivityMove: () => {}, onIdeasPlan: () => {} },
   render: (args) => <BoardViewStory {...args} />,
 } satisfies Meta<typeof BoardView>;
 

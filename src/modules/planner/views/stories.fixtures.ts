@@ -3,7 +3,12 @@ import { useState } from "react";
 import { activityGroups } from "@/features/activity/lib/dayOperations";
 import type { Activity, DayPlan, Itinerary } from "@/features/activity/types";
 import { applyEvent } from "@/features/events/lib/eventReducer";
-import { type ActivityDestination, moveActivityOperation } from "@/features/events/lib/planOperations";
+import {
+  type ActivityDestination,
+  type ActivityMove,
+  moveActivitiesOperations,
+  moveActivityOperation,
+} from "@/features/events/lib/planOperations";
 import type { PlanOperation } from "@/features/events/types";
 
 export const lisbon = { lat: 38.7223, lng: -9.1393 };
@@ -86,5 +91,7 @@ export function useStoryDays(initialDays: DayPlan[], initialIdeas: Activity[] = 
       setItinerary((current) =>
         moveActivityOperation(activityGroups(current), activityId, destination).reduce(applyEvent, current)
       ),
+    moveActivities: (moves: ActivityMove[]) =>
+      setItinerary((current) => moveActivitiesOperations(current, moves).reduce(applyEvent, current)),
   };
 }

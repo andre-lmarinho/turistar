@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
 import { IDEAS_ID, type Itinerary } from "@/features/activity/types";
-import type { ActivityDestination } from "@/features/events/lib/planOperations";
+import type { ActivityDestination, ActivityMove } from "@/features/events/lib/planOperations";
 import { IconButton } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
 
@@ -27,6 +27,7 @@ interface TripViewProps extends Itinerary {
   selectedDayId: string | null;
   onSelectDay: (dayId: string | null) => void;
   onActivityMove: (activityId: string, destination: ActivityDestination) => void;
+  onIdeasPlan: (moves: ActivityMove[]) => void;
 }
 
 export function TripView({
@@ -37,6 +38,7 @@ export function TripView({
   selectedDayId,
   onSelectDay,
   onActivityMove,
+  onIdeasPlan,
 }: TripViewProps) {
   const t = useTranslations();
   const isEmpty = !ideas.length && days.every((day) => !day.activities.length);
@@ -72,6 +74,7 @@ export function TripView({
                   single={!start}
                   voting={voting}
                   onActivityMove={onActivityMove}
+                  onIdeasPlan={onIdeasPlan}
                 />
               ) : (
                 <ol aria-label={t("daysLabel")} className="space-y-3">

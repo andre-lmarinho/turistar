@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { DayPlan } from "@/features/activity/types";
+import type { DayPlan, Itinerary } from "@/features/activity/types";
 import type { PlanOperation } from "../types";
 import * as reducer from "./eventReducer";
-import { changeDateRangeOperations, moveActivityOperation } from "./planOperations";
+import {
+  changeDateRangeOperations,
+  moveActivitiesOperations,
+  moveActivityOperation,
+  undoMovesOperations,
+} from "./planOperations";
 
 const applyEvent = (current: DayPlan[], operation: PlanOperation) =>
   reducer.applyEvent({ days: current, ideas: [] }, operation).days;
@@ -139,4 +144,39 @@ it("avoids queuing moves that leave the activity in the same position", () => {
   expect(moveActivityOperation(days, "a", { toDayId: days[0].id, beforeActivityId: "a" })).toEqual([]);
   expect(moveActivityOperation(days, "a", { toDayId: days[0].id, beforeActivityId: "b" })).toEqual([]);
   expect(moveActivityOperation(days, "b", { toDayId: days[0].id })).toEqual([]);
+});
+
+describe("several moves at once", () => {
+  const before: Itinerary = {
+    days,
+    ideas: [
+      { id: "x", title: "X", position: "1024" },
+      { id: "y", title: "Y", position: "2048" },
+      { id: "z", title: "Z", position: "3072" },
+    ],
+  };
+  const moves = [
+    { activityId: "z", toDayId: days[1].id, beforeActivityId: "c" },
+    { activityId: "x", toDayId: days[1].id, beforeActivityId: "z" },
+  ];
+  const idsOf = ({ days, ideas }: Itinerary) =>
+    [ideas, ...days.map(({ activities }) => activities)].map((list) => list.map(({ id }) => id));
+  const planned = moveActivitiesOperations(before, moves).reduce(reducer.applyEvent, before);
+
+  it("lets a move point to an activity that moved just before it", () => {
+    expect(idsOf(planned)).toEqual([["y"], ["a", "b"], ["x", "z", "c"]]);
+  });
+
+  it("puts everything back in its place", () => {
+    const undone = undoMovesOperations(before, moves, planned).reduce(reducer.applyEvent, planned);
+    expect(idsOf(undone)).toEqual(idsOf(before));
+  });
+
+  it("leaves alone what another person moved or deleted meanwhile", () => {
+    const changed = [
+      ...moveActivityOperation(planned.days, "x", { toDayId: days[0].id }),
+      { type: "activity.deleted" as const, payload: { activityId: "z" } },
+    ].reduce(reducer.applyEvent, planned);
+    expect(undoMovesOperations(before, moves, changed)).toEqual([]);
+  });
 });

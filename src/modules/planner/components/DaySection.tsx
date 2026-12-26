@@ -14,11 +14,13 @@ type PlanSectionProps = {
   /** A day number or an icon. */
   badge: ReactNode;
   title: string;
+  /** Something to do with the whole list. */
+  action?: ReactNode;
   children: ReactNode;
 };
 
 /** A titled list of the trip: a day, or the ideas. */
-export function PlanSection({ badge, title, children }: PlanSectionProps) {
+export function PlanSection({ badge, title, action, children }: PlanSectionProps) {
   return (
     <section className={surfaceStyles({ className: "overflow-hidden" })}>
       <div className="flex min-w-0 items-center gap-2 bg-secondary/50 px-3 py-2">
@@ -26,6 +28,7 @@ export function PlanSection({ badge, title, children }: PlanSectionProps) {
           {badge}
         </span>
         <h2 className="min-w-0 wrap-anywhere text-sm/5 font-semibold">{title}</h2>
+        {action}
       </div>
       {children}
     </section>

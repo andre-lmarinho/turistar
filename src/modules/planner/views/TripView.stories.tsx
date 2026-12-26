@@ -11,7 +11,7 @@ import { emptyDays, lisbon, lisbonDays, lisbonIdeas, useStoryDays } from "./stor
 import { ITINERARY_PANEL_ID, TripView } from "./TripView";
 
 function TripViewStory(args: ComponentProps<typeof TripView>) {
-  const { days, ideas, moveActivity } = useStoryDays(args.days, args.ideas);
+  const { days, ideas, moveActivity, moveActivities } = useStoryDays(args.days, args.ideas);
   const [selectedDayId, setSelectedDayId] = useState(args.selectedDayId);
   return (
     <div className="relative isolate flex h-168 overflow-hidden rounded-xl border">
@@ -22,6 +22,7 @@ function TripViewStory(args: ComponentProps<typeof TripView>) {
         onSelectDay={setSelectedDayId}
         voting={args.voting}
         onActivityMove={moveActivity}
+        onIdeasPlan={moveActivities}
       />
       <div className="hidden min-w-0 flex-1 md:block">
         <MapView
@@ -49,6 +50,7 @@ const meta = {
     selectedDayId: null,
     onSelectDay: () => {},
     onActivityMove: () => {},
+    onIdeasPlan: () => {},
   },
   render: (args) => <TripViewStory {...args} />,
 } satisfies Meta<typeof TripView>;
@@ -86,6 +88,22 @@ const person = (displayName: string) => ({
   displayName,
   photoUrl: null,
 });
+
+/** The days are far away, because only days to come can get ideas. */
+export const PlanMyDays: Story = {
+  args: {
+    selectedDayId: IDEAS_ID,
+    days: lisbonDays.map((day, index) => ({ ...day, id: `9999-12-0${index + 1}` })),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Plan my days" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("button", { name: "Plan my days" })).not.toBeInTheDocument()
+    );
+    await expect(canvas.queryByText("Lisbon Oceanarium")).not.toBeInTheDocument();
+  },
+};
 
 export const Votes: Story = {
   args: {
