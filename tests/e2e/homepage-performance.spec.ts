@@ -7,9 +7,10 @@ test("starts the desktop LCP image before stylesheets finish loading", async ({ 
     releaseStyles = resolve;
   });
   let stylesheetRequested = false;
-  let imageRequests = 0;
+  // `page.route` turns off the browser cache, so the preload that React adds again on hydration is a second request.
+  const imageUrls = new Set<string>();
   page.on("request", (request) => {
-    if (request.resourceType() === "image" && request.url().includes("paris.")) imageRequests++;
+    if (request.resourceType() === "image" && request.url().includes("paris.")) imageUrls.add(request.url());
   });
   await page.route("**/*.css*", async (route) => {
     stylesheetRequested = true;
@@ -20,7 +21,7 @@ test("starts the desktop LCP image before stylesheets finish loading", async ({ 
   try {
     await page.goto("/", { waitUntil: "commit" });
     await expect.poll(() => stylesheetRequested).toBe(true);
-    await expect.poll(() => imageRequests).toBe(1);
+    await expect.poll(() => imageUrls.size).toBe(1);
   } finally {
     releaseStyles();
   }
@@ -30,7 +31,7 @@ test("starts the desktop LCP image before stylesheets finish loading", async ({ 
   await expect
     .poll(() => leadPhoto.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0);
-  expect(imageRequests).toBe(1);
+  expect(imageUrls.size).toBe(1);
 });
 
 test("does not download the desktop illustration on mobile", async ({ page }) => {
