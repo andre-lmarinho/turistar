@@ -62,6 +62,13 @@ it("opens a blank form, validates required fields, and does not save invalid val
 
   await waitFor(() => expect(screen.getByText("Enter an expense description.")).toBeInTheDocument());
   expect(screen.getByText("Enter a valid amount greater than zero.")).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Free" } });
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+
+  await waitFor(() => expect(screen.queryByText("Enter an expense description.")).not.toBeInTheDocument());
+  expect(screen.getByText("Enter a valid amount greater than zero.")).toBeInTheDocument();
   expect(ledger.saveEntry).not.toHaveBeenCalled();
 });
 
