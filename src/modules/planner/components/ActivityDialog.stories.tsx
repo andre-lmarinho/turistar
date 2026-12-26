@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
-import type { Activity, DayPlan } from "@/features/activity/types";
-import type { ActivityDestination } from "@/features/events/lib/planOperations";
+import type { DayPlan } from "@/features/activity/types";
 import { Button } from "@/ui/components/button";
 
+import { useStoryDays } from "../views/stories.fixtures";
 import { ActivityDialog, ActivityDialogTrigger, activityDialogHandle } from "./ActivityDialog";
 import {
   activityWithDetails,
@@ -22,40 +21,8 @@ type StoryArgs = {
   createResult?: boolean;
 };
 
-function appendActivity(days: DayPlan[], dayId: string, activity: Activity): DayPlan[] {
-  return days.map((day) => (day.id === dayId ? { ...day, activities: [...day.activities, activity] } : day));
-}
-
-function patchActivity(days: DayPlan[], activityId: string, patch: Partial<Activity>): DayPlan[] {
-  return days.map((day) => ({
-    ...day,
-    activities: day.activities.map((activity) =>
-      activity.id === activityId ? { ...activity, ...patch } : activity
-    ),
-  }));
-}
-
-function removeActivity(days: DayPlan[], activityId: string): DayPlan[] {
-  return days.map((day) => ({
-    ...day,
-    activities: day.activities.filter((activity) => activity.id !== activityId),
-  }));
-}
-
-function moveToDay(days: DayPlan[], activityId: string, { toDayId }: ActivityDestination): DayPlan[] {
-  const activity = days.flatMap((day) => day.activities).find((item) => item.id === activityId);
-  if (!activity) return days;
-  return days.map((day) => ({
-    ...day,
-    activities:
-      day.id === toDayId
-        ? [...day.activities.filter((item) => item.id !== activityId), activity]
-        : day.activities.filter((item) => item.id !== activityId),
-  }));
-}
-
 function StoryHarness({ initialDays, payload, createResult = true }: StoryArgs) {
-  const [days, setDays] = useState(initialDays);
+  const { days, createActivity, ...edits } = useStoryDays(initialDays);
   return (
     <div className="flex min-h-96 items-start justify-center pt-6">
       <ActivityDialogTrigger payload={payload} render={<Button />} className="h-10 rounded-md px-4">
@@ -65,19 +32,10 @@ function StoryHarness({ initialDays, payload, createResult = true }: StoryArgs) 
         days={days}
         destCoords={null}
         onActivityDay={() => {}}
+        {...edits}
         createActivity={(dayId, activity) => {
-          if (!createResult) return false;
-          setDays((current) => appendActivity(current, dayId, activity));
-          return true;
-        }}
-        updateActivity={(activityId, patch) => {
-          setDays((current) => patchActivity(current, activityId, patch));
-        }}
-        deleteActivity={(activityId) => {
-          setDays((current) => removeActivity(current, activityId));
-        }}
-        moveActivity={(activityId, destination) => {
-          setDays((current) => moveToDay(current, activityId, destination));
+          if (createResult) createActivity(dayId, activity);
+          return createResult;
         }}
       />
     </div>

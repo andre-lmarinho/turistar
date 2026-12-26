@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { ReactNode } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "@/ui/components/button";
@@ -6,7 +7,7 @@ import { createDialog, Dialog, DialogContent, DialogHeader } from "./Dialog";
 
 const renameDialog = createDialog();
 
-type StoryArgs = { title: string; description: string; titleVisuallyHidden: boolean };
+type StoryArgs = { title: string; description: string; children?: ReactNode };
 
 const meta = {
   title: "UI/Dialog",
@@ -14,13 +15,14 @@ const meta = {
   args: {
     title: "Rename trip",
     description: "Choose the name your companions see.",
-    titleVisuallyHidden: false,
   },
-  render: ({ title, description, titleVisuallyHidden }) => (
+  render: ({ title, description, children }) => (
     <Dialog handle={renameDialog.handle}>
       <renameDialog.Trigger render={<Button variant="ghost" />}>Open dialog</renameDialog.Trigger>
       <DialogContent className="max-w-md">
-        <DialogHeader title={title} description={description} titleVisuallyHidden={titleVisuallyHidden} />
+        <DialogHeader title={title} description={description}>
+          {children}
+        </DialogHeader>
         <p className="px-5 pb-5 text-sm text-muted-foreground">{description}</p>
       </DialogContent>
     </Dialog>
@@ -52,8 +54,8 @@ export const ClosesWithButton: Story = {
   },
 };
 
-export const HiddenTitle: Story = {
-  args: { titleVisuallyHidden: true },
+export const ReplacedTitle: Story = {
+  args: { children: <input aria-label="Trip name" defaultValue="Rome" /> },
   play: async ({ canvasElement }) => {
     const dialog = await openDialog(canvasElement);
     await expect(dialog).toHaveAccessibleName("Rename trip");

@@ -53,7 +53,7 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
         if (inviteEmail) setDiscardOpen(true);
         else onClose();
       }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-xl">
+      <DialogContent className="max-w-xl">
         <DialogHeader
           title={t("sharePlanner")}
           description={t("sharePlannerDescription")}

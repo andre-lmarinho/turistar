@@ -12,9 +12,9 @@ const Dialog = DialogPrimitive.Root;
 type DialogHeaderProps = {
   title: string;
   description: string;
+  /** Takes the place of the visible title. */
   children?: React.ReactNode;
   visuallyHidden?: boolean;
-  titleVisuallyHidden?: boolean;
   closeDisabled?: boolean;
 };
 
@@ -23,7 +23,6 @@ function DialogHeader({
   description,
   children,
   visuallyHidden = false,
-  titleVisuallyHidden = false,
   closeDisabled = false,
 }: DialogHeaderProps) {
   const t = useTranslations();
@@ -34,15 +33,9 @@ function DialogHeader({
           {title}
         </DialogPrimitive.Title>
       ) : (
-        <div
-          className={cn(
-            "relative flex items-center gap-3 px-4 py-3 sm:px-5",
-            titleVisuallyHidden && !children ? "justify-end" : "justify-between"
-          )}>
+        <div className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
           <DialogPrimitive.Title
-            className={
-              titleVisuallyHidden ? "sr-only" : "heading-compact min-w-0 wrap-anywhere text-balance"
-            }>
+            className={children ? "sr-only" : "heading-compact min-w-0 wrap-anywhere text-balance"}>
             {title}
           </DialogPrimitive.Title>
           {children}
@@ -69,7 +62,7 @@ function DialogContent({ className, children, ...props }: DialogContentProps) {
       <DialogPrimitive.Backdrop className={backdropStyles} />
       <DialogPrimitive.Popup
         initialFocus={popupRef}
-        className={cn(popupStyles({ placement: "modal" }), className)}
+        className={cn(popupStyles({ placement: "modal" }), "w-[calc(100%-2rem)]", className)}
         {...props}>
         {children}
       </DialogPrimitive.Popup>

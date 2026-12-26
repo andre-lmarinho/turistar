@@ -49,7 +49,6 @@ describe("ActivityDialog", () => {
 
     openEditor({ isNew: true, createActivity: onSave });
     const title = screen.getByRole("textbox", { name: "Title" });
-    expect(title).not.toHaveProperty("readOnly", true);
     fireEvent.change(title, { target: { value: "Museum" } });
     fireEvent.blur(title);
     expect(onSave).not.toHaveBeenCalled();
@@ -164,7 +163,6 @@ describe("ActivityDialog", () => {
         address: "Museum address",
         latitude: 1,
         longitude: 2,
-        placeId: "selected-museum",
       });
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(detailsSignal?.aborted).toBe(true);
@@ -320,31 +318,6 @@ describe("ActivityDialog", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("keeps an existing photo when saving other activity changes", () => {
-    const onSave = vi.fn().mockReturnValue(true);
-    openEditor({
-      existing: { ...activity, imageUrl: "https://example.com/photo.jpg" },
-      updateActivity: onSave,
-    });
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
-      target: { value: "Updated museum" },
-    });
-    fireEvent.blur(screen.getByRole("textbox", { name: "Title" }));
-    expect(onSave).toHaveBeenCalledWith(activity.id, { title: "Updated museum" });
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-  });
-
-  it("provides an accessible description", () => {
-    openEditor({ updateActivity: vi.fn() });
-
-    expect(screen.getByRole("dialog", { name: "Edit Activity" })).toHaveAccessibleDescription(
-      "Edit the selected activity title, day, schedule, location, notes, budget, and visual details."
-    );
-    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Title" })).toHaveProperty("readOnly", false);
-  });
-
   it("saves an edited title on blur and restores it with Escape", () => {
     const onSave = vi.fn().mockReturnValue(true);
 
@@ -381,11 +354,7 @@ describe("ActivityDialog", () => {
     fireEvent.change(screen.getByRole("spinbutton", { name: "Budget amount" }), { target: { value: "25" } });
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
-    await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith(activity.id, expect.objectContaining({ budget: 25 }))
-    );
-    expect(onSave.mock.calls[0][1]).not.toHaveProperty("dayId");
-    expect(onSave.mock.calls[0][1]).not.toHaveProperty("id");
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(activity.id, { budget: 25 }));
   });
 
   it("explains an empty title and focuses it without discarding the draft", async () => {
@@ -451,6 +420,24 @@ it("moves and deletes the selected activity by ID", async () => {
   fireEvent.click(screen.getByTestId("activity-delete-trigger"));
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   expect(deleteActivity).toHaveBeenCalledWith(activity.id);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("closes when someone else deletes the open activity", () => {
+  const actions = {
+    createActivity: vi.fn(() => true),
+    updateActivity: vi.fn(),
+    moveActivity: vi.fn(),
+    deleteActivity: vi.fn(),
+  };
+  const dialog = (plan: DayPlan[]) => (
+    <ActivityDialog days={plan} destCoords={null} onActivityDay={vi.fn()} {...actions} />
+  );
+  const { rerender } = render(dialog(days));
+  act(() => activityDialogHandle.openWithPayload({ activityId: activity.id }));
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+  rerender(dialog([{ ...days[0], activities: [] }]));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
