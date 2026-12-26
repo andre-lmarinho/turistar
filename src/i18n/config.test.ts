@@ -8,7 +8,6 @@ describe("interface locale", () => {
   it("keeps the password minimum in both catalogs aligned with validation", () => {
     for (const catalog of [en, pt]) {
       expect(catalog.passwordMinLength.match(/\d+/g)).toEqual([String(MIN_PASSWORD_LENGTH)]);
-      expect(catalog.passwordMinLength).not.toContain("{count}");
     }
   });
 

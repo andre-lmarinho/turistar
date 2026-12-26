@@ -4,10 +4,8 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANO
 process.env.GEOAPIFY_KEY = process.env.GEOAPIFY_KEY ?? "test-key";
 
 import "@testing-library/jest-dom/vitest";
-import { NextIntlClientProvider } from "next-intl";
 import type React from "react";
 import { createElement } from "react";
-import messages from "./src/i18n/locales/en.json";
 import { resetTRPCMocks } from "./tests/utils/trpc";
 
 afterEach(resetTRPCMocks);
@@ -19,9 +17,6 @@ function createSupabaseClientMock() {
   };
 
   return {
-    from: vi.fn(),
-    rpc: vi.fn(),
-    auth: { getSession: vi.fn(), getUser: vi.fn() },
     channel: vi.fn(() => channel),
   };
 }
@@ -50,22 +45,11 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/image", () => ({
   __esModule: true,
-  default: (props: Record<string, unknown>) => {
-    const source = ((props || {}) as Record<string, unknown>) ?? {};
-    const alt = (source.alt as string) ?? "";
-    const rest = { ...source } as Record<string, unknown>;
-    delete (rest as { priority?: unknown }).priority;
-    delete (rest as { fill?: unknown }).fill;
-    return createElement("img", { alt, ...rest });
-  },
+  default: ({ fill: _fill, ...props }: Record<string, unknown>) => createElement("img", props),
 }));
 
 vi.mock("@supabase/ssr", () => ({
   createBrowserClient: () => createSupabaseClientMock(),
-}));
-
-vi.mock("@supabase/supabase-js", () => ({
-  createClient: () => createSupabaseClientMock(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -80,27 +64,14 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@testing-library/react", async () => {
   const actual: typeof import("@testing-library/react") = await vi.importActual("@testing-library/react");
-  const { QueryClient, QueryClientProvider } =
-    await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
-  const { TRPCTestProvider } =
+  const { createTRPCWrapper } =
     await vi.importActual<typeof import("./tests/utils/trpc")>("./tests/utils/trpc");
-
-  function WithClient({ children }: { children: React.ReactNode }) {
-    const client = new QueryClient();
-    return (
-      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-        <QueryClientProvider client={client}>
-          <TRPCTestProvider queryClient={client}>{children}</TRPCTestProvider>
-        </QueryClientProvider>
-      </NextIntlClientProvider>
-    );
-  }
 
   return {
     ...actual,
     render: (ui: React.ReactElement, options?: Parameters<typeof actual.render>[1]) =>
-      actual.render(ui, { wrapper: WithClient, ...options }),
+      actual.render(ui, { wrapper: createTRPCWrapper().wrapper, ...options }),
     renderHook: <T,>(fn: () => T, options?: Parameters<typeof actual.renderHook>[1]) =>
-      actual.renderHook(fn, { wrapper: WithClient, ...options }),
+      actual.renderHook(fn, { wrapper: createTRPCWrapper().wrapper, ...options }),
   };
 });
