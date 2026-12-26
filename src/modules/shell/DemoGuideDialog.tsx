@@ -14,7 +14,7 @@ export function DemoGuideDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="w-[min(92vw,30rem)] max-h-[min(90vh,40rem)] overflow-y-auto p-6 sm:p-7">
+      <DialogContent className="w-[min(92vw,30rem)] max-h-[min(90vh,40rem)] p-6 sm:p-7">
         <DialogHeader visuallyHidden title={t("demoTitle")} description={t("demoDescription")} />
 
         <div className="flex items-center gap-2">

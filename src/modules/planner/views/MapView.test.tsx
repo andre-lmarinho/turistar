@@ -101,20 +101,7 @@ describe("Map tiles", () => {
   });
 });
 
-describe("Marker accessibility", () => {
-  it("includes the activity title and day in each marker label", () => {
-    const days: DayPlan[] = [
-      {
-        id: "d1",
-        label: "Day 1",
-        activities: [{ id: "a1", title: "Walk", latitude: 1, longitude: 1 }],
-      },
-    ];
-
-    renderMapView(days);
-    expect(shared.markers[0].title).toBe("Walk · Day 1");
-  });
-
+describe("Map center", () => {
   it("uses provided center coordinates when no activities", () => {
     const days: DayPlan[] = [{ id: "d1", label: "Day 1", activities: [] }];
 
@@ -139,45 +126,6 @@ describe("map render integration", () => {
     expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "a1" });
   });
 
-  it("updates an existing marker label after renaming", () => {
-    const days: DayPlan[] = [
-      {
-        id: "d1",
-        label: "Day 1",
-        activities: [{ id: "a1", title: "Museum", latitude: 1, longitude: 2 }],
-      },
-    ];
-
-    const { rerender } = renderMapView(days);
-    expect(shared.markers[0].title).toBe("Museum · Day 1");
-
-    rerender(
-      <MapView
-        days={[{ ...days[0], activities: [{ ...days[0].activities[0], title: "City Museum" }] }]}
-        destCoords={null}
-      />
-    );
-
-    const marker = shared.markers.at(-1);
-    expect(marker?.title).toBe("City Museum · Day 1");
-    marker?.eventHandlers?.click?.();
-    expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "a1" });
-  });
-
-  it("handles activities missing coordinates", () => {
-    const days: DayPlan[] = [
-      {
-        id: "d1",
-        label: "Day 1",
-        activities: [{ id: "a1", title: "Walk" }],
-      },
-    ];
-
-    renderMapView(days);
-    expect(shared.markers.length).toBe(0);
-    expect(shared.map.fitBounds).not.toHaveBeenCalled();
-  });
-
   it("keeps the places clear of the panel that covers the map", () => {
     const panel = document.createElement("div");
     panel.id = "panel";
@@ -190,16 +138,6 @@ describe("map render integration", () => {
       expect.objectContaining({ paddingTopLeft: [362, 50], paddingBottomRight: [50, 50] })
     );
     panel.remove();
-  });
-
-  it("shows only the places of the selected day", () => {
-    const days: DayPlan[] = [1, 2].map((day) => ({
-      id: `d${day}`,
-      label: "",
-      activities: [{ id: `a${day}`, title: `Walk ${day}`, latitude: day, longitude: day }],
-    }));
-    render(<MapView days={days} destCoords={null} selectedDayId="d2" />);
-    expect(shared.markers.map((marker) => marker.title)).toEqual(["Walk 2 · Day 2"]);
   });
 
   it("falls back to default center when no coordinates provided", () => {

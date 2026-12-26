@@ -13,7 +13,6 @@ import {
   moveActivityOperation,
 } from "@/features/events/lib/planOperations";
 
-/** The shared itinerary of a plan, and every way to edit it. */
 export function usePlannerDocument(planId: string, initialDays: DayPlan[]) {
   const { dispatch, ...document } = usePlanCollaboration(planId, initialDays);
   const { days } = document;

@@ -10,7 +10,6 @@ type DiscardChangesDialogProps = Pick<
   "open" | "onOpenChange" | "description" | "onConfirm"
 >;
 
-/** Asks before a dialog closes with changes that nobody saved. */
 export function DiscardChangesDialog(props: DiscardChangesDialogProps) {
   const t = useTranslations();
 
