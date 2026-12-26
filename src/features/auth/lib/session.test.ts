@@ -1,9 +1,7 @@
 import { AuthApiError, AuthSessionMissingError, type SupabaseClient } from "@supabase/supabase-js";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Database } from "@/supabase/types";
 import { getViewer } from "./session";
-
-vi.unmock("@supabase/supabase-js");
 
 function clientAnswering(result: { data: { user: unknown }; error: unknown }) {
   return { auth: { getUser: async () => result } } as unknown as SupabaseClient<Database>;

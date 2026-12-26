@@ -1,4 +1,4 @@
-import { createFormatter, createTranslator } from "next-intl";
+import { createTranslator } from "next-intl";
 
 import messages from "../src/i18n/locales/en.json";
 
@@ -8,8 +8,4 @@ import messages from "../src/i18n/locales/en.json";
  */
 export async function getTranslations() {
   return createTranslator({ locale: "en", messages });
-}
-
-export async function getFormatter() {
-  return createFormatter({ locale: "en", timeZone: "UTC" });
 }
