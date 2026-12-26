@@ -346,6 +346,9 @@
   "chooseDayFor": "Choose a day for {title}",
   "ideaBudgetHint": "This counts in the budget once the idea has a day.",
   "ideaPlanned": "{title} is now on {day}",
+  "planMyDays": "Plan my days",
+  "ideasPlanned": "{count, plural, one {# idea now has a day} other {# ideas now have a day}}",
+  "undo": "Undo",
   "vote": "Vote",
   "voteFor": "Vote for {title}",
   "votedBy": "Votes: {names}"

@@ -99,6 +99,25 @@ describe("activities", () => {
     expect(operationsOn([])).toEqual([]);
   });
 
+  it("moves several activities in one edit, and gives back the way to undo it", () => {
+    const undo = renderDocument().moveActivities([{ activityId: "activity-1", toDayId: days[1].id }]);
+    expect(operationsOn(days)).toMatchObject([
+      { type: "activity.moved", payload: { activityId: "activity-1", toDayId: days[1].id } },
+    ]);
+    expect(collaboration.dispatch).toHaveBeenCalledTimes(1);
+
+    const moved = [
+      { ...days[0], activities: [] },
+      { ...days[1], activities: days[0].activities },
+    ];
+    undo?.();
+    expect(operationsOn(moved)).toMatchObject([{ type: "activity.moved", payload: { toDayId: days[0].id } }]);
+  });
+
+  it("has nothing to undo when no activity moved", () => {
+    expect(renderDocument().moveActivities([{ activityId: "gone", toDayId: days[1].id }])).toBeNull();
+  });
+
   it("clears coordinates explicitly, because JSON drops undefined", () => {
     renderDocument().updateActivity("activity-1", {
       address: "Changed",

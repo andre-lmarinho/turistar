@@ -42,6 +42,7 @@ describe("TripView", () => {
         onSelectDay={vi.fn()}
         days={[{ ...days[0], activities: [scheduledActivity] }]}
         onActivityMove={vi.fn()}
+        onIdeasPlan={vi.fn()}
       />
     );
 
@@ -58,6 +59,7 @@ describe("TripView", () => {
         days={tripDays}
         emptyState={<p>Start here</p>}
         onActivityMove={vi.fn()}
+        onIdeasPlan={vi.fn()}
       />
     );
     const { rerender } = render(view([days[1]]));
@@ -73,6 +75,7 @@ describe("TripView", () => {
         onSelectDay={vi.fn()}
         days={[{ ...days[0], activities: [{ ...activity, startTime: "09:00" }] }]}
         onActivityMove={vi.fn()}
+        onIdeasPlan={vi.fn()}
       />
     );
     expect(screen.getByText("09:00")).toBeInTheDocument();
@@ -85,6 +88,7 @@ describe("TripView", () => {
       selectedDayId: null,
       onSelectDay: vi.fn(),
       onActivityMove: vi.fn(),
+      onIdeasPlan: vi.fn(),
     };
     const { container, rerender } = render(<TripView ideas={[]} {...props} />);
     const image = container.querySelector("img");
@@ -107,6 +111,7 @@ describe("TripView", () => {
         onSelectDay={vi.fn()}
         days={days}
         onActivityMove={vi.fn()}
+        onIdeasPlan={vi.fn()}
       />
     );
     expect(screen.queryByText("Museum")).not.toBeInTheDocument();
@@ -122,6 +127,7 @@ describe("TripView", () => {
         onSelectDay={onSelectDay}
         days={days}
         onActivityMove={vi.fn()}
+        onIdeasPlan={vi.fn()}
       />
     );
     expect(screen.getByRole("button", { name: "Day 1, Jul 5" })).toHaveAttribute("aria-pressed", "true");
@@ -135,7 +141,14 @@ describe("TripView", () => {
 it("selects an activity without selecting from its drag handle", () => {
   renderDialogPayload();
   render(
-    <TripView ideas={[]} selectedDayId={null} onSelectDay={vi.fn()} days={days} onActivityMove={vi.fn()} />
+    <TripView
+      ideas={[]}
+      selectedDayId={null}
+      onSelectDay={vi.fn()}
+      days={days}
+      onActivityMove={vi.fn()}
+      onIdeasPlan={vi.fn()}
+    />
   );
   const card = screen.getByRole("button", { name: "Museum" });
   const dragHandle = screen.getByTestId("activity-drag-handle");
@@ -149,7 +162,14 @@ it("selects an activity without selecting from its drag handle", () => {
 
 it("changes the date language without shifting the trip day in a western timezone", () => {
   const view = (
-    <TripView ideas={[]} selectedDayId={null} onSelectDay={vi.fn()} days={days} onActivityMove={vi.fn()} />
+    <TripView
+      ideas={[]}
+      selectedDayId={null}
+      onSelectDay={vi.fn()}
+      days={days}
+      onActivityMove={vi.fn()}
+      onIdeasPlan={vi.fn()}
+    />
   );
   const { rerender } = render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="America/Sao_Paulo">
@@ -185,6 +205,7 @@ describe("during the trip", () => {
         onSelectDay={vi.fn()}
         days={[today]}
         onActivityMove={vi.fn()}
+        onIdeasPlan={vi.fn()}
       />
     );
     const [museum, lunch] = screen.getAllByRole("article");
@@ -210,6 +231,7 @@ describe("ideas", () => {
       selectedDayId={selectedDayId}
       onSelectDay={vi.fn()}
       onActivityMove={vi.fn()}
+      onIdeasPlan={vi.fn()}
       {...props}
     />
   );

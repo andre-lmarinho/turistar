@@ -6,12 +6,15 @@ import type { DateRange } from "react-day-picker";
 
 import { activityGroups } from "@/features/activity/lib/dayOperations";
 import { midpoint } from "@/features/activity/lib/gapOrdering";
-import type { Activity } from "@/features/activity/types";
+import type { Activity, Itinerary } from "@/features/activity/types";
 import { type OpenedPlan, usePlanCollaboration } from "@/features/events/hooks/usePlanCollaboration";
 import {
   type ActivityDestination,
+  type ActivityMove,
   changeDateRangeOperations,
+  moveActivitiesOperations,
   moveActivityOperation,
+  undoMovesOperations,
 } from "@/features/events/lib/planOperations";
 
 export function usePlannerDocument(plan: OpenedPlan) {
@@ -59,6 +62,20 @@ export function usePlannerDocument(plan: OpenedPlan) {
     [dispatch]
   );
 
+  /** Moves several activities at once. Returns what puts them back, or null when nothing moved. */
+  const moveActivities = useCallback(
+    (moves: ActivityMove[]) => {
+      let before: Itinerary = { days: [], ideas: [] };
+      const moved = dispatch((current) => {
+        before = current;
+        return moveActivitiesOperations(current, moves);
+      });
+      if (!moved) return null;
+      return () => dispatch((current) => undoMovesOperations(before, moves, current));
+    },
+    [dispatch]
+  );
+
   const range = useMemo(() => {
     const from = parseISO(days[0]?.id ?? "");
     const to = parseISO(days.at(-1)?.id ?? "");
@@ -81,5 +98,6 @@ export function usePlannerDocument(plan: OpenedPlan) {
     updateActivity,
     deleteActivity,
     moveActivity,
+    moveActivities,
   };
 }

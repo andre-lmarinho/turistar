@@ -3,14 +3,16 @@
 import { useTranslations } from "next-intl";
 
 import { type Activity, IDEAS_ID, type Itinerary } from "@/features/activity/types";
-import type { ActivityDestination } from "@/features/events/lib/planOperations";
-import { IconButton } from "@/ui/components/button";
+import type { ActivityDestination, ActivityMove } from "@/features/events/lib/planOperations";
+import { Button, IconButton } from "@/ui/components/button";
 import { Lightbulb } from "@/ui/components/display";
 import { Select } from "@/ui/components/inputs";
 import { toast } from "@/ui/components/overlays";
 
 import { useGroupOptions } from "../hooks/useGroupOptions";
+import { useNow } from "../hooks/useToday";
 import type { Voting } from "../hooks/useVoting";
+import { planIdeas } from "../lib/planIdeas";
 import { ActivityList } from "./ActivityDrag";
 import { PlanSection } from "./DaySection";
 import { MemberAvatars } from "./MemberAvatars";
@@ -21,15 +23,35 @@ type IdeasSectionProps = Itinerary & {
   /** Missing when nobody else is in the trip. */
   voting?: Voting;
   onActivityMove: (activityId: string, destination: ActivityDestination) => void;
+  onIdeasPlan: (moves: ActivityMove[]) => void;
 };
 
 /** Activities that wait for a day. */
-export function IdeasSection({ days, ideas, single, voting, onActivityMove }: IdeasSectionProps) {
+export function IdeasSection({
+  days,
+  ideas,
+  single,
+  voting,
+  onActivityMove,
+  onIdeasPlan,
+}: IdeasSectionProps) {
   const t = useTranslations();
+  const now = useNow();
+  // One idea is as easy to place by hand.
+  const plan = ideas.length > 1 ? planIdeas(days, ideas, now) : [];
   const dayOptions = useGroupOptions(days).filter(({ value }) => value !== IDEAS_ID);
 
   return (
-    <PlanSection badge={<Lightbulb aria-hidden="true" className="size-4" />} title={t("ideas")}>
+    <PlanSection
+      badge={<Lightbulb aria-hidden="true" className="size-4" />}
+      title={t("ideas")}
+      action={
+        plan.length > 0 && (
+          <Button variant="accent" className="-my-1 ms-auto shrink-0" onClick={() => onIdeasPlan(plan)}>
+            {t("planMyDays")}
+          </Button>
+        )
+      }>
       {!ideas.length && (
         <p className="px-3 pt-3 text-sm text-pretty text-muted-foreground">{t("ideasHint")}</p>
       )}

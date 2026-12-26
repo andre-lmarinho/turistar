@@ -1,14 +1,16 @@
-import { formatDay } from "@/features/activity/lib/dayOperations";
+import { activityGroups, formatDay } from "@/features/activity/lib/dayOperations";
 import { midpoint, POSITION_SCALE } from "@/features/activity/lib/gapOrdering";
-import type { ActivityGroup, DayPlan } from "@/features/activity/types";
+import type { ActivityGroup, DayPlan, Itinerary } from "@/features/activity/types";
 import type { PlanOperation } from "../types";
-import { applyEvent } from "./eventReducer";
+import { applyEvent, normalizeItinerary } from "./eventReducer";
 
 export interface ActivityDestination {
   /** A day, or `IDEAS_ID`. */
   toDayId: string;
   beforeActivityId?: string;
 }
+
+export type ActivityMove = ActivityDestination & { activityId: string };
 
 export function moveActivityOperation(
   groups: ActivityGroup[],
@@ -33,6 +35,41 @@ export function moveActivityOperation(
       },
     },
   ];
+}
+
+/** Each move sees the moves before it. */
+export function moveActivitiesOperations(itinerary: Itinerary, moves: ActivityMove[]): PlanOperation[] {
+  const operations: PlanOperation[] = [];
+  let projected = itinerary;
+  for (const { activityId, ...destination } of moves) {
+    for (const operation of moveActivityOperation(activityGroups(projected), activityId, destination)) {
+      operations.push(operation);
+      projected = applyEvent(projected, operation);
+    }
+  }
+  return operations;
+}
+
+/** Puts activities back where they were. Leaves alone what someone else moved again or deleted. */
+export function undoMovesOperations(
+  before: Itinerary,
+  moves: ActivityMove[],
+  current: Itinerary
+): PlanOperation[] {
+  const groupsBefore = activityGroups(normalizeItinerary(before));
+  const currentGroups = activityGroups(current);
+  return moves.flatMap(({ activityId, toDayId }) => {
+    const has = ({ activities }: ActivityGroup) => activities.some(({ id }) => id === activityId);
+    const source = groupsBefore.find(has);
+    const position = source?.activities.find(({ id }) => id === activityId)?.position;
+    if (!source || !position || currentGroups.find(has)?.id !== toDayId) return [];
+    return [
+      {
+        type: "activity.moved",
+        payload: { activityId, fromDayId: toDayId, toDayId: source.id, position },
+      },
+    ];
+  });
 }
 
 /**

@@ -5,7 +5,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import { memo, useCallback, useRef } from "react";
 
 import type { Itinerary } from "@/features/activity/types";
-import type { ActivityDestination } from "@/features/events/lib/planOperations";
+import type { ActivityDestination, ActivityMove } from "@/features/events/lib/planOperations";
 
 import { ActivityDrag } from "../components/ActivityDrag";
 import { DaySection } from "../components/DaySection";
@@ -16,6 +16,7 @@ import type { Voting } from "../hooks/useVoting";
 interface BoardProps extends Itinerary {
   voting?: Voting;
   onActivityMove: (activityId: string, destination: ActivityDestination) => void;
+  onIdeasPlan: (moves: ActivityMove[]) => void;
 }
 
 const isInteractiveElement = (el: EventTarget | null): boolean =>
@@ -27,7 +28,13 @@ const columnStyles = "w-[clamp(16rem,28vw,22rem)] shrink-0 scroll-ms-3";
 const scrollIntoStart = (column: HTMLLIElement | null) =>
   column?.scrollIntoView({ block: "nearest", inline: "start" });
 
-export const BoardView = memo(function Board({ days, ideas, voting, onActivityMove }: BoardProps) {
+export const BoardView = memo(function Board({
+  days,
+  ideas,
+  voting,
+  onActivityMove,
+  onIdeasPlan,
+}: BoardProps) {
   const t = useTranslations();
   const boardRef = useRef<HTMLUListElement>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
@@ -74,7 +81,13 @@ export const BoardView = memo(function Board({ days, ideas, voting, onActivityMo
         onMouseDown={handleMouseDown}
         className="bg-muted m-0 flex h-full min-w-0 flex-1 list-none items-start gap-4 overflow-auto p-3 select-none">
         <li className={columnStyles}>
-          <IdeasSection days={days} ideas={ideas} voting={voting} onActivityMove={onActivityMove} />
+          <IdeasSection
+            days={days}
+            ideas={ideas}
+            voting={voting}
+            onActivityMove={onActivityMove}
+            onIdeasPlan={onIdeasPlan}
+          />
         </li>
         {days.map((day, dayIndex) => (
           <li key={day.id} ref={day.id === today ? scrollIntoStart : undefined} className={columnStyles}>

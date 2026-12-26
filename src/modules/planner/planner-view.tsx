@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { startTransition, useCallback, useOptimistic, useState } from "react";
 
 import { IDEAS_ID } from "@/features/activity/types";
+import type { ActivityMove } from "@/features/events/lib/planOperations";
 import type { PlannerExperience } from "@/features/plan/types";
 import { destinationShortName } from "@/features/search/components/DestinationField";
 import { useDestinationCoordinates } from "@/features/search/hooks/useDestinationCoordinates";
@@ -14,7 +15,7 @@ import type { ButtonProps } from "@/ui/components/button";
 import { Button, IconButton, toggleStyles } from "@/ui/components/button";
 import { Spinner, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
-import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
+import { ConfirmationDialog, Tooltip, toast } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
@@ -120,6 +121,9 @@ function MapUnavailable() {
   );
 }
 
+/** The undo message outlives this page, but only an open trip can take a change back. */
+const closeUndoOnLeave = () => toast.closeUndo;
+
 export function PlannerView({ experience }: { experience: PlannerExperience }) {
   const { planId } = experience;
   const [trip, applyMetadata] = useOptimistic(experience, (current, patch: Partial<PlannerExperience>) => ({
@@ -140,6 +144,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
     updateActivity,
     deleteActivity,
     moveActivity,
+    moveActivities,
     error: syncError,
     retryPending,
     discardPending,
@@ -172,8 +177,23 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
     [selectedDayId]
   );
 
+  const planIdeas = useCallback(
+    (moves: ActivityMove[]) => {
+      const putBack = moveActivities(moves);
+      if (!putBack) return;
+      // The selected list can be the ideas, which are leaving it.
+      setChosenDayId(null);
+      toast.undoable(t("ideasPlanned", { count: moves.length }), () => {
+        putBack();
+        setChosenDayId(IDEAS_ID);
+      });
+    },
+    [moveActivities, t]
+  );
+
   return (
     <main
+      ref={closeUndoOnLeave}
       id="main-content"
       tabIndex={-1}
       className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background outline-none">
@@ -273,6 +293,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
                   )
                 }
                 onActivityMove={moveActivity}
+                onIdeasPlan={planIdeas}
                 selectedDayId={selectedDayId}
                 onSelectDay={setChosenDayId}
               />
@@ -290,7 +311,13 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
           {mode === "kanban" || mode === "map" ? (
             <>
               <div className="hidden min-h-0 min-w-0 flex-1 md:flex">
-                <BoardView days={days} ideas={ideas} voting={voting} onActivityMove={moveActivity} />
+                <BoardView
+                  days={days}
+                  ideas={ideas}
+                  voting={voting}
+                  onActivityMove={moveActivity}
+                  onIdeasPlan={planIdeas}
+                />
               </div>
               <div className="flex min-h-0 min-w-0 flex-1 flex-col md:hidden">
                 <DayNavigation
