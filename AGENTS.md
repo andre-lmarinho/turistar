@@ -19,6 +19,7 @@ Work in this pnpm-managed Next.js application with type safety, security, and sm
 - Data flow or access changes: read [Architecture](ARCHITECTURE.md).
 - Setup, tests, migrations, deployment, or PRs: read [Contributing](CONTRIBUTING.md).
 - Itinerary edits or realtime changes: read [Events](src/features/events/README.md).
+- Changes to a service, a connection between services, or a decision about them: update [`architecture.json`](architecture.json) in the same PR. The README opens this file as the public map of the system. To check it, push and open `https://planner.andremarinho.me/#gh=andre-lmarinho/turistar&ref=<branch>`.
 
 Routes live in `src/app/`, domain code in `src/features/`, composed screens in `src/modules/`, tRPC in `src/trpc/`, shared UI in `src/ui/`, and utilities in `src/lib/`. Database migrations live in `supabase/migrations/`; `supabase/schema.supabase.sql` is a context snapshot, not an executable setup script.
 

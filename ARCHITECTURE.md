@@ -124,8 +124,8 @@ Photos and map tiles come from the browser's own cache, so some can be missing.
 - `public_slug` identifies a plan in a URL. It does not grant access.
   The [visibility migration](supabase/migrations/20260904213539_remove_is_public_from_plans.sql) removed anonymous plan access.
 
-Most database access uses the viewer's Supabase session. Public username availability is a narrow
-exception: a server-only helper uses the privileged client and returns a boolean.
+Most database access uses the viewer's Supabase session. The server uses the privileged client
+in two cases only: to answer whether a username is available, and to delete the photos of a trip that was deleted.
 
 ## External services and demo
 

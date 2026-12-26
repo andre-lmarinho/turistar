@@ -62,7 +62,7 @@ Do not copy the output of this command into logs, issues, or commits.
 | ----------------------------------- | ---------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_SUPABASE_URL`          | Browser and server connection to Supabase.                                               |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | Public client key. Row-level security (RLS) uses the viewer's session.                   |
-| `SUPABASE_SERVICE_ROLE_KEY`         | Server-only username availability lookup with privileged access.                         |
+| `SUPABASE_SERVICE_ROLE_KEY`         | Server-only privileged access: username availability, and photos of deleted trips.       |
 | `GEOAPIFY_KEY`                      | Server-side destination search, place details, and geocoding.                            |
 | `CARTO_KEY`                         | Server-side map tile requests.                                                           |
 | `NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN` | Browser analytics token. A blank token disables analytics.                               |

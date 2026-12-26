@@ -48,6 +48,8 @@ The app is available in English and Brazilian Portuguese. It doesn't book flight
 
 ## How it works
 
+[Explore the architecture](https://planner.andremarinho.me/#gh=andre-lmarinho/turistar) to see the services, how they connect, and why each one is there.
+
 Turistar is a TypeScript app built with Next.js, tRPC, and Supabase. Two people can rearrange the same day at once, so it stores itinerary changes as a log of events.
 
 The browser shows an edit immediately and queues it. Postgres checks which version the edit was based on, then saves the event and the new itinerary in one transaction. Supabase Realtime sends the event to the other open browsers. If another edit was saved first, the browser fetches what it missed and reapplies its own changes on top. Edits to different fields are both kept. For the same field, the later one wins.

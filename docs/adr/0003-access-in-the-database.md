@@ -19,6 +19,7 @@ Most database access runs with the viewer's own Supabase session, so row-level s
 - `public_slug` names a plan in a URL. It does not grant access, and anonymous plan access was removed.
 - The privileged client is a narrow exception: a server-only helper uses it to answer whether a
   username is available, and it returns only a boolean.
+  Since [#721](https://github.com/andre-lmarinho/turistar/pull/721), it also deletes the photos of a deleted trip.
 
 ## Consequences
 
