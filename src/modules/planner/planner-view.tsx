@@ -8,7 +8,7 @@ import { startTransition, useCallback, useOptimistic, useState } from "react";
 import type { PlannerExperience } from "@/features/plan/types";
 import { useDestinationCoordinates } from "@/features/search/hooks/useDestinationCoordinates";
 import type { ButtonProps } from "@/ui/components/button";
-import { Button, IconButton } from "@/ui/components/button";
+import { Button, IconButton, toggleStyles } from "@/ui/components/button";
 import { Spinner, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { ConfirmationDialog, Tooltip } from "@/ui/components/overlays";
@@ -34,11 +34,14 @@ const MapView = dynamic(() => import("./views/MapView").then(({ MapView }) => Ma
 type PlannerMode = "overview" | "kanban" | "map" | "budget";
 
 const MODE_CONFIG = {
-  overview: { labelKey: "itinerary", icon: "Calendar" },
-  kanban: { labelKey: "modeBoard", icon: "Kanban" },
-  map: { labelKey: "modeMap", icon: "Map" },
-  budget: { labelKey: "modeBudget", icon: "DollarSign" },
-} as const satisfies Record<PlannerMode, { labelKey: string; icon: NonNullable<ButtonProps["icon"]> }>;
+  overview: { labelKey: "itinerary", icon: "Calendar", visibility: "" },
+  kanban: { labelKey: "modeBoard", icon: "Kanban", visibility: "max-md:hidden" },
+  map: { labelKey: "modeMap", icon: "Map", visibility: "md:hidden" },
+  budget: { labelKey: "modeBudget", icon: "DollarSign", visibility: "" },
+} as const satisfies Record<
+  PlannerMode,
+  { labelKey: string; icon: NonNullable<ButtonProps["icon"]>; visibility: string }
+>;
 
 const MODES = Object.keys(MODE_CONFIG) as PlannerMode[];
 
@@ -55,7 +58,7 @@ function PlannerNavigation({
       aria-label={t("plannerViews")}
       className="mx-auto flex w-full max-w-xs gap-1 rounded-full border bg-popover p-1 shadow-sm md:mx-0 md:w-auto md:max-w-none md:flex-col md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
       {MODES.map((mode) => {
-        const { icon, labelKey } = MODE_CONFIG[mode];
+        const { icon, labelKey, visibility } = MODE_CONFIG[mode];
         return (
           <Button
             key={mode}
@@ -64,12 +67,11 @@ function PlannerNavigation({
             variant="ghost"
             aria-pressed={value === mode}
             data-testid={`planner-mode-${mode}`}
-            data-mode-option={mode}
             onClick={() => onChange(mode)}
             className={cn(
-              "min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground aria-pressed:bg-selection aria-pressed:text-selection-foreground aria-pressed:hover:bg-selection-hover md:flex-none md:rounded-md md:px-1 md:py-2",
-              mode === "kanban" && "max-md:hidden",
-              mode === "map" && "md:hidden"
+              toggleStyles,
+              "min-w-0 flex-1 flex-col gap-1 rounded-full px-2 py-1.5 text-xs text-muted-foreground md:flex-none md:rounded-md md:px-1 md:py-2",
+              visibility
             )}>
             {t(labelKey)}
           </Button>
@@ -206,7 +208,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
       <div
         className={surfaceStyles({
           className:
-            "relative isolate mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:mx-3 md:mb-3 md:flex-row md:[--itinerary-width:clamp(18rem,28vw,27rem)]",
+            "relative isolate mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:mx-3 md:mb-3 md:flex-row",
         })}>
         <div className="order-last shrink-0 px-3 pt-2 pb-[max(.75rem,env(safe-area-inset-bottom))] md:order-0 md:border-e md:bg-muted md:p-1.5">
           <PlannerNavigation value={mode} onChange={setMode} />

@@ -3,7 +3,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { DayPlan } from "@/features/activity/types";
-import { Button } from "@/ui/components/button";
+import { Button, toggleStyles } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
 
 import { useToday } from "../hooks/useToday";
@@ -20,7 +20,6 @@ type DayNavigationProps = {
 const scrollIntoCenter = (button: HTMLButtonElement | null) =>
   button?.scrollIntoView({ block: "nearest", inline: "center" });
 
-/** Chooses the day that the itinerary and the map show. */
 export function DayNavigation({ days, selectedDayId, onSelectDay }: DayNavigationProps) {
   const t = useTranslations();
   const format = useFormatter();
@@ -50,7 +49,10 @@ export function DayNavigation({ days, selectedDayId, onSelectDay }: DayNavigatio
               aria-pressed={selected}
               aria-label={date ? `${label}, ${date}` : undefined}
               onClick={() => onSelectDay(id)}
-              className="shrink-0 whitespace-nowrap px-3 py-1 text-muted-foreground focus-visible:-outline-offset-2 aria-pressed:bg-selection aria-pressed:text-selection-foreground aria-pressed:hover:bg-selection-hover">
+              className={cn(
+                toggleStyles,
+                "shrink-0 whitespace-nowrap px-3 py-1 text-muted-foreground focus-visible:-outline-offset-2"
+              )}>
               {label}
             </Button>
           );

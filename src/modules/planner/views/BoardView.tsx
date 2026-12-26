@@ -17,10 +17,7 @@ interface BoardProps {
 }
 
 const isInteractiveElement = (el: EventTarget | null): boolean =>
-  el instanceof Element &&
-  el.closest(
-    'button, a, input, textarea, select, [role="button"], [draggable="true"], [data-no-drag-scroll]'
-  ) !== null;
+  el instanceof Element && el.closest("button, [data-no-drag-scroll]") !== null;
 
 // During the trip, a long board opens on the current day. Today is null until the browser renders.
 const scrollIntoStart = (column: HTMLLIElement | null) =>

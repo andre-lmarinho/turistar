@@ -11,7 +11,7 @@ function TripViewStory(args: ComponentProps<typeof TripView>) {
   const { days, moveActivity } = useStoryDays(args.days);
   const [selectedDayId, setSelectedDayId] = useState(args.selectedDayId);
   return (
-    <div className="relative isolate flex h-168 overflow-hidden rounded-xl border md:[--itinerary-width:clamp(18rem,28vw,27rem)]">
+    <div className="relative isolate flex h-168 overflow-hidden rounded-xl border">
       <TripView
         days={days}
         selectedDayId={selectedDayId}

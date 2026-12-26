@@ -15,6 +15,8 @@ import { DaySection } from "../components/DaySection";
 /** The map keeps its places clear of this panel. */
 export const ITINERARY_PANEL_ID = "trip-itinerary-panel";
 
+const panelWidth = "md:[--itinerary-width:clamp(18rem,28vw,27rem)]";
+
 interface TripViewProps {
   days: DayPlan[];
   selectedDayId: string | null;
@@ -31,6 +33,7 @@ export function TripView({ days, selectedDayId, onSelectDay, onActivityMove }: T
       <div
         id={ITINERARY_PANEL_ID}
         className={cn(
+          panelWidth,
           "flex min-h-0 min-w-0 w-full flex-col",
           "md:absolute md:inset-y-3 md:inset-s-3 md:z-10 md:w-(--itinerary-width) md:overflow-hidden md:rounded-xl md:border md:shadow-md",
           !itineraryOpen && "md:hidden"
@@ -61,12 +64,12 @@ export function TripView({ days, selectedDayId, onSelectDay, onActivityMove }: T
 
       <IconButton
         icon={itineraryOpen ? "ChevronLeft" : "ChevronRight"}
-        iconClassName="rtl:rotate-180"
         label={t(itineraryOpen ? "hideItinerary" : "showItinerary")}
         aria-controls={ITINERARY_PANEL_ID}
         aria-expanded={itineraryOpen}
         onClick={() => setItineraryOpen((open) => !open)}
         className={cn(
+          panelWidth,
           "hidden z-2 border-border bg-popover text-muted-foreground shadow-sm hover:text-primary md:absolute md:top-7 md:inline-flex",
           itineraryOpen
             ? "rounded-none rounded-e-md md:inset-s-[calc(var(--itinerary-width)+0.5rem)]"
