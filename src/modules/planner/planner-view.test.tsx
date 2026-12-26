@@ -17,6 +17,7 @@ const { updatePlanMock, createActivityMock, discardPendingMock, documentState, a
     ideas: [] as Activity[],
     error: null as Error | null,
     hasPendingChanges: false,
+    syncedAt: 0,
   },
   updatePlanMock: vi.fn().mockResolvedValue(undefined),
 }));
@@ -32,8 +33,9 @@ const experience = {
   isDemo: false,
   isOwner: false,
   canManageMembers: false,
-  initialItinerary: { days: [], ideas: [] },
+  initialItinerary: { days: [], ideas: [], version: 0 },
   initialEntries: [],
+  loadedAt: "2026-09-10T12:00:00.000Z",
 } satisfies PlannerExperience;
 
 vi.mock("next/navigation", () => ({
@@ -281,6 +283,18 @@ it.each([true, false])("discards unsynced changes only after confirmation (%s)",
   const dialog = screen.getByRole("alertdialog", { name: "Discard unsynced changes" });
   fireEvent.click(within(dialog).getByRole("button", { name: confirmed ? "Discard" : "Cancel" }));
   expect(discardPendingMock).toHaveBeenCalledTimes(confirmed ? 1 : 0);
+});
+
+it("tells how old the trip is and that the edits are safe, instead of an error, without internet", () => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  documentState.syncedAt = new Date().setHours(9, 5);
+  documentState.error = new Error("Failed to fetch");
+  documentState.hasPendingChanges = true;
+  render(<PlannerView experience={experience} />);
+  expect(
+    screen.getByText(/^You're offline\. Last updated: 9:05\sAM\. Your changes will be saved/)
+  ).toBeVisible();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 it("offers retry without discard when initial synchronization fails", () => {

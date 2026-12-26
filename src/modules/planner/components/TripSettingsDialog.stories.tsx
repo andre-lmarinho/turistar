@@ -20,8 +20,9 @@ const trip: PlannerExperience = {
   description: null,
   currency: "USD",
   coordinates: null,
-  initialItinerary: { days: [], ideas: [] },
+  initialItinerary: { days: [], ideas: [], version: 0 },
   initialEntries: [],
+  loadedAt: "2026-09-10T12:00:00.000Z",
 };
 
 const meta = {

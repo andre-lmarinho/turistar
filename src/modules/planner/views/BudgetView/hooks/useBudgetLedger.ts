@@ -11,12 +11,16 @@ export type ExpenseInput = EntryInput & { id?: string };
 
 export type BudgetLedger = ReturnType<typeof useBudgetLedger>;
 
-export function useBudgetLedger(planId: string, initialEntries: Entry[]) {
+export function useBudgetLedger(planId: string, initialEntries: Entry[], loadedAt: string) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const entriesKey = trpc.viewer.budget.entries.queryKey({ planId });
   const query = useQuery(
-    trpc.viewer.budget.entries.queryOptions({ planId }, { initialData: initialEntries })
+    trpc.viewer.budget.entries.queryOptions(
+      { planId },
+      // The page can be a copy that the device kept, so entries of an old page are read again.
+      { initialData: initialEntries, initialDataUpdatedAt: Date.parse(loadedAt) }
+    )
   );
 
   const createEntry = useMutation(trpc.viewer.budget.createEntry.mutationOptions());

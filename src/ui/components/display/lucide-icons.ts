@@ -6,6 +6,7 @@ export {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CloudOff,
   Compass,
   DollarSign,
   ExternalLink,

@@ -6,16 +6,16 @@ import type { DateRange } from "react-day-picker";
 
 import { activityGroups } from "@/features/activity/lib/dayOperations";
 import { midpoint } from "@/features/activity/lib/gapOrdering";
-import type { Activity, Itinerary } from "@/features/activity/types";
-import { usePlanCollaboration } from "@/features/events/hooks/usePlanCollaboration";
+import type { Activity } from "@/features/activity/types";
+import { type OpenedPlan, usePlanCollaboration } from "@/features/events/hooks/usePlanCollaboration";
 import {
   type ActivityDestination,
   changeDateRangeOperations,
   moveActivityOperation,
 } from "@/features/events/lib/planOperations";
 
-export function usePlannerDocument(planId: string, initial: Itinerary) {
-  const { dispatch, ...document } = usePlanCollaboration(planId, initial);
+export function usePlannerDocument(plan: OpenedPlan) {
+  const { dispatch, ...document } = usePlanCollaboration(plan);
   const { days } = document;
 
   const createActivity = useCallback(

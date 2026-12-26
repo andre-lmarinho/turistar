@@ -51,8 +51,10 @@ export class PlanService {
       initialItinerary: {
         days: snapshot.days.length > 0 ? snapshot.days : buildDaysFromRange(plan.startDate, plan.endDate),
         ideas: snapshot.ideas,
+        version: snapshot.version,
       },
       initialEntries,
+      loadedAt: new Date().toISOString(),
     };
   }
 

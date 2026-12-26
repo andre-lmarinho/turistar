@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import type { PlanInvite } from "@/features/members/types";
 import { buildSignupHref, invitePath, joinedPlanPath } from "@/lib/urls/paths";
 import { LanguageSelect } from "@/modules/shell/LanguageSelect";
-import { supabase } from "@/supabase/client";
+import { signOut } from "@/modules/shell/signOut";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { Logo } from "@/ui/components/display";
@@ -64,7 +64,7 @@ export function InviteView({ invite, token, account }: InviteViewProps) {
         return;
       }
 
-      if (account === "demo") await supabase.auth.signOut({ scope: "local" });
+      if (account === "demo") await signOut();
       window.localStorage.setItem(PENDING_INVITE_KEY, token);
       router.push(buildSignupHref(invitePath(token)));
     } catch {

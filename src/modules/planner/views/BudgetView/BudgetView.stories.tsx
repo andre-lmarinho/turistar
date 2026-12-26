@@ -44,6 +44,7 @@ const meta = {
     planId: "storybook-budget",
     days: daysWithBudget,
     initialEntries: entriesByCategory,
+    loadedAt: "2026-09-10T12:00:00.000Z",
     active: true,
     hasPendingChanges: false,
   },

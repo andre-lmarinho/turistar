@@ -1,6 +1,6 @@
 "use client";
 
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import { createTRPCContext } from "@trpc/tanstack-react-query";
 import type { ReactNode } from "react";
@@ -11,6 +11,9 @@ import { createQueryClient } from "./query-client";
 import type { AppRouter } from "./server/routers/_app";
 
 export const { TRPCProvider, useTRPC } = createTRPCContext<AppRouter>();
+
+// The manager only hears changes. A page that opens without internet would send requests that fail.
+if (typeof window !== "undefined") onlineManager.setOnline(navigator.onLine);
 
 export function TRPCReactProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);

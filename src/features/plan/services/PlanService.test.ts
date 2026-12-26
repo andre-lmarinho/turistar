@@ -120,7 +120,7 @@ describe("getPlannerExperience", () => {
     const ideas = [{ id: "idea", title: "Museum" }];
     fetchSnapshot.mockResolvedValue({ version: 3, days, ideas });
     const experience = await serviceFor("owner").getPlannerExperience(PLAN_ID);
-    expect(experience.initialItinerary).toEqual({ days, ideas });
+    expect(experience.initialItinerary).toEqual({ days, ideas, version: 3 });
   });
 });
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import type { Itinerary } from "@/features/activity/types";
 import type { Entry } from "@/features/budget/types";
+import type { Snapshot } from "@/features/events/types";
 
 export const MAX_DESCRIPTION_LENGTH = 5000;
 
@@ -68,6 +68,8 @@ export type PlannerExperience = {
   isDemo: boolean;
   isOwner: boolean;
   canManageMembers: boolean;
-  initialItinerary: Itinerary;
+  initialItinerary: Snapshot;
   initialEntries: Entry[];
+  /** An ISO date. The page can be a copy that the device kept, so it tells its age. */
+  loadedAt: string;
 };

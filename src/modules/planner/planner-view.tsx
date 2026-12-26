@@ -9,6 +9,7 @@ import { IDEAS_ID } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/types";
 import { destinationShortName } from "@/features/search/components/DestinationField";
 import { useDestinationCoordinates } from "@/features/search/hooks/useDestinationCoordinates";
+import { KeepTrip } from "@/modules/shell/KeepTrip";
 import type { ButtonProps } from "@/ui/components/button";
 import { Button, IconButton, toggleStyles } from "@/ui/components/button";
 import { Spinner, surfaceStyles } from "@/ui/components/display";
@@ -20,11 +21,13 @@ import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialo
 import { DayNavigation } from "./components/DayNavigation";
 import { ExploreCard } from "./components/ExploreCard";
 import { ExploreDialog } from "./components/ExploreDialog";
+import { OfflineNotice } from "./components/OfflineNotice";
 import { PlannerTitle } from "./components/PlannerTitle";
 import { ShareDialog } from "./components/ShareDialog";
 import { TripMembers } from "./components/TripMembers";
 import { TripSettingsDialog } from "./components/TripSettingsDialog";
 import { TripCurrency } from "./hooks/useMoney";
+import { useOffline } from "./hooks/useOffline";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
 import { useToday } from "./hooks/useToday";
 import { useVoting } from "./hooks/useVoting";
@@ -33,7 +36,13 @@ import { BoardView } from "./views/BoardView";
 import { BudgetView } from "./views/BudgetView/BudgetView";
 import { ITINERARY_PANEL_ID, TripView } from "./views/TripView";
 
-const MapView = dynamic(() => import("./views/MapView").then(({ MapView }) => MapView), {
+const loadMap = () =>
+  import("./views/MapView").then(
+    ({ MapView }) => MapView,
+    () => MapUnavailable
+  );
+
+const MapView = dynamic(loadMap, {
   ssr: false,
   loading: MapLoading,
 });
@@ -98,6 +107,19 @@ function MapLoading() {
   );
 }
 
+/** Without internet, the code of the map may not be on the device. */
+function MapUnavailable() {
+  const t = useTranslations();
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 bg-muted/30 p-6 text-center">
+      <p className="text-sm text-muted-foreground">{t("mapNeedsInternet")}</p>
+      <Button variant="accent" onClick={() => window.location.reload()}>
+        {t("tryAgain")}
+      </Button>
+    </div>
+  );
+}
+
 export function PlannerView({ experience }: { experience: PlannerExperience }) {
   const { planId } = experience;
   const [trip, applyMetadata] = useOptimistic(experience, (current, patch: Partial<PlannerExperience>) => ({
@@ -124,9 +146,11 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
     hasPendingChanges,
     isPending,
     isLoading,
+    syncedAt,
     range,
     changeRange,
-  } = usePlannerDocument(planId, experience.initialItinerary);
+  } = usePlannerDocument(experience);
+  const offline = useOffline();
   const { ideas, voting } = useVoting({
     planId,
     viewerId: experience.viewerUserId,
@@ -192,7 +216,9 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
         </div>
       </div>
 
-      {syncError ? (
+      {days.some((day) => day.id === today) ? <KeepTrip planId={planId} /> : null}
+      {offline ? <OfflineNotice syncedAt={syncedAt} hasPendingChanges={hasPendingChanges} /> : null}
+      {syncError && !offline ? (
         <div className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm md:px-5">
           <InputError message={hasPendingChanges ? t("unsyncedChanges") : t("syncFailed")} />
           <Button
@@ -286,6 +312,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
                 planId={planId}
                 days={days}
                 initialEntries={experience.initialEntries}
+                loadedAt={experience.loadedAt}
                 hasPendingChanges={hasPendingChanges}
               />
             </TripCurrency>

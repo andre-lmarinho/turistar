@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
 const entry: Entry = { id: "e1", description: "Lunch", category: "food", amount: 10 };
 
 function renderLedger() {
-  return renderHook(() => useBudgetLedger("plan-1", [entry]));
+  return renderHook(() => useBudgetLedger("plan-1", [entry], "2026-12-07T12:00:00.000Z"));
 }
 
 async function renderReadyLedger() {

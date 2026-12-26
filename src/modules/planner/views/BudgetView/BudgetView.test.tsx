@@ -17,6 +17,7 @@ it("reads expenses again only after a change of trip dates is saved", async () =
       active={false}
       days={days}
       initialEntries={[]}
+      loadedAt="2026-12-07T12:00:00.000Z"
       hasPendingChanges={hasPendingChanges}
     />
   );

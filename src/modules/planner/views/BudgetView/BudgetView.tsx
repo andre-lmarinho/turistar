@@ -17,15 +17,16 @@ interface Props {
   planId: string;
   days: DayPlan[];
   initialEntries: Entry[];
+  loadedAt: string;
   /** While hidden, the view keeps its expenses loaded. */
   active: boolean;
   /** The itinerary has edits that the server has not confirmed. */
   hasPendingChanges: boolean;
 }
 
-export function BudgetView({ planId, days, initialEntries, active, hasPendingChanges }: Props) {
+export function BudgetView({ planId, days, initialEntries, loadedAt, active, hasPendingChanges }: Props) {
   const t = useTranslations();
-  const ledger = useBudgetLedger(planId, initialEntries);
+  const ledger = useBudgetLedger(planId, initialEntries, loadedAt);
 
   // The database moves the days of expenses when the trip dates change, so read them again.
   const { refetch } = ledger;
