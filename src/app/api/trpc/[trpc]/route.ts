@@ -5,7 +5,6 @@ import { onErrorHandler } from "@/trpc/server/onError";
 import { appRouter } from "@/trpc/server/routers/_app";
 
 export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
 
 function handler(request: Request) {
   return fetchRequestHandler({

@@ -2,9 +2,8 @@ import "server-only";
 
 import { getUnauthorizedResponse } from "@/features/auth/lib/routeAuth";
 
-const ALLOWED = new Set(["voyager", "light_all", "dark_all"]);
+const ALLOWED = new Set(["voyager", "dark_all"]);
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ segments: string[] }> }) {
@@ -15,7 +14,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ segment
   if (segments.length !== 4) return new Response("Bad request", { status: 400 });
 
   const [style, z, x, yRaw] = segments;
-  const y = yRaw?.replace(/\.png$/, "") ?? "";
+  const y = yRaw.replace(/\.png$/, "");
 
   if (!ALLOWED.has(style)) return new Response("Bad request", { status: 400 });
   if (!/^\d{1,2}$/.test(z) || +z > 20) return new Response("Bad request", { status: 400 });

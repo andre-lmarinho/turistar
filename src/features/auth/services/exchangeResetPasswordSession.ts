@@ -14,7 +14,6 @@ async function openedByResetLink(): Promise<boolean> {
   );
 }
 
-/** Opens the session that a reset link stands for. */
 export async function exchangeResetPasswordSession(code: string): Promise<void> {
   const { data, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw new Error("exchangeResetPasswordSession failed.", { cause: sessionError });

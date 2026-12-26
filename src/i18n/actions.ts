@@ -5,7 +5,7 @@ import { isLocale, localeCookie } from "./config";
 
 export async function setLocale(locale: string) {
   if (!isLocale(locale)) throw new Error("Unable to set interface language: unsupported locale");
-  // browser preference for every account, including shared accounts.
+  // The language belongs to the browser, not to the account, because visitors share the demo account.
   (await cookies()).set(localeCookie, locale, {
     httpOnly: true,
     sameSite: "lax",
