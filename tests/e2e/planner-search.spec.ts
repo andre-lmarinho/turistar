@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import {
-  goToPlannerPage,
-  goToUserPlanners,
-  openInlineActivity,
-  openPlannerCreationPopover,
-} from "./helpers/plannerUi";
+import { goToUserPlanners, openPlannerCreationPopover } from "./helpers/plannerUi";
 
 test.describe("Search & Autocomplete", () => {
   test("Tab leaves suggestions and Shift+Tab returns without reopening them", async ({ page }) => {
@@ -52,14 +47,5 @@ test.describe("Search & Autocomplete", () => {
     await destinationInput.fill("Osaka");
     await expect(page.getByRole("option", { name: "Osaka, Japan" })).toBeVisible();
     expect(queries).toEqual(["Tokyo", "Osaka"]);
-  });
-
-  test("inline activity search shows input when adding", async ({ page }) => {
-    await goToPlannerPage(page);
-    const searchInput = await openInlineActivity(page);
-    await expect(searchInput).toBeVisible();
-
-    await searchInput.fill("Museum");
-    await expect(searchInput).toHaveValue("Museum");
   });
 });

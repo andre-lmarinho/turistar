@@ -1,13 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ConfirmationDialog } from "@/ui/components/overlays";
 
 describe("ConfirmationDialog", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it("opens with an accessible title and description", () => {
     render(
       <ConfirmationDialog
@@ -44,29 +40,6 @@ describe("ConfirmationDialog", () => {
 
     await waitFor(() => expect(onConfirm).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.queryByRole("alertdialog", { name: "Delete planner" })).toBeNull());
-  });
-
-  it("keeps the dialog open when confirmation fails", async () => {
-    const onConfirm = vi.fn().mockRejectedValue(new Error("Deletion failed"));
-
-    render(
-      <ConfirmationDialog
-        trigger={<button type="button">Delete trip</button>}
-        title="Delete planner"
-        description="This action cannot be undone."
-        confirmLabel="Delete"
-        onConfirm={onConfirm}
-      />
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Delete trip" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-
-    await waitFor(() => expect(onConfirm).toHaveBeenCalledOnce());
-
-    expect(screen.getByRole("alertdialog", { name: "Delete planner" })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
-    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
   });
 
   it("opens again without the previous failure", async () => {

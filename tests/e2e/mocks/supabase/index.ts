@@ -535,7 +535,7 @@ class MockSupabaseClientImpl {
         const rpcParams = params as RpcParams["add_plan_member_by_email"];
         const trimmedEmail = rpcParams._email.trim();
         if (!trimmedEmail.includes("@")) {
-          return { data: null, error: new Error("User not registered") };
+          return { data: null, error: new Error("user not registered") };
         }
         const slug = trimmedEmail.split("@")[0] || "member";
         const userId = `user-${slug}`;
@@ -564,7 +564,6 @@ class MockSupabaseClientImpl {
       case "get_user_plan_summaries": {
         const userId = DEFAULT_OWNER_ID;
 
-        // Filter plans owned by user or where user is member
         const ownedPlans = this.plans.filter((plan) => plan.user_id === userId);
         const memberPlanIds = this.planMembers
           .filter((member) => member.user_id === userId)
@@ -574,7 +573,6 @@ class MockSupabaseClientImpl {
         const allPlans = [...ownedPlans, ...memberPlans];
         const uniquePlans = Array.from(new Map(allPlans.map((plan) => [plan.id, plan])).values());
 
-        // Map to RPC response format
         const result = uniquePlans.map((plan) => ({
           id: plan.id,
           title: plan.title,
@@ -647,42 +645,14 @@ class MockSupabaseClientImpl {
   }
 }
 
-type ResettableSupabaseClient = SupabaseClient<Database> & { __reset: () => void };
-
 const GLOBAL_KEY = "__E2E_SUPABASE_CLIENT__";
 
 type SupabaseMockGlobal = typeof globalThis & {
-  __E2E_SUPABASE_CLIENT__?: ResettableSupabaseClient;
+  [GLOBAL_KEY]?: SupabaseClient<Database>;
 };
-
-function createResettableClient(): ResettableSupabaseClient {
-  const impl = new MockSupabaseClientImpl();
-  const client = impl as unknown as ResettableSupabaseClient;
-  client.__reset = () => {
-    impl.resetState();
-  };
-  return client;
-}
-
-export function createMockSupabaseClient(): SupabaseClient<Database> {
-  return createResettableClient();
-}
 
 export function getSupabaseMock(): SupabaseClient<Database> {
   const globalScope = globalThis as SupabaseMockGlobal;
-  if (!globalScope[GLOBAL_KEY]) {
-    globalScope[GLOBAL_KEY] = createResettableClient();
-  }
+  globalScope[GLOBAL_KEY] ??= new MockSupabaseClientImpl() as unknown as SupabaseClient<Database>;
   return globalScope[GLOBAL_KEY];
-}
-
-export function resetSupabaseMock(): SupabaseClient<Database> {
-  const globalScope = globalThis as SupabaseMockGlobal;
-  if (globalScope[GLOBAL_KEY]) {
-    globalScope[GLOBAL_KEY].__reset();
-    return globalScope[GLOBAL_KEY];
-  }
-  const client = createResettableClient();
-  globalScope[GLOBAL_KEY] = client;
-  return client;
 }
