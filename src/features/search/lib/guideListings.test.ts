@@ -35,6 +35,14 @@ it("reads a page full of comments that never end", () => {
   expect(performance.now() - start).toBeLessThan(2000);
 });
 
+it.each([
+  ["Café <sup>new</sup> Colombo<br/>", "Café new Colombo"],
+  ["Tower <scr''ipt src=x", "Tower"],
+  ["<<b>script>alert(1)", "script>alert(1)"],
+])("opens no tag in the name %j", (name, expected) => {
+  expect(parseListings(`{{see | name=${name} }}`)).toMatchObject([{ name: expected }]);
+});
+
 it("treats a position that is not a number as no position", () => {
   expect(parseListings("{{see | name=Tower | lat=NA | long=NA }}")).toEqual([
     { group: "see", name: "Tower" },

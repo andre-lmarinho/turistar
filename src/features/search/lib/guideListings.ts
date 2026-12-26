@@ -14,7 +14,7 @@ const LISTING = /\{\{\s*(see|do|eat)\s*(\|(?:[^{}]|\{\{[^{}]*\}\})*)\}\}/gi;
 const FIELD = /\|\s*(\w+)\s*=((?:\[\[[^\]]*\]\]|\{\{[^{}]*\}\}|[^|])*)/g;
 
 export function parseListings(source: string): GuideListing[] {
-  return [...withoutComments(source).matchAll(LISTING)].flatMap(([, group, body]) => {
+  return [...removeBetween(source, "<!--", "-->").matchAll(LISTING)].flatMap(([, group, body]) => {
     const fields = Object.fromEntries([...body.matchAll(FIELD)].map(([, key, value]) => [key, value.trim()]));
     const name = plainText(fields.name ?? "");
     if (!name) return [];
@@ -31,18 +31,25 @@ export function parseListings(source: string): GuideListing[] {
   });
 }
 
-/** A pattern would take minutes on a page full of comments that never end, and anyone can edit a guide. */
-function withoutComments(source: string): string {
-  const [start, ...rest] = source.split("<!--");
-  return start + rest.map((part) => part.split("-->").slice(1).join("")).join("");
+/**
+ * Removes each part from `open` to `close`, or to the end when it never closes. Anyone can edit a guide:
+ * a pattern would leave half a tag behind, and take minutes on a page full of comments that never end.
+ */
+function removeBetween(text: string, open: string, close: string): string {
+  const [start, ...rest] = text.split(open);
+  const kept = rest.map((part) => {
+    const end = part.indexOf(close);
+    return end < 0 ? "" : part.slice(end + close.length);
+  });
+  return start + kept.join("");
 }
 
 const isNumber = (text = "") => text !== "" && Number.isFinite(Number(text));
 
 function plainText(markup: string): string {
-  return markup
+  return removeBetween(markup, "<", ">")
     .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
-    .replace(/\{\{[^{}]*\}\}|<[^>]*>|'{2,}/g, "")
+    .replace(/\{\{[^{}]*\}\}|'{2,}/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
