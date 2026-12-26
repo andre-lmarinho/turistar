@@ -26,6 +26,7 @@ const days: DayPlan[] = [
 
 function openEditor({
   existing = activity,
+  others = [] as Activity[],
   isNew = false,
   updateActivity = vi.fn(),
   createActivity = vi.fn(() => true),
@@ -39,10 +40,11 @@ function openEditor({
       planId="plan-1"
       isDemo={isDemo}
       days={[
-        { ...days[0], activities: [existing] },
+        { ...days[0], activities: [existing, ...others] },
         { id: "2024-01-02", label: "Day 2", activities: [] },
       ]}
       destCoords={null}
+      destination="Rome"
       onActivityDay={vi.fn()}
       {...{ createActivity, updateActivity, moveActivity, deleteActivity }}
     />
@@ -107,7 +109,8 @@ describe("ActivityDialog", () => {
     else
       expect(onSave).toHaveBeenCalledExactlyOnceWith(
         days[0].id,
-        expect.objectContaining({ title: "Museum" })
+        expect.objectContaining({ title: "Museum" }),
+        undefined
       );
   });
   it("commits place details together with the current draft, without saving again on blur", async () => {
@@ -459,7 +462,11 @@ it("keeps a rejected creation open and retries the same draft", () => {
   expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Keep this draft");
   fireEvent.click(screen.getByRole("button", { name: "Add activity" }));
   expect(onSave).toHaveBeenCalledTimes(2);
-  expect(onSave).toHaveBeenLastCalledWith(days[0].id, expect.objectContaining({ title: "Keep this draft" }));
+  expect(onSave).toHaveBeenLastCalledWith(
+    days[0].id,
+    expect.objectContaining({ title: "Keep this draft" }),
+    undefined
+  );
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
@@ -472,7 +479,11 @@ it("creates on the chosen day without moving an activity", async () => {
   fireEvent.keyDown(await screen.findByRole("option", { name: /Jan.*2|2.*Jan/i }), { key: "Enter" });
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Walk" } });
   fireEvent.click(screen.getByRole("button", { name: "Add activity" }));
-  expect(createActivity).toHaveBeenCalledWith("2024-01-02", expect.objectContaining({ title: "Walk" }));
+  expect(createActivity).toHaveBeenCalledWith(
+    "2024-01-02",
+    expect.objectContaining({ title: "Walk" }),
+    undefined
+  );
   expect(moveActivity).not.toHaveBeenCalled();
 });
 it("moves and deletes the selected activity by ID", async () => {
@@ -502,6 +513,7 @@ it("closes when someone else deletes the open activity", () => {
       isDemo={false}
       days={plan}
       destCoords={null}
+      destination="Rome"
       onActivityDay={vi.fn()}
       {...actions}
     />
@@ -538,13 +550,17 @@ describe("a stay", () => {
     fireEvent.change(screen.getByLabelText("Check-out time"), { target: { value: "11:00" } });
     fireEvent.change(screen.getByLabelText("Booking code"), { target: { value: "ABC123" } });
     fireEvent.click(screen.getByRole("button", { name: "Add lodging" }));
-    expect(createActivity).toHaveBeenCalledExactlyOnceWith(days[0].id, {
-      id: expect.any(String),
-      title: "Hotel",
-      nights: 1,
-      checkOutTime: "11:00",
-      bookingCode: "ABC123",
-    });
+    expect(createActivity).toHaveBeenCalledExactlyOnceWith(
+      days[0].id,
+      {
+        id: expect.any(String),
+        title: "Hotel",
+        nights: 1,
+        checkOutTime: "11:00",
+        bookingCode: "ABC123",
+      },
+      undefined
+    );
   });
 
   it("leaves nothing behind when the person goes back to an activity", () => {
@@ -555,10 +571,14 @@ describe("a stay", () => {
     fireEvent.change(screen.getByLabelText("Booking code"), { target: { value: "ABC123" } });
     fireEvent.click(screen.getByRole("button", { name: "Activity" }));
     fireEvent.click(screen.getByRole("button", { name: "Add activity" }));
-    expect(createActivity).toHaveBeenCalledExactlyOnceWith(days[0].id, {
-      id: expect.any(String),
-      title: "Park",
-    });
+    expect(createActivity).toHaveBeenCalledExactlyOnceWith(
+      days[0].id,
+      {
+        id: expect.any(String),
+        title: "Park",
+      },
+      undefined
+    );
   });
 
   it("keeps the check-out when the check-in moves", async () => {
@@ -578,5 +598,102 @@ describe("a stay", () => {
     await chooseSelectOption(screen.getByRole("combobox", { name: "Check-in day" }), "Tue, Jan 02");
     expect(moveActivity).not.toHaveBeenCalled();
     expect(screen.getByText("Enter an activity title.")).toBeInTheDocument();
+  });
+});
+
+describe("a transport", () => {
+  const pick = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const type = (name: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  const museum: Activity = { id: "museum", title: "Museum", startTime: "14:00" };
+  const flight: Activity = {
+    id: "flight",
+    title: "Porto → Rome",
+    transport: "flight",
+    address: "Porto",
+    destination: "Rome",
+    startTime: "09:00",
+  };
+
+  it("goes to the trip on the first day, takes its title from the route, and lands before what is later", () => {
+    const createActivity = vi.fn(() => true);
+    openEditor({ isNew: true, existing: museum, createActivity });
+    pick("Transport");
+    pick("Train");
+    type("From", "Porto");
+    type("Departure time", "09:30");
+    type("Booking code", "ABC123");
+    pick("Add transport");
+    expect(createActivity).toHaveBeenCalledExactlyOnceWith(
+      days[0].id,
+      {
+        id: expect.any(String),
+        title: "Porto → Rome",
+        transport: "train",
+        address: "Porto",
+        destination: "Rome",
+        startTime: "09:30",
+        bookingCode: "ABC123",
+      },
+      "museum"
+    );
+  });
+
+  it("leaves nothing behind when the person goes back to an activity", () => {
+    const createActivity = vi.fn(() => true);
+    openEditor({ isNew: true, createActivity });
+    pick("Transport");
+    type("From", "Porto");
+    pick("Activity");
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("");
+    type("Title", "Park");
+    pick("Add activity");
+    expect(createActivity).toHaveBeenCalledExactlyOnceWith(
+      days[0].id,
+      { id: expect.any(String), title: "Park" },
+      undefined
+    );
+  });
+
+  it("keeps following the route after a phone keyboard leaves a space at the end", () => {
+    const updateActivity = vi.fn();
+    openEditor({ existing: flight, updateActivity });
+    type("To", "Milan ");
+    fireEvent.blur(screen.getByLabelText("To"));
+    expect(updateActivity).toHaveBeenCalledExactlyOnceWith("flight", {
+      title: "Porto → Milan",
+      destination: "Milan",
+    });
+    type("To", "Turin");
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Porto → Turin");
+  });
+
+  it("stays on the day the person chose, and leaves from the trip on the last one", async () => {
+    openEditor({ isNew: true });
+    await chooseSelectOption(screen.getByRole("combobox", { name: /Change day/i }), "Tue, Jan 02");
+    pick("Transport");
+    expect(screen.getByRole("combobox", { name: /Change day/i })).toHaveTextContent("Tue, Jan 02");
+    expect(screen.getByLabelText("From")).toHaveValue("Rome");
+  });
+
+  it("keeps a title that the person wrote", () => {
+    openEditor({ existing: { ...flight, title: "Flight home" } });
+    type("To", "Milan");
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Flight home");
+  });
+
+  it("moves to its place in the day only when a new time asks for it", () => {
+    const moveActivity = vi.fn();
+    openEditor({ existing: flight, others: [museum], moveActivity });
+    const time = screen.getByLabelText("Departure time");
+    fireEvent.change(time, { target: { value: "10:00" } });
+    fireEvent.blur(time);
+    expect(moveActivity).not.toHaveBeenCalled();
+    fireEvent.change(time, { target: { value: "16:00" } });
+    fireEvent.blur(time);
+    expect(moveActivity).toHaveBeenCalledExactlyOnceWith("flight", {
+      toDayId: days[0].id,
+      beforeActivityId: undefined,
+    });
   });
 });

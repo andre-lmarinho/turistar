@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
 import { activityGroups } from "@/features/activity/lib/dayOperations";
+import { routeOf } from "@/features/activity/lib/route";
 import { getActivityEndTime } from "@/features/activity/lib/schedule";
 import { type Activity, type ActivityGroup, IDEAS_ID, type Itinerary } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
@@ -19,6 +20,7 @@ import { useNow } from "../hooks/useToday";
 import { activityImage } from "../lib/activityImage";
 import { directionsUrl } from "../lib/directions";
 import { activityCollisionDetection } from "../lib/dragUtils";
+import { TRANSPORT_ICONS } from "../lib/transportKinds";
 import { NO_PROGRESS, tripProgress } from "../lib/tripProgress";
 import { ActivityDialogTrigger } from "./ActivityDialog";
 import { ExploreDialogTrigger } from "./ExploreDialog";
@@ -193,7 +195,10 @@ export function ActivityContent({
   label?: string;
   past?: boolean;
 }) {
-  const { title, startTime, duration, address } = activity;
+  const { title, startTime, duration, address, transport } = activity;
+  const route = transport && routeOf(activity);
+  // The title of a transport is its route until someone writes another one.
+  const where = route === title ? undefined : (route ?? address);
   const endTime = startTime && duration ? getActivityEndTime(startTime, String(duration)) : "";
   const time = endTime ? `${startTime}–${endTime}` : startTime;
 
@@ -203,22 +208,22 @@ export function ActivityContent({
         "flex min-w-0 flex-1 items-center gap-3",
         past && "text-muted-foreground [&_img]:opacity-50"
       )}>
-      <PlacePhoto {...activityImage(activity)} />
+      <PlacePhoto {...activityImage(activity)} icon={transport && TRANSPORT_ICONS[transport]} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         {label && <span className="text-xs font-semibold">{label}</span>}
         <span className="line-clamp-2 text-sm/5 font-medium" title={title}>
           {title}
         </span>
-        {(address || time) && (
+        {(where || time) && (
           <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             {time && (
               <span className={cn("shrink-0 font-medium tabular-nums", !past && "text-foreground")}>
                 {time}
               </span>
             )}
-            {address && (
-              <span className="min-w-0 truncate" title={address}>
-                {address}
+            {where && (
+              <span className="min-w-0 truncate" title={where}>
+                {where}
               </span>
             )}
           </span>

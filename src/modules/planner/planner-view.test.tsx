@@ -150,7 +150,7 @@ it.each(["add", "move"])("shows the new day after the dialog puts an activity th
   if (action === "add") {
     fireEvent.change(dialog.getByRole("textbox", { name: "Title" }), { target: { value: "Museum" } });
     fireEvent.click(dialog.getByTestId("activity-submit"));
-    expect(createActivityMock).toHaveBeenCalledWith("2020-01-02", expect.anything());
+    expect(createActivityMock).toHaveBeenCalledWith("2020-01-02", expect.anything(), undefined);
   } else {
     expect(actions.move).toHaveBeenCalledWith("a", { toDayId: "2020-01-02" });
   }
@@ -320,7 +320,8 @@ it("keeps the draft after rejection and returns focus to Add after a successful 
   expect(createActivityMock).toHaveBeenCalledTimes(2);
   expect(createActivityMock).toHaveBeenLastCalledWith(
     "2026-12-03",
-    expect.objectContaining({ title: "New museum", budget: 25 })
+    expect.objectContaining({ title: "New museum", budget: 25 }),
+    undefined
   );
   await waitFor(() => expect(trigger).toHaveFocus());
 });

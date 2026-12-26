@@ -1,3 +1,4 @@
+import { firstAfter } from "@/features/activity/lib/schedule";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityMove } from "@/features/events/lib/planOperations";
 import { metersBetween } from "@/features/search/lib/placeRanking";
@@ -54,10 +55,9 @@ export function planIdeas(days: DayPlan[], ideas: Activity[], now: string | null
 
   const place = (idea: Activity, day: Day) => {
     const time = idea.startTime || AFTERNOON_END;
-    const next = day.activities.findIndex(({ startTime }) => startTime && startTime > time);
-    const index = next < 0 ? day.activities.length : next;
-    moves.push({ activityId: idea.id, toDayId: day.id, beforeActivityId: day.activities[index]?.id });
-    day.activities.splice(index, 0, idea);
+    const next = firstAfter(day.activities, time);
+    moves.push({ activityId: idea.id, toDayId: day.id, beforeActivityId: next?.id });
+    day.activities.splice(next ? day.activities.indexOf(next) : day.activities.length, 0, idea);
     day.hours += hoursOf(idea);
     waiting.delete(idea);
   };

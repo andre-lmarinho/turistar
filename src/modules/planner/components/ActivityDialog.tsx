@@ -3,9 +3,15 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { memo, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { activityGroups } from "@/features/activity/lib/dayOperations";
-import { getActivityDuration, getActivityEndTime } from "@/features/activity/lib/schedule";
-import { nextStay } from "@/features/activity/lib/stays";
-import { type Activity, IDEAS_ID } from "@/features/activity/types";
+import { routeOf } from "@/features/activity/lib/route";
+import {
+  firstAfter,
+  getActivityDuration,
+  getActivityEndTime,
+  isInOrder,
+} from "@/features/activity/lib/schedule";
+import { isStay, nextStay } from "@/features/activity/lib/stays";
+import { type Activity, IDEAS_ID, TRANSPORT_KINDS, type TransportKind } from "@/features/activity/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import type { AutocompletePlace } from "@/features/search/types";
@@ -34,6 +40,7 @@ import type { usePlannerDocument } from "../hooks/usePlannerDocument";
 import { formatTripDay } from "../lib/tripDay";
 import { ActivityPhoto } from "./ActivityPhoto";
 import { StayDates } from "./StayDates";
+import { TransportRoute } from "./TransportRoute";
 
 type ActivityDialogPayload = { activityId: string } | { dayId: string };
 
@@ -49,6 +56,8 @@ type ActivityDialogProps = Pick<
   isDemo: boolean;
   /** Places near the destination come first in the search. */
   destCoords: { lat: number; lng: number } | null;
+  /** The city of the trip. The first transport goes there, and the last one leaves from there. */
+  destination: string;
   /** Called with the day, or `IDEAS_ID`, that an activity was added or moved to. */
   onActivityDay: (dayId: string) => void;
 };
@@ -65,6 +74,9 @@ type ActivityDraft = Pick<Activity, "title" | "latitude" | "longitude"> & {
   nights: string;
   checkOutTime: string;
   bookingCode: string;
+  /** Empty when it is not a transport. */
+  transport: TransportKind | "";
+  destination: string;
 };
 
 const KINDS = {
@@ -76,6 +88,8 @@ const KINDS = {
     remove: "deleteActivity",
     confirmRemove: "deleteActivityConfirm",
     wherePlaceholder: "activityWherePlaceholder",
+    start: "startTime",
+    end: "endTime",
   },
   stay: {
     icon: "Hotel",
@@ -85,11 +99,39 @@ const KINDS = {
     remove: "deleteStay",
     confirmRemove: "deleteStayConfirm",
     wherePlaceholder: "stayWherePlaceholder",
+    start: "checkInTime",
+    end: "checkOutTime",
+  },
+  transport: {
+    icon: "Bus",
+    label: "transport",
+    add: "addTransport",
+    edit: "editTransport",
+    remove: "deleteTransport",
+    confirmRemove: "deleteTransportConfirm",
+    wherePlaceholder: "transportPlaceholder",
+    start: "departureTime",
+    end: "arrivalTime",
   },
 } as const;
 
+type Kind = (typeof KINDS)[keyof typeof KINDS];
+
+function kindOf({ transport, nights }: ActivityDraft): Kind {
+  if (transport) return KINDS.transport;
+  return nights ? KINDS.stay : KINDS.activity;
+}
+
 /** What does not carry over when the person changes the kind of a new activity. */
-const NO_STAY = { nights: "", startTime: "", duration: "", checkOutTime: "", bookingCode: "" };
+const NO_KIND = {
+  nights: "",
+  startTime: "",
+  duration: "",
+  checkOutTime: "",
+  bookingCode: "",
+  transport: "",
+  destination: "",
+} as const;
 const NUMBER_FIELDS = ["duration", "budget", "nights"];
 
 function createDraft(activity: Activity | null): ActivityDraft {
@@ -106,6 +148,8 @@ function createDraft(activity: Activity | null): ActivityDraft {
     nights: activity?.nights ? String(activity.nights) : "",
     checkOutTime: activity?.checkOutTime ?? "",
     bookingCode: activity?.bookingCode ?? "",
+    transport: activity?.transport ?? "",
+    destination: activity?.destination ?? "",
   };
 }
 
@@ -147,6 +191,7 @@ function ActivityEditor({
   days,
   ideas,
   destCoords,
+  destination,
   createActivity,
   updateActivity,
   deleteActivity,
@@ -191,13 +236,16 @@ function ActivityEditor({
   const contentRef = useRef<HTMLDivElement>(null);
   const { selectPlace, cancelSelection } = usePlaceSelection();
 
-  const isStay = draft.nights !== "";
-  const text = KINDS[isStay ? "stay" : "activity"];
+  const kind = kindOf(draft);
+  const isTransport = kind === KINDS.transport;
   const endTime = getActivityEndTime(draft.startTime, draft.duration);
   const stopPlaceSelection = () => {
     cancelSelection();
     setIsSelectingPlace(false);
   };
+  const keepsTitle =
+    draft.title.trim() !== "" && draft.title !== (isTransport ? routeOf(draft) : placeText.current.title);
+  const keepsNotes = draft.description.trim() !== "" && draft.description !== placeText.current.description;
   const updateDraft = (patch: Partial<ActivityDraft>) => {
     stopPlaceSelection();
     setSaveError(null);
@@ -206,18 +254,34 @@ function ActivityEditor({
 
   // A stay shows on all its days, so the person can keep looking at the one they were on.
   const followTo = (dayId: string) => {
-    if (!isStay) onActivityDay(dayId);
+    if (kind !== KINDS.stay) onActivityDay(dayId);
+  };
+  // The check-in time of a stay says nothing about the order of the day.
+  const orderOf = (dayId: string) =>
+    groups.find((group) => group.id === dayId)?.activities.filter((item) => !isStay(item)) ?? [];
+  /** A transport goes where its time says. Anything else goes last. */
+  const beforeIn = (dayId: string, startTime: string) => {
+    if (!isTransport || !startTime) return undefined;
+    return firstAfter(
+      orderOf(dayId).filter(({ id }) => id !== activity?.id),
+      startTime
+    )?.id;
   };
   const changeDay = (dayId: string) => {
     if (isNew) setDraftDay(dayId);
     else if (activity && dayId !== currentGroup?.id) {
-      moveActivity(activity.id, { toDayId: dayId });
+      moveActivity(activity.id, { toDayId: dayId, beforeActivityId: beforeIn(dayId, draft.startTime) });
       followTo(dayId);
     }
   };
 
   const commit = (next = draft) => {
-    const values = { ...next, title: next.title.trim(), address: next.address.trim() };
+    const values = {
+      ...next,
+      title: next.title.trim(),
+      address: next.address.trim(),
+      destination: next.destination.trim(),
+    };
     setDraft(values);
     if (!values.title) {
       setSaveError("title");
@@ -237,12 +301,19 @@ function ActivityEditor({
         .map(([key, value]) => [key, NUMBER_FIELDS.includes(key) ? Number(value) : value])
     );
     if (!activity) return false;
-    if (isNew && !createActivity(draftDay, { ...activity, ...patch })) {
+    if (isNew && !createActivity(draftDay, { ...activity, ...patch }, beforeIn(draftDay, values.startTime))) {
       setSaveError("save");
       return false;
     }
     if (isNew) followTo(draftDay);
-    else updateActivity(activity.id, patch);
+    else {
+      updateActivity(activity.id, patch);
+      const { startTime } = patch;
+      const dayId = currentGroup?.id;
+      if (isTransport && startTime && dayId && !isInOrder(orderOf(dayId), activity.id, startTime)) {
+        moveActivity(activity.id, { toDayId: dayId, beforeActivityId: beforeIn(dayId, startTime) });
+      }
+    }
     lastSubmitted.current = values;
     return true;
   };
@@ -264,8 +335,6 @@ function ActivityEditor({
       updateDraft({ address: value, latitude: undefined, longitude: undefined });
       return;
     }
-    const keepsTitle = draft.title.trim() !== "" && draft.title !== placeText.current.title;
-    const keepsNotes = draft.description.trim() !== "" && draft.description !== placeText.current.description;
     const withPlace = (place: ReturnType<typeof getPlaceSelectionValues>): ActivityDraft => {
       const description = place.description ?? "";
       placeText.current = { title: place.title, description };
@@ -303,10 +372,28 @@ function ActivityEditor({
   });
   if (!activity) return null;
 
-  const setIsStay = (next: boolean) => {
-    const stay = next ? nextStay(days) : null;
-    setDraftDay(stay?.checkIn ?? payloadDay);
-    updateDraft({ ...NO_STAY, nights: stay ? String(stay.nights) : "" });
+  const changeKind = (next: Kind) => {
+    const stay = next === KINDS.stay ? nextStay(days) : null;
+    // A stay picks its own day, so leaving it goes back to the one the person opened.
+    const day = stay?.checkIn ?? (kind === KINDS.stay ? payloadDay : draftDay);
+    setDraftDay(day);
+    const patch: Partial<ActivityDraft> = { ...NO_KIND, nights: stay ? String(stay.nights) : "" };
+    // A transport has two places, so the one place of the other kinds does not fit it.
+    if (isTransport || next === KINDS.transport) {
+      Object.assign(patch, { address: "", latitude: undefined, longitude: undefined, imageUrl: "" });
+      if (!keepsTitle) patch.title = "";
+      if (!keepsNotes) patch.description = "";
+    }
+    if (next === KINDS.transport) {
+      patch.transport = TRANSPORT_KINDS[0];
+      if (day === days[0]?.id) patch.destination = destination;
+      else if (day === days.at(-1)?.id) patch.address = destination;
+      if (!keepsTitle) patch.title = routeOf(patch);
+    }
+    updateDraft(patch);
+  };
+  const changeRoute = (route: Partial<Pick<ActivityDraft, "address" | "destination">>) => {
+    updateDraft({ ...route, ...(!keepsTitle && { title: routeOf({ ...draft, ...route }) }) });
   };
   const changeStayDates = (checkIn: string, nights: number) => {
     stopPlaceSelection();
@@ -321,7 +408,7 @@ function ActivityEditor({
   if (currentGroup && !isIdea) {
     dayLabel = formatTripDay(format, currentGroup.id, { weekday: "long", day: "numeric", month: "long" });
   }
-  const addLabel = t(isIdea ? "addIdea" : text.add);
+  const addLabel = t(isIdea ? "addIdea" : kind.add);
 
   return (
     <DialogContent
@@ -340,7 +427,7 @@ function ActivityEditor({
         }
       }}>
       <DialogHeader
-        title={isNew ? addLabel : t(text.edit)}
+        title={isNew ? addLabel : t(kind.edit)}
         description={t(isNew ? "newActivityDescription" : "editActivityDescription")}>
         <input
           id="title"
@@ -382,43 +469,58 @@ function ActivityEditor({
 
       <div className="@container grid gap-5 px-4 pt-2 pb-4 sm:px-5">
         {isNew && payloadDay !== IDEAS_ID && (
-          <fieldset aria-label={t("addKind")} className="flex gap-1">
-            {Object.values(KINDS).map((kind) => (
+          <fieldset aria-label={t("addKind")} className="flex min-w-0 flex-wrap gap-1 max-sm:[&_svg]:hidden">
+            {Object.values(KINDS).map((option) => (
               <Button
-                key={kind.label}
-                icon={kind.icon}
+                key={option.label}
+                icon={option.icon}
                 variant="ghost"
-                aria-pressed={kind === text}
-                onClick={() => kind !== text && setIsStay(kind === KINDS.stay)}
-                className={cn(toggleStyles, "px-3 text-muted-foreground")}>
-                {t(kind.label)}
+                aria-pressed={option === kind}
+                onClick={() => option !== kind && changeKind(option)}
+                className={cn(toggleStyles, "text-muted-foreground")}>
+                {t(option.label)}
               </Button>
             ))}
           </fieldset>
         )}
 
-        <section>
-          <Label htmlFor="activity-place">{t("activityWhere")}</Label>
-          <PlaceSearchInput
-            id="activity-place"
-            name="place"
-            placeholder={t(text.wherePlaceholder)}
-            value={draft.address}
-            onChange={handlePlaceChange}
-            onBlur={() => !isSelectingPlace && autosave()}
-            latitude={destCoords?.lat}
-            longitude={destCoords?.lng}
-            source="search"
+        {draft.transport ? (
+          <TransportRoute
+            kind={draft.transport}
+            from={draft.address}
+            to={draft.destination}
+            destCoords={destCoords}
+            onKindChange={(transport) => {
+              if (isNew) updateDraft({ transport });
+              else commit({ ...draft, transport });
+            }}
+            onRouteChange={changeRoute}
+            onBlur={autosave}
           />
-          {isSelectingPlace ? (
-            <output className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner className="size-4" />
-              {t("loadingPlaceDetails")}
-            </output>
-          ) : null}
-        </section>
+        ) : (
+          <section>
+            <Label htmlFor="activity-place">{t("activityWhere")}</Label>
+            <PlaceSearchInput
+              id="activity-place"
+              name="place"
+              placeholder={t(kind.wherePlaceholder)}
+              value={draft.address}
+              onChange={handlePlaceChange}
+              onBlur={() => !isSelectingPlace && autosave()}
+              latitude={destCoords?.lat}
+              longitude={destCoords?.lng}
+              source="search"
+            />
+            {isSelectingPlace ? (
+              <output className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                <Spinner className="size-4" />
+                {t("loadingPlaceDetails")}
+              </output>
+            ) : null}
+          </section>
+        )}
 
-        {isStay && currentGroup ? (
+        {kind === KINDS.stay && currentGroup ? (
           <StayDates
             days={days}
             checkIn={currentGroup.id}
@@ -445,7 +547,7 @@ function ActivityEditor({
                 <Input
                   id="start-time"
                   name="startTime"
-                  aria-label={t("startTime")}
+                  aria-label={t(kind.start)}
                   type="time"
                   step={60}
                   value={draft.startTime}
@@ -462,7 +564,7 @@ function ActivityEditor({
                     <Input
                       id="end-time"
                       name="endTime"
-                      aria-label={t("endTime")}
+                      aria-label={t(kind.end)}
                       type="time"
                       step={60}
                       value={endTime}
@@ -479,7 +581,7 @@ function ActivityEditor({
           </fieldset>
         )}
 
-        {isStay && (
+        {kind !== KINDS.activity && (
           <InputField
             id="booking-code"
             name="bookingCode"
@@ -532,7 +634,7 @@ function ActivityEditor({
           />
         </section>
 
-        {!isNew && !isStay && (
+        {!isNew && kind === KINDS.activity && (
           <ActivityPhoto
             planId={planId}
             activity={activity}
@@ -551,7 +653,7 @@ function ActivityEditor({
         {!isNew ? (
           <ConfirmationDialog
             title={t("deleteAction")}
-            description={t(text.confirmRemove)}
+            description={t(kind.confirmRemove)}
             confirmLabel={t("deleteAction")}
             errorMessage={t("activitySaveFailed")}
             onConfirm={() => deleteActivity(activity.id)}
@@ -561,7 +663,7 @@ function ActivityEditor({
                 data-testid="activity-delete-trigger"
                 variant="ghost"
                 className="text-muted-foreground">
-                {t(text.remove)}
+                {t(kind.remove)}
               </Button>
             }
           />

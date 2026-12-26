@@ -19,8 +19,10 @@ export function parseAmount(input: string): number {
 export type CategoryTotals = Record<CategoryKey, number>;
 
 /** Where the cost of an activity goes. */
-export const activityCategory = (activity: Activity): CategoryKey =>
-  isStay(activity) ? "lodging" : "activities";
+export function activityCategory(activity: Activity): CategoryKey {
+  if (activity.transport) return "transport";
+  return isStay(activity) ? "lodging" : "activities";
+}
 
 export function sumCategoryTotals(days: DayPlan[], entries: Entry[]): CategoryTotals {
   const totals: CategoryTotals = {
