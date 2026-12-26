@@ -3,8 +3,9 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { startTransition, useCallback, useOptimistic, useState } from "react";
+import { startTransition, useCallback, useMemo, useOptimistic, useState } from "react";
 
+import { splitStays } from "@/features/activity/lib/stays";
 import { IDEAS_ID } from "@/features/activity/types";
 import type { ActivityMove } from "@/features/events/lib/planOperations";
 import type { PlannerExperience } from "@/features/plan/types";
@@ -138,7 +139,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
   const [chosenDayId, setChosenDayId] = useState<string | null>();
   const t = useTranslations();
   const {
-    days,
+    days: savedDays,
     ideas: savedIdeas,
     createActivity,
     updateActivity,
@@ -155,6 +156,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
     range,
     changeRange,
   } = usePlannerDocument(experience);
+  const { days, stays } = useMemo(() => splitStays(savedDays), [savedDays]);
   const offline = useOffline();
   const { ideas, voting } = useVoting({
     planId,
@@ -282,6 +284,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
               <TripView
                 days={days}
                 ideas={ideas}
+                stays={stays}
                 voting={voting}
                 emptyState={
                   days.length > 0 && (
@@ -301,6 +304,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
                 <MapView
                   days={days}
                   ideas={ideas}
+                  stays={stays}
                   destCoords={destCoords}
                   selectedDayId={selectedDayId}
                   coveredById={ITINERARY_PANEL_ID}
@@ -314,6 +318,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
                 <BoardView
                   days={days}
                   ideas={ideas}
+                  stays={stays}
                   voting={voting}
                   onActivityMove={moveActivity}
                   onIdeasPlan={planIdeas}
@@ -327,7 +332,13 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
                   onSelectDay={setChosenDayId}
                 />
                 <div className="min-h-0 flex-1">
-                  <MapView days={days} ideas={ideas} destCoords={destCoords} selectedDayId={selectedDayId} />
+                  <MapView
+                    days={days}
+                    ideas={ideas}
+                    stays={stays}
+                    destCoords={destCoords}
+                    selectedDayId={selectedDayId}
+                  />
                 </div>
               </div>
             </>
@@ -337,7 +348,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
               <BudgetView
                 active={mode === "budget"}
                 planId={planId}
-                days={days}
+                days={savedDays}
                 initialEntries={experience.initialEntries}
                 loadedAt={experience.loadedAt}
                 hasPendingChanges={hasPendingChanges}
@@ -351,7 +362,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
         <ActivityDialog
           planId={planId}
           isDemo={experience.isDemo}
-          days={days}
+          days={savedDays}
           ideas={ideas}
           createActivity={createActivity}
           updateActivity={updateActivity}
@@ -362,7 +373,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
         />
       </TripCurrency>
       <ExploreDialog
-        days={days}
+        days={savedDays}
         ideas={ideas}
         destination={destination}
         destCoords={destCoords}

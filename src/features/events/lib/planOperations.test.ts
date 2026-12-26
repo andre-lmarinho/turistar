@@ -180,3 +180,29 @@ describe("several moves at once", () => {
     expect(undoMovesOperations(before, moves, changed)).toEqual([]);
   });
 });
+
+describe("a stay when the trip dates change", () => {
+  const trip: DayPlan[] = ["2025-01-10", "2025-01-11", "2025-01-12", "2025-01-13"].map((id, index) => ({
+    id,
+    label: id,
+    position: String((index + 1) * 1024),
+    activities: index === 0 ? [{ id: "hotel", title: "Hotel", position: "1024", nights: 2 }] : [],
+  }));
+  const datesOf = (first: number, last: number) =>
+    Array.from({ length: last - first + 1 }, (_, index) => new Date(2025, 0, first + index));
+  const stayAfter = (dates: Date[]) =>
+    changeDateRangeOperations(trip, dates)
+      .reduce(applyEvent, trip)
+      .flatMap(({ id, activities }) => activities.map(({ nights }) => ({ checkIn: id, nights })));
+
+  it("moves with a trip that starts later", () => {
+    expect(stayAfter(datesOf(20, 23))).toEqual([{ checkIn: "2025-01-20", nights: 2 }]);
+  });
+  it("keeps its check-out when the first day leaves the trip", () => {
+    expect(stayAfter(datesOf(11, 13))).toEqual([{ checkIn: "2025-01-11", nights: 1 }]);
+  });
+  it("does not change when the trip gets longer or ends earlier", () => {
+    expect(stayAfter(datesOf(9, 13))).toEqual([{ checkIn: "2025-01-10", nights: 2 }]);
+    expect(stayAfter(datesOf(10, 11))).toEqual([{ checkIn: "2025-01-10", nights: 2 }]);
+  });
+});

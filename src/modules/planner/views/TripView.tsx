@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
+import type { Stay } from "@/features/activity/lib/stays";
 import { IDEAS_ID, type Itinerary } from "@/features/activity/types";
 import type { ActivityDestination, ActivityMove } from "@/features/events/lib/planOperations";
 import { IconButton } from "@/ui/components/button";
@@ -20,6 +21,7 @@ export const ITINERARY_PANEL_ID = "trip-itinerary-panel";
 const panelWidth = "md:[--itinerary-width:clamp(18rem,28vw,27rem)]";
 
 interface TripViewProps extends Itinerary {
+  stays: Stay[];
   voting?: Voting;
   /** Shows on top until the trip has an activity or an idea. */
   emptyState?: ReactNode;
@@ -33,6 +35,7 @@ interface TripViewProps extends Itinerary {
 export function TripView({
   days,
   ideas,
+  stays,
   voting,
   emptyState,
   selectedDayId,
@@ -84,6 +87,7 @@ export function TripView({
                         <DaySection
                           day={day}
                           dayNumber={index + 1}
+                          stays={stays}
                           single={!start && (days.length === 1 || day.id === selectedDayId)}
                         />
                       </li>

@@ -9,6 +9,7 @@ import { surfaceStyles } from "@/ui/components/display";
 import { useMoney } from "../../../hooks/useMoney";
 import { formatTripDay } from "../../../lib/tripDay";
 import { CATEGORY_META } from "../lib/categoryPresentation";
+import { activityCategory } from "../lib/money";
 import { AmountDisplay } from "./AmountDisplay";
 import { ExpenseDialogTrigger } from "./ExpenseDialog";
 
@@ -103,7 +104,11 @@ export function ExpenseList({ days, entries, disabled, isStale, isFetching, onRe
                   ) : (
                     <li key={row.activity.id}>
                       <ActivityDialogTrigger payload={{ activityId: row.activity.id }} className={rowStyles}>
-                        <RowContent name={row.activity.title} category="activities" amount={rowAmount(row)} />
+                        <RowContent
+                          name={row.activity.title}
+                          category={activityCategory(row.activity)}
+                          amount={rowAmount(row)}
+                        />
                       </ActivityDialogTrigger>
                     </li>
                   )

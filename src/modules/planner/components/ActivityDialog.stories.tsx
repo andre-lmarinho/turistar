@@ -76,6 +76,17 @@ export const Create: Story = {
   },
 };
 
+export const CreateLodging: Story = {
+  args: { payload: { dayId: populatedDay.id } },
+  play: async ({ canvasElement }) => {
+    const dialog = within(await openDialog(canvasElement));
+    await userEvent.click(dialog.getByRole("button", { name: "Lodging" }));
+    await expect(dialog.getByRole("heading", { name: "Add lodging" })).toBeInTheDocument();
+    await expect(dialog.getByRole("combobox", { name: "Check-out day" })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "Booking code" })).toBeVisible();
+  },
+};
+
 export const Edit: Story = {
   args: { payload: { activityId: activityWithDetails.id } },
   play: async ({ canvasElement }) => {

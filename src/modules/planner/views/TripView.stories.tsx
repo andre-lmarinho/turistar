@@ -7,7 +7,7 @@ import { formatDay } from "@/features/activity/lib/dayOperations";
 import { IDEAS_ID } from "@/features/activity/types";
 
 import { MapView } from "./MapView";
-import { emptyDays, lisbon, lisbonDays, lisbonIdeas, useStoryDays } from "./stories.fixtures";
+import { emptyDays, lisbon, lisbonDays, lisbonIdeas, lisbonStays, useStoryDays } from "./stories.fixtures";
 import { ITINERARY_PANEL_ID, TripView } from "./TripView";
 
 function TripViewStory(args: ComponentProps<typeof TripView>) {
@@ -18,6 +18,7 @@ function TripViewStory(args: ComponentProps<typeof TripView>) {
       <TripView
         days={days}
         ideas={ideas}
+        stays={args.stays}
         selectedDayId={selectedDayId}
         onSelectDay={setSelectedDayId}
         voting={args.voting}
@@ -28,6 +29,7 @@ function TripViewStory(args: ComponentProps<typeof TripView>) {
         <MapView
           days={days}
           ideas={ideas}
+          stays={args.stays}
           destCoords={lisbon}
           selectedDayId={selectedDayId}
           coveredById={ITINERARY_PANEL_ID}
@@ -47,6 +49,7 @@ const meta = {
   args: {
     days: lisbonDays,
     ideas: lisbonIdeas,
+    stays: [],
     selectedDayId: null,
     onSelectDay: () => {},
     onActivityMove: () => {},
@@ -103,6 +106,10 @@ export const PlanMyDays: Story = {
     );
     await expect(canvas.queryByText("Lisbon Oceanarium")).not.toBeInTheDocument();
   },
+};
+
+export const Lodging: Story = {
+  args: { stays: lisbonStays },
 };
 
 export const Votes: Story = {

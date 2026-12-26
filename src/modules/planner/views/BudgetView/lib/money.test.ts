@@ -47,3 +47,9 @@ it("adds activity budgets and expense entries by category", () => {
   expect(totals.transport).toBe(20);
   expect(sumTotal(totals)).toBe(60);
 });
+
+it("counts a stay as lodging", () => {
+  const stay = { id: "hotel", title: "Hotel", budget: 300, nights: 2 };
+  const totals = sumCategoryTotals([{ id: "2027-04-10", label: "", activities: [stay] }], []);
+  expect(totals).toMatchObject({ lodging: 300, activities: 0 });
+});

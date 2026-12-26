@@ -1,4 +1,5 @@
-import type { DayPlan } from "@/features/activity/types";
+import { isStay } from "@/features/activity/lib/stays";
+import type { Activity, DayPlan } from "@/features/activity/types";
 import type { CategoryKey, Entry } from "@/features/budget/types";
 
 /** Plain digits, or thousands in groups of three, then up to two decimals after the other separator. */
@@ -17,6 +18,10 @@ export function parseAmount(input: string): number {
 
 export type CategoryTotals = Record<CategoryKey, number>;
 
+/** Where the cost of an activity goes. */
+export const activityCategory = (activity: Activity): CategoryKey =>
+  isStay(activity) ? "lodging" : "activities";
+
 export function sumCategoryTotals(days: DayPlan[], entries: Entry[]): CategoryTotals {
   const totals: CategoryTotals = {
     transport: 0,
@@ -29,7 +34,7 @@ export function sumCategoryTotals(days: DayPlan[], entries: Entry[]): CategoryTo
 
   for (const day of days) {
     for (const activity of day.activities) {
-      totals.activities += activity.budget ?? 0;
+      totals[activityCategory(activity)] += activity.budget ?? 0;
     }
   }
 

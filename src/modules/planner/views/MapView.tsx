@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import { isStay, type Stay, staysOn } from "@/features/activity/lib/stays";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import { IconButton } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
@@ -25,9 +26,15 @@ function escapeAttribute(value: string): string {
     .replaceAll(">", "&gt;");
 }
 
-/** The same pin that the itinerary shows for an activity without a photo. */
-const pinIcon =
-  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--primary-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>';
+/** The same icons that the itinerary shows: a pin for an activity without a photo, and a hotel for a stay. */
+const drawIcon = (paths: string) =>
+  `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--primary-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const pinIcon = drawIcon(
+  '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>'
+);
+const stayIcon = drawIcon(
+  '<path d="M10 22v-6.57M12 11h.01M12 7h.01M14 15.43V22M15 16a5 5 0 0 0-6 0M16 11h.01M16 7h.01M8 11h.01M8 7h.01"/><rect x="4" y="2" width="16" height="20" rx="2"/>'
+);
 
 const isMapped = ({ latitude, longitude }: Activity) => latitude != null && longitude != null;
 const position = ({ latitude, longitude }: Activity): [number, number] => [
@@ -46,12 +53,14 @@ type ActivityMarkerProps = {
 };
 
 function ActivityMarker({ activity, label, badge, isIdea = false, opens }: ActivityMarkerProps) {
-  const { src } = activityImage(activity);
+  // A photo would hide which one is the hotel.
+  const src = isStay(activity) ? undefined : activityImage(activity).src;
+  const emptyIcon = isStay(activity) ? stayIcon : pinIcon;
   const size = isIdea ? 28 : 40;
   const color = isIdea ? "var(--muted-foreground)" : "var(--primary)";
   const image = src
     ? `<img src="${escapeAttribute(src)}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-full);" />`
-    : pinIcon;
+    : emptyIcon;
   const icon = L.divIcon({
     html: `<div style="position: relative; width: ${size}px; height: ${size}px; border: 2px solid ${color}; border-radius: var(--radius-full); overflow: visible; background: transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.35);"><div style="display: grid; place-items: center; width: 100%; height: 100%; border-radius: var(--radius-full); background: ${color};">${image}</div>${badge ? `<span aria-hidden="true" class="absolute left-full -bottom-1 grid min-w-5 -translate-x-1/2 place-items-center rounded-full border-2 border-card bg-primary px-1 font-sans text-xs/4 font-semibold text-primary-foreground tabular-nums">${escapeAttribute(badge)}</span>` : ""}</div>`,
     className: "",
@@ -113,11 +122,13 @@ function FitAllMarkers({
 }
 
 const NO_IDEAS: Activity[] = [];
+const NO_STAYS: Stay[] = [];
 
 interface MapViewProps {
   days: DayPlan[];
   /** Show on every day, because one can fit near what is planned. */
   ideas?: Activity[];
+  stays?: Stay[];
   destCoords: { lat: number; lng: number } | null;
   /** `IDEAS_ID` shows only the ideas. Null shows every day. */
   selectedDayId?: string | null;
@@ -130,6 +141,7 @@ interface MapViewProps {
 export const MapView = React.memo(function MapView({
   days,
   ideas = NO_IDEAS,
+  stays = NO_STAYS,
   destCoords,
   selectedDayId = null,
   coveredById,
@@ -173,7 +185,10 @@ export const MapView = React.memo(function MapView({
   );
 
   const mappedIdeas = ideas.filter(isMapped);
-  const dayCoords = dayPaths.flatMap(({ activities }) => activities.map(position));
+  const mappedStays = (selectedDayId === null ? stays : staysOn(stays, selectedDayId))
+    .map(({ activity }) => activity)
+    .filter(isMapped);
+  const dayCoords = [...dayPaths.flatMap(({ activities }) => activities), ...mappedStays].map(position);
   // One day frames its own places. Ideas are part of the whole trip.
   const allCoords =
     selectedDayId === null || !dayCoords.length ? [...dayCoords, ...mappedIdeas.map(position)] : dayCoords;
@@ -219,6 +234,9 @@ export const MapView = React.memo(function MapView({
               />
             ))}
           </React.Fragment>
+        ))}
+        {mappedStays.map((stay) => (
+          <ActivityMarker key={stay.id} activity={stay} label={`${stay.title} · ${t("stay")}`} opens />
         ))}
         {mappedIdeas.map((idea) => (
           <ActivityMarker

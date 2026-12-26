@@ -4,11 +4,12 @@ import { useFormatter, useTranslations } from "next-intl";
 import { memo, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { activityGroups } from "@/features/activity/lib/dayOperations";
 import { getActivityDuration, getActivityEndTime } from "@/features/activity/lib/schedule";
+import { nextStay } from "@/features/activity/lib/stays";
 import { type Activity, IDEAS_ID } from "@/features/activity/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import type { AutocompletePlace } from "@/features/search/types";
-import { Button } from "@/ui/components/button";
+import { Button, toggleStyles } from "@/ui/components/button";
 import { ArrowRight, Spinner } from "@/ui/components/display";
 import {
   Input,
@@ -32,6 +33,7 @@ import { useMoney } from "../hooks/useMoney";
 import type { usePlannerDocument } from "../hooks/usePlannerDocument";
 import { formatTripDay } from "../lib/tripDay";
 import { ActivityPhoto } from "./ActivityPhoto";
+import { StayDates } from "./StayDates";
 
 type ActivityDialogPayload = { activityId: string } | { dayId: string };
 
@@ -59,7 +61,36 @@ type ActivityDraft = Pick<Activity, "title" | "latitude" | "longitude"> & {
   startTime: string;
   duration: string;
   budget: string;
+  /** Empty when it is not a stay. */
+  nights: string;
+  checkOutTime: string;
+  bookingCode: string;
 };
+
+const KINDS = {
+  activity: {
+    icon: "MapPin",
+    label: "activity",
+    add: "addActivity",
+    edit: "editActivity",
+    remove: "deleteActivity",
+    confirmRemove: "deleteActivityConfirm",
+    wherePlaceholder: "activityWherePlaceholder",
+  },
+  stay: {
+    icon: "Hotel",
+    label: "stay",
+    add: "addStay",
+    edit: "editStay",
+    remove: "deleteStay",
+    confirmRemove: "deleteStayConfirm",
+    wherePlaceholder: "stayWherePlaceholder",
+  },
+} as const;
+
+/** What does not carry over when the person changes the kind of a new activity. */
+const NO_STAY = { nights: "", startTime: "", duration: "", checkOutTime: "", bookingCode: "" };
+const NUMBER_FIELDS = ["duration", "budget", "nights"];
 
 function createDraft(activity: Activity | null): ActivityDraft {
   return {
@@ -72,6 +103,9 @@ function createDraft(activity: Activity | null): ActivityDraft {
     startTime: activity?.startTime ?? "",
     duration: activity?.duration ? String(activity.duration) : "",
     budget: activity?.budget != null ? String(activity.budget) : "",
+    nights: activity?.nights ? String(activity.nights) : "",
+    checkOutTime: activity?.checkOutTime ?? "",
+    bookingCode: activity?.bookingCode ?? "",
   };
 }
 
@@ -126,7 +160,8 @@ function ActivityEditor({
 }) {
   const isNew = "dayId" in payload;
   const [blank] = useState<Activity>(() => ({ id: `act-${crypto.randomUUID()}`, title: "" }));
-  const [draftDay, setDraftDay] = useState(isNew ? payload.dayId : "");
+  const payloadDay = isNew ? payload.dayId : "";
+  const [draftDay, setDraftDay] = useState(payloadDay);
   const groups = activityGroups({ days, ideas });
   const currentGroup = isNew
     ? groups.find((group) => group.id === draftDay)
@@ -156,6 +191,8 @@ function ActivityEditor({
   const contentRef = useRef<HTMLDivElement>(null);
   const { selectPlace, cancelSelection } = usePlaceSelection();
 
+  const isStay = draft.nights !== "";
+  const text = KINDS[isStay ? "stay" : "activity"];
   const endTime = getActivityEndTime(draft.startTime, draft.duration);
   const stopPlaceSelection = () => {
     cancelSelection();
@@ -165,6 +202,18 @@ function ActivityEditor({
     stopPlaceSelection();
     setSaveError(null);
     setDraft((previous) => ({ ...previous, ...patch }));
+  };
+
+  // A stay shows on all its days, so the person can keep looking at the one they were on.
+  const followTo = (dayId: string) => {
+    if (!isStay) onActivityDay(dayId);
+  };
+  const changeDay = (dayId: string) => {
+    if (isNew) setDraftDay(dayId);
+    else if (activity && dayId !== currentGroup?.id) {
+      moveActivity(activity.id, { toDayId: dayId });
+      followTo(dayId);
+    }
   };
 
   const commit = (next = draft) => {
@@ -185,14 +234,14 @@ function ActivityEditor({
     const patch: Partial<Activity> = Object.fromEntries(
       Object.entries(values)
         .filter(([key, value]) => value !== lastSubmitted.current[key as keyof ActivityDraft])
-        .map(([key, value]) => [key, key === "duration" || key === "budget" ? Number(value) : value])
+        .map(([key, value]) => [key, NUMBER_FIELDS.includes(key) ? Number(value) : value])
     );
     if (!activity) return false;
     if (isNew && !createActivity(draftDay, { ...activity, ...patch })) {
       setSaveError("save");
       return false;
     }
-    if (isNew) onActivityDay(draftDay);
+    if (isNew) followTo(draftDay);
     else updateActivity(activity.id, patch);
     lastSubmitted.current = values;
     return true;
@@ -254,12 +303,25 @@ function ActivityEditor({
   });
   if (!activity) return null;
 
+  const setIsStay = (next: boolean) => {
+    const stay = next ? nextStay(days) : null;
+    setDraftDay(stay?.checkIn ?? payloadDay);
+    updateDraft({ ...NO_STAY, nights: stay ? String(stay.nights) : "" });
+  };
+  const changeStayDates = (checkIn: string, nights: number) => {
+    stopPlaceSelection();
+    if (isNew) updateDraft({ nights: String(nights) });
+    // Without a title nothing is saved, and a move alone would change the check-out.
+    else if (!commit({ ...draft, nights: String(nights) })) return;
+    changeDay(checkIn);
+  };
+
   const isIdea = currentGroup?.id === IDEAS_ID;
   let dayLabel = t(isIdea ? "ideas" : "changeDay");
   if (currentGroup && !isIdea) {
     dayLabel = formatTripDay(format, currentGroup.id, { weekday: "long", day: "numeric", month: "long" });
   }
-  const addLabel = t(isIdea ? "addIdea" : "addActivity");
+  const addLabel = t(isIdea ? "addIdea" : text.add);
 
   return (
     <DialogContent
@@ -278,7 +340,7 @@ function ActivityEditor({
         }
       }}>
       <DialogHeader
-        title={isNew ? addLabel : t("editActivity")}
+        title={isNew ? addLabel : t(text.edit)}
         description={t(isNew ? "newActivityDescription" : "editActivityDescription")}>
         <input
           id="title"
@@ -319,12 +381,28 @@ function ActivityEditor({
       ) : null}
 
       <div className="@container grid gap-5 px-4 pt-2 pb-4 sm:px-5">
+        {isNew && payloadDay !== IDEAS_ID && (
+          <fieldset aria-label={t("addKind")} className="flex gap-1">
+            {Object.values(KINDS).map((kind) => (
+              <Button
+                key={kind.label}
+                icon={kind.icon}
+                variant="ghost"
+                aria-pressed={kind === text}
+                onClick={() => kind !== text && setIsStay(kind === KINDS.stay)}
+                className={cn(toggleStyles, "px-3 text-muted-foreground")}>
+                {t(kind.label)}
+              </Button>
+            ))}
+          </fieldset>
+        )}
+
         <section>
           <Label htmlFor="activity-place">{t("activityWhere")}</Label>
           <PlaceSearchInput
             id="activity-place"
             name="place"
-            placeholder={t("activityWherePlaceholder")}
+            placeholder={t(text.wherePlaceholder)}
             value={draft.address}
             onChange={handlePlaceChange}
             onBlur={() => !isSelectingPlace && autosave()}
@@ -340,60 +418,78 @@ function ActivityEditor({
           ) : null}
         </section>
 
-        <fieldset className="min-w-0">
-          <legend className={labelStyles}>{t("activityWhen")}</legend>
-          <div className="rounded-md border border-border bg-input-background @md:flex">
-            <Select
-              options={groupOptions}
-              value={currentGroup?.id ?? ""}
-              onValueChange={(dayId) => {
-                if (dayId === null) return;
-                if (isNew) setDraftDay(dayId);
-                else {
-                  moveActivity(activity.id, { toDayId: dayId });
-                  onActivityDay(dayId);
-                }
-              }}
-              aria-label={`${t("changeDay")}: ${dayLabel}`}
-              className="border-transparent bg-transparent @md:w-auto @md:flex-1"
-              positionerProps={{ align: "start", sideOffset: 8 }}
-            />
-            <div className="flex items-center border-t border-border @md:border-t-0 @md:border-s">
-              <Input
-                id="start-time"
-                name="startTime"
-                aria-label={t("startTime")}
-                type="time"
-                step={60}
-                value={draft.startTime}
-                onChange={(event) => {
-                  const startTime = event.target.value;
-                  updateDraft({ startTime, ...(!startTime ? { duration: "" } : {}) });
-                }}
-                onBlur={autosave}
-                className="w-auto border-transparent bg-transparent tabular-nums"
+        {isStay && currentGroup ? (
+          <StayDates
+            days={days}
+            checkIn={currentGroup.id}
+            nights={Number(draft.nights)}
+            checkInTime={draft.startTime}
+            checkOutTime={draft.checkOutTime}
+            onDatesChange={changeStayDates}
+            onTimesChange={updateDraft}
+            onBlur={autosave}
+          />
+        ) : (
+          <fieldset className="min-w-0">
+            <legend className={labelStyles}>{t("activityWhen")}</legend>
+            <div className="rounded-md border border-border bg-input-background @md:flex">
+              <Select
+                options={groupOptions}
+                value={currentGroup?.id ?? ""}
+                onValueChange={(dayId) => dayId !== null && changeDay(dayId)}
+                aria-label={`${t("changeDay")}: ${dayLabel}`}
+                className="border-transparent bg-transparent @md:w-auto @md:flex-1"
+                positionerProps={{ align: "start", sideOffset: 8 }}
               />
-              {draft.startTime ? (
-                <>
-                  <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <Input
-                    id="end-time"
-                    name="endTime"
-                    aria-label={t("endTime")}
-                    type="time"
-                    step={60}
-                    value={endTime}
-                    onChange={(event) =>
-                      updateDraft({ duration: getActivityDuration(draft.startTime, event.target.value) })
-                    }
-                    onBlur={autosave}
-                    className="w-auto border-transparent bg-transparent tabular-nums"
-                  />
-                </>
-              ) : null}
+              <div className="flex items-center border-t border-border @md:border-t-0 @md:border-s">
+                <Input
+                  id="start-time"
+                  name="startTime"
+                  aria-label={t("startTime")}
+                  type="time"
+                  step={60}
+                  value={draft.startTime}
+                  onChange={(event) => {
+                    const startTime = event.target.value;
+                    updateDraft({ startTime, ...(!startTime ? { duration: "" } : {}) });
+                  }}
+                  onBlur={autosave}
+                  className="w-auto border-transparent bg-transparent tabular-nums"
+                />
+                {draft.startTime ? (
+                  <>
+                    <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      id="end-time"
+                      name="endTime"
+                      aria-label={t("endTime")}
+                      type="time"
+                      step={60}
+                      value={endTime}
+                      onChange={(event) =>
+                        updateDraft({ duration: getActivityDuration(draft.startTime, event.target.value) })
+                      }
+                      onBlur={autosave}
+                      className="w-auto border-transparent bg-transparent tabular-nums"
+                    />
+                  </>
+                ) : null}
+              </div>
             </div>
-          </div>
-        </fieldset>
+          </fieldset>
+        )}
+
+        {isStay && (
+          <InputField
+            id="booking-code"
+            name="bookingCode"
+            label={t("bookingCode")}
+            value={draft.bookingCode}
+            onChange={(event) => updateDraft({ bookingCode: event.target.value })}
+            onBlur={autosave}
+            autoComplete="off"
+          />
+        )}
 
         <section>
           <InputField
@@ -436,7 +532,7 @@ function ActivityEditor({
           />
         </section>
 
-        {!isNew && (
+        {!isNew && !isStay && (
           <ActivityPhoto
             planId={planId}
             activity={activity}
@@ -455,7 +551,7 @@ function ActivityEditor({
         {!isNew ? (
           <ConfirmationDialog
             title={t("deleteAction")}
-            description={t("deleteActivityConfirm")}
+            description={t(text.confirmRemove)}
             confirmLabel={t("deleteAction")}
             errorMessage={t("activitySaveFailed")}
             onConfirm={() => deleteActivity(activity.id)}
@@ -465,7 +561,7 @@ function ActivityEditor({
                 data-testid="activity-delete-trigger"
                 variant="ghost"
                 className="text-muted-foreground">
-                {t("deleteActivity")}
+                {t(text.remove)}
               </Button>
             }
           />
