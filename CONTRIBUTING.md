@@ -118,7 +118,7 @@ Fixtures use unique usernames and email addresses. They delete only the records 
 Vitest processes files in sequence to avoid interference from Auth rate limits.
 `pnpm test` does not use Docker. Integration tests stop with an error if Supabase is unavailable or the suite has no tests.
 
-On pull requests, CI rebuilds a local database from the migrations and seed before it runs this suite. That job excludes Studio, Storage, Realtime, and Edge Functions.
+On pull requests, CI rebuilds a local database from the migrations and seed before it runs this suite. That job excludes Studio, Realtime, and Edge Functions.
 
 ### Browser tests
 

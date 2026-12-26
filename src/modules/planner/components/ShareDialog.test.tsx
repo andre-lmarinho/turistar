@@ -65,8 +65,8 @@ beforeEach(() => {
   shared.data = {
     ownerId: "owner",
     members: [
-      { userId: "owner", tier: "admin", displayName: "Owner" },
-      { userId: "member", tier: "member", displayName: "Member" },
+      { userId: "owner", tier: "admin", displayName: "Owner", photoUrl: null },
+      { userId: "member", tier: "member", displayName: "Member", photoUrl: null },
     ],
     inviteToken: null,
   };
@@ -86,7 +86,7 @@ beforeEach(() => {
     },
     "viewer.members.add": async (input: AddInput) => {
       await shared.add(input);
-      const added = { userId: "new-member", tier: input.tier, displayName: null };
+      const added = { userId: "new-member", tier: input.tier, displayName: null, photoUrl: null };
       shared.data = { ...shared.data, members: [...shared.data.members, added] };
     },
     "viewer.members.update": shared.update,

@@ -8,7 +8,7 @@ const meta = {
   title: "App/Shell/AvatarMenu",
   component: AvatarMenu,
   parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "36rem" } } },
-  args: { displayName: "Ana Silva", slug: "ana-silva", email: "ana@example.test" },
+  args: { displayName: "Ana Silva", photoUrl: null, slug: "ana-silva", email: "ana@example.test" },
   render: (args) => (
     <header className="border-b bg-background">
       <nav className="flex min-h-16 items-center justify-between gap-4 px-4 md:px-6">

@@ -10,6 +10,7 @@ export type ShareMember = {
   userId: string;
   tier: ShareTier;
   displayName: string | null;
+  photoUrl: string | null;
 };
 
 export type ShareMembersData = {

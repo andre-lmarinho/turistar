@@ -28,7 +28,12 @@ export class MembersService {
 
     if (ownerId && !members.some((member) => member.userId === ownerId)) {
       const owner = await this.profileRepo.fetchProfile(ownerId);
-      members.unshift({ userId: ownerId, tier: "admin", displayName: owner?.displayName ?? null });
+      members.unshift({
+        userId: ownerId,
+        tier: "admin",
+        displayName: owner?.displayName ?? null,
+        photoUrl: owner?.photoUrl ?? null,
+      });
     }
 
     return { ownerId, members, inviteToken };

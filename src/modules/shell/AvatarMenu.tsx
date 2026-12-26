@@ -13,11 +13,12 @@ import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/com
 
 type AvatarMenuProps = {
   displayName: string | null;
+  photoUrl: string | null;
   slug: string;
   email: string | null;
 };
 
-export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
+export function AvatarMenu({ displayName, photoUrl, slug, email }: AvatarMenuProps) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -47,7 +48,7 @@ export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
           <PopoverTriggerButton
             render={<Button variant="ghost" className="rounded-full p-0" />}
             aria-label={t("accountMenu")}>
-            <Avatar displayName={displayName} />
+            <Avatar displayName={displayName} photoUrl={photoUrl} />
           </PopoverTriggerButton>
         </Tooltip>
 
@@ -86,6 +87,7 @@ export function AvatarMenu({ displayName, slug, email }: AvatarMenuProps) {
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         displayName={displayName}
+        photoUrl={photoUrl}
         slug={slug}
         email={email}
       />

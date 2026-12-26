@@ -13,10 +13,11 @@ export function buildCsp({
   nonce: string;
   supabaseUrl: string;
 }): string {
+  const supabaseOrigin = new URL(supabaseUrl).origin;
   const common = [
     "default-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${IMAGE_ORIGINS.join(" ")}`,
+    `img-src 'self' data: blob: ${supabaseOrigin} ${IMAGE_ORIGINS.join(" ")}`,
     "font-src 'self' data:",
     "frame-src https://vercel.live",
     "frame-ancestors 'none'",
@@ -34,7 +35,6 @@ export function buildCsp({
       "worker-src blob: data: http: https:"
     );
   } else {
-    const supabaseOrigin = new URL(supabaseUrl).origin;
     common.push(
       `script-src 'self' 'strict-dynamic' 'nonce-${nonce}'`,
       `script-src-elem 'self' 'nonce-${nonce}' ${POSTHOG_ASSETS_HOST}`,

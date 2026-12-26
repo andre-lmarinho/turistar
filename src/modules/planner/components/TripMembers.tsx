@@ -30,7 +30,7 @@ export function TripMembers({ planId, onOpen }: { planId: string; onOpen: () => 
         onClick={onOpen}>
         {members.slice(0, VISIBLE_MEMBERS).map((member) => (
           <span key={member.userId} className="flex rounded-full ring-2 ring-background">
-            <Avatar displayName={member.displayName} />
+            <Avatar displayName={member.displayName} photoUrl={member.photoUrl} />
           </span>
         ))}
         {hidden > 0 && <span className="ps-3 pe-1 text-muted-foreground tabular-nums">+{hidden}</span>}

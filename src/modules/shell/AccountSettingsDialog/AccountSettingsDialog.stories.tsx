@@ -13,6 +13,7 @@ function SettingsExample({ displayName, slug }: { displayName: string; slug: str
         open={open}
         onOpenChange={setOpen}
         displayName={displayName}
+        photoUrl={null}
         slug={slug}
         email="ana@example.test"
       />

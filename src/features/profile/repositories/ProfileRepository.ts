@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ApplicationError, SupabaseError } from "@/lib/errors";
+import { photoUrl } from "@/lib/storage/photoStorage";
 import type { Database } from "@/supabase/types";
 
 import type { Profile, ProfileUpdate } from "../types";
@@ -25,7 +26,7 @@ export class ProfileRepository {
   async fetchProfile(userId: string): Promise<Profile | null> {
     const { data, error } = await this.client
       .from("profiles")
-      .select("slug, display_name")
+      .select("slug, display_name, avatar_url")
       .eq("id", userId)
       .maybeSingle();
 
@@ -33,7 +34,36 @@ export class ProfileRepository {
       throw new SupabaseError({ operation: "fetchProfile", identifiers: { userId }, error });
     }
 
-    return data && { slug: data.slug, displayName: data.display_name };
+    return (
+      data && {
+        slug: data.slug,
+        displayName: data.display_name,
+        photoUrl: photoUrl(this.client, data.avatar_url),
+      }
+    );
+  }
+
+  async fetchPhotoPath(userId: string): Promise<string | null> {
+    const { data, error } = await this.client.from("profiles").select("avatar_url").eq("id", userId).single();
+
+    if (error) {
+      throw new SupabaseError({ operation: "fetchPhotoPath", identifiers: { userId }, error });
+    }
+
+    return data.avatar_url;
+  }
+
+  async updatePhotoPath(userId: string, path: string | null): Promise<void> {
+    const { error } = await this.client
+      .from("profiles")
+      .update({ avatar_url: path })
+      .eq("id", userId)
+      .select("id")
+      .single();
+
+    if (error) {
+      throw new SupabaseError({ operation: "updatePhotoPath", identifiers: { userId }, error });
+    }
   }
 
   async updateProfile(userId: string, { slug, displayName }: ProfileUpdate): Promise<void> {

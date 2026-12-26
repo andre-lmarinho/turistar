@@ -159,7 +159,7 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
   await write(
     admin
       .from("profiles")
-      .update({ slug: "edited-demo", display_name: "Edited", avatar_url: "edited" })
+      .update({ slug: "edited-demo", display_name: "Edited", avatar_url: `${demoId}/${demoId}.jpg` })
       .eq("id", demoId)
   );
 

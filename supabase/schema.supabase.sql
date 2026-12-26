@@ -75,7 +75,7 @@ CREATE TABLE public.profiles (
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   slug text NOT NULL UNIQUE CHECK (length(slug) <= 28 AND slug ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'::text),
   display_name text,
-  avatar_url text,
+  avatar_url text CHECK (avatar_url ~ (('^'::text || id) || '/[0-9a-f-]{36}\.jpg$'::text)),
   CONSTRAINT profiles_pkey PRIMARY KEY (id),
   CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id)
 );

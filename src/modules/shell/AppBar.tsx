@@ -12,7 +12,7 @@ export async function AppBar() {
   const viewer = await getViewer();
   if (!viewer) return null;
 
-  const { slug, displayName } = await createProfileService(createSupabaseServerClient()).getProfile(
+  const { slug, displayName, photoUrl } = await createProfileService(createSupabaseServerClient()).getProfile(
     viewer.id
   );
 
@@ -21,7 +21,7 @@ export async function AppBar() {
       <header className="sticky top-0 z-30 shrink-0 border-b bg-background text-foreground">
         <nav className="flex min-h-16 w-full items-center justify-between gap-4 px-4 md:px-6">
           <Logo href={dashboardPath(slug)} />
-          <AvatarMenu displayName={displayName} slug={slug} email={viewer.email} />
+          <AvatarMenu displayName={displayName} photoUrl={photoUrl} slug={slug} email={viewer.email} />
         </nav>
       </header>
       {/* The app bar stays mounted between the dashboard and the planner, so one dismissal covers both. */}

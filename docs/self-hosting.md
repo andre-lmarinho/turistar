@@ -8,7 +8,7 @@ You need:
 
 - A server with Docker, Docker Compose, and Git. The image build needs about 2 GB of free memory and internet access.
 - A domain for the app, such as `trips.example.com`, that points to the server.
-- A Supabase project of its own, with Postgres 17, whose API has an HTTPS address. Do not share it with another app: the migrations write to the `public` schema.
+- A Supabase project of its own, with Postgres 17, whose API has an HTTPS address. Do not share it with another app: the migrations write to the `public` schema and add a `photos` bucket to Storage.
 - A [Geoapify](https://www.geoapify.com/) key for place search, and a [CARTO](https://carto.com/) key for map tiles.
 - An SMTP account that sends the confirmation and password reset emails.
 
@@ -132,6 +132,8 @@ The container holds no data. Back up `.env` and the database. The plans on supab
 ```
 
 The file contains email addresses and password hashes. Store it like a password.
+
+It does not contain the profile photos. They are files in the `photos` bucket of Supabase Storage, so copy that bucket too. Without the files, people show with their initial again.
 
 To restore, use a **new, empty** Supabase project. Set its values in `.env`, run [step 3](#3-create-the-database), then:
 
