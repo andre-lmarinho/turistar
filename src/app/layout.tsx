@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { ClientProviders } from "@/app/providers";
+import { SITE_URL } from "@/lib/urls/siteUrl";
 
 import "@/ui/theme.css";
 import "leaflet/dist/leaflet.css";
@@ -21,6 +22,9 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: "Turistar",
+  icons: "/favicon.ico",
   authors: [{ name: "André Marinho", url: "https://andremarinho.me" }],
   creator: "André Marinho",
 };

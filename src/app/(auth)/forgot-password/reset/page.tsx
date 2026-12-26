@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 
 import { redirectIfAuthenticated } from "@/features/auth/lib/session";
+import { pageTitle } from "@/lib/pageTitle";
 import { resolveNextPath } from "@/lib/urls/paths";
 import { ResetPasswordView } from "@/modules/auth/reset-password-view";
 
 export const metadata: Metadata = {
-  title: "Reset password | Turistar App",
+  title: pageTitle("Reset password"),
 };
 
 export default async function ForgotPasswordResetPage({

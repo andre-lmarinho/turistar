@@ -10,14 +10,9 @@ import { SignupShowcase } from "@/modules/auth/components/SignupShowcase/SignupS
 import SeoJsonLd from "@/modules/marketing/components/SeoJsonLd";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: {
-    default: "Plan trips together, all in one place",
-    template: "%s · Turistar",
-  },
+  title: "Plan trips together, all in one place",
   description:
     "Build a day-by-day itinerary, see every stop on the map, and track the budget with your travel companions.",
-  applicationName: "Turistar",
   keywords: ["travel planner", "trip planner", "itinerary", "budget travel", "map", "vacation planner"],
   category: "travel",
   publisher: "Turistar",
@@ -26,21 +21,6 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: "Turistar",
     title: "Turistar · Plan trips together",
-    description:
-      "Build a day-by-day itinerary, see every stop on the map, and track the budget with your travel companions.",
-  },
-  twitter: {
-    card: "summary",
-    title: "Turistar · Plan trips together",
-    description:
-      "Build a day-by-day itinerary, see every stop on the map, and track the budget with your travel companions.",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  icons: {
-    icon: "/favicon.ico",
   },
 };
 

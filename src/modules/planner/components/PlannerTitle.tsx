@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
+import { pageTitle } from "@/lib/pageTitle";
 import { useTRPC } from "@/trpc/client";
 import { toast } from "@/ui/components/overlays";
 
@@ -39,7 +40,7 @@ export function PlannerTitle({ planId, initialTitle }: { planId: string; initial
 
   return (
     <div className="min-w-0 flex-1">
-      <title>{`${title}${t("turistarAppSuffix")}`}</title>
+      <title>{pageTitle(title)}</title>
       <h1 className="sr-only">{title.trim() || initialTitle}</h1>
       <input
         id="planner-title"
