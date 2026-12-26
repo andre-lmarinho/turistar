@@ -369,6 +369,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
           moveActivity={moveActivity}
           deleteActivity={deleteActivity}
           destCoords={destCoords}
+          destination={destination}
           onActivityDay={followActivity}
         />
       </TripCurrency>

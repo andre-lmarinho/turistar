@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getActivityDuration, getActivityEndTime } from "./schedule";
+import { firstAfter, getActivityDuration, getActivityEndTime, isInOrder } from "./schedule";
 
 describe("activity schedule calculations", () => {
   it("derives end time from duration, including overnight activities", () => {
@@ -19,5 +19,25 @@ describe("activity schedule calculations", () => {
     expect(getActivityEndTime("08:00", "-1")).toBe("");
     expect(getActivityDuration("", "09:00")).toBe("");
     expect(getActivityDuration("08:00", "")).toBe("");
+  });
+});
+
+describe("the order of a day", () => {
+  const at = (id: string, startTime?: string) => ({ id, title: id, startTime });
+  const day = [at("a", "09:00"), at("b"), at("c", "14:00")];
+
+  it("finds what starts after a time, and skips what has no time", () => {
+    expect(firstAfter(day, "08:00")?.id).toBe("a");
+    expect(firstAfter(day, "09:00")?.id).toBe("c");
+    expect(firstAfter(day, "14:00")).toBeUndefined();
+  });
+
+  it.each([
+    ["08:59", false],
+    ["09:00", true],
+    ["14:00", true],
+    ["14:01", false],
+  ])("knows if the one in the middle can start at %s", (time, expected) => {
+    expect(isInOrder(day, "b", time)).toBe(expected);
   });
 });

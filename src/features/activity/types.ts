@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+export const TRANSPORT_KINDS = ["flight", "train", "bus", "car", "boat"] as const;
+
+export type TransportKind = (typeof TRANSPORT_KINDS)[number];
+
 export const ActivitySchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -22,6 +26,12 @@ export const ActivitySchema = z.object({
   nights: z.number().optional(),
   checkOutTime: z.string().optional(),
   bookingCode: z.string().optional(),
+  /**
+   * Only a transport has a kind. It goes from `address` to `destination`, and has no coordinates, because
+   * a start in another city would take the map away from the trip.
+   */
+  transport: z.enum(TRANSPORT_KINDS).optional(),
+  destination: z.string().optional(),
 });
 
 export type Activity = z.infer<typeof ActivitySchema>;

@@ -12,6 +12,7 @@ the code differ, the entry says both.
 | **Idea**            | An activity that has no day yet. Its cost stays out of the budget until it gets one.                           | `Itinerary.ideas`, `IDEAS_ID`                |
 | **Vote**            | A person's wish to do an idea. Ideas with more votes come first. It stays when the idea gets a day.            | `Activity.votes`, `useVoting`                |
 | **Stay**            | An activity with nights: where people sleep. It shows on every day from check-in to check-out.                 | `Activity.nights`, `splitStays`              |
+| **Transport**       | An activity with a kind of transport and two ends. It goes in its day in the order of its time.                | `Activity.transport`, `routeOf`              |
 | **Operation**       | One itinerary change, such as `activity.updated`, before the server stores it.                                 | `PlanOperation`                              |
 | **Event**           | An operation the server stored, with a version.                                                                | `plan_events`, `EventRecord`                 |
 | **Version**         | The count of events stored for a plan. Each event gets the next one.                                           | `version`, `baseVersion`                     |

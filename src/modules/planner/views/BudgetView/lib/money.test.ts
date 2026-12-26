@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import type { Activity } from "@/features/activity/types";
 
 import { parseAmount, sumCategoryTotals, sumTotal } from "./money";
 
@@ -48,8 +49,11 @@ it("adds activity budgets and expense entries by category", () => {
   expect(sumTotal(totals)).toBe(60);
 });
 
-it("counts a stay as lodging", () => {
-  const stay = { id: "hotel", title: "Hotel", budget: 300, nights: 2 };
-  const totals = sumCategoryTotals([{ id: "2027-04-10", label: "", activities: [stay] }], []);
-  expect(totals).toMatchObject({ lodging: 300, activities: 0 });
+it("counts a stay as lodging, and a flight as transport", () => {
+  const activities: Activity[] = [
+    { id: "hotel", title: "Hotel", budget: 300, nights: 2 },
+    { id: "flight", title: "Flight", budget: 150, transport: "flight" },
+  ];
+  const totals = sumCategoryTotals([{ id: "2027-04-10", label: "", activities }], []);
+  expect(totals).toMatchObject({ lodging: 300, transport: 150, activities: 0 });
 });

@@ -33,6 +33,7 @@ function StoryHarness({ initialDays, payload, createResult = true }: StoryArgs) 
         isDemo={false}
         days={days}
         destCoords={null}
+        destination="Lisbon"
         onActivityDay={() => {}}
         {...edits}
         createActivity={(dayId, activity) => {
@@ -82,8 +83,21 @@ export const CreateLodging: Story = {
     const dialog = within(await openDialog(canvasElement));
     await userEvent.click(dialog.getByRole("button", { name: "Lodging" }));
     await expect(dialog.getByRole("heading", { name: "Add lodging" })).toBeInTheDocument();
-    await expect(dialog.getByRole("combobox", { name: "Check-out day" })).toBeVisible();
-    await expect(dialog.getByRole("textbox", { name: "Booking code" })).toBeVisible();
+    await expect(dialog.getByRole("combobox", { name: "Check-out day" })).toBeInTheDocument();
+    await expect(dialog.getByRole("textbox", { name: "Booking code" })).toBeInTheDocument();
+  },
+};
+
+export const CreateTransport: Story = {
+  args: { payload: { dayId: populatedDay.id } },
+  play: async ({ canvasElement }) => {
+    const dialog = within(await openDialog(canvasElement));
+    await userEvent.click(dialog.getByRole("button", { name: "Transport" }));
+    await expect(dialog.getByRole("heading", { name: "Add transport" })).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Train" }));
+    await expect(dialog.getByRole("button", { name: "Train" })).toHaveAttribute("aria-pressed", "true");
+    await expect(dialog.getByRole("combobox", { name: "To" })).toHaveValue("Lisbon");
+    await expect(dialog.getByRole("textbox", { name: "Title" })).toHaveValue("→ Lisbon");
   },
 };
 

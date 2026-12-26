@@ -1,7 +1,7 @@
 import { activityGroups, formatDay } from "@/features/activity/lib/dayOperations";
 import { midpoint, POSITION_SCALE } from "@/features/activity/lib/gapOrdering";
 import { addNights, isStay, nightsBetween } from "@/features/activity/lib/stays";
-import type { ActivityGroup, DayPlan, Itinerary } from "@/features/activity/types";
+import type { Activity, ActivityGroup, DayPlan, Itinerary } from "@/features/activity/types";
 import type { PlanOperation } from "../types";
 import { applyEvent, normalizeItinerary } from "./eventReducer";
 
@@ -12,6 +12,14 @@ export interface ActivityDestination {
 }
 
 export type ActivityMove = ActivityDestination & { activityId: string };
+
+/** Without an activity to go before, the position is the last one. */
+export function positionBefore(activities: Activity[], beforeActivityId?: string): string {
+  const index = activities.findIndex(({ id }) => id === beforeActivityId);
+  return index < 0
+    ? midpoint(activities.at(-1)?.position)
+    : midpoint(activities[index - 1]?.position, activities[index].position);
+}
 
 export function moveActivityOperation(
   groups: ActivityGroup[],
@@ -32,7 +40,7 @@ export function moveActivityOperation(
         activityId,
         fromDayId: source.id,
         toDayId,
-        position: midpoint(remaining[index - 1]?.position, remaining[index]?.position),
+        position: positionBefore(remaining, beforeActivityId),
       },
     },
   ];

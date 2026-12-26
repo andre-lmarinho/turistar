@@ -5,7 +5,6 @@ import { useCallback, useMemo } from "react";
 import type { DateRange } from "react-day-picker";
 
 import { activityGroups } from "@/features/activity/lib/dayOperations";
-import { midpoint } from "@/features/activity/lib/gapOrdering";
 import type { Activity, Itinerary } from "@/features/activity/types";
 import { type OpenedPlan, usePlanCollaboration } from "@/features/events/hooks/usePlanCollaboration";
 import {
@@ -14,6 +13,7 @@ import {
   changeDateRangeOperations,
   moveActivitiesOperations,
   moveActivityOperation,
+  positionBefore,
   undoMovesOperations,
 } from "@/features/events/lib/planOperations";
 
@@ -22,11 +22,11 @@ export function usePlannerDocument(plan: OpenedPlan) {
   const { days } = document;
 
   const createActivity = useCallback(
-    (dayId: string, activity: Activity) =>
+    (dayId: string, activity: Activity, beforeActivityId?: string) =>
       dispatch((current) => {
         const group = activityGroups(current).find((candidate) => candidate.id === dayId);
         if (!group) return [];
-        const position = midpoint(group.activities.at(-1)?.position);
+        const position = positionBefore(group.activities, beforeActivityId);
         return [{ type: "activity.created", payload: { dayId, activity, position } }];
       }),
     [dispatch]
