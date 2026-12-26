@@ -31,3 +31,18 @@ export const DayPlanSchema = z.object({
 });
 
 export type DayPlan = z.infer<typeof DayPlanSchema>;
+
+/** Everything that a trip plans to do. */
+export const ItinerarySchema = z.object({
+  days: z.array(DayPlanSchema),
+  /** Activities without a day. The database does not read them. A trip that never had one has no list. */
+  ideas: z.array(ActivitySchema).default([]),
+});
+
+export type Itinerary = z.infer<typeof ItinerarySchema>;
+
+/** Stands where a day ID would be, for the ideas. */
+export const IDEAS_ID = "ideas";
+
+/** A list that activities can move between: a day, or the ideas. */
+export type ActivityGroup = Pick<DayPlan, "id" | "activities">;

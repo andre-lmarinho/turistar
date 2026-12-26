@@ -1,7 +1,8 @@
 import { render } from "@testing-library/react";
+import L from "leaflet";
 import type React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DayPlan } from "@/features/activity/types";
+import { type DayPlan, IDEAS_ID } from "@/features/activity/types";
 import { activityDialogHandle } from "../components/ActivityDialog";
 
 import { MapView } from "./MapView";
@@ -167,4 +168,38 @@ it("loads the map of an invite with its token, and does not open its places", ()
   expect(shared.tileUrl).toMatch(/\.png\?invite=token-1$/);
   expect(shared.markers).toHaveLength(1);
   expect(shared.markers[0].eventHandlers).toBeUndefined();
+});
+
+describe("ideas", () => {
+  const days = [
+    { id: "d1", label: "", activities: [{ id: "a1", title: "Museum", latitude: 1, longitude: 1 }] },
+  ];
+  const ideas = [
+    { id: "i1", title: "Park", latitude: 2, longitude: 2 },
+    { id: "i2", title: "Nap" },
+  ];
+
+  it.each([
+    {
+      view: "every day",
+      selectedDayId: null,
+      titles: ["Museum · Day 1", "Park · Ideas"],
+      framed: [
+        [1, 1],
+        [2, 2],
+      ],
+    },
+    { view: "one day", selectedDayId: "d1", titles: ["Museum · Day 1", "Park · Ideas"], framed: [[1, 1]] },
+    { view: "the ideas", selectedDayId: IDEAS_ID, titles: ["Park · Ideas"], framed: [[2, 2]] },
+  ])("shows and frames the right places for $view", ({ selectedDayId, titles, framed }) => {
+    render(<MapView days={days} ideas={ideas} destCoords={null} selectedDayId={selectedDayId} />);
+    expect(shared.markers.map(({ title }) => title)).toEqual(titles);
+    expect(L.latLngBounds).toHaveBeenLastCalledWith(framed);
+  });
+
+  it("opens an idea", () => {
+    render(<MapView days={[]} ideas={ideas} destCoords={null} />);
+    shared.markers[0].eventHandlers?.click();
+    expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "i1" });
+  });
 });

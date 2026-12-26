@@ -3,13 +3,13 @@ import type { ComponentProps } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { BoardView } from "./BoardView";
-import { emptyDays, lisbonDays, useStoryDays } from "./stories.fixtures";
+import { emptyDays, lisbonDays, lisbonIdeas, useStoryDays } from "./stories.fixtures";
 
-function BoardViewStory({ days: initialDays }: ComponentProps<typeof BoardView>) {
-  const { days, moveActivity } = useStoryDays(initialDays);
+function BoardViewStory({ days: initialDays, ideas: initialIdeas }: ComponentProps<typeof BoardView>) {
+  const { days, ideas, moveActivity } = useStoryDays(initialDays, initialIdeas);
   return (
     <div className="flex h-128 overflow-hidden rounded-xl border">
-      <BoardView days={days} onActivityMove={moveActivity} />
+      <BoardView days={days} ideas={ideas} onActivityMove={moveActivity} />
     </div>
   );
 }
@@ -17,7 +17,7 @@ function BoardViewStory({ days: initialDays }: ComponentProps<typeof BoardView>)
 const meta = {
   title: "App/Planner/BoardView",
   component: BoardView,
-  args: { days: lisbonDays, onActivityMove: () => {} },
+  args: { days: lisbonDays, ideas: lisbonIdeas, onActivityMove: () => {} },
   render: (args) => <BoardViewStory {...args} />,
 } satisfies Meta<typeof BoardView>;
 
@@ -27,7 +27,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const NoActivities: Story = {
-  args: { days: emptyDays },
+  args: { days: emptyDays, ideas: [] },
 };
 
 export const LongTrip: Story = {
@@ -42,12 +42,14 @@ export const LongTrip: Story = {
 
 export const MoveActivity: Story = {
   play: async ({ canvasElement }) => {
-    const [firstDay, secondDay] = within(
+    const [, firstDay, secondDay] = within(
       within(canvasElement).getByRole("list", { name: "Days" })
     ).getAllByRole("listitem");
     within(firstDay).getByRole("button", { name: "Reorder activity: Lunch at the market" }).focus();
     await userEvent.keyboard(" ");
     await userEvent.keyboard("{ArrowRight}");
+    // The board scrolls to the day first.
+    await waitFor(() => expect(secondDay.querySelector("[data-drop-indicator]")).toBeInTheDocument());
     await userEvent.keyboard(" ");
     await waitFor(() => expect(within(secondDay).getByText("Lunch at the market")).toBeInTheDocument());
   },

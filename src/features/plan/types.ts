@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { DayPlan } from "@/features/activity/types";
+import type { Itinerary } from "@/features/activity/types";
 import type { Entry } from "@/features/budget/types";
 
 export const MAX_DESCRIPTION_LENGTH = 5000;
@@ -68,6 +68,6 @@ export type PlannerExperience = {
   isDemo: boolean;
   isOwner: boolean;
   canManageMembers: boolean;
-  initialDays: DayPlan[];
+  initialItinerary: Itinerary;
   initialEntries: Entry[];
 };

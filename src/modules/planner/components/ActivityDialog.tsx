@@ -2,8 +2,9 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { memo, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { activityGroups } from "@/features/activity/lib/dayOperations";
 import { getActivityDuration, getActivityEndTime } from "@/features/activity/lib/schedule";
-import type { Activity } from "@/features/activity/types";
+import { type Activity, IDEAS_ID } from "@/features/activity/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import type { AutocompletePlace } from "@/features/search/types";
@@ -26,6 +27,7 @@ import {
   DialogHeader,
 } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import { useGroupOptions } from "../hooks/useGroupOptions";
 import { useMoney } from "../hooks/useMoney";
 import type { usePlannerDocument } from "../hooks/usePlannerDocument";
 import { formatTripDay } from "../lib/tripDay";
@@ -38,14 +40,14 @@ export const { handle: activityDialogHandle, Trigger: ActivityDialogTrigger } =
 
 type ActivityDialogProps = Pick<
   ReturnType<typeof usePlannerDocument>,
-  "days" | "createActivity" | "updateActivity" | "deleteActivity" | "moveActivity"
+  "days" | "ideas" | "createActivity" | "updateActivity" | "deleteActivity" | "moveActivity"
 > & {
   planId: string;
   /** Visitors share the demo account, so a photo there would show to strangers. */
   isDemo: boolean;
   /** Places near the destination come first in the search. */
   destCoords: { lat: number; lng: number } | null;
-  /** Called with the day that an activity was added or moved to. */
+  /** Called with the day, or `IDEAS_ID`, that an activity was added or moved to. */
   onActivityDay: (dayId: string) => void;
 };
 type CloseGuard = (isEscape: boolean) => boolean;
@@ -109,6 +111,7 @@ function ActivityEditor({
   planId,
   isDemo,
   days,
+  ideas,
   destCoords,
   createActivity,
   updateActivity,
@@ -124,12 +127,13 @@ function ActivityEditor({
   const isNew = "dayId" in payload;
   const [blank] = useState<Activity>(() => ({ id: `act-${crypto.randomUUID()}`, title: "" }));
   const [draftDay, setDraftDay] = useState(isNew ? payload.dayId : "");
-  const currentDay = isNew
-    ? days.find((day) => day.id === draftDay)
-    : days.find((day) => day.activities.some((item) => item.id === payload.activityId));
+  const groups = activityGroups({ days, ideas });
+  const currentGroup = isNew
+    ? groups.find((group) => group.id === draftDay)
+    : groups.find((group) => group.activities.some((item) => item.id === payload.activityId));
   const activity = isNew
     ? blank
-    : (currentDay?.activities.find((item) => item.id === payload.activityId) ?? null);
+    : (currentGroup?.activities.find((item) => item.id === payload.activityId) ?? null);
   // Base UI opens with the previous payload for one render, and that activity may be gone.
   const hadActivity = useRef(false);
   // biome-ignore lint/plugin/no-use-effect: closes the dialog when someone else deletes the activity.
@@ -141,6 +145,7 @@ function ActivityEditor({
   const t = useTranslations();
   const format = useFormatter();
   const { symbol } = useMoney();
+  const groupOptions = useGroupOptions(days);
   const [draft, setDraft] = useState(() => createDraft(activity));
   const [saveError, setSaveError] = useState<"title" | "number" | "save" | null>(null);
   const [isSelectingPlace, setIsSelectingPlace] = useState(false);
@@ -249,10 +254,12 @@ function ActivityEditor({
   });
   if (!activity) return null;
 
-  const dayLabel = currentDay
-    ? formatTripDay(format, currentDay.id, { weekday: "long", day: "numeric", month: "long" })
-    : t("changeDay");
-  const dayOptions = days.map((day) => ({ value: day.id, label: formatTripDay(format, day.id) }));
+  const isIdea = currentGroup?.id === IDEAS_ID;
+  let dayLabel = t(isIdea ? "ideas" : "changeDay");
+  if (currentGroup && !isIdea) {
+    dayLabel = formatTripDay(format, currentGroup.id, { weekday: "long", day: "numeric", month: "long" });
+  }
+  const addLabel = t(isIdea ? "addIdea" : "addActivity");
 
   return (
     <DialogContent
@@ -271,7 +278,7 @@ function ActivityEditor({
         }
       }}>
       <DialogHeader
-        title={t(isNew ? "addActivity" : "editActivity")}
+        title={isNew ? addLabel : t("editActivity")}
         description={t(isNew ? "newActivityDescription" : "editActivityDescription")}>
         <input
           id="title"
@@ -337,8 +344,8 @@ function ActivityEditor({
           <legend className={labelStyles}>{t("activityWhen")}</legend>
           <div className="rounded-md border border-border bg-input-background @md:flex">
             <Select
-              options={dayOptions}
-              value={currentDay?.id ?? ""}
+              options={groupOptions}
+              value={currentGroup?.id ?? ""}
               onValueChange={(dayId) => {
                 if (dayId === null) return;
                 if (isNew) setDraftDay(dayId);
@@ -409,6 +416,9 @@ function ActivityEditor({
           {saveError === "number" ? (
             <InputError id="activity-budget-error" message={t("activityNumberInvalid")} />
           ) : null}
+          {isIdea && Number(draft.budget) > 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">{t("ideaBudgetHint")}</p>
+          ) : null}
         </section>
 
         <section>
@@ -472,7 +482,7 @@ function ActivityEditor({
             {t("cancel")}
           </Button>
           <Button type="button" data-testid="activity-submit" onClick={commitAndClose}>
-            {t(isNew ? "addActivity" : "done")}
+            {isNew ? addLabel : t("done")}
           </Button>
         </div>
       </div>

@@ -18,7 +18,7 @@ const experience: PlannerExperience = {
   isDemo: false,
   isOwner: true,
   canManageMembers: true,
-  initialDays: lisbonDays,
+  initialItinerary: { days: lisbonDays, ideas: [] },
   initialEntries: entriesByCategory,
 };
 

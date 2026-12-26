@@ -12,7 +12,12 @@ const { updatePlanMock, createActivityMock, discardPendingMock, documentState, a
   createActivityMock: vi.fn(),
   discardPendingMock: vi.fn(),
   actions: { update: vi.fn(), remove: vi.fn(), move: vi.fn(), retry: vi.fn() },
-  documentState: { days: [] as DayPlan[], error: null as Error | null, hasPendingChanges: false },
+  documentState: {
+    days: [] as DayPlan[],
+    ideas: [] as Activity[],
+    error: null as Error | null,
+    hasPendingChanges: false,
+  },
   updatePlanMock: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -27,7 +32,7 @@ const experience = {
   isDemo: false,
   isOwner: false,
   canManageMembers: false,
-  initialDays: [],
+  initialItinerary: { days: [], ideas: [] },
   initialEntries: [],
 } satisfies PlannerExperience;
 
@@ -78,6 +83,7 @@ beforeEach(() => {
     Boolean(activity.title.trim())
   );
   documentState.days = [{ id: "2026-12-03", label: "Day 1", activities: [] }];
+  documentState.ideas = [];
   documentState.error = null;
   documentState.hasPendingChanges = false;
 });
@@ -152,6 +158,24 @@ it.each(["add", "move"])("shows the new day after the dialog puts an activity th
     "aria-pressed",
     "true"
   );
+});
+
+it("follows an activity to the ideas, which the list of every day does not show", async () => {
+  documentState.days = [
+    { id: "2020-01-01", label: "", activities: [{ id: "a", title: "Train" }] },
+    { id: "2020-01-02", label: "", activities: [] },
+  ];
+  documentState.ideas = [{ id: "b", title: "Museum", budget: 30 }];
+  render(<PlannerView experience={experience} />);
+  expect(screen.queryByText("Museum")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Train" }));
+  await chooseSelectOption(screen.getByRole("combobox", { name: /^Change Day/ }), "Ideas");
+  expect(actions.move).toHaveBeenCalledWith("a", { toDayId: "ideas" });
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+  fireEvent.click(await screen.findByRole("button", { name: "Museum" }));
+  expect(screen.getByRole("combobox", { name: "Change Day: Ideas" })).toBeInTheDocument();
+  expect(screen.getByText("This counts in the budget once the idea has a day.")).toBeInTheDocument();
 });
 
 describe("PlannerView", () => {

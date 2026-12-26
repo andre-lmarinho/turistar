@@ -1,21 +1,23 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { ComponentProps } from "react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { formatDay } from "@/features/activity/lib/dayOperations";
+import { IDEAS_ID } from "@/features/activity/types";
 
 import { MapView } from "./MapView";
-import { emptyDays, lisbon, lisbonDays, useStoryDays } from "./stories.fixtures";
+import { emptyDays, lisbon, lisbonDays, lisbonIdeas, useStoryDays } from "./stories.fixtures";
 import { ITINERARY_PANEL_ID, TripView } from "./TripView";
 
 function TripViewStory(args: ComponentProps<typeof TripView>) {
-  const { days, moveActivity } = useStoryDays(args.days);
+  const { days, ideas, moveActivity } = useStoryDays(args.days, args.ideas);
   const [selectedDayId, setSelectedDayId] = useState(args.selectedDayId);
   return (
     <div className="relative isolate flex h-168 overflow-hidden rounded-xl border">
       <TripView
         days={days}
+        ideas={ideas}
         selectedDayId={selectedDayId}
         onSelectDay={setSelectedDayId}
         onActivityMove={moveActivity}
@@ -23,6 +25,7 @@ function TripViewStory(args: ComponentProps<typeof TripView>) {
       <div className="hidden min-w-0 flex-1 md:block">
         <MapView
           days={days}
+          ideas={ideas}
           destCoords={lisbon}
           selectedDayId={selectedDayId}
           coveredById={ITINERARY_PANEL_ID}
@@ -39,7 +42,13 @@ const meta = {
   title: "App/Planner/TripView",
   component: TripView,
   parameters: { docs: { story: { inline: false, height: "46rem" } } },
-  args: { days: lisbonDays, selectedDayId: null, onSelectDay: () => {}, onActivityMove: () => {} },
+  args: {
+    days: lisbonDays,
+    ideas: lisbonIdeas,
+    selectedDayId: null,
+    onSelectDay: () => {},
+    onActivityMove: () => {},
+  },
   render: (args) => <TripViewStory {...args} />,
 } satisfies Meta<typeof TripView>;
 
@@ -56,6 +65,22 @@ export const SelectedDay: Story = {
     await expect(itinerary.getByText("Belém Tower")).toBeVisible();
     await expect(itinerary.queryByText("Lunch at the market")).not.toBeInTheDocument();
   },
+};
+
+export const Ideas: Story = {
+  args: { selectedDayId: IDEAS_ID },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("combobox", { name: "Choose a day for Lisbon Oceanarium" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Tue, Dec 08" }));
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Ideas (1)" })).toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: "Day 2, Dec 8" }));
+    await expect(canvas.getByText("Lisbon Oceanarium")).toBeVisible();
+  },
+};
+
+export const NoIdeas: Story = {
+  args: { selectedDayId: IDEAS_ID, ideas: [] },
 };
 
 /** The times hold at any hour, so the story does not depend on when it runs. */
@@ -81,7 +106,7 @@ export const DuringTheTrip: Story = {
 };
 
 export const NoActivities: Story = {
-  args: { days: emptyDays },
+  args: { days: emptyDays, ideas: [] },
 };
 
 export const HiddenItinerary: Story = {

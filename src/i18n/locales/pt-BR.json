@@ -322,8 +322,8 @@
   "invitePreviewDescription": "Você recebeu um convite para planejar esta viagem. Veja o roteiro e participe.",
   "exploreAction": "Explorar",
   "exploreTitle": "O que fazer em {destination}",
-  "exploreIntro": "Escolha lugares de uma lista e coloque nos seus dias.",
-  "exploreDescription": "Sugestões de lugares. Adicione os que gostar a um dia da viagem.",
+  "exploreIntro": "Guarde os lugares que gostar. Escolha os dias depois.",
+  "exploreDescription": "Sugestões de lugares. Adicione os que gostar às ideias ou a um dia.",
   "exploreFilter": "Tipo de lugar",
   "exploreSee": "Ver",
   "exploreEat": "Comer",
@@ -335,5 +335,12 @@
   "exploreLoading": "Procurando lugares…",
   "exploreFailed": "Não foi possível carregar as sugestões.",
   "exploreEmpty": "Ainda não há sugestões aqui. Busque um lugar para começar.",
-  "exploreSearch": "Buscar outro lugar"
+  "exploreSearch": "Buscar outro lugar",
+  "ideas": "Ideias",
+  "ideasHint": "Guarde lugares aqui antes de escolher o dia.",
+  "addIdea": "Adicionar ideia",
+  "chooseDay": "Escolher dia",
+  "chooseDayFor": "Escolher um dia para {title}",
+  "ideaBudgetHint": "Entra no orçamento quando a ideia ganhar um dia.",
+  "ideaPlanned": "{title} foi para {day}"
 }

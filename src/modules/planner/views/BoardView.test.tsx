@@ -40,7 +40,7 @@ function renderDialogPayload() {
 
 describe("BoardView", () => {
   it("renders days and activities", () => {
-    render(<BoardView days={days} onActivityMove={vi.fn()} />);
+    render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} />);
 
     expect(screen.getByText("Mon, Jul 5")).toBeInTheDocument();
     expect(screen.getByText("Museum")).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe("BoardView", () => {
 
   it("opens the activity dialog for the day", () => {
     renderDialogPayload();
-    render(<BoardView days={days} onActivityMove={vi.fn()} />);
+    render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} />);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Add activity" })[0]);
 
@@ -62,7 +62,13 @@ it.each(["preview", "removed"])(
   (activeId) => {
     const preview = { id: "preview", title: "New remote title" };
     useDragHandlers.mockReturnValueOnce({ activeId, destination: null, sensors: [] });
-    render(<BoardView days={[{ ...days[0], activities: [activity, preview] }]} onActivityMove={vi.fn()} />);
+    render(
+      <BoardView
+        ideas={[]}
+        days={[{ ...days[0], activities: [activity, preview] }]}
+        onActivityMove={vi.fn()}
+      />
+    );
     expect(screen.getAllByText("New remote title")).toHaveLength(activeId === "preview" ? 2 : 1);
     expect(screen.getAllByRole("button", { name: "New remote title", hidden: true })).toHaveLength(1);
     expect(screen.getAllByText("Museum")).toHaveLength(1);
@@ -71,13 +77,13 @@ it.each(["preview", "removed"])(
 
 it("opens the selected activity", () => {
   renderDialogPayload();
-  render(<BoardView days={days} onActivityMove={vi.fn()} />);
+  render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Museum" }));
   expect(screen.getByRole("status", { name: "Dialog payload" })).toHaveTextContent(activity.id);
 });
 
 it("stops background drag scrolling when the mouse is released", () => {
-  render(<BoardView days={days} onActivityMove={vi.fn()} />);
+  render(<BoardView ideas={[]} days={days} onActivityMove={vi.fn()} />);
   const board = screen.getByRole("list", { name: "Days" });
   fireEvent.mouseDown(board, { clientX: 100 });
   fireEvent.mouseMove(document, { clientX: 40 });

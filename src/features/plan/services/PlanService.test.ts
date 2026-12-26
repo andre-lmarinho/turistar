@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   repo.fetchPlan.mockResolvedValue(plan);
   repo.createPlan.mockResolvedValue(PLAN_ID);
-  fetchSnapshot.mockResolvedValue({ version: 0, days: [] });
+  fetchSnapshot.mockResolvedValue({ version: 0, days: [], ideas: [] });
   fetchEntries.mockResolvedValue([]);
 });
 
@@ -111,15 +111,16 @@ describe("getPlannerExperience", () => {
 
   it("starts a new plan with its trip dates and keeps coordinates at zero", async () => {
     const experience = await serviceFor("owner").getPlannerExperience(PLAN_ID);
-    expect(experience.initialDays.map(({ id }) => id)).toEqual(["2026-09-10", "2026-09-11"]);
+    expect(experience.initialItinerary.days.map(({ id }) => id)).toEqual(["2026-09-10", "2026-09-11"]);
     expect(experience.coordinates).toEqual({ lat: 0, lng: 0 });
   });
 
   it("opens the saved itinerary of a plan that has one", async () => {
     const days = [{ id: "2026-10-01", label: "Day 1", position: "1024", activities: [] }];
-    fetchSnapshot.mockResolvedValue({ version: 3, days });
+    const ideas = [{ id: "idea", title: "Museum" }];
+    fetchSnapshot.mockResolvedValue({ version: 3, days, ideas });
     const experience = await serviceFor("owner").getPlannerExperience(PLAN_ID);
-    expect(experience.initialDays).toEqual(days);
+    expect(experience.initialItinerary).toEqual({ days, ideas });
   });
 });
 

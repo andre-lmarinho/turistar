@@ -69,7 +69,7 @@ const baseTrip: PlannerExperience = {
   isDemo: false,
   isOwner: true,
   canManageMembers: true,
-  initialDays: [],
+  initialItinerary: { days: [], ideas: [] },
   initialEntries: [],
 };
 

@@ -13,6 +13,7 @@ type SelectOption = { value: string; label: string; lang?: string };
 type SelectProps = Omit<BaseSelect.Root.Props<string>, "children" | "items"> & {
   options: readonly SelectOption[];
   label?: string;
+  placeholder?: string;
   "aria-label"?: string;
   className?: string;
   leadingIcon?: React.ReactNode;
@@ -27,6 +28,7 @@ type SelectProps = Omit<BaseSelect.Root.Props<string>, "children" | "items"> & {
 export function Select({
   options,
   label,
+  placeholder,
   "aria-label": ariaLabel,
   className,
   leadingIcon,
@@ -49,6 +51,7 @@ export function Select({
         {leadingIcon}
         <BaseSelect.Value
           className="min-w-0 truncate"
+          placeholder={placeholder}
           lang={options.find(({ value }) => value === rootProps.value)?.lang}
         />
         <BaseSelect.Icon>{endAdornment ?? <ChevronDown aria-hidden="true" />}</BaseSelect.Icon>

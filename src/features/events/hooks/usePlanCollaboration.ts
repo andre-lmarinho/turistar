@@ -2,16 +2,16 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import type { DayPlan } from "@/features/activity/types";
+import type { Itinerary } from "@/features/activity/types";
 import { useTRPC } from "@/trpc/client";
 import {
   acknowledgeEvents,
   type CollaborationQueue,
   catchUp,
-  projectPendingDays,
+  projectPending,
   toEventInserts,
 } from "../lib/collaborationEngine";
-import { normalizeDays } from "../lib/eventReducer";
+import { normalizeItinerary } from "../lib/eventReducer";
 import { subscribeToEvents } from "../services/eventsRealtimeClient";
 import type { EventRecord, PlanOperation } from "../types";
 
@@ -26,12 +26,12 @@ class VersionGapError extends Error {
   }
 }
 
-function createSession(initialDays: DayPlan[]) {
+function createSession(initial: Itinerary) {
   // The first append creates the days, because a new plan has none on the server.
-  const seed = normalizeDays(initialDays);
+  const { days: seed, ideas } = normalizeItinerary(initial);
   const queue: CollaborationQueue = {
     loaded: false,
-    confirmed: { days: seed, version: 0 },
+    confirmed: { days: seed, ideas, version: 0 },
     pending: [],
     received: new Map(),
   };
@@ -63,8 +63,8 @@ function acknowledge(session: Session, events: EventRecord[]) {
 }
 
 /** Synchronizes one plan. To show another plan, remount the component with a `key`. */
-export function usePlanCollaboration(planId: string, initialDays: DayPlan[]) {
-  const [session] = useState(() => createSession(initialDays));
+export function usePlanCollaboration(planId: string, initial: Itinerary) {
+  const [session] = useState(() => createSession(initial));
   const [, render] = useReducer((value: number) => value + 1, 0);
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -105,7 +105,7 @@ export function usePlanCollaboration(planId: string, initialDays: DayPlan[]) {
         }
         if (latest.version >= session.queue.confirmed.version) {
           session.seedRequired = latest.version === 0 && latest.days.length === 0;
-          session.queue.confirmed = session.seedRequired ? { version: 0, days: session.seed } : latest;
+          session.queue.confirmed = session.seedRequired ? { ...latest, days: session.seed } : latest;
         }
         session.queue.loaded = true;
         acknowledge(session, events);
@@ -223,9 +223,9 @@ export function usePlanCollaboration(planId: string, initialDays: DayPlan[]) {
   }, [load, planId, publish, session]);
 
   const dispatch = useCallback(
-    (build: (days: DayPlan[]) => PlanOperation[]) => {
+    (build: (itinerary: Itinerary) => PlanOperation[]) => {
       if (!session.active) return false;
-      const operations = build(projectPendingDays(session.queue.confirmed, session.queue.pending));
+      const operations = build(projectPending(session.queue.confirmed, session.queue.pending));
       if (operations.length === 0) return false;
       session.queue.pending.push(...toEventInserts(operations));
       // Acceptance means queued locally, not confirmed by the server.
@@ -255,7 +255,7 @@ export function usePlanCollaboration(planId: string, initialDays: DayPlan[]) {
 
   const { loaded, confirmed, pending } = session.queue;
   return {
-    days: projectPendingDays(confirmed, pending),
+    ...projectPending(confirmed, pending),
     dispatch,
     retryPending,
     discardPending,

@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import type { DayPlan } from "@/features/activity/types";
+import { type DayPlan, IDEAS_ID, type Itinerary } from "@/features/activity/types";
 
-import { applyEvent, reduceEvents } from "../lib/eventReducer";
+import * as reducer from "../lib/eventReducer";
 import type { PlanOperation } from "../types";
+
+/** For the cases that are only about days. */
+const applyEvent = (days: DayPlan[], operation: PlanOperation) =>
+  reducer.applyEvent({ days, ideas: [] }, operation).days;
 
 const baseDay: DayPlan = {
   id: "day-1",
@@ -99,7 +103,7 @@ it("replays a history without mutating the input, even when a move names a stale
     { type: "activity.deleted", payload: { activityId: "a-3" } },
   ];
   const local = operations.reduce(applyEvent, [baseDay]);
-  expect(reduceEvents([baseDay], operations)).toEqual(local);
+  expect(reducer.reduceEvents({ days: [baseDay], ideas: [] }, operations).days).toEqual(local);
   expect(local[0].activities).toHaveLength(1);
   expect(local[0].activities[0]).toMatchObject({ id: "a-1", description: "Local note" });
   expect(local[1].activities).toEqual([]);
@@ -127,4 +131,54 @@ it("does not recreate an activity or remove it from its source when a move targe
   };
   expect(applyEvent([baseDay], operation)).toEqual([baseDay]);
   expect(applyEvent([], operation)).toEqual([]);
+});
+
+describe("ideas", () => {
+  const run = (itinerary: Itinerary, ...operations: PlanOperation[]) =>
+    reducer.reduceEvents(itinerary, operations);
+  const start: Itinerary = { days: [baseDay], ideas: [{ id: "i-1", title: "Museum", position: "1024" }] };
+  const titles = ({ days, ideas }: Itinerary) =>
+    [ideas, days[0].activities].map((list) => list.map((a) => a.id));
+  const move = (activityId: string, toDayId: string, position: string): PlanOperation => ({
+    type: "activity.moved",
+    payload: { activityId, fromDayId: "anywhere", toDayId, position },
+  });
+
+  it("adds, edits and deletes an idea without touching the days", () => {
+    const added = run(
+      start,
+      {
+        type: "activity.created",
+        payload: { dayId: IDEAS_ID, activity: { id: "i-2", title: " Park " }, position: "512" },
+      },
+      { type: "activity.updated", payload: { activityId: "i-2", patch: { budget: 20 } } }
+    );
+    expect(titles(added)).toEqual([
+      ["i-2", "i-1"],
+      ["a-1", "a-3"],
+    ]);
+    expect(added.ideas[0]).toMatchObject({ title: "Park", budget: 20 });
+    expect(run(added, { type: "activity.deleted", payload: { activityId: "i-2" } }).ideas).toEqual(
+      start.ideas
+    );
+  });
+
+  it("gives an idea a day at the chosen place, and takes it back", () => {
+    const planned = run(start, move("i-1", "day-1", "2048"));
+    expect(titles(planned)).toEqual([[], ["a-1", "i-1", "a-3"]]);
+    expect(titles(run(planned, move("i-1", IDEAS_ID, "1024")))).toEqual([["i-1"], ["a-1", "a-3"]]);
+    expect(start.ideas).toHaveLength(1);
+  });
+
+  it("keeps the ideas when the days change", () => {
+    const changed = run(
+      start,
+      { type: "day.created", payload: { day: { id: "day-2", label: "", position: "2048", activities: [] } } },
+      { type: "day.reordered", payload: { dayId: "day-2", position: "1" } },
+      { type: "day.updated", payload: { dayId: "day-2", patch: { label: "Two" } } },
+      { type: "day.removed", payload: { dayId: "day-1", moveRemainingTo: "day-2" } }
+    );
+    expect(changed.days.map(({ id }) => id)).toEqual(["day-2"]);
+    expect(changed.ideas).toEqual(start.ideas);
+  });
 });

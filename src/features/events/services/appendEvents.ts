@@ -19,8 +19,8 @@ export async function appendEvents(
   const repo = new EventsRepository(client);
   const snapshot = await repo.fetchSnapshot(planId);
   // At another version the database refuses the events, so no snapshot is needed.
-  const days = snapshot.version === baseVersion ? reduceEvents(snapshot.days, events) : undefined;
-  const result = await repo.appendEvents(planId, baseVersion, events, days);
-  if (days && result.events.length > 0) await discardUnusedPhotos(client, planId, snapshot.days, days);
+  const next = snapshot.version === baseVersion ? reduceEvents(snapshot, events) : undefined;
+  const result = await repo.appendEvents(planId, baseVersion, events, next);
+  if (next && result.events.length > 0) await discardUnusedPhotos(client, planId, snapshot, next);
   return result;
 }

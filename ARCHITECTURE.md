@@ -12,13 +12,14 @@ choices are in the [decision records](docs/adr/README.md), and the domain words 
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Plan             | Trip owner, destination, dates, title, and cover image in `plans`.                                                        |
 | Day and activity | Ordered itinerary content in snapshot `state.days`. A day's ID is its ISO date. Activities keep their IDs when they move. |
+| Idea             | An activity without a day, in snapshot `state.ideas`. A day ID of `ideas` in an operation means this list.                |
 | Event            | An itinerary operation stored in `plan_events`, with an event ID and a version scoped to the plan.                        |
 | Snapshot         | Itinerary state and the version it represents in `plan_snapshots`.                                                        |
 | Expense          | A separate record in `budget_entries`. The budget view also includes activity costs.                                      |
 | Membership       | A user's `admin` or `member` tier in `plan_members`. The `plans.user_id` field identifies the owner.                      |
 | Profile          | Display name, avatar, and unique dashboard slug in `profiles`, associated with an Auth user.                              |
 
-Snapshots contain days and activities. Budget entries, membership, and profiles use separate tables.
+Snapshots contain days, activities, and ideas. The database functions read only the days, so an idea never counts in the trip dates, the budget, the dashboard, or an invite. Budget entries, membership, and profiles use separate tables.
 A profile keeps the path of its photo, not an address. An activity does the same for a photo that someone added, which shows instead of the photo of its place.
 `src/lib/storage` is the only code that knows which service holds the files.
 The change that takes a photo out of the itinerary also deletes its file, and a deleted trip deletes its folder.
@@ -96,7 +97,7 @@ The browser processes events from HTTP and Realtime in version order. For confli
 If a write returns an error, the edit remains pending. The user can retry or discard it.
 The browser keeps pending edits in memory. A reload or a different plan can remove them.
 
-These rules apply to itinerary days and activities. Plan metadata, expenses, and members use their own
+These rules apply to itinerary days, activities, and ideas. Plan metadata, expenses, and members use their own
 tRPC procedures and repositories. See [Events](src/features/events/README.md) for ordering, retries,
 recovery, and known limits.
 

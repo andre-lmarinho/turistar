@@ -1,4 +1,4 @@
-import type { DayPlan } from "@/features/activity/types";
+import type { Itinerary } from "@/features/activity/types";
 import type { EventInsert, EventRecord, PlanOperation, Snapshot } from "../types";
 import { applyEvent, reduceEvents } from "./eventReducer";
 
@@ -34,7 +34,7 @@ export function acknowledgeEvents(
   for (const event of [...received.values()].sort((a, b) => a.version - b.version)) {
     if (event.version > confirmed.version + 1) break;
     if (event.version > confirmed.version) {
-      confirmed = { days: applyEvent(confirmed.days, event), version: event.version };
+      confirmed = { ...applyEvent(confirmed, event), version: event.version };
     }
     pending = pending.filter((pendingEvent) => pendingEvent.id !== event.id);
     received.delete(event.version);
@@ -46,11 +46,11 @@ export function acknowledgeEvents(
 export function catchUp(snapshot: Snapshot, events: EventRecord[]): Snapshot | null {
   const later = events.filter((event) => event.version > snapshot.version);
   if (later.some((event, index) => event.version !== snapshot.version + index + 1)) return null;
-  return { version: snapshot.version + later.length, days: reduceEvents(snapshot.days, later) };
+  return { version: snapshot.version + later.length, ...reduceEvents(snapshot, later) };
 }
 
-export function projectPendingDays(confirmed: Snapshot, pending: EventInsert[]): DayPlan[] {
-  return pending.reduce(applyEvent, confirmed.days);
+export function projectPending({ days, ideas }: Snapshot, pending: EventInsert[]): Itinerary {
+  return pending.reduce(applyEvent, { days, ideas });
 }
 
 export function toEventInserts(operations: PlanOperation[]): EventInsert[] {

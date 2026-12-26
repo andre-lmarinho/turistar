@@ -12,6 +12,7 @@ import { DEMO_EMAIL, DEMO_PASSWORD } from "@/features/demo/lib/demo";
 import { EventsRepository } from "@/features/events/repositories/EventsRepository";
 import { appendEvents } from "@/features/events/services/appendEvents";
 import type { PlanOperation } from "@/features/events/types";
+import { IDEAS_ID } from "../types";
 import { discardTripPhotos, uploadTripPhoto } from "./tripPhotos";
 
 const bytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
@@ -69,6 +70,18 @@ it("deletes a file once no activity of the trip shows it", async () => {
   expect(await files()).toEqual([other]);
 
   await append({ type: "activity.deleted", payload: { activityId: "b" } });
+  expect(await files()).toEqual([]);
+});
+
+it("keeps the file of an activity that goes back to the ideas", async () => {
+  const photo = await uploadTripPhoto(owner.client, planId, jpeg);
+  await addActivity("a", photo);
+  await append({
+    type: "activity.moved",
+    payload: { activityId: "a", fromDayId: "2026-10-01", toDayId: IDEAS_ID, position: "1024" },
+  });
+  expect(await files()).toEqual([photo]);
+  await append({ type: "activity.deleted", payload: { activityId: "a" } });
   expect(await files()).toEqual([]);
 });
 

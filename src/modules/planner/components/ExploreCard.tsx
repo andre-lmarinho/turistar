@@ -14,7 +14,7 @@ const PHOTOS = 3;
 type ExploreCardProps = {
   destination: string;
   destCoords: { lat: number; lng: number } | null;
-  /** The day that the first places go to. */
+  /** The day, or `IDEAS_ID`, that the first places go to. */
   dayId: string;
 };
 

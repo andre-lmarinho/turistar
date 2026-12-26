@@ -234,16 +234,16 @@ it("lets a tab opened before the reset save its next edit on the restored trip",
   const events = new EventsRepository(demo);
   const edit = { id: randomUUID(), type: "activity.deleted" as const, payload: { activityId: "missing" } };
   const opened = await events.fetchSnapshot(DEMO_TRIP_ID);
-  const edited = await events.appendEvents(DEMO_TRIP_ID, opened.version, [edit], opened.days);
+  const edited = await events.appendEvents(DEMO_TRIP_ID, opened.version, [edit], opened);
   expect(edited.events).toHaveLength(1);
 
   await repository.resetIfStale();
 
   // The tab reads the restored trip only when its version is newer than the one the tab holds.
-  const refused = await events.appendEvents(DEMO_TRIP_ID, edited.version, [edit], opened.days);
+  const refused = await events.appendEvents(DEMO_TRIP_ID, edited.version, [edit], opened);
   expect(refused.events).toEqual([]);
   expect(refused.version).toBeGreaterThan(edited.version);
-  const saved = await events.appendEvents(DEMO_TRIP_ID, refused.version, [edit], opened.days);
+  const saved = await events.appendEvents(DEMO_TRIP_ID, refused.version, [edit], opened);
   expect(saved.events).toHaveLength(1);
 });
 

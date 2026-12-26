@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { mockTRPC } from "@tests/utils/trpc";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { Activity, DayPlan } from "@/features/activity/types";
+import { type Activity, type DayPlan, IDEAS_ID } from "@/features/activity/types";
 import type { Highlights } from "@/features/search/types";
 import { toast } from "@/ui/components/overlays";
 import { useStoryDays } from "../views/stories.fixtures";
@@ -32,13 +32,14 @@ const activities = vi.fn<(days: Activity[][]) => void>();
 const added = () => activities.mock.lastCall?.[0] ?? [];
 
 function Trip({ days: initialDays, canSave }: { days: DayPlan[]; canSave: boolean }) {
-  const { days, createActivity, deleteActivity } = useStoryDays(initialDays);
+  const { days, ideas, createActivity, deleteActivity } = useStoryDays(initialDays);
   activities(days.map((day) => day.activities));
   return (
     <>
       <ExploreDialogTrigger payload={{ dayId: days[0].id }}>Open</ExploreDialogTrigger>
       <ExploreDialog
         days={days}
+        ideas={ideas}
         destination="Rome"
         destCoords={{ lat: 41.9, lng: 12.5 }}
         deleteActivity={deleteActivity}
@@ -81,6 +82,16 @@ it("adds a place to the day with one tap, and takes it out with another", async 
 
   fireEvent.click(undo);
   await button("Add Colosseum");
+  expect(added()).toEqual([[], []]);
+});
+
+it("saves a place in the ideas", async () => {
+  open();
+  fireEvent.click(await screen.findByRole("combobox", { name: "Add to" }));
+  fireEvent.keyDown(await screen.findByRole("option", { name: "Ideas" }), { key: "Enter" });
+  fireEvent.click(await button("Add Colosseum"));
+  await expect(button("Remove Colosseum from Ideas")).resolves.toBeInTheDocument();
+  expect(onActivityDay).toHaveBeenCalledWith(IDEAS_ID);
   expect(added()).toEqual([[], []]);
 });
 

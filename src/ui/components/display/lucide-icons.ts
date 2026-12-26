@@ -18,6 +18,7 @@ export {
   Info,
   Kanban,
   LandPlot,
+  Lightbulb,
   Link2,
   LogOut,
   Map,
