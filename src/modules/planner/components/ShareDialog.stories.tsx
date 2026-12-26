@@ -11,6 +11,7 @@ const roster: ShareMembersData = {
     { userId: "owner", displayName: "Sam Rivera", tier: "admin" },
     { userId: "member", displayName: "Alex Morgan", tier: "member" },
   ],
+  inviteToken: null,
 };
 
 async function findDialog() {
@@ -49,9 +50,19 @@ type Story = StoryObj<typeof meta>;
 export const SharingAsOwner: Story = {
   play: async () => {
     const dialog = await sharingDialog();
-    await expect(dialog.getByRole("button", { name: "Share" })).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: messages.copyInviteLink })).toBeEnabled();
+    await expect(dialog.queryByRole("button", { name: messages.turnOffInviteLink })).not.toBeInTheDocument();
     await expect(dialog.getByText("Sam Rivera (owner)")).toBeInTheDocument();
     await expect(dialog.getByText("Alex Morgan")).toBeInTheDocument();
+  },
+};
+
+export const LinkActive: Story = {
+  parameters: { trpc: { "viewer.members.get": () => ({ ...roster, inviteToken: "token-1" }) } },
+  play: async () => {
+    const dialog = await sharingDialog();
+    await userEvent.click(dialog.getByRole("button", { name: messages.turnOffInviteLink }));
+    await screen.findByText(messages.turnOffInviteLinkConfirm);
   },
 };
 
@@ -104,6 +115,7 @@ export const MembersLoadFailure: Story = {
 export const InviteValidationError: Story = {
   play: async () => {
     const dialog = await sharingDialog();
+    await userEvent.click(dialog.getByRole("button", { name: messages.inviteByEmail }));
     await userEvent.type(dialog.getByRole("textbox", { name: "Email address…" }), "not-an-email");
     await userEvent.click(dialog.getByRole("button", { name: "Share" }));
     await expect(dialog.findByRole("alert")).resolves.toHaveTextContent(messages.emailInvalid);
@@ -113,6 +125,7 @@ export const InviteValidationError: Story = {
 export const InviteFailure: Story = {
   play: async () => {
     const dialog = await sharingDialog();
+    await userEvent.click(dialog.getByRole("button", { name: messages.inviteByEmail }));
     await userEvent.type(dialog.getByRole("textbox", { name: "Email address…" }), "alex@example.com");
     await userEvent.click(dialog.getByRole("button", { name: "Share" }));
     await screen.findByText(messages.addMemberFailed);

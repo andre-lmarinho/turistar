@@ -11,6 +11,11 @@ export function dashboardPath(slug: string): string {
   return `/u/${slug}`;
 }
 
+/** The page of an invite link. The token in the address is what lets a visitor see the trip. */
+export function invitePath(token: string): string {
+  return `/invite/${token}`;
+}
+
 export function planPath(planId: string): string {
   return `/p/${planId}`;
 }

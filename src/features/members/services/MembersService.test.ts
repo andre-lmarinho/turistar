@@ -7,15 +7,19 @@ import type { MembersRepository } from "../repositories/MembersRepository";
 import { MembersService } from "./MembersService";
 
 const fetchMembers = vi.fn();
+const fetchInviteToken = vi.fn();
 const fetchPlanIdentity = vi.fn();
 const fetchProfile = vi.fn();
 const service = new MembersService(
-  { fetchMembers } as unknown as MembersRepository,
+  { fetchMembers, fetchInviteToken } as unknown as MembersRepository,
   { fetchPlanIdentity } as unknown as PlanRepository,
   { fetchProfile } as unknown as ProfileRepository
 );
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  fetchInviteToken.mockResolvedValue(null);
+});
 
 describe("MembersService", () => {
   it.each([
@@ -24,6 +28,8 @@ describe("MembersService", () => {
     ["updateMemberTier", () => service.updateMemberTier("plan-1", "user-1", "member")],
     ["removeMember", () => service.removeMember("plan-1", "user-1")],
     ["leavePlan", () => service.leavePlan("plan-1")],
+    ["createInviteLink", () => service.createInviteLink("plan-1")],
+    ["deleteInviteLink", () => service.deleteInviteLink("plan-1")],
   ])("%s reports a plan that does not exist", async (_name, call) => {
     fetchPlanIdentity.mockResolvedValue(null);
     await expect(call()).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -38,6 +44,7 @@ describe("MembersService", () => {
     await expect(service.getMembers("plan-1")).resolves.toEqual({
       ownerId: "owner-1",
       members: [{ userId: "owner-1", tier: "admin", displayName: "Owner" }, member],
+      inviteToken: null,
     });
   });
 
@@ -46,6 +53,10 @@ describe("MembersService", () => {
     fetchPlanIdentity.mockResolvedValue({ id: "plan-1", ownerId: null });
     fetchMembers.mockResolvedValue([admin]);
 
-    await expect(service.getMembers("plan-1")).resolves.toEqual({ ownerId: null, members: [admin] });
+    await expect(service.getMembers("plan-1")).resolves.toEqual({
+      ownerId: null,
+      members: [admin],
+      inviteToken: null,
+    });
   });
 });

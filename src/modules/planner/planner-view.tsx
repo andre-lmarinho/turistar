@@ -18,6 +18,7 @@ import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialo
 import { DayNavigation } from "./components/DayNavigation";
 import { PlannerTitle } from "./components/PlannerTitle";
 import { ShareDialog } from "./components/ShareDialog";
+import { TripMembers } from "./components/TripMembers";
 import { TripSettingsDialog } from "./components/TripSettingsDialog";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
 import { useToday } from "./hooks/useToday";
@@ -140,6 +141,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
       <div className="mx-2 mb-2 flex min-w-0 shrink-0 items-center gap-2 px-1 pt-1 md:mx-3 md:px-2">
         <PlannerTitle planId={planId} initialTitle={experience.title} />
         <div className="flex shrink-0 items-center gap-1">
+          {!experience.isDemo && <TripMembers planId={planId} onOpen={() => setOpenDialog("sharing")} />}
           <Tooltip content={t("sharePlanner")} className="md:hidden">
             <Button
               icon="Share2"

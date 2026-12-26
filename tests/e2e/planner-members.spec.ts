@@ -8,6 +8,7 @@ test.describe("Planner Members", () => {
   });
   test("invites a member and shows the new member", async ({ page }) => {
     const shareDialog = await openShareDialog(page);
+    await shareDialog.getByRole("button", { name: "Invite by email" }).click();
     const emailInput = shareDialog.getByRole("textbox", { name: /email/i });
 
     await emailInput.fill("new-member@example.com");

@@ -20,14 +20,32 @@ export class MembersService {
 
   async getMembers(planId: string): Promise<ShareMembersData> {
     const { ownerId } = await this.requirePlan(planId);
-    const members = await this.repo.fetchMembers(planId);
+    const [members, inviteToken] = await Promise.all([
+      this.repo.fetchMembers(planId),
+      this.repo.fetchInviteToken(planId),
+    ]);
 
     if (ownerId && !members.some((member) => member.userId === ownerId)) {
       const owner = await this.profileRepo.fetchProfile(ownerId);
       members.unshift({ userId: ownerId, tier: "admin", displayName: owner?.displayName ?? null });
     }
 
-    return { ownerId, members };
+    return { ownerId, members, inviteToken };
+  }
+
+  async createInviteLink(planId: string): Promise<{ inviteToken: string }> {
+    await this.requirePlan(planId);
+    await this.repo.createInviteLink(planId);
+    const inviteToken = await this.repo.fetchInviteToken(planId);
+    if (!inviteToken) {
+      throw new ApplicationError("CONFLICT", "The invite link was turned off.", { cause: { planId } });
+    }
+    return { inviteToken };
+  }
+
+  async deleteInviteLink(planId: string): Promise<void> {
+    await this.requirePlan(planId);
+    await this.repo.deleteInviteLink(planId);
   }
 
   async addMember(planId: string, email: string, tier: ShareTier): Promise<void> {
