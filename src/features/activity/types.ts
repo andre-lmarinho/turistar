@@ -9,7 +9,10 @@ export const ActivitySchema = z.object({
   address: z.string().optional(),
   duration: z.number().optional(),
   startTime: z.string().optional(),
+  /** The photo that came with the place. */
   imageUrl: z.string().optional(),
+  /** The path of a photo that someone added. It shows instead of `imageUrl`. Empty after its removal. */
+  photo: z.string().optional(),
   budget: z.number().optional(),
   latitude: z.number().optional(),
   longitude: z.number().optional(),

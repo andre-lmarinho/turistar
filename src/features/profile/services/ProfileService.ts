@@ -10,8 +10,6 @@ import { normalizeUsername, validUsername } from "../lib/validUsername";
 import { ProfileRepository } from "../repositories/ProfileRepository";
 import type { Profile, ProfileUpdate } from "../types";
 
-const JPEG_START = Buffer.from([0xff, 0xd8, 0xff]);
-
 export class ProfileService {
   constructor(
     private readonly repo: ProfileRepository,
@@ -30,26 +28,15 @@ export class ProfileService {
 
   /** Shows the new photo before it deletes the old one, so a failure never leaves the profile without its file. */
   async setPhoto(userId: string, image: string | null): Promise<void> {
-    const jpeg = image === null ? null : Buffer.from(image, "base64");
-    if (jpeg && !jpeg.subarray(0, 3).equals(JPEG_START)) {
-      throw new ApplicationError("BAD_REQUEST", "setPhoto: the image is not a JPEG");
-    }
-
     const oldPath = await this.repo.fetchPhotoPath(userId);
-    const path = jpeg && `${userId}/${crypto.randomUUID()}.jpg`;
-    if (path) await this.photos.upload(path, jpeg);
+    const path = image && (await this.photos.upload(userId, image));
     try {
       await this.repo.updatePhotoPath(userId, path);
     } catch (error) {
-      if (path) await this.photos.remove(path).catch(() => {});
+      if (path) await this.photos.discard([path]);
       throw error;
     }
-    // The change is saved. A file that stays behind is not worth an error to the user.
-    if (oldPath) {
-      await this.photos.remove(oldPath).catch((error) => {
-        console.error("Failed to delete the replaced photo", { userId, error });
-      });
-    }
+    if (oldPath) await this.photos.discard([oldPath]);
   }
 
   async isUsernameAvailable(username: string): Promise<boolean> {

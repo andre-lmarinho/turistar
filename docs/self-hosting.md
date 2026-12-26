@@ -133,7 +133,7 @@ The container holds no data. Back up `.env` and the database. The plans on supab
 
 The file contains email addresses and password hashes. Store it like a password.
 
-It does not contain the profile photos. They are files in the `photos` bucket of Supabase Storage, so copy that bucket too. Without the files, people show with their initial again.
+It does not contain the photos that people add. They are files in the `photos` bucket of Supabase Storage, so copy that bucket too. Without the files, people show with their initial again, and activities show the photo of their place or a pin.
 
 To restore, use a **new, empty** Supabase project. Set its values in `.env`, run [step 3](#3-create-the-database), then:
 

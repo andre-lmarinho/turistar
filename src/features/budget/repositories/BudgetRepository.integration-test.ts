@@ -18,8 +18,7 @@ const datesBetween = (start: string, end: string) =>
   eachDayOfInterval({ start: parseISO(start), end: parseISO(end) });
 
 async function setTripDates(start: string, end: string) {
-  const events = new EventsRepository(client);
-  const { days, version } = await events.fetchSnapshot(planId);
+  const { days, version } = await new EventsRepository(client).fetchSnapshot(planId);
   const operations = days.length
     ? changeDateRangeOperations(days, datesBetween(start, end))
     : buildInitialDays(datesBetween(start, end)).map((day, index) => ({
@@ -27,7 +26,7 @@ async function setTripDates(start: string, end: string) {
         payload: { day: { ...day, position: String((index + 1) * 1024) } },
       }));
   const result = await appendEvents(
-    events,
+    client,
     planId,
     version,
     operations.map((operation) => ({ ...operation, id: randomUUID() }))

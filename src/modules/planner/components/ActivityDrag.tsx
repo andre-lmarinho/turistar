@@ -15,6 +15,7 @@ import { GripVertical, surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 import { useDragHandlers } from "../hooks/useDragHandlers";
 import { useNow } from "../hooks/useToday";
+import { activityImage } from "../lib/activityImage";
 import { directionsUrl } from "../lib/directions";
 import { activityCollisionDetection } from "../lib/dragUtils";
 import { NO_PROGRESS, tripProgress } from "../lib/tripProgress";
@@ -182,7 +183,7 @@ export function ActivityContent({
         "flex min-w-0 flex-1 items-center gap-3",
         past && "text-muted-foreground [&_img]:opacity-50"
       )}>
-      <PlacePhoto src={activity.imageUrl} />
+      <PlacePhoto {...activityImage(activity)} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         {label && <span className="text-xs font-semibold">{label}</span>}
         <span className="line-clamp-2 text-sm/5 font-medium" title={title}>

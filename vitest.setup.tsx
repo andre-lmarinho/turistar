@@ -18,6 +18,11 @@ function createSupabaseClientMock() {
 
   return {
     channel: vi.fn(() => channel),
+    storage: {
+      from: () => ({
+        getPublicUrl: (path: string) => ({ data: { publicUrl: `https://photos.example.test/${path}` } }),
+      }),
+    },
   };
 }
 

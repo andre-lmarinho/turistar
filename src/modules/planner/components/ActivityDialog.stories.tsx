@@ -29,6 +29,8 @@ function StoryHarness({ initialDays, payload, createResult = true }: StoryArgs) 
         Open activity
       </ActivityDialogTrigger>
       <ActivityDialog
+        planId="plan"
+        isDemo={false}
         days={days}
         destCoords={null}
         onActivityDay={() => {}}

@@ -20,7 +20,5 @@ export const eventsRouter = router({
     ),
   append: planProcedure
     .input(z.object({ baseVersion: versionSchema, events: z.array(EventInsertSchema).min(1) }))
-    .mutation(({ ctx, input }) =>
-      appendEvents(new EventsRepository(ctx.supabase), input.planId, input.baseVersion, input.events)
-    ),
+    .mutation(({ ctx, input }) => appendEvents(ctx.supabase, input.planId, input.baseVersion, input.events)),
 });
