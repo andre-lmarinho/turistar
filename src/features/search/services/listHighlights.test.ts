@@ -73,6 +73,59 @@ it("finds the article of a guide entry by its name in English and its position",
   await expect(names()).resolves.toEqual([["Cristo Redentor"], [], ["Sushi Leblon"]]);
 });
 
+it("shows a place once when the sources name it in two languages", async () => {
+  mocks.listGuidePlaces.mockResolvedValue([
+    listing("Copacabana Beach", 4000, { group: "do" }),
+    listing("Centennial Park of Japanese Immigration", 1000),
+    listing("Urubu Peak", 2000),
+    listing("Casarão do Chá", 3000),
+  ]);
+  mocks.listWellKnown.mockResolvedValue([
+    article("Q1", ["Copacabana"], 4500),
+    article("Q2", ["Praia de Copacabana"], 4226),
+    article("Q3", ["Parque Centenário da Imigração Japonesa"], 1119),
+  ]);
+  mocks.listNearby.mockImplementation(async (categories: string) =>
+    categories.startsWith("tourism")
+      ? [
+          { name: "Mirante Pico do Urubu", ...north(2166) },
+          { name: "Casarão do Chá", ...north(3900) },
+        ]
+      : []
+  );
+
+  await expect(names()).resolves.toEqual([
+    ["Parque Centenário da Imigração Japonesa", "Urubu Peak", "Casarão do Chá"],
+    ["Praia de Copacabana"],
+    [],
+  ]);
+});
+
+it("keeps different places that share a name or a spot", async () => {
+  const places = [
+    listing("Mercado Municipal", 100),
+    listing("Museu Municipal", 110),
+    listing("Igreja de Santo Antônio", 200),
+    listing("Praia de Santo Antônio", 900),
+    listing("Igreja do Carmo", 210),
+  ];
+  mocks.listGuidePlaces.mockResolvedValue(places);
+
+  expect(new Set((await names())[0])).toEqual(new Set(places.map(({ name }) => name)));
+});
+
+it("does not take a theater or a restaurant next to a park for the park", async () => {
+  mocks.listGuidePlaces.mockResolvedValue([
+    listing("Mayer Garden Park", 100),
+    listing("Park Bistro", 120, { group: "eat" }),
+  ]);
+  const theater = article("Q1", ["Teatro Maria Vitória"], 110);
+  theater.place.summary = "Teatro no Parque Mayer";
+  mocks.listWellKnown.mockResolvedValue([theater, article("Q2", ["Parque Mayer"], 130)]);
+
+  await expect(names()).resolves.toEqual([["Parque Mayer"], [], ["Park Bistro"]]);
+});
+
 it("translates the names that no article gives", async () => {
   mocks.listGuidePlaces.mockResolvedValue([
     listing("Botafogo Beach", 100, { group: "do", wikidataId: "Q7" }),
