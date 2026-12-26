@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveNextPath } from "./paths";
+import { invitePath, readInviteToken, resolveNextPath } from "./paths";
+
+describe("readInviteToken", () => {
+  it("reads the token back from an invite address, and from nothing else", () => {
+    expect(readInviteToken(invitePath("token-1"))).toBe("token-1");
+    expect(readInviteToken("/p/plan-1")).toBeNull();
+    expect(readInviteToken("/invite/token-1/more")).toBeNull();
+    expect(readInviteToken(null)).toBeNull();
+  });
+});
 
 describe("resolveNextPath", () => {
   it.each(["/p/plan-1", "/p/plan-1?mode=map", "/u/andre#trips"])(

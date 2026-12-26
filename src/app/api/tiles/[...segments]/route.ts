@@ -1,13 +1,18 @@
 import "server-only";
 
 import { getUnauthorizedResponse } from "@/features/auth/lib/routeAuth";
+import { createMembersService } from "@/features/members/services/MembersService";
+import { createSupabaseServerClient } from "@/supabase/server";
 
 const ALLOWED = new Set(["voyager", "dark_all"]);
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ segments: string[] }> }) {
-  const unauthorizedResponse = await getUnauthorizedResponse();
+export async function GET(req: Request, { params }: { params: Promise<{ segments: string[] }> }) {
+  const inviteToken = new URL(req.url).searchParams.get("invite");
+  const invited =
+    inviteToken !== null && (await createMembersService(createSupabaseServerClient()).getInvite(inviteToken));
+  const unauthorizedResponse = invited ? null : await getUnauthorizedResponse();
   if (unauthorizedResponse) return unauthorizedResponse;
 
   const segments = (await params).segments;

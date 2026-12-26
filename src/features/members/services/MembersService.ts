@@ -5,10 +5,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { PlanRepository } from "@/features/plan/repositories/PlanRepository";
 import { ProfileRepository } from "@/features/profile/repositories/ProfileRepository";
 import { ApplicationError } from "@/lib/errors";
+import { isUuid } from "@/lib/uuid";
 import type { Database } from "@/supabase/types";
 
 import { MembersRepository } from "../repositories/MembersRepository";
-import type { ShareMembersData, ShareTier } from "../types";
+import type { PlanInvite, ShareMembersData, ShareTier } from "../types";
 
 /** The database functions behind each change check who may make it. */
 export class MembersService {
@@ -48,6 +49,17 @@ export class MembersService {
   async leavePlan(planId: string): Promise<void> {
     await this.requirePlan(planId);
     await this.repo.leavePlan(planId);
+  }
+
+  /** Null when the link is wrong or no longer works. */
+  async getInvite(token: string): Promise<PlanInvite | null> {
+    return isUuid(token) ? this.repo.fetchInvite(token) : null;
+  }
+
+  async acceptInvite(token: string): Promise<{ planId: string }> {
+    const planId = await this.repo.acceptInvite(token);
+    if (!planId) throw new ApplicationError("NOT_FOUND", "The invite link no longer works.");
+    return { planId };
   }
 
   private async requirePlan(planId: string) {

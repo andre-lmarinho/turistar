@@ -41,6 +41,7 @@ vi.mock("react-leaflet", () => {
 vi.mock("leaflet", () => ({
   __esModule: true,
   default: {
+    Browser: { mobile: false },
     divIcon: () => ({}),
     latLng: vi.fn((coordinates: [number, number]) => ({
       coordinates,
@@ -152,4 +153,18 @@ describe("map render integration", () => {
     rerender(<MapView days={[]} destCoords={{ lat: 3, lng: 4 }} />);
     expect(shared.map.fitBounds).toHaveBeenCalledWith({}, expect.objectContaining({ maxZoom: 13 }));
   });
+});
+
+it("loads the map of an invite with its token, and does not open its places", () => {
+  const activity = { id: "a1", title: "A1", latitude: 1, longitude: 1 };
+  render(
+    <MapView
+      days={[{ id: "d1", label: "Day 1", activities: [activity] }]}
+      destCoords={null}
+      inviteToken="token-1"
+    />
+  );
+  expect(shared.tileUrl).toMatch(/\.png\?invite=token-1$/);
+  expect(shared.markers).toHaveLength(1);
+  expect(shared.markers[0].eventHandlers).toBeUndefined();
 });

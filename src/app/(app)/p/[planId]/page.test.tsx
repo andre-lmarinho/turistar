@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApplicationError } from "@/lib/errors";
 
+import { joinedPlanPath, planPath } from "@/lib/urls/paths";
+import { JoinedDialog } from "@/modules/planner/components/JoinedDialog";
+
 import PlannerPlanPage from "./page";
 
 const mocks = vi.hoisted(() => ({ getPlannerExperience: vi.fn(), getViewer: vi.fn() }));
@@ -21,7 +24,11 @@ vi.mock("@/features/plan/services/PlanService", () => ({
 }));
 vi.mock("@/modules/planner/planner-view", () => ({ PlannerView: () => null }));
 
-const open = () => PlannerPlanPage({ params: Promise.resolve({ planId: "plan-1" }) });
+const open = (address = planPath("plan-1")) =>
+  PlannerPlanPage({
+    params: Promise.resolve({ planId: "plan-1" }),
+    searchParams: Promise.resolve(Object.fromEntries(new URL(address, "https://turistar.test").searchParams)),
+  });
 
 describe("PlannerPlanPage", () => {
   beforeEach(() => {
@@ -38,6 +45,13 @@ describe("PlannerPlanPage", () => {
   it.each(["NOT_FOUND", "FORBIDDEN"] as const)("conceals a %s plan as not found", async (code) => {
     mocks.getPlannerExperience.mockRejectedValue(new ApplicationError(code, "Unavailable"));
     await expect(open()).rejects.toThrow("not found");
+  });
+
+  it("welcomes a person only when they arrive from an invite", async () => {
+    mocks.getPlannerExperience.mockResolvedValue({ planId: "plan-1", title: "Rome" });
+    const welcome = <JoinedDialog planId="plan-1" title="Rome" />;
+    expect((await open()).props.children).not.toContainEqual(welcome);
+    expect((await open(joinedPlanPath("plan-1"))).props.children).toContainEqual(welcome);
   });
 
   it("does not present a failure as a missing plan", async () => {

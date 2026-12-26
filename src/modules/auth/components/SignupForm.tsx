@@ -40,16 +40,19 @@ const DEFAULT_VALUES: SignupValues = {
 export function SignupForm({
   nextPath,
   isOfficialInstance,
+  inviteTitle = null,
 }: {
   nextPath: string | null;
   isOfficialInstance: boolean;
+  /** The trip this person was invited to. They come to join it, so the form opens without the demo step. */
+  inviteTitle?: string | null;
 }) {
   const t = useTranslations();
   const router = useRouter();
 
   const [failed, setFailed] = useState(false);
   const [confirmationRequired, setConfirmationRequired] = useState(false);
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(inviteTitle !== null);
   const createButton = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState(false);
   const authPendingRef = useRef(false);
@@ -198,7 +201,7 @@ export function SignupForm({
       </header>
 
       <div className="mx-auto my-auto flex w-full max-w-lg flex-col px-6 py-10 sm:px-10">
-        {showForm && (
+        {showForm && inviteTitle === null && (
           <Button
             variant="ghost"
             className="-ms-2 mb-4 min-h-9 self-start gap-1.5 ps-1.75 pe-3 leading-none"
@@ -212,10 +215,10 @@ export function SignupForm({
 
         <div className="flex flex-col gap-3">
           <h1 className="font-heading text-balance text-3xl/tight font-semibold tracking-tight sm:text-5xl/tight">
-            {t("startPlanning")}
+            {inviteTitle === null ? t("startPlanning") : t("signupToJoin", { title: inviteTitle })}
           </h1>
           <p className="text-pretty text-base leading-relaxed text-muted-foreground">
-            {t("signupDescription")}
+            {t(inviteTitle === null ? "signupDescription" : "signupToJoinDescription")}
           </p>
         </div>
 

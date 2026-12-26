@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import type { DayPlan } from "@/features/activity/types";
 import { surfaceStyles } from "@/ui/components/display";
@@ -9,15 +10,14 @@ import { useToday } from "../hooks/useToday";
 import { formatTripDay } from "../lib/tripDay";
 import { ActivityList } from "./ActivityDrag";
 
-type DaySectionProps = {
+type DayCardProps = {
   day: DayPlan;
   dayNumber: number;
-  /** The only day in view, so adding to it is the main action. */
-  single?: boolean;
+  children: ReactNode;
 };
 
-/** One trip day, the same in the itinerary and on the board. */
-export function DaySection({ day, dayNumber, single = false }: DaySectionProps) {
+/** One trip day, the same in the itinerary, on the board, and in an invite. */
+export function DayCard({ day, dayNumber, children }: DayCardProps) {
   const t = useTranslations();
   const format = useFormatter();
   const today = useToday();
@@ -33,7 +33,21 @@ export function DaySection({ day, dayNumber, single = false }: DaySectionProps) 
           {day.id === today ? `${t("today")}, ${date}` : date}
         </h2>
       </div>
-      <ActivityList day={day} single={single} />
+      {children}
     </section>
+  );
+}
+
+type DaySectionProps = Omit<DayCardProps, "children"> & {
+  /** The only day in view, so adding to it is the main action. */
+  single?: boolean;
+};
+
+/** A trip day that can be edited. */
+export function DaySection({ day, dayNumber, single = false }: DaySectionProps) {
+  return (
+    <DayCard day={day} dayNumber={dayNumber}>
+      <ActivityList day={day} single={single} />
+    </DayCard>
   );
 }

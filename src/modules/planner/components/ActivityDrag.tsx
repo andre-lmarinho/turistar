@@ -135,7 +135,7 @@ function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBe
   );
 }
 
-function ActivityContent({ activity }: { activity: Activity }) {
+export function ActivityContent({ activity }: { activity: Activity }) {
   const { title, startTime, duration, address } = activity;
   const endTime = startTime && duration ? getActivityEndTime(startTime, String(duration)) : "";
   const time = endTime ? `${startTime}–${endTime}` : startTime;
