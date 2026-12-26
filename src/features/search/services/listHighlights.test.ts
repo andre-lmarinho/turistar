@@ -114,16 +114,22 @@ it("keeps different places that share a name or a spot", async () => {
   expect(new Set((await names())[0])).toEqual(new Set(places.map(({ name }) => name)));
 });
 
-it("does not take a theater or a restaurant next to a park for the park", async () => {
+it("does not take a theater for the park next to it, or a restaurant for its neighborhood", async () => {
   mocks.listGuidePlaces.mockResolvedValue([
     listing("Mayer Garden Park", 100),
-    listing("Park Bistro", 120, { group: "eat" }),
+    listing("Notting Hill", 120, { group: "eat" }),
   ]);
   const theater = article("Q1", ["Teatro Maria Vitória"], 110);
   theater.place.summary = "Teatro no Parque Mayer";
-  mocks.listWellKnown.mockResolvedValue([theater, article("Q2", ["Parque Mayer"], 130)]);
+  mocks.listWellKnown.mockResolvedValue([
+    theater,
+    article("Q2", ["Parque Mayer"], 130),
+    article("Q3", ["Notting Hill"], 900),
+  ]);
 
-  await expect(names()).resolves.toEqual([["Parque Mayer"], [], ["Park Bistro"]]);
+  const { see, eat } = await listHighlights("pt", rio);
+  expect(see.map(({ name }) => name)).toEqual(["Parque Mayer"]);
+  expect(eat).toEqual([{ name: "Notting Hill", ...north(120) }]);
 });
 
 it("translates the names that no article gives", async () => {

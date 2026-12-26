@@ -102,13 +102,13 @@ function isAbout(
   name: NameParts
 ): boolean {
   if (listing.wikidataId === wikidataId) return true;
-  const { latitude, longitude } = listing;
-  if (latitude === undefined || longitude === undefined) return false;
+  const { group, latitude, longitude } = listing;
+  // A restaurant often has the name of its neighborhood, which is what the article is about.
+  if (group === "eat" || latitude === undefined || longitude === undefined) return false;
   const meters = metersBetween(place, { latitude, longitude });
   // No two parks are at one spot, so this also finds a park that has an article in one language only.
   const isSamePark =
     meters < SAME_SPOT_METERS &&
-    listing.group !== "eat" &&
     name.types.includes("park") &&
     titles.some(({ types }) => types.includes("park"));
   return isSamePark || titles.some((title) => isSameNameWithin(meters, name, title));
