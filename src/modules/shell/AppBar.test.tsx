@@ -14,7 +14,9 @@ vi.mock("@/features/profile/repositories/ProfileRepository", () => ({
   },
 }));
 vi.mock("./AvatarMenu", () => ({
-  AvatarMenu: ({ displayName }: { displayName: string | null }) => <div>{displayName}</div>,
+  AvatarMenu: ({ displayName, photoUrl }: { displayName: string | null; photoUrl: string | null }) => (
+    <div data-photo={photoUrl}>{displayName}</div>
+  ),
 }));
 
 beforeEach(() => vi.resetAllMocks());
@@ -33,11 +35,17 @@ it("links a signed-in visitor to their dashboard", async () => {
 });
 
 it.each([
-  ["warns a demo visitor that changes are reset", DEMO_EMAIL, 1],
-  ["does not show the demo guide to other accounts", "user@example.test", 0],
-])("%s", async (_name, email, guides) => {
+  [
+    "warns a demo visitor that changes are reset, and shows the fixed photo",
+    DEMO_EMAIL,
+    1,
+    "/demo-photo.webp",
+  ],
+  ["shows other accounts their own photo and no demo guide", "user@example.test", 0, "own.jpg"],
+])("%s", async (_name, email, guides, photo) => {
   mocks.getViewer.mockResolvedValue({ id: "user-1", email });
-  mocks.fetchProfile.mockResolvedValue({ slug: "andre", displayName: "André" });
+  mocks.fetchProfile.mockResolvedValue({ slug: "andre", displayName: "André", photoUrl: "own.jpg" });
   render(await AppBar());
   expect(screen.queryAllByRole("button", { name: "Got it" })).toHaveLength(guides);
+  expect(screen.getByText("André")).toHaveAttribute("data-photo", photo);
 });
