@@ -63,6 +63,14 @@ describe("SignupForm", () => {
     expect(screen.getByRole("link", { name: en.exploreDemo })).toBeVisible();
   });
 
+  it("opens the form for a person invited to a trip, without offering the demo", () => {
+    render(<SignupForm nextPath="/invite/token-1" isOfficialInstance inviteTitle="Rome" />);
+    expect(screen.getByRole("heading", { name: "Create your account to join Rome" })).toBeVisible();
+    expect(screen.getByLabelText(en.username)).toBeVisible();
+    expect(screen.queryByRole("link", { name: en.exploreDemo })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en.back })).not.toBeInTheDocument();
+  });
+
   it("offers only registration on a self-hosted instance", () => {
     renderSignup(false);
     expect(screen.getByRole("button", { name: en.createAccount })).toBeVisible();

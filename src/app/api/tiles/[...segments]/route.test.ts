@@ -3,9 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "./route";
 
-const { mockGetViewer } = vi.hoisted(() => ({ mockGetViewer: vi.fn() }));
+const { mockGetViewer, mockGetInvite } = vi.hoisted(() => ({
+  mockGetViewer: vi.fn(),
+  mockGetInvite: vi.fn(),
+}));
 
 vi.mock("@/features/auth/lib/session", () => ({ getViewer: mockGetViewer }));
+vi.mock("@/supabase/server", () => ({ createSupabaseServerClient: () => ({}) }));
+vi.mock("@/features/members/services/MembersService", () => ({
+  createMembersService: () => ({ getInvite: mockGetInvite }),
+}));
 
 function createRequest(segments: string[]): NextRequest {
   return { url: `https://example.com/api/tiles/${segments.join("/")}.png` } as unknown as NextRequest;
@@ -33,6 +40,23 @@ describe("GET /api/tiles/[...segments]", () => {
     expect(res.status).toBe(401);
     await expect(res.json()).resolves.toEqual({ error: "Authentication required." });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a working invite", { title: "Rome" }, 200],
+    ["an invite that was turned off", null, 401],
+  ])("answers a visitor with %s", async (_name, invite, status) => {
+    mockGetViewer.mockResolvedValue(null);
+    mockGetInvite.mockResolvedValue(invite);
+    process.env.CARTO_KEY = "server-key";
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("tile"));
+    const segments = ["voyager", "3", "1", "2.png"];
+
+    const request = new Request("https://example.com/api/tiles/voyager/3/1/2.png?invite=token-1");
+    const res = await GET(request, { params: Promise.resolve({ segments }) });
+
+    expect(res.status).toBe(status);
+    expect(mockGetInvite).toHaveBeenCalledWith("token-1");
   });
 
   it("returns 400 when the segment count is wrong", async () => {

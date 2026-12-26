@@ -69,6 +69,8 @@ interface MapViewProps {
   selectedDayId?: string | null;
   /** ID of a panel that covers the start of the map. */
   coveredById?: string;
+  /** Lets a visitor without an account load the map of a shared trip. Its places do not open. */
+  inviteToken?: string;
 }
 
 export const MapView = React.memo(function MapView({
@@ -76,12 +78,15 @@ export const MapView = React.memo(function MapView({
   destCoords,
   selectedDayId = null,
   coveredById,
+  inviteToken,
 }: MapViewProps) {
   const t = useTranslations();
   const { resolvedTheme } = useTheme();
   const tileStyle = resolvedTheme === "dark" ? "dark_all" : "voyager";
   const [map, setMap] = useState<L.Map | null>(null);
   const [zoom, setZoom] = useState(0);
+  // On a phone the invite page scrolls, and a map that pans would catch the finger.
+  const fixed = inviteToken !== undefined && L.Browser.mobile;
   const attachMap = useCallback((instance: L.Map | null) => {
     setMap(instance);
     if (!instance) return;
@@ -129,6 +134,7 @@ export const MapView = React.memo(function MapView({
         center={center}
         zoom={visibleCoords.length ? 13 : 2}
         zoomControl={false}
+        dragging={!fixed}
         zoomDelta={0.25}
         zoomSnap={0.25}
         wheelDebounceTime={100}
@@ -142,7 +148,7 @@ export const MapView = React.memo(function MapView({
         {/* The key remounts the layer: Leaflet redraws a changed URL at a fractional zoom, which has no tiles. */}
         <TileLayer
           key={tileStyle}
-          url={`/api/tiles/${tileStyle}/{z}/{x}/{y}.png`}
+          url={`/api/tiles/${tileStyle}/{z}/{x}/{y}.png${inviteToken ? `?invite=${inviteToken}` : ""}`}
           attribution={tileAttribution}
           maxZoom={20}
         />
@@ -172,9 +178,11 @@ export const MapView = React.memo(function MapView({
                   alt={markerLabel}
                   position={position}
                   icon={icon}
-                  eventHandlers={{
-                    click: () => activityDialogHandle.openWithPayload({ activityId: activity.id }),
-                  }}>
+                  eventHandlers={
+                    inviteToken
+                      ? undefined
+                      : { click: () => activityDialogHandle.openWithPayload({ activityId: activity.id }) }
+                  }>
                   <LeafletTooltip className="font-sans text-xs/4" direction="top" offset={[0, -16]}>
                     {markerLabel}
                   </LeafletTooltip>
@@ -189,7 +197,7 @@ export const MapView = React.memo(function MapView({
           <p className="min-w-0 rounded-sm bg-card px-3 py-2 text-sm shadow-sm">{t("noMappedActivities")}</p>
         </div>
       )}
-      {map && (
+      {map && !fixed && (
         <div
           className={surfaceStyles({
             elevation: "raised",

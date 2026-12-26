@@ -11,8 +11,23 @@ export function dashboardPath(slug: string): string {
   return `/u/${slug}`;
 }
 
+/** The page of an invite link. The token in the address is what lets a visitor see the trip. */
+export function invitePath(token: string): string {
+  return `/invite/${token}`;
+}
+
 export function planPath(planId: string): string {
   return `/p/${planId}`;
+}
+
+/** Opens the trip and welcomes the person who just joined it. */
+export function joinedPlanPath(planId: string): string {
+  return `${planPath(planId)}?joined=1`;
+}
+
+/** The token of an address made by `invitePath`. */
+export function readInviteToken(path: string | null): string | null {
+  return path?.match(/^\/invite\/([^/?#]+)$/)?.[1] ?? null;
 }
 
 function withNext(path: string, nextPath: string | null): string {

@@ -4,6 +4,7 @@ import { validEmail } from "@/features/auth/lib/validEmail";
 import { createMembersService } from "@/features/members/services/MembersService";
 import { ShareTierSchema } from "@/features/members/types";
 
+import { authedProcedure } from "../../procedures/authedProcedure";
 import { planProcedure } from "../../procedures/planProcedure";
 import { router } from "../../trpc";
 
@@ -29,4 +30,7 @@ export const membersRouter = router({
   leave: planProcedure.mutation(({ ctx, input }) =>
     createMembersService(ctx.supabase).leavePlan(input.planId)
   ),
+  acceptInvite: authedProcedure
+    .input(z.object({ token: z.uuid() }))
+    .mutation(({ ctx, input }) => createMembersService(ctx.supabase).acceptInvite(input.token)),
 });

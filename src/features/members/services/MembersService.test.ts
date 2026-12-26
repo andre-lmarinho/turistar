@@ -17,6 +17,18 @@ const service = new MembersService(
 
 beforeEach(() => vi.resetAllMocks());
 
+it("reads an address that is not a token as an invite that does not work", async () => {
+  const fetchInvite = vi.fn();
+  const invites = new MembersService(
+    { fetchInvite } as unknown as MembersRepository,
+    { fetchPlanIdentity } as unknown as PlanRepository,
+    { fetchProfile } as unknown as ProfileRepository
+  );
+
+  await expect(invites.getInvite("not-a-token")).resolves.toBeNull();
+  expect(fetchInvite).not.toHaveBeenCalled();
+});
+
 describe("MembersService", () => {
   it.each([
     ["getMembers", () => service.getMembers("plan-1")],
