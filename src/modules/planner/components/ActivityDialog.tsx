@@ -9,7 +9,15 @@ import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/ho
 import type { AutocompletePlace } from "@/features/search/types";
 import { Button } from "@/ui/components/button";
 import { ArrowRight, Spinner } from "@/ui/components/display";
-import { Input, InputError, inputStyles, Label, labelStyles, Select } from "@/ui/components/inputs";
+import {
+  Input,
+  InputError,
+  InputField,
+  inputStyles,
+  Label,
+  labelStyles,
+  Select,
+} from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   createDialog,
@@ -18,8 +26,8 @@ import {
   DialogHeader,
 } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import { useMoney } from "../hooks/useMoney";
 import type { usePlannerDocument } from "../hooks/usePlannerDocument";
-import { CURRENCY_SYMBOL } from "../lib/currency";
 import { formatTripDay } from "../lib/tripDay";
 
 type ActivityDialogPayload = { activityId: string } | { dayId: string };
@@ -126,6 +134,7 @@ function ActivityEditor({
   const onClose = () => activityDialogHandle.close();
   const t = useTranslations();
   const format = useFormatter();
+  const { symbol } = useMoney();
   const [draft, setDraft] = useState(() => createDraft(activity));
   const [saveError, setSaveError] = useState<"title" | "number" | "save" | null>(null);
   const [isSelectingPlace, setIsSelectingPlace] = useState(false);
@@ -374,29 +383,23 @@ function ActivityEditor({
         </fieldset>
 
         <section>
-          <Label htmlFor="budget">{t("budgetLabel")}</Label>
-          <div className="relative">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 inset-s-2 flex items-center text-muted-foreground">
-              {CURRENCY_SYMBOL}
-            </span>
-            <Input
-              id="budget"
-              name="budget"
-              type="number"
-              value={draft.budget}
-              onChange={(event) => updateDraft({ budget: event.target.value })}
-              onBlur={autosave}
-              aria-label={t("budgetAmount")}
-              aria-invalid={saveError === "number" || undefined}
-              aria-describedby={saveError === "number" ? "activity-budget-error" : undefined}
-              min={0}
-              step="any"
-              inputMode="decimal"
-              className="ps-6 tabular-nums"
-            />
-          </div>
+          <InputField
+            id="budget"
+            name="budget"
+            label={t("budgetLabel")}
+            addOnPrefix={symbol}
+            type="number"
+            value={draft.budget}
+            onChange={(event) => updateDraft({ budget: event.target.value })}
+            onBlur={autosave}
+            aria-label={t("budgetAmount")}
+            aria-invalid={saveError === "number" || undefined}
+            aria-describedby={saveError === "number" ? "activity-budget-error" : undefined}
+            min={0}
+            step="any"
+            inputMode="decimal"
+            className="tabular-nums"
+          />
           {saveError === "number" ? (
             <InputError id="activity-budget-error" message={t("activityNumberInvalid")} />
           ) : null}

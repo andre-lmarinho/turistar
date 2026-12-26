@@ -16,6 +16,7 @@ type PlanRecord = PlanIdentity & {
   title: string | null;
   destination: string | null;
   description: string | null;
+  currency: string;
   startDate: string | null;
   endDate: string | null;
   latitude: number | null;
@@ -55,7 +56,7 @@ export class PlanRepository {
     const { data, error } = await this.client
       .from("plans")
       .select(
-        "id, title, user_id, start_date, end_date, destination_name, description, latitude, longitude, plan_members!left(user_id, tier)"
+        "id, title, user_id, start_date, end_date, destination_name, description, currency, latitude, longitude, plan_members!left(user_id, tier)"
       )
       .eq(column, value)
       .maybeSingle();
@@ -71,6 +72,7 @@ export class PlanRepository {
         title: data.title,
         destination: data.destination_name,
         description: data.description,
+        currency: data.currency,
         startDate: data.start_date,
         endDate: data.end_date,
         latitude: data.latitude,
@@ -100,6 +102,7 @@ export class PlanRepository {
   async createPlan(
     userId: string,
     { title, destination, startDate, endDate }: NewTrip,
+    currency: string,
     coverImage?: string
   ): Promise<string> {
     const { data, error } = await this.client
@@ -113,6 +116,7 @@ export class PlanRepository {
         _end_date: endDate,
         _user_id: userId,
         _cover_image: coverImage,
+        _currency: currency,
       })
       .single();
 
@@ -121,12 +125,16 @@ export class PlanRepository {
     return data.result_plan_id;
   }
 
-  async updatePlan(planId: string, { title, destination, description }: TripChanges): Promise<void> {
+  async updatePlan(
+    planId: string,
+    { title, destination, description, currency }: TripChanges
+  ): Promise<void> {
     const { error } = await this.client
       .from("plans")
       .update({
         ...(title !== undefined && { title }),
         ...(description !== undefined && { description: description || null }),
+        ...(currency !== undefined && { currency }),
         ...(destination && {
           destination_name: destination.name,
           destination_country: destination.country ?? null,

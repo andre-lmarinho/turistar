@@ -66,6 +66,7 @@ CREATE TABLE public.plans (
   latitude double precision,
   longitude double precision,
   description text,
+  currency text NOT NULL DEFAULT 'USD'::text CHECK (currency ~ '^[A-Z]{3}$'::text),
   CONSTRAINT plans_pkey PRIMARY KEY (id),
   CONSTRAINT plans_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
 );

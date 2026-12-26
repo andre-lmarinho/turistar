@@ -238,6 +238,7 @@ export type Database = {
           budget: number | null;
           cover_image: string | null;
           created_at: string;
+          currency: string;
           description: string | null;
           destination_country: string | null;
           destination_name: string | null;
@@ -255,6 +256,7 @@ export type Database = {
           budget?: number | null;
           cover_image?: string | null;
           created_at?: string;
+          currency?: string;
           description?: string | null;
           destination_country?: string | null;
           destination_name?: string | null;
@@ -271,6 +273,7 @@ export type Database = {
           budget?: number | null;
           cover_image?: string | null;
           created_at?: string;
+          currency?: string;
           description?: string | null;
           destination_country?: string | null;
           destination_name?: string | null;
@@ -338,6 +341,7 @@ export type Database = {
       create_full_plan: {
         Args: {
           _cover_image?: string;
+          _currency?: string;
           _dest_country?: string;
           _dest_lat?: number;
           _dest_long?: number;

@@ -20,6 +20,7 @@ import { PlannerTitle } from "./components/PlannerTitle";
 import { ShareDialog } from "./components/ShareDialog";
 import { TripMembers } from "./components/TripMembers";
 import { TripSettingsDialog } from "./components/TripSettingsDialog";
+import { TripCurrency } from "./hooks/useMoney";
 import { usePlannerDocument } from "./hooks/usePlannerDocument";
 import { useToday } from "./hooks/useToday";
 
@@ -38,7 +39,7 @@ const MODE_CONFIG = {
   overview: { labelKey: "itinerary", icon: "Calendar", visibility: "" },
   kanban: { labelKey: "modeBoard", icon: "Kanban", visibility: "max-md:hidden" },
   map: { labelKey: "modeMap", icon: "Map", visibility: "md:hidden" },
-  budget: { labelKey: "modeBudget", icon: "DollarSign", visibility: "" },
+  budget: { labelKey: "modeBudget", icon: "Wallet", visibility: "" },
 } as const satisfies Record<
   PlannerMode,
   { labelKey: string; icon: NonNullable<ButtonProps["icon"]>; visibility: string }
@@ -248,26 +249,30 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
             </>
           ) : null}
           <div className={mode === "budget" ? "min-h-0 min-w-0 flex-1" : "hidden"}>
-            <BudgetView
-              active={mode === "budget"}
-              planId={planId}
-              days={days}
-              initialEntries={experience.initialEntries}
-              hasPendingChanges={hasPendingChanges}
-            />
+            <TripCurrency value={trip.currency}>
+              <BudgetView
+                active={mode === "budget"}
+                planId={planId}
+                days={days}
+                initialEntries={experience.initialEntries}
+                hasPendingChanges={hasPendingChanges}
+              />
+            </TripCurrency>
           </div>
         </div>
       </div>
 
-      <ActivityDialog
-        days={days}
-        createActivity={createActivity}
-        updateActivity={updateActivity}
-        moveActivity={moveActivity}
-        deleteActivity={deleteActivity}
-        destCoords={destCoords}
-        onActivityDay={followActivity}
-      />
+      <TripCurrency value={trip.currency}>
+        <ActivityDialog
+          days={days}
+          createActivity={createActivity}
+          updateActivity={updateActivity}
+          moveActivity={moveActivity}
+          deleteActivity={deleteActivity}
+          destCoords={destCoords}
+          onActivityDay={followActivity}
+        />
+      </TripCurrency>
     </main>
   );
 }

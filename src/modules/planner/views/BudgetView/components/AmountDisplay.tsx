@@ -1,8 +1,6 @@
 "use client";
 
-import { useFormatter } from "next-intl";
-
-import { CURRENCY_SYMBOL, formatAmount, formatMoney } from "../../../lib/currency";
+import { useMoney } from "../../../hooks/useMoney";
 
 interface AmountDisplayProps {
   value: number;
@@ -11,7 +9,8 @@ interface AmountDisplayProps {
 }
 
 export function AmountDisplay({ value, label, variant = "compact" }: AmountDisplayProps) {
-  const format = useFormatter();
+  const money = useMoney();
+  const { symbol, amount } = money.split(value);
   const isHero = variant === "hero";
 
   return (
@@ -21,7 +20,7 @@ export function AmountDisplay({ value, label, variant = "compact" }: AmountDispl
           ? "inline-flex min-w-0 items-baseline gap-1 text-3xl/tight font-semibold tracking-tight tabular-nums sm:text-5xl/tight"
           : "inline-flex min-w-0 items-baseline gap-1 text-base/6 font-semibold tabular-nums"
       }>
-      <span className="sr-only">{`${label}: ${formatMoney(format, value)}`}</span>
+      <span className="sr-only">{`${label}: ${money.format(value)}`}</span>
       <span
         aria-hidden="true"
         className={
@@ -29,10 +28,10 @@ export function AmountDisplay({ value, label, variant = "compact" }: AmountDispl
             ? "text-xl font-medium text-muted-foreground sm:text-2xl"
             : "text-sm font-medium text-muted-foreground"
         }>
-        {CURRENCY_SYMBOL}
+        {symbol}
       </span>
       <span aria-hidden="true" className="min-w-0 wrap-anywhere">
-        {formatAmount(format, value)}
+        {amount}
       </span>
     </span>
   );

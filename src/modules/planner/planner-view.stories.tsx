@@ -12,6 +12,7 @@ const experience: PlannerExperience = {
   destination: "Lisbon",
   title: "Lisbon with friends",
   description: null,
+  currency: "EUR",
   coordinates: lisbon,
   viewerUserId: "owner",
   isDemo: false,

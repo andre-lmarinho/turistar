@@ -27,6 +27,7 @@ type PlanState = {
 type PlanMemberTier = Database["public"]["Enums"]["plan_member_tier"];
 
 type PlanRow = {
+  currency: string;
   description: string | null;
   cover_image: string | null;
   id: string;
@@ -346,6 +347,7 @@ class MockSupabaseClientImpl {
         public_slug: this.plan.public_slug,
         title: this.plan.title,
         description: null,
+        currency: "USD",
         cover_image: null,
         user_id: DEFAULT_OWNER_ID,
         budget: null,

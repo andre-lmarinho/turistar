@@ -28,12 +28,15 @@ export const TripChangesSchema = z
     title: TitleSchema.optional(),
     description: z.string().trim().max(MAX_DESCRIPTION_LENGTH).nullable().optional(),
     destination: DestinationSchema.optional(),
+    /** An ISO 4217 code. */
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional(),
   })
-  .refine(
-    ({ title, description, destination }) =>
-      title !== undefined || description !== undefined || destination !== undefined,
-    { message: "At least one plan field must be provided." }
-  );
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    message: "At least one plan field must be provided.",
+  });
 
 export type TripChanges = z.infer<typeof TripChangesSchema>;
 
@@ -59,6 +62,7 @@ export type PlannerExperience = {
   title: string;
   destination: string;
   description: string | null;
+  currency: string;
   coordinates: { lat: number; lng: number } | null;
   viewerUserId: string;
   isDemo: boolean;

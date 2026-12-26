@@ -37,6 +37,7 @@ export class PlanService {
       title: displayTitle(plan),
       destination: plan.destination ?? "",
       description: plan.description,
+      currency: plan.currency,
       coordinates:
         plan.latitude !== null && plan.longitude !== null
           ? { lat: plan.latitude, lng: plan.longitude }
@@ -78,7 +79,7 @@ export class PlanService {
     };
   }
 
-  async createPlan(trip: NewTrip): Promise<{ planId: string }> {
+  async createPlan(trip: NewTrip, currency: string): Promise<{ planId: string }> {
     if (trip.startDate > trip.endDate) {
       throw new ApplicationError("BAD_REQUEST", "createPlan: start date must be on or before end date.");
     }
@@ -91,7 +92,7 @@ export class PlanService {
         })
       : null;
 
-    return { planId: await this.repo.createPlan(this.viewer.id, trip, place?.imageUrl) };
+    return { planId: await this.repo.createPlan(this.viewer.id, trip, currency, place?.imageUrl) };
   }
 
   async updatePlan(planId: string, changes: TripChanges): Promise<void> {

@@ -133,6 +133,7 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
         public_slug: "edited-demo-url",
         cover_image: "edited",
         description: "Edited",
+        currency: "JPY",
         destination_name: "Edited",
         budget: 999,
       })
@@ -175,12 +176,12 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
     const { data: restored, error } = await admin
       .from("plans")
       .select(
-        "id, title, description, budget, public_slug, cover_image, destination_name, destination_country, latitude, longitude, start_date, end_date"
+        "id, title, description, currency, budget, public_slug, cover_image, destination_name, destination_country, latitude, longitude, start_date, end_date"
       )
       .eq("id", baseline.plan_id)
       .single();
     expect(error).toBeNull();
-    expect(restored).toMatchObject({ description: null, ...metadata });
+    expect(restored).toMatchObject({ description: null, currency: "USD", ...metadata });
     expect(restored?.start_date).toBe(format(addDays(parseISO(today), Number(offset)), "yyyy-MM-dd"));
     const { data: snapshot, error: snapshotError } = await admin
       .from("plan_snapshots")

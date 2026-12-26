@@ -9,6 +9,7 @@ it("patches settings independently and prevents writes from outside the trip", a
   const member = await signup();
   const outsider = await signup();
   const planId = await createPlan(owner.client);
+  expect(await new PlanRepository(owner.client).fetchPlan("id", planId)).toMatchObject({ currency: "BRL" });
   const memberEmail = member.data.user?.email;
   if (!memberEmail) throw new Error("Member fixture signup returned no email.");
   const { error: addMemberError } = await owner.client.rpc("add_plan_member_by_email", {
@@ -21,13 +22,16 @@ it("patches settings independently and prevents writes from outside the trip", a
   await new PlanRepository(member.client).updatePlan(planId, {
     title: "Renamed by member",
     description: "Member notes",
+    currency: "EUR",
     destination: { name: "Member destination", latitude: 0, longitude: 12, country: "EC" },
   });
 
   const repo = new PlanRepository(owner.client);
+  await expect(repo.updatePlan(planId, { currency: "euro" })).rejects.toThrow("updatePlan");
   expect(await repo.fetchPlan("id", planId)).toMatchObject({
     title: "Renamed by member",
     description: "Member notes",
+    currency: "EUR",
     destination: "Member destination",
     latitude: 0,
     longitude: 12,

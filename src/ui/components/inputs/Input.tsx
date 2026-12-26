@@ -25,6 +25,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
     addOnPrefix,
     addOnSuffix,
     type = "text",
+    style,
     ...passThrough
   } = props;
   const fieldName = name ?? "";
@@ -54,7 +55,10 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         <Input
           {...sharedInputProps}
           ref={ref}
-          className={cn(addOnPrefix && "ps-8", addOnSuffix && "pe-12", className)}
+          className={cn(addOnSuffix && "pe-12", className)}
+          style={
+            addOnPrefix ? { ...style, paddingInlineStart: `calc(${addOnPrefix.length}ch + 1.5rem)` } : style
+          }
         />
         {addOnSuffix ? (
           <div className="absolute inset-y-0 inset-e-2 flex items-center">{addOnSuffix}</div>

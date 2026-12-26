@@ -2,17 +2,17 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
 import type { DateRange } from "react-day-picker";
-import { useForm, useWatch } from "react-hook-form";
+import { useController, useForm, useWatch } from "react-hook-form";
 import { MAX_DESCRIPTION_LENGTH, type PlannerExperience } from "@/features/plan/types";
 import { DestinationField, destinationShortName } from "@/features/search/components/DestinationField";
 import type { Destination } from "@/features/search/types";
 import { HOME_PATH } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
-import { DateRangePicker, Form, inputStyles, Label } from "@/ui/components/inputs";
+import { DateRangePicker, Form, inputStyles, Label, Select } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   Dialog,
@@ -22,8 +22,9 @@ import {
   toast,
 } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import { currencyOptions } from "../lib/currency";
 
-type SettingsValues = { destination: Destination; description: string };
+type SettingsValues = { destination: Destination; currency: string; description: string };
 
 type Props = {
   trip: PlannerExperience;
@@ -37,6 +38,8 @@ type Props = {
 /** The trip name is not here: it is edited in the planner header, behind this dialog. */
 export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSaved, onClose }: Props) {
   const t = useTranslations();
+  const locale = useLocale();
+  const currencies = useMemo(() => currencyOptions(locale), [locale]);
   const router = useRouter();
   const [dateDraft, setDateDraft] = useState<{ range: DateRange | null } | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -47,17 +50,23 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
     mode: "onChange",
     defaultValues: {
       destination: { name: trip.destination },
+      currency: trip.currency,
       description: trip.description ?? "",
     },
   });
   const { isDirty, isSubmitting } = form.formState;
   const destination = useWatch({ control: form.control, name: "destination" });
+  const currency = useController({ control: form.control, name: "currency" });
   const busy = isSubmitting || remove.isPending;
   const datesValid = dateDraft === null || Boolean(dateDraft.range?.from && dateDraft.range.to && !datesBusy);
   const valid = Boolean(destinationShortName(destination)) && datesValid;
   const dirty = isDirty || dateDraft !== null;
 
-  async function saveDetails({ destination: nextDestination, description }: SettingsValues) {
+  async function saveDetails({
+    destination: nextDestination,
+    currency: nextCurrency,
+    description,
+  }: SettingsValues) {
     const saved = form.formState.defaultValues;
     const name = nextDestination.name.trim();
     const { latitude, longitude, country } = nextDestination;
@@ -66,16 +75,19 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
       latitude !== saved.destination.latitude ||
       longitude !== saved.destination.longitude ||
       country !== saved.destination.country;
+    const currencyChanged = nextCurrency !== saved?.currency;
     const descriptionChanged = description !== saved?.description;
     const nextDescription = description.trim() || null;
-    if (!destinationChanged && !descriptionChanged) return;
+    if (!destinationChanged && !currencyChanged && !descriptionChanged) return;
 
     await update.mutateAsync({
       planId: trip.planId,
       destination: destinationChanged ? { ...nextDestination, name } : undefined,
+      currency: currencyChanged ? nextCurrency : undefined,
       description: descriptionChanged ? nextDescription : undefined,
     });
     onSaved({
+      ...(currencyChanged && { currency: nextCurrency }),
       ...(descriptionChanged && { description: nextDescription }),
       ...(destinationChanged && {
         destination: name,
@@ -83,7 +95,11 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
           latitude !== undefined && longitude !== undefined ? { lat: latitude, lng: longitude } : null,
       }),
     });
-    form.reset({ destination: { ...nextDestination, name }, description: nextDescription ?? "" });
+    form.reset({
+      destination: { ...nextDestination, name },
+      currency: nextCurrency,
+      description: nextDescription ?? "",
+    });
   }
 
   async function save(values: SettingsValues) {
@@ -128,6 +144,26 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
             {dateDraft ? (
               <p id="date-change-hint" role="status" className="mt-1 text-xs text-muted-foreground">
                 {t("tripDatesHint")}
+              </p>
+            ) : null}
+          </div>
+          <div>
+            <Select
+              name={currency.field.name}
+              value={currency.field.value}
+              onValueChange={(value) => value && currency.field.onChange(value)}
+              disabled={busy}
+              label={t("currency")}
+              options={currencies}
+              triggerProps={{
+                ref: currency.field.ref,
+                onBlur: currency.field.onBlur,
+                "aria-describedby": currency.fieldState.isDirty ? "currency-change-hint" : undefined,
+              }}
+            />
+            {currency.fieldState.isDirty ? (
+              <p id="currency-change-hint" role="status" className="mt-1 text-xs text-muted-foreground">
+                {t("currencyHint")}
               </p>
             ) : null}
           </div>
