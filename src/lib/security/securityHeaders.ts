@@ -18,7 +18,7 @@ export function buildCsp({
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${IMAGE_ORIGINS.join(" ")}`,
     "font-src 'self' data:",
-    "frame-src https://vercel.live https://www.youtube-nocookie.com",
+    "frame-src https://vercel.live",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

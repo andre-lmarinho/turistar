@@ -7,7 +7,14 @@ import { useEffect } from "react";
 
 import { isDemoUser } from "@/features/demo/lib/demo";
 import { POSTHOG_API_HOST } from "@/lib/security/analyticsHosts";
-import { DEMO_PATH } from "@/lib/urls/paths";
+import {
+  buildForgotPasswordHref,
+  buildLoginHref,
+  buildSignupHref,
+  DEMO_PATH,
+  dashboardPath,
+  planPath,
+} from "@/lib/urls/paths";
 import { supabase } from "@/supabase/client";
 
 const PROJECT_TOKEN = process.env.NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN;
@@ -16,13 +23,11 @@ type PageGroup = "auth_home" | "planner";
 
 function getPageGroup(pathname: string): PageGroup | null {
   if (
-    pathname === "/" ||
-    pathname === "/login" ||
-    pathname === DEMO_PATH ||
-    pathname.startsWith("/forgot-password")
+    [buildSignupHref(), buildLoginHref(), DEMO_PATH].includes(pathname) ||
+    pathname.startsWith(buildForgotPasswordHref())
   )
     return "auth_home";
-  if (pathname.startsWith("/u/") || pathname.startsWith("/p/")) return "planner";
+  if (pathname.startsWith(dashboardPath("")) || pathname.startsWith(planPath(""))) return "planner";
   return null;
 }
 
@@ -30,7 +35,6 @@ function isAnalyticsDisabled(): boolean {
   return window.localStorage.getItem("turistar.analytics.disabled") === "1";
 }
 
-// Any of the effects below can be the first to need the SDK, so each one initializes it.
 function ensureAnalytics(): boolean {
   if (!PROJECT_TOKEN || isAnalyticsDisabled()) return false;
   if (posthog.__loaded) return true;

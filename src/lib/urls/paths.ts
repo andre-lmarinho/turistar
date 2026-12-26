@@ -31,7 +31,6 @@ export function buildForgotPasswordHref(nextPath: string | null = null): string 
   return withNext("/forgot-password", nextPath);
 }
 
-/** The link in the reset email. */
 export function buildResetPasswordUrl(origin: string, nextPath: string | null = null): string {
   return `${origin}${withNext("/forgot-password/reset", nextPath)}`;
 }
