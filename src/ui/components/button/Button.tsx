@@ -22,12 +22,11 @@ export function Button({
   const Icon = icon && icons[icon];
   return (
     <BaseButton
-      data-slot="button"
       {...props}
       type={type}
       aria-busy={loading}
-      aria-disabled={props["aria-disabled"] ?? (loading || undefined)}
-      className={cn(buttonStyles({ variant: variant ?? "primary", typography }), className)}>
+      aria-disabled={loading || undefined}
+      className={cn(buttonStyles({ variant, typography }), className)}>
       {loading ? (
         <Spinner className="size-4" />
       ) : (

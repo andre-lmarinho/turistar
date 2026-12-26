@@ -1,4 +1,3 @@
-export * from "./Calendar";
 export * from "./DateRangePicker";
 export { EmailField } from "./EmailField";
 export { FieldErrorMessage } from "./FieldErrorMessage";
@@ -6,7 +5,7 @@ export { Form } from "./Form";
 export { Input, InputField } from "./Input";
 export { InputError } from "./InputError";
 export { inputStyles } from "./inputStyles";
-export { Label } from "./Label";
+export { Label, labelStyles } from "./Label";
 export { PasswordField } from "./PasswordField";
 export * from "./Select";
 export type { InputFieldProps, InputProps } from "./types";

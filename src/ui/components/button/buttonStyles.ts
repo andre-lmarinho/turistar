@@ -6,7 +6,6 @@ const buttonLayout =
 export const ghostStyles =
   "hover:bg-interactive-hover disabled:hover:bg-transparent aria-disabled:hover:bg-transparent";
 
-/** How anything clickable answers to hover, focus, and press. */
 export const interactionStyles = [
   "cursor-pointer",
   "motion-safe:not-disabled:not-aria-disabled:active:scale-99",
@@ -40,3 +39,6 @@ export const buttonStyles = cva([buttonLayout, interactionStyles], {
     variant: "primary",
   },
 });
+
+export const toggleStyles =
+  "aria-pressed:bg-selection aria-pressed:text-selection-foreground aria-pressed:hover:bg-selection-hover";

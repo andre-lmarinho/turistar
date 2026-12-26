@@ -13,8 +13,11 @@ const nextConfig: NextConfig = {
   output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   reactStrictMode: true,
   poweredByHeader: false,
-  productionBrowserSourceMaps: false,
   pageExtensions: ["ts", "tsx", "js", "jsx", "md", "mdx"],
+  turbopack: {
+    // Turbopack's CSS parser does not know ::scroll-button yet. It keeps the rules and only warns.
+    ignoreIssue: [{ path: "**/DayNavigation.module.css", description: /scroll-button/ }],
+  },
   images: {
     remotePatterns: [...OPTIMIZED_IMAGE_HOSTS],
   },
