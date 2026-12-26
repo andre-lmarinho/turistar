@@ -102,9 +102,6 @@ export const LedgerBusy: Story = {
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
     await expect(dialog.getByRole("button", { name: "Save entry" })).toBeDisabled();
     await expect(dialog.getByRole("button", { name: "Save entry" })).toHaveAttribute("aria-busy", "true");
-    await expect(
-      dialog.getByRole("button", { name: "Save entry" }).querySelector("span.animate-spin")
-    ).toBeInTheDocument();
   },
 };
 

@@ -3,9 +3,9 @@
 import { useFormatter, useTranslations } from "next-intl";
 
 import { CATEGORY_KEYS } from "@/features/budget/types";
-import { CURRENCY_SYMBOL } from "../../../lib/currency";
+import { formatMoney } from "../../../lib/currency";
 import { CATEGORY_META } from "../lib/categoryPresentation";
-import { type CategoryTotals, formatAmount } from "../lib/money";
+import type { CategoryTotals } from "../lib/money";
 
 interface Props {
   totals: CategoryTotals;
@@ -37,8 +37,7 @@ export function CategoryBreakdown({ totals, total }: Props) {
                 <span className="wrap-anywhere text-sm">{label}</span>
               </span>
               <span className="wrap-anywhere text-sm font-medium tabular-nums">
-                {CURRENCY_SYMBOL}
-                {formatAmount(format, value)}
+                {formatMoney(format, value)}
               </span>
             </div>
             <div

@@ -22,7 +22,6 @@ function createLedger(
     saveEntry: vi.fn(overrides.saveEntry ?? (() => Promise.resolve(true))),
     removeEntry: vi.fn(overrides.removeEntry ?? (() => Promise.resolve(true))),
     isBusy: false,
-    isPending: false,
   };
 }
 
@@ -184,6 +183,11 @@ it.each([true, false])("confirms before deleting an expense (deleted: %s)", asyn
   fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
   expect(ledger.removeEntry).not.toHaveBeenCalled();
 
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  expect(ledger.removeEntry).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   const confirmation = within(await screen.findByRole("alertdialog"));
   fireEvent.click(confirmation.getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(ledger.removeEntry).toHaveBeenCalledWith(entry.id));

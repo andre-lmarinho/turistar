@@ -39,7 +39,6 @@ const EMPTY_DRAFT: ExpenseDraft = {
   day: "",
 };
 
-/** Opens the dialog in edit mode when a payload is provided. */
 export const { handle: expenseDialogHandle, Trigger: ExpenseDialogTrigger } = createDialog<Entry>();
 
 interface ExpenseDialogProps {
@@ -64,7 +63,6 @@ export function ExpenseDialog({ ledger, days }: ExpenseDialogProps) {
               closeDisabled={ledger.isBusy}
             />
             <ExpenseFormBody
-              // Remount the form on each opening so it uses the current entry as its default values.
               key={payload?.id ?? "new"}
               initialValues={payload ? toDraft(payload, format) : EMPTY_DRAFT}
               days={days}
@@ -183,23 +181,19 @@ function ExpenseFormBody({
             }}
           />
         </div>
-        <div className="relative">
-          <span className="text-muted-foreground pointer-events-none absolute top-7 inset-s-3 z-10 flex h-8.5 items-center">
-            {CURRENCY_SYMBOL}
-          </span>
-          <InputField
-            id={`amount-${idSuffix}`}
-            label={t("amountLabel")}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            className="ps-8 text-end font-semibold tabular-nums"
-            readOnly={isLocked}
-            {...register("amount", {
-              validate: (value) => parseAmount(value) > 0 || "expenseAmountInvalid",
-            })}
-          />
-        </div>
+        <InputField
+          id={`amount-${idSuffix}`}
+          addOnPrefix={CURRENCY_SYMBOL}
+          label={t("amountLabel")}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          className="text-end font-semibold tabular-nums"
+          readOnly={isLocked}
+          {...register("amount", {
+            validate: (value) => parseAmount(value) > 0 || "expenseAmountInvalid",
+          })}
+        />
       </div>
 
       <div>
