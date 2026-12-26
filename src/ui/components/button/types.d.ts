@@ -8,10 +8,14 @@ export type ButtonProps = React.ComponentProps<typeof BaseButton> &
   VariantProps<typeof buttonStyles> & {
     icon?: keyof typeof icons;
     iconClassName?: string;
+    /** Shows progress only. The caller ignores repeated clicks. */
     loading?: boolean;
   };
 
-export type IconButtonProps = Omit<ButtonProps, "aria-label" | "children" | "className" | "typography"> & {
+export type IconButtonProps = Omit<
+  ButtonProps,
+  "aria-label" | "children" | "className" | "typography" | "variant"
+> & {
   icon: keyof typeof icons;
   label: string;
   tooltip?: string;

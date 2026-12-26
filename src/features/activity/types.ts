@@ -11,14 +11,13 @@ export const ActivitySchema = z.object({
   startTime: z.string().optional(),
   imageUrl: z.string().optional(),
   budget: z.number().optional(),
-  category: z.string().optional(),
   latitude: z.number().optional(),
   longitude: z.number().optional(),
-  placeId: z.string().optional(),
 });
 
 export type Activity = z.infer<typeof ActivitySchema>;
 
+/** The database reads `id` as a date and counts `activities` in the saved snapshot. */
 export const DayPlanSchema = z.object({
   /** ISO date string (YYYY-MM-DD) */
   id: z.string(),
