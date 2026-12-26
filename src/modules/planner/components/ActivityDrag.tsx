@@ -10,14 +10,18 @@ import { getActivityEndTime } from "@/features/activity/lib/schedule";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { PlacePhoto } from "@/features/search/components/PlacePhoto";
-import { Button, IconButton } from "@/ui/components/button";
+import { Button, buttonStyles, IconButton } from "@/ui/components/button";
 import { GripVertical, surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 import { useDragHandlers } from "../hooks/useDragHandlers";
+import { useNow } from "../hooks/useToday";
+import { directionsUrl } from "../lib/directions";
 import { activityCollisionDetection } from "../lib/dragUtils";
+import { NO_PROGRESS, tripProgress } from "../lib/tripProgress";
 import { ActivityDialogTrigger } from "./ActivityDialog";
 
 const DropDestination = createContext<ActivityDestination | null>(null);
+const Progress = createContext(NO_PROGRESS);
 
 export function ActivityDrag({
   id,
@@ -32,6 +36,7 @@ export function ActivityDrag({
 }) {
   const { activeId, destination, sensors, handleDragStart, handleDragOver, handleDragEnd, handleDragCancel } =
     useDragHandlers(days, onActivityMove);
+  const progress = tripProgress(days, useNow());
   const activeActivity = activeId
     ? days.flatMap((day) => day.activities).find((activity) => activity.id === activeId)
     : undefined;
@@ -46,7 +51,9 @@ export function ActivityDrag({
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}>
-      <DropDestination.Provider value={destination}>{children}</DropDestination.Provider>
+      <Progress.Provider value={progress}>
+        <DropDestination.Provider value={destination}>{children}</DropDestination.Provider>
+      </Progress.Provider>
       <DragOverlay dropAnimation={null} style={{ pointerEvents: "none" }}>
         {activeActivity && (
           <div
@@ -70,6 +77,9 @@ export function ActivityDrag({
 export function ActivityList({ day, single }: { day: DayPlan; single: boolean }) {
   const t = useTranslations();
   const destination = useContext(DropDestination);
+  const { next } = useContext(Progress);
+  // One main action at a time: the way to the next activity comes before a new one.
+  const addFirst = single && !(next && day.activities.includes(next) && directionsUrl(next));
   const { setNodeRef } = useDroppable({ id: day.id });
   const showIndicator = destination?.toDayId === day.id;
 
@@ -88,9 +98,9 @@ export function ActivityList({ day, single }: { day: DayPlan; single: boolean })
         {showIndicator && !destination.beforeActivityId && <DropIndicator />}
         <ActivityDialogTrigger
           payload={{ dayId: day.id }}
-          render={<Button icon="Plus" variant={single ? "primary" : "ghost"} />}
+          render={<Button icon="Plus" variant={addFirst ? "primary" : "ghost"} />}
           data-testid="add-activity"
-          className={cn("w-full", !single && "justify-start")}>
+          className={cn("w-full", !addFirst && "justify-start")}>
           {t("addActivity")}
         </ActivityDialogTrigger>
       </div>
@@ -101,6 +111,9 @@ export function ActivityList({ day, single }: { day: DayPlan; single: boolean })
 function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBefore: boolean }) {
   const t = useTranslations();
   const reorder = t("reorderActivity");
+  const { past, next } = useContext(Progress);
+  const isNext = activity === next;
+  const directions = isNext ? directionsUrl(activity) : null;
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useSortable({
     id: activity.id,
   });
@@ -111,7 +124,7 @@ function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBe
       data-no-drag-scroll
       onPointerDown={(event) => listeners?.onPointerDown?.(event)}
       className={cn(
-        "relative flex min-w-0 cursor-grab items-center gap-1 pe-2 touch-pan-y active:cursor-grabbing",
+        "relative flex min-w-0 cursor-grab flex-wrap items-center gap-1 pe-2 touch-pan-y active:cursor-grabbing",
         "bg-card hover:bg-interactive-hover focus-within:bg-interactive-hover",
         isDragging && "opacity-50"
       )}>
@@ -119,7 +132,11 @@ function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBe
       <ActivityDialogTrigger
         payload={{ activityId: activity.id }}
         className="flex min-w-0 flex-1 cursor-pointer rounded-md py-2 ps-3 text-start focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-        <ActivityContent activity={activity} />
+        <ActivityContent
+          activity={activity}
+          label={isNext ? t("nextActivity") : undefined}
+          past={past.has(activity.id)}
+        />
       </ActivityDialogTrigger>
       <IconButton
         icon="GripVertical"
@@ -131,25 +148,53 @@ function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBe
         data-testid="activity-drag-handle"
         className="size-4 min-h-8 min-w-8 cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
       />
+      {directions && (
+        <a
+          href={directions}
+          target="_blank"
+          rel="noopener noreferrer"
+          draggable={false}
+          onPointerDown={(event) => event.stopPropagation()}
+          className={buttonStyles({ className: "mb-3 ms-3 me-1 basis-full" })}>
+          {t("directions")}
+        </a>
+      )}
     </article>
   );
 }
 
-export function ActivityContent({ activity }: { activity: Activity }) {
+export function ActivityContent({
+  activity,
+  label,
+  past = false,
+}: {
+  activity: Activity;
+  label?: string;
+  past?: boolean;
+}) {
   const { title, startTime, duration, address } = activity;
   const endTime = startTime && duration ? getActivityEndTime(startTime, String(duration)) : "";
   const time = endTime ? `${startTime}–${endTime}` : startTime;
 
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-3">
+    <span
+      className={cn(
+        "flex min-w-0 flex-1 items-center gap-3",
+        past && "text-muted-foreground [&_img]:opacity-50"
+      )}>
       <PlacePhoto src={activity.imageUrl} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
+        {label && <span className="text-xs font-semibold">{label}</span>}
         <span className="line-clamp-2 text-sm/5 font-medium" title={title}>
           {title}
         </span>
         {(address || time) && (
           <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-            {time && <span className="shrink-0 font-medium text-foreground tabular-nums">{time}</span>}
+            {time && (
+              <span className={cn("shrink-0 font-medium tabular-nums", !past && "text-foreground")}>
+                {time}
+              </span>
+            )}
             {address && (
               <span className="min-w-0 truncate" title={address}>
                 {address}

@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import en from "@/i18n/locales/en.json";
 import pt from "@/i18n/locales/pt-BR.json";
@@ -128,4 +128,34 @@ it("changes the date language without shifting the trip day in a western timezon
     </NextIntlClientProvider>
   );
   expect(screen.getByRole("button", { name: "Dia 1, 5 de jul." })).toBeInTheDocument();
+});
+
+describe("during the trip", () => {
+  afterEach(() => vi.useRealTimers());
+
+  const today: DayPlan = {
+    ...days[0],
+    activities: [
+      { id: "museum", title: "Museum", startTime: "10:00", duration: 1, latitude: 38.7, longitude: -9.1 },
+      { id: "lunch", title: "Lunch", startTime: "13:00" },
+    ],
+  };
+
+  it("points to the next activity and moves on with the clock", () => {
+    vi.useFakeTimers({ now: new Date("2021-07-05T10:14:55") });
+    render(
+      <TripView selectedDayId={today.id} onSelectDay={vi.fn()} days={[today]} onActivityMove={vi.fn()} />
+    );
+    const [museum, lunch] = screen.getAllByRole("article");
+    expect(within(museum).getByRole("button", { name: /^Next\s*Museum/ })).toBeInTheDocument();
+    expect(within(museum).getByRole("link", { name: "Directions" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("destination=38.7%2C-9.1")
+    );
+
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(within(lunch).getByText("Next")).toBeInTheDocument();
+    expect(within(museum).queryByText("Next")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Directions" })).not.toBeInTheDocument();
+  });
 });
