@@ -57,6 +57,22 @@ export function usePlanMembers(planId: string, enabled: boolean) {
     })
   );
 
+  const createLinkMutation = useMutation(
+    trpc.viewer.members.createInviteLink.mutationOptions({
+      onSuccess: ({ inviteToken }) => {
+        queryClient.setQueryData(membersKey, (current) => current && { ...current, inviteToken });
+      },
+    })
+  );
+
+  const deleteLinkMutation = useMutation(
+    trpc.viewer.members.deleteInviteLink.mutationOptions({
+      onSuccess: () => {
+        queryClient.setQueryData(membersKey, (current) => current && { ...current, inviteToken: null });
+      },
+    })
+  );
+
   const leaveMutation = useMutation(
     trpc.viewer.members.leave.mutationOptions({
       onSuccess: () => {
@@ -72,10 +88,14 @@ export function usePlanMembers(planId: string, enabled: boolean) {
       addMutation.isPending ||
       updateMutation.isPending ||
       removeMutation.isPending ||
+      createLinkMutation.isPending ||
+      deleteLinkMutation.isPending ||
       leaveMutation.isPending,
     addMember: addMutation,
     updateTier: updateMutation,
     removeMember: removeMutation,
+    createInviteLink: createLinkMutation,
+    deleteInviteLink: deleteLinkMutation,
     leave: leaveMutation,
   };
 }

@@ -2,16 +2,18 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
+import { flushSync } from "react-dom";
 import { type UseFormReturn, useController, useForm, useWatch } from "react-hook-form";
 import { validEmail } from "@/features/auth/lib/validEmail";
 import { usePlanMembers } from "@/features/members/hooks/usePlanMembers";
 import { type MemberRowPolicyInput, resolveMemberRowPolicy } from "@/features/members/lib/memberPolicy";
 import { type ShareTier, ShareTierSchema } from "@/features/members/types";
 import type { PlannerExperience } from "@/features/plan/types";
+import { invitePath } from "@/lib/urls/paths";
 import { getErrorCode } from "@/trpc/errorCode";
 import { Button } from "@/ui/components/button";
 import { Avatar, Spinner } from "@/ui/components/display";
-import { EmailField, Form, InputError, Select } from "@/ui/components/inputs";
+import { EmailField, Form, InputError, InputField, Select } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   Dialog,
@@ -40,6 +42,7 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
   const { planId, canManageMembers, viewerUserId, isDemo } = trip;
   const t = useTranslations();
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
   const members = usePlanMembers(planId, !isDemo);
   const inviteForm = useForm<InviteFormValues>({ defaultValues: { email: "", tier: "member" } });
   const inviteEmail = useWatch({ control: inviteForm.control, name: "email" });
@@ -59,13 +62,28 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
           description={t("sharePlannerDescription")}
           closeDisabled={members.isMutating}
         />
-        <div className="grid gap-4 p-4 sm:p-5">
+        <div className="grid grid-cols-1 gap-8 p-4 sm:p-5">
           {isDemo || !canManageMembers ? (
             <p className="text-sm text-muted-foreground">
               {t(isDemo ? "demoActionUnavailable" : "onlyAdminsInvite")}
             </p>
           ) : (
-            <InviteForm planId={planId} members={members} form={inviteForm} />
+            <div className="space-y-4">
+              <InviteLink planId={planId} members={members} />
+              {emailOpen ? (
+                <InviteForm planId={planId} members={members} form={inviteForm} />
+              ) : (
+                <Button
+                  variant="ghost"
+                  className="w-full"
+                  onClick={() => {
+                    flushSync(() => setEmailOpen(true));
+                    inviteForm.setFocus("email");
+                  }}>
+                  {t("inviteByEmail")}
+                </Button>
+              )}
+            </div>
           )}
           {!isDemo && (
             <MembersSection
@@ -84,6 +102,88 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
         onConfirm={onClose}
       />
     </Dialog>
+  );
+}
+
+function inviteUrl(token: string): string {
+  return `${window.location.origin}${invitePath(token)}`;
+}
+
+function InviteLink({ planId, members }: { planId: string; members: ReturnType<typeof usePlanMembers> }) {
+  const t = useTranslations();
+  const { data, isMutating, createInviteLink, deleteInviteLink } = members;
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [lastCopy, setLastCopy] = useState<{ token: string; copied: boolean } | null>(null);
+  // Removing a member also turns the link off, and then the last copy no longer counts.
+  const token = data?.inviteToken;
+  const copy = lastCopy?.token === token ? lastCopy : null;
+
+  async function copyLink() {
+    setLastCopy(null);
+    // The server answers with the current link. Another admin may have replaced the one loaded here.
+    const created = createInviteLink.mutateAsync({ planId });
+    let copied = true;
+    try {
+      // Safari accepts a copy only during the tap itself, so the clipboard gets the link as a promise.
+      const text = created.then(
+        ({ inviteToken }) => new Blob([inviteUrl(inviteToken)], { type: "text/plain" })
+      );
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
+    } catch {
+      copied = false;
+    }
+    try {
+      setLastCopy({ token: (await created).inviteToken, copied });
+    } catch {
+      toast.error(t("inviteLinkFailed"));
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <Button
+        icon={copy?.copied ? "Check" : "Link2"}
+        typography="prominent"
+        className="w-full"
+        loading={createInviteLink.isPending}
+        disabled={!data || isMutating}
+        onClick={() => void copyLink()}>
+        {t("copyInviteLink")}
+      </Button>
+      <output className="block text-sm font-medium empty:hidden">
+        {copy?.copied ? t("inviteLinkCopied") : ""}
+      </output>
+      {copy && !copy.copied && (
+        <InputField
+          label={t("inviteLinkManual")}
+          value={inviteUrl(copy.token)}
+          readOnly
+          onFocus={(event) => event.target.select()}
+        />
+      )}
+      <p className="text-pretty text-sm text-muted-foreground">
+        {t("inviteLinkHint")}{" "}
+        {token && (
+          <button
+            type="button"
+            disabled={isMutating}
+            className="cursor-pointer rounded-sm text-foreground underline underline-offset-2 focus-visible:outline-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => setConfirmOpen(true)}>
+            {t("turnOffInviteLink")}
+          </button>
+        )}
+      </p>
+      <ConfirmationDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={t("turnOffInviteLink")}
+        description={t("turnOffInviteLinkConfirm")}
+        confirmLabel={t("turnOffInviteLink")}
+        onConfirm={async () => {
+          await deleteInviteLink.mutateAsync({ planId });
+        }}
+      />
+    </div>
   );
 }
 
@@ -163,7 +263,7 @@ function InviteForm({
           className="w-32 shrink-0"
           triggerProps={{ ref: tierField.field.ref, onBlur: tierField.field.onBlur }}
         />
-        <Button type="submit" loading={busy} disabled={disabled}>
+        <Button type="submit" variant="accent" loading={busy} disabled={disabled}>
           {t("shareButton")}
         </Button>
       </Form>
@@ -238,7 +338,9 @@ function ShareMemberRow({
         description={
           confirmation === "leave"
             ? t("leavePlannerConfirm")
-            : t("removeMemberConfirm", { name: displayName })
+            : t(mutations.data?.inviteToken ? "removeMemberLinkConfirm" : "removeMemberConfirm", {
+                name: displayName,
+              })
         }
         confirmLabel={t(confirmation === "leave" ? "leavePlanner" : "removeMember")}
         errorMessage={t("unableToUpdateMembers")}

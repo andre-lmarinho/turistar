@@ -15,6 +15,8 @@ export type ShareMember = {
 export type ShareMembersData = {
   ownerId: string | null;
   members: ShareMember[];
+  /** Null while the invite link is off, and for members who cannot manage it. */
+  inviteToken: string | null;
 };
 
 /** What a visitor with the invite link sees before joining. The database leaves out costs and notes. */

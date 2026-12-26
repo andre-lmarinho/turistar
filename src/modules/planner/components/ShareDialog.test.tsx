@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createTRPCWrapper, mockTRPC } from "@tests/utils/trpc";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShareMembersData, ShareTier } from "@/features/members/types";
 import { toast } from "@/ui/components/overlays";
 
@@ -12,11 +12,13 @@ type RemoveInput = { planId: string; userId: string };
 
 const shared = vi.hoisted(() => ({
   cached: (() => undefined) as () => ShareMembersData | undefined,
-  data: { ownerId: "owner", members: [] } as ShareMembersData,
+  data: { ownerId: "owner", members: [], inviteToken: null } as ShareMembersData,
   add: vi.fn<(input: AddInput) => Promise<void>>(),
   update: vi.fn<(input: UpdateInput) => Promise<void>>(),
   remove: vi.fn<(input: RemoveInput) => Promise<void>>(),
   leave: vi.fn<(input: { planId: string }) => Promise<void>>(),
+  createLink: vi.fn<() => Promise<{ inviteToken: string }>>(),
+  deleteLink: vi.fn<() => Promise<void>>(),
   membersError: false,
   membersFetches: 0,
   push: vi.fn(),
@@ -50,6 +52,10 @@ function renderSharing({
   return { onClose };
 }
 
+function openEmailInvite() {
+  fireEvent.click(screen.getByRole("button", { name: "Invite by email" }));
+}
+
 async function chooseSelectOption(trigger: HTMLElement, label: string) {
   fireEvent.click(trigger);
   fireEvent.keyDown(await screen.findByRole("option", { name: label }), { key: "Enter" });
@@ -62,11 +68,14 @@ beforeEach(() => {
       { userId: "owner", tier: "admin", displayName: "Owner" },
       { userId: "member", tier: "member", displayName: "Member" },
     ],
+    inviteToken: null,
   };
   shared.add.mockReset().mockResolvedValue(undefined);
   shared.update.mockReset().mockResolvedValue(undefined);
   shared.remove.mockReset().mockResolvedValue(undefined);
   shared.leave.mockReset().mockResolvedValue(undefined);
+  shared.createLink.mockReset().mockResolvedValue({ inviteToken: "token-1" });
+  shared.deleteLink.mockReset().mockResolvedValue(undefined);
   shared.membersError = false;
   shared.membersFetches = 0;
   mockTRPC({
@@ -83,6 +92,8 @@ beforeEach(() => {
     "viewer.members.update": shared.update,
     "viewer.members.remove": shared.remove,
     "viewer.members.leave": shared.leave,
+    "viewer.members.createInviteLink": shared.createLink,
+    "viewer.members.deleteInviteLink": shared.deleteLink,
   });
   shared.push.mockClear();
   shared.refresh.mockClear();
@@ -112,6 +123,7 @@ describe("ShareDialog", () => {
 
   it("warns before closing with an email that was not invited", async () => {
     const { onClose } = renderSharing();
+    openEmailInvite();
     fireEvent.change(screen.getByRole("textbox", { name: "Email address…" }), {
       target: { value: "new@example.com" },
     });
@@ -124,6 +136,7 @@ describe("ShareDialog", () => {
 
   it("adds a member through the shared mutation", async () => {
     renderSharing();
+    openEmailInvite();
     fireEvent.change(screen.getByPlaceholderText("Email address…"), {
       target: { value: "new@example.com" },
     });
@@ -142,6 +155,7 @@ describe("ShareDialog", () => {
 
   it("validates the invite email before calling the mutation", async () => {
     renderSharing();
+    openEmailInvite();
     const email = screen.getByRole("textbox", { name: "Email address…" });
     fireEvent.change(email, { target: { value: "not-an-email" } });
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
@@ -198,6 +212,7 @@ describe("ShareDialog", () => {
         })
     );
     renderSharing();
+    openEmailInvite();
     const email = screen.getByRole("textbox", { name: "Email address…" });
     fireEvent.change(email, { target: { value: "new@example.com" } });
     const submit = screen.getByRole("button", { name: "Share" });
@@ -224,6 +239,7 @@ describe("ShareDialog", () => {
       const toastError = vi.spyOn(toast, "error").mockClear();
       shared.add.mockRejectedValueOnce(error);
       renderSharing();
+      openEmailInvite();
       const email = screen.getByRole("textbox", { name: "Email address…" });
       const role = screen.getByRole("combobox", { name: "Select member role" });
       const submit = screen.getByRole("button", { name: "Share" });
@@ -265,5 +281,90 @@ describe("ShareDialog", () => {
     await waitFor(() => expect(shared.remove).toHaveBeenCalledOnce());
     expect(await screen.findByRole("alertdialog", { name: "Remove member" })).toBeInTheDocument();
     expect(shared.cached()?.members).toHaveLength(2);
+  });
+
+  describe("invite link", () => {
+    const write = vi.fn<(items: { text: Promise<Blob> }[]) => Promise<void>>();
+
+    beforeEach(() => {
+      write.mockReset().mockImplementation(async ([item]) => void (await item.text));
+      vi.stubGlobal("navigator", { ...window.navigator, clipboard: { write } });
+      vi.stubGlobal(
+        "ClipboardItem",
+        class {
+          text: Promise<Blob>;
+          constructor(items: { "text/plain": Promise<Blob> }) {
+            this.text = items["text/plain"];
+          }
+        }
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const copyButton = () => screen.getByRole("button", { name: "Copy invite link" });
+
+    it("copies the current link each time, even when another admin replaced it", async () => {
+      renderSharing();
+      expect(screen.queryByRole("button", { name: "Turn off link" })).not.toBeInTheDocument();
+
+      fireEvent.click(copyButton());
+      expect(await screen.findByText(/^Link copied/)).toBeInTheDocument();
+      expect(await (await write.mock.calls[0][0][0].text).text()).toBe(
+        `${window.location.origin}/invite/token-1`
+      );
+
+      shared.createLink.mockResolvedValue({ inviteToken: "token-2" });
+      fireEvent.click(copyButton());
+      await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+      expect(await (await write.mock.calls[1][0][0].text).text()).toBe(
+        `${window.location.origin}/invite/token-2`
+      );
+    });
+
+    it("shows the link when the browser does not let the page copy it", async () => {
+      write.mockRejectedValue(new Error("NotAllowedError"));
+      renderSharing();
+      fireEvent.click(copyButton());
+
+      expect(await screen.findByRole("textbox", { name: /^Copy this link/ })).toHaveValue(
+        `${window.location.origin}/invite/token-1`
+      );
+      expect(screen.queryByText(/^Link copied/)).not.toBeInTheDocument();
+    });
+
+    it("forgets the copy when removing a member turns the link off", async () => {
+      renderSharing();
+      fireEvent.click(copyButton());
+      expect(await screen.findByText(/^Link copied/)).toBeInTheDocument();
+
+      await chooseSelectOption(screen.getByRole("combobox", { name: "Role for Member" }), "Remove member");
+      const confirm = within(await screen.findByRole("alertdialog", { name: "Remove member" }));
+      expect(confirm.getByText(/the current invite link will stop working/)).toBeInTheDocument();
+      fireEvent.click(confirm.getByRole("button", { name: "Remove member" }));
+      await waitFor(() => expect(screen.queryByText(/^Link copied/)).not.toBeInTheDocument());
+    });
+
+    it("says that the link was not created", async () => {
+      const toastError = vi.spyOn(toast, "error").mockClear();
+      shared.createLink.mockRejectedValue(new Error("offline"));
+      renderSharing();
+      fireEvent.click(copyButton());
+
+      await waitFor(() =>
+        expect(toastError).toHaveBeenCalledWith("We could not create the link. Please try again.")
+      );
+      expect(screen.queryByText(/^Link copied/)).not.toBeInTheDocument();
+    });
+
+    it("turns the link off only after a confirmation", async () => {
+      shared.data = { ...shared.data, inviteToken: "token-1" };
+      renderSharing();
+      fireEvent.click(screen.getByRole("button", { name: "Turn off link" }));
+      expect(shared.deleteLink).not.toHaveBeenCalled();
+
+      const confirm = within(await screen.findByRole("alertdialog", { name: "Turn off link" }));
+      fireEvent.click(confirm.getByRole("button", { name: "Turn off link" }));
+      await waitFor(() => expect(shared.cached()?.inviteToken).toBeNull());
+    });
   });
 });

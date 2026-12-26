@@ -12,6 +12,12 @@ const memberInput = z.object({ userId: z.string().trim().min(1) });
 
 export const membersRouter = router({
   get: planProcedure.query(({ ctx, input }) => createMembersService(ctx.supabase).getMembers(input.planId)),
+  createInviteLink: planProcedure.mutation(({ ctx, input }) =>
+    createMembersService(ctx.supabase).createInviteLink(input.planId)
+  ),
+  deleteInviteLink: planProcedure.mutation(({ ctx, input }) =>
+    createMembersService(ctx.supabase).deleteInviteLink(input.planId)
+  ),
   add: planProcedure
     .input(z.object({ email: z.string().trim().refine(validEmail), tier: ShareTierSchema }))
     .mutation(({ ctx, input }) =>
