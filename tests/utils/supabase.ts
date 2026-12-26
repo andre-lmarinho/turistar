@@ -3,7 +3,7 @@ import type { Mock } from "vitest";
 import { vi } from "vitest";
 import type { Database } from "@/supabase/types";
 
-export interface QueryChain<T> {
+interface QueryChain<T> {
   select: Mock<(...args: unknown[]) => QueryChain<T>>;
   insert: Mock<(...args: unknown[]) => QueryChain<T>>;
   update: Mock<(...args: unknown[]) => QueryChain<T>>;
@@ -13,7 +13,6 @@ export interface QueryChain<T> {
   order: Mock<(...args: unknown[]) => QueryChain<T>>;
   single: Mock<() => Promise<{ data: T | null; error: Error | null }>>;
   maybeSingle: Mock<() => Promise<{ data: T | null; error: Error | null }>>;
-  /** Thenable support - allows `await supabase.from('table').select()` without terminal method */
   then: <TResult>(
     onfulfilled?: (value: { data: T | null; error: Error | null }) => TResult
   ) => Promise<TResult>;
@@ -39,7 +38,7 @@ export function createQueryChain<T>(data: T | null, error: Error | null = null):
   return chain;
 }
 
-export interface MockSupabaseClientOptions {
+interface MockSupabaseClientOptions {
   fromData?: Record<string, unknown>;
 }
 
@@ -69,7 +68,7 @@ export function buildTableMock<T>(table: string, result: { data: T | null; error
     rpc: vi.fn(() => Promise.resolve({ data: null, error: null })),
   } as unknown as SupabaseClient<Database>;
 
-  return { supabase, from, chain };
+  return { supabase, chain };
 }
 
 export function buildRpcMock<T>(rpcName: string, result: { data: T | null; error: Error | null }) {
@@ -95,7 +94,6 @@ function createSupabaseError(message: string, code?: string): Error & { code?: s
 }
 
 export const SUPABASE_ERRORS = {
-  NOT_FOUND: createSupabaseError("Row not found", "PGRST116"),
   CONFLICT: createSupabaseError("Duplicate key", "23505"),
   NETWORK: createSupabaseError("Network error", "NETWORK_ERROR"),
 } as const;

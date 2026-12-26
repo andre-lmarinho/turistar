@@ -29,7 +29,7 @@ describe("resetDemoIfStale", () => {
   it("reports a failed reset without breaking the page", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     mockedCreateClient.mockReturnValueOnce({
-      rpc: vi.fn().mockRejectedValue(new Error("db down")),
+      rpc: vi.fn().mockResolvedValue({ data: null, error: new Error("db down") }),
     } as unknown as ReturnType<typeof createSupabaseServerClient>);
 
     await expect(resetDemoIfStale()).resolves.toBeUndefined();

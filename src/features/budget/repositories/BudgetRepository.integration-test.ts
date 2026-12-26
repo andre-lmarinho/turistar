@@ -66,6 +66,18 @@ it("lets a member set and clear the day of an expense", async () => {
   }
 });
 
+it("fails a write that changes no row", async () => {
+  const missing = {
+    id: randomUUID(),
+    description: "Train",
+    category: "transport",
+    amount: 200,
+    day: null,
+  } as const;
+  await expect(budget.updateEntry(missing)).rejects.toThrow("updateEntry");
+  await expect(budget.deleteEntry(missing.id)).rejects.toThrow("deleteEntry");
+});
+
 it("keeps the position in the trip when the dates shift, even when the ranges overlap", async () => {
   await setTripDates("2026-10-02", "2026-10-05");
   expect(await expenseDays()).toEqual({
