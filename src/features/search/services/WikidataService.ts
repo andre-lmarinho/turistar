@@ -24,9 +24,7 @@ export async function fetchWikidataImage(entityId: string): Promise<string | und
 
   try {
     const res = await fetch(url);
-    if (!res.ok) {
-      return undefined;
-    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const data = (await res.json()) as WikidataEntityResponse;
     const entity = data.entities?.[entityId];

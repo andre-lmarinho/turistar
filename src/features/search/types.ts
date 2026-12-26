@@ -10,6 +10,9 @@ export interface AutocompletePlace {
   country?: string;
 }
 
+/** A place that the traveler typed or picked. Only a picked one has more than its name. */
+export type Destination = Pick<AutocompletePlace, "name"> & Partial<AutocompletePlace>;
+
 /** Each kind of search has its own route under /api/places. */
 export type PlaceSearch = "city-country" | "search";
 

@@ -1,6 +1,5 @@
 import type { Activity, DayPlan } from "@/features/activity/types";
 
-/** Full activity: exercises every field the dialog renders. */
 export const activityWithDetails: Activity = {
   id: "activity-museum",
   title: "Visit the museum",
@@ -11,16 +10,13 @@ export const activityWithDetails: Activity = {
   budget: 25,
   latitude: 38.7139,
   longitude: -9.1394,
-  placeId: "place-museum",
 };
 
-/** Minimal activity: only the required title. */
-export const activityWithoutDetails: Activity = {
+const activityWithoutDetails: Activity = {
   id: "activity-lunch",
   title: "Lunch at the market",
 };
 
-/** Long content: checks wrapping, truncation and scroll. */
 export const longActivity: Activity = {
   id: "activity-long",
   title:
@@ -39,7 +35,7 @@ export const populatedDay: DayPlan = {
   activities: [activityWithDetails, activityWithoutDetails],
 };
 
-export const emptyDay: DayPlan = {
+const emptyDay: DayPlan = {
   id: "2026-12-08",
   label: "Day 2",
   activities: [],

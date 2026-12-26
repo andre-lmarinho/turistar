@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { expect, screen, spyOn, userEvent, within } from "storybook/test";
 
@@ -28,20 +27,17 @@ const places: AutocompletePlace[] = [
 ];
 
 function PlaceSearchStory({ source }: Pick<StoryArgs, "source">) {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   const [value, setValue] = useState("");
   return (
-    <QueryClientProvider client={queryClient}>
-      <div className="max-w-sm">
-        <PlaceSearchInput
-          source={source}
-          value={value}
-          onChange={(next) => setValue(typeof next === "string" ? next : next.name)}
-          aria-label="Place"
-          placeholder="Search for a place or address"
-        />
-      </div>
-    </QueryClientProvider>
+    <div className="max-w-sm">
+      <PlaceSearchInput
+        source={source}
+        value={value}
+        onChange={(next) => setValue(typeof next === "string" ? next : next.name)}
+        aria-label="Place"
+        placeholder="Search for a place or address"
+      />
+    </div>
   );
 }
 

@@ -27,7 +27,6 @@ export function usePlaceSuggestions(
     queryKey: ["place-suggestions", source, text, latitude, longitude],
     enabled: !!text,
     staleTime: 60_000,
-    refetchOnWindowFocus: false,
     queryFn: async ({ signal }) => {
       await settle(signal);
       return fetchPlaceSuggestions(source, text, signal, latitude, longitude);
