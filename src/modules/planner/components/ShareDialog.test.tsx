@@ -113,12 +113,12 @@ describe("ShareDialog", () => {
     expect(await screen.findByRole("combobox", { name: "Role for Member" })).toBeInTheDocument();
   });
 
-  it("hides member management and does not load members in the demo", () => {
-    renderSharing({ isDemo: true });
+  it("shows who is in the demo trip, and lets nobody change it", async () => {
+    renderSharing({ isDemo: true, canManageMembers: false });
+    expect(await screen.findByText("Member", { selector: "p" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Email address…")).not.toBeInTheDocument();
-    expect(screen.getByText("Unavailable in demo mode")).toBeInTheDocument();
-    expect(shared.membersFetches).toBe(0);
-    expect(screen.queryByRole("combobox", { name: "Role for Owner" })).not.toBeInTheDocument();
+    expect(screen.getByText("Create a free account to invite your friends to a trip.")).toBeInTheDocument();
+    for (const role of screen.getAllByRole("combobox")) expect(role).toBeDisabled();
   });
 
   it("warns before closing with an email that was not invited", async () => {

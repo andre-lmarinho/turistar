@@ -79,13 +79,13 @@ export const SharingAsMember: Story = {
 
 export const SharingInDemo: Story = {
   args: {
-    trip: { ...trip, isDemo: true },
+    trip: { ...trip, isDemo: true, canManageMembers: false },
   },
   play: async () => {
     const dialog = await findDialog();
     await expect(dialog.queryByRole("textbox", { name: "Email address…" })).not.toBeInTheDocument();
-    await expect(dialog.getByText(messages.demoActionUnavailable)).toBeInTheDocument();
-    await expect(dialog.queryByText("Alex Morgan")).not.toBeInTheDocument();
+    await expect(dialog.getByText(messages.demoInvite)).toBeInTheDocument();
+    await expect(await dialog.findByText(/^Alex Morgan/)).toBeInTheDocument();
   },
 };
 

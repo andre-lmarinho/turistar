@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 import { HOME_PATH } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 
-export function usePlanMembers(planId: string, enabled: boolean) {
+export function usePlanMembers(planId: string) {
   const router = useRouter();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const membersKey = trpc.viewer.members.get.queryKey({ planId });
-  const query = useQuery(trpc.viewer.members.get.queryOptions({ planId }, { enabled }));
+  const query = useQuery(trpc.viewer.members.get.queryOptions({ planId }));
 
   const addMutation = useMutation(
     trpc.viewer.members.add.mutationOptions({

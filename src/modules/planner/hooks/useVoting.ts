@@ -19,12 +19,11 @@ export type Voting = {
 type VotingOptions = Pick<ReturnType<typeof usePlannerDocument>, "ideas" | "updateActivity"> & {
   planId: string;
   viewerId: string;
-  enabled: boolean;
 };
 
 /** Puts the ideas with the most votes first. A person planning alone has no voting, and keeps their order. */
-export function useVoting({ planId, viewerId, ideas, updateActivity, enabled }: VotingOptions) {
-  const { data } = useQuery(useTRPC().viewer.members.get.queryOptions({ planId }, { enabled }));
+export function useVoting({ planId, viewerId, ideas, updateActivity }: VotingOptions) {
+  const { data } = useQuery(useTRPC().viewer.members.get.queryOptions({ planId }));
   const members = data?.members;
 
   return useMemo((): { ideas: Activity[]; voting?: Voting } => {
