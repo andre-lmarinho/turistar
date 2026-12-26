@@ -34,7 +34,7 @@ const day: DayPlan = {
   position: "1024",
   activities: [{ id: "a1", title: "Breakfast", position: "1024" }],
 };
-const snapshot = (version = 1, days = [day]): Snapshot => ({ version, days });
+const snapshot = (version = 1, days = [day]): Snapshot => ({ version, days, ideas: [] });
 const update = (title: string): PlanOperation[] => [
   { type: "activity.updated", payload: { activityId: "a1", patch: { title } } },
 ];
@@ -66,7 +66,7 @@ function emit(event: EventRecord) {
   act(() => mocks.subscribe.mock.calls.at(-1)?.[1].onEvent(event));
 }
 async function loaded() {
-  const hook = renderHook(() => usePlanCollaboration("p1", [day]));
+  const hook = renderHook(() => usePlanCollaboration("p1", { days: [day], ideas: [] }));
   await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
   return hook;
 }
@@ -105,7 +105,7 @@ describe("usePlanCollaboration", () => {
     const { result } = await loaded();
     act(() => result.current.dispatch(() => update("First")));
     await waitFor(() => expect(mocks.appendEvents).toHaveBeenCalledTimes(1));
-    act(() => result.current.dispatch((days) => update(`${days[0].activities[0].title} then second`)));
+    act(() => result.current.dispatch(({ days }) => update(`${days[0].activities[0].title} then second`)));
     expect(result.current.days[0].activities[0].title).toBe("First then second");
     expect(mocks.appendEvents).toHaveBeenCalledTimes(1);
     await act(async () => first.resolve(stored(mocks.appendEvents.mock.calls[0][0])));
@@ -190,7 +190,7 @@ describe("usePlanCollaboration", () => {
     const response = deferred<AppendResult>();
     mocks.fetchSnapshot.mockReturnValue(initial.promise);
     mocks.appendEvents.mockReturnValue(response.promise);
-    const { result } = renderHook(() => usePlanCollaboration("p1", [day]));
+    const { result } = renderHook(() => usePlanCollaboration("p1", { days: [day], ideas: [] }));
     act(() => result.current.dispatch(() => update("Early edit")));
     expect(result.current.days[0].activities[0].title).toBe("Early edit");
     expect(mocks.appendEvents).not.toHaveBeenCalled();
@@ -213,7 +213,7 @@ describe("usePlanCollaboration", () => {
       { id: "2026-09-11", label: "Day 2", position: "2048", activities: [] },
     ];
     mocks.fetchSnapshot.mockResolvedValue(snapshot(0, []));
-    const { result } = renderHook(() => usePlanCollaboration("p1", seeds));
+    const { result } = renderHook(() => usePlanCollaboration("p1", { days: seeds, ideas: [] }));
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     act(() =>
       result.current.dispatch(() => [
@@ -248,7 +248,7 @@ describe("usePlanCollaboration", () => {
   test("catches changes missed when subscription becomes ready during initial loading", async () => {
     const initialEvents = deferred<EventRecord[]>();
     mocks.fetchEvents.mockReturnValueOnce(initialEvents.promise).mockResolvedValue([remote]);
-    const { result } = renderHook(() => usePlanCollaboration("p1", [day]));
+    const { result } = renderHook(() => usePlanCollaboration("p1", { days: [day], ideas: [] }));
     await waitFor(() => expect(mocks.fetchEvents).toHaveBeenCalledTimes(1));
     act(() => mocks.subscribe.mock.calls.at(-1)?.[1].onReady());
     await act(async () => initialEvents.resolve([]));
@@ -285,7 +285,7 @@ describe("usePlanCollaboration", () => {
 
 it("allows retry after initial loading fails and keeps edits queued in the meantime", async () => {
   mocks.fetchSnapshot.mockRejectedValueOnce(new Error("Offline"));
-  const { result } = renderHook(() => usePlanCollaboration("p1", [day]));
+  const { result } = renderHook(() => usePlanCollaboration("p1", { days: [day], ideas: [] }));
   await waitFor(() => expect(result.current.error).toBeTruthy());
   expect(result.current.isLoading).toBe(false);
   act(() => result.current.dispatch(() => update("Early offline edit")));
@@ -379,7 +379,7 @@ it("stops retrying an unconfirmed response that makes no progress", async () => 
 
 it("keeps queued edits when fetched history contains a missing version", async () => {
   mocks.fetchEvents.mockResolvedValue([{ ...remote, version: 3 }]);
-  const { result } = renderHook(() => usePlanCollaboration("p1", [day]));
+  const { result } = renderHook(() => usePlanCollaboration("p1", { days: [day], ideas: [] }));
   act(() => result.current.dispatch(() => update("Keep draft")));
   await waitFor(() =>
     expect(result.current.error).toEqual(

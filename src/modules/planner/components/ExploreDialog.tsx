@@ -1,8 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { activityGroups } from "@/features/activity/lib/dayOperations";
 import type { Activity } from "@/features/activity/types";
 import { PlacePhoto } from "@/features/search/components/PlacePhoto";
 import { PlaceSummary } from "@/features/search/components/PlaceSearchInput";
@@ -14,9 +15,9 @@ import { Check, ExternalLink, Spinner } from "@/ui/components/display";
 import { InputError, Select } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import { useGroupOptions } from "../hooks/useGroupOptions";
 import type { usePlannerDocument } from "../hooks/usePlannerDocument";
 import { placeUrl } from "../lib/directions";
-import { formatTripDay } from "../lib/tripDay";
 import { activityDialogHandle } from "./ActivityDialog";
 
 const { handle: exploreDialogHandle, Trigger: ExploreDialogTrigger } = createDialog<{ dayId: string }>();
@@ -31,15 +32,15 @@ const GROUPS = [
 
 type ExploreDialogProps = Pick<
   ReturnType<typeof usePlannerDocument>,
-  "days" | "createActivity" | "deleteActivity"
+  "days" | "ideas" | "createActivity" | "deleteActivity"
 > & {
   destination: string;
   destCoords: { lat: number; lng: number } | null;
-  /** Called with the day that a place was added to. */
+  /** Called with the day, or `IDEAS_ID`, that a place was added to. */
   onActivityDay: (dayId: string) => void;
 };
 
-/** Suggests places of the destination, and adds them to a day with one tap. */
+/** Suggests places of the destination, and adds them to the ideas or a day with one tap. */
 export function ExploreDialog(props: ExploreDialogProps) {
   return (
     <Dialog handle={exploreDialogHandle}>
@@ -55,6 +56,7 @@ export function ExploreDialog(props: ExploreDialogProps) {
 
 function Explore({
   days,
+  ideas,
   destination,
   destCoords,
   createActivity,
@@ -63,7 +65,7 @@ function Explore({
   initialDayId,
 }: ExploreDialogProps & { initialDayId: string }) {
   const t = useTranslations();
-  const format = useFormatter();
+  const groupOptions = useGroupOptions(days);
   const { data, isLoading, isFetching, isError, refetch } = useHighlights(destCoords);
   const [dayId, setDayId] = useState(initialDayId);
   const [chosenGroup, setChosenGroup] = useState<HighlightGroup>();
@@ -78,9 +80,11 @@ function Explore({
   const isEmpty = !isLoading && !places.length;
 
   const inTrip = (place: AutocompletePlace) => {
-    for (const [index, day] of days.entries()) {
-      const activity = day.activities.find((candidate) => isSamePlace(candidate, place));
-      if (activity) return { activity, day: `${t("day")} ${index + 1}` };
+    for (const group of activityGroups({ days, ideas })) {
+      const activity = group.activities.find((candidate) => isSamePlace(candidate, place));
+      if (!activity) continue;
+      const dayNumber = days.findIndex(({ id }) => id === group.id) + 1;
+      return { activity, day: dayNumber ? `${t("day")} ${dayNumber}` : t("ideas") };
     }
   };
   const add = async (place: AutocompletePlace) => {
@@ -111,14 +115,14 @@ function Explore({
             ))}
           </fieldset>
         )}
-        {days.length > 1 && !isEmpty && (
+        {!isEmpty && (
           <div className="flex items-center gap-2">
             <span aria-hidden="true" className="text-muted-foreground">
               {t("exploreAddTo")}
             </span>
             <Select
               aria-label={t("exploreAddTo")}
-              options={days.map((day) => ({ value: day.id, label: formatTripDay(format, day.id) }))}
+              options={groupOptions}
               value={dayId}
               onValueChange={(next) => next && setDayId(next)}
               className="w-auto"
@@ -193,7 +197,7 @@ type ExploreRowProps = {
   showPhoto: boolean;
   /** Shows what other travelers say about the place. */
   href: string;
-  /** The day that has the place. */
+  /** The day that has the place, or the ideas. */
   addedTo?: string;
   onAdd: () => Promise<void>;
   onRemove?: () => void;

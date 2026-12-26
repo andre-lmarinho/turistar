@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-import { type DayPlan, DayPlanSchema } from "@/features/activity/types";
+import { type Itinerary, ItinerarySchema } from "@/features/activity/types";
 import { SupabaseError } from "@/lib/errors";
 import type { Database, Json } from "@/supabase/types";
 
@@ -13,9 +13,9 @@ import { EventRowSchema } from "./eventRow";
 const SnapshotRowSchema = z
   .object({
     version: z.number().nonnegative(),
-    state: z.object({ days: z.array(DayPlanSchema) }),
+    state: ItinerarySchema,
   })
-  .transform(({ version, state }): Snapshot => ({ version, days: state.days }));
+  .transform(({ version, state }): Snapshot => ({ version, ...state }));
 
 const AppendResultSchema = z
   .object({ version: z.number(), inserted_events: z.array(EventRowSchema) })
@@ -37,7 +37,7 @@ export class EventsRepository {
       throw new SupabaseError({ operation: "fetchSnapshot", identifiers: { planId }, error });
     }
 
-    return data ? SnapshotRowSchema.parse(data) : { version: 0, days: [] };
+    return data ? SnapshotRowSchema.parse(data) : { version: 0, days: [], ideas: [] };
   }
 
   async fetchEvents(planId: string, sinceVersion: number): Promise<EventRecord[]> {
@@ -63,13 +63,13 @@ export class EventsRepository {
     planId: string,
     baseVersion: number,
     events: EventInsert[],
-    nextDays?: DayPlan[]
+    next?: Itinerary
   ): Promise<AppendResult> {
     const { data, error } = await this.client.rpc("append_plan_events", {
       plan_id: planId,
       base_version: baseVersion,
       events: toJson(events),
-      ...(nextDays && { snapshot_state: toJson({ days: nextDays }) }),
+      ...(next && { snapshot_state: toJson(next) }),
     });
 
     if (error) {

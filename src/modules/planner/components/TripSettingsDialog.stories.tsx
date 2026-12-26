@@ -20,7 +20,7 @@ const trip: PlannerExperience = {
   description: null,
   currency: "USD",
   coordinates: null,
-  initialDays: [],
+  initialItinerary: { days: [], ideas: [] },
   initialEntries: [],
 };
 

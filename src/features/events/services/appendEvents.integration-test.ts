@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { anonymous, cleanupFixtures, createPlan, signup } from "@tests/integration/supabase";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { IDEAS_ID } from "@/features/activity/types";
 import { PlanRepository } from "@/features/plan/repositories/PlanRepository";
 import type { Json } from "@/supabase/types";
 import { EventsRepository } from "../repositories/EventsRepository";
@@ -70,6 +71,29 @@ it.each([
     expect(activity).toMatchObject({ latitude: 0, longitude: patch.longitude ?? -43.2, ...patch });
   }
 );
+
+it("stores an idea beside the days, and leaves the dates of the trip alone", async () => {
+  const readDates = () => owner.client.from("plans").select("start_date, end_date").eq("id", planId).single();
+  await appendEvents(owner.client, planId, 0, [createDay()]);
+  const { data: dates } = await readDates();
+  await appendEvents(owner.client, planId, 1, [
+    {
+      id: randomUUID(),
+      type: "activity.created",
+      payload: { dayId: IDEAS_ID, activity: { id: "idea-1", title: "Park" }, position: "1024" },
+    },
+    {
+      id: randomUUID(),
+      type: "activity.moved",
+      payload: { activityId: "activity-1", fromDayId: "2026-10-01", toDayId: IDEAS_ID, position: "2048" },
+    },
+  ]);
+  const snapshot = await events.fetchSnapshot(planId);
+  expect(snapshot.ideas.map(({ id }) => id)).toEqual(["idea-1", "activity-1"]);
+  expect(snapshot.days).toMatchObject([{ id: "2026-10-01", activities: [] }]);
+  expect(dates).toEqual({ start_date: "2026-10-01", end_date: "2026-10-01" });
+  expect((await readDates()).data).toEqual(dates);
+});
 
 it("preserves the event log and snapshot when a stale writer appends", async () => {
   await appendEvents(owner.client, planId, 0, [createDay()]);

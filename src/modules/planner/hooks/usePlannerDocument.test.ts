@@ -1,11 +1,11 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { DayPlan } from "@/features/activity/types";
+import { type DayPlan, IDEAS_ID, type Itinerary } from "@/features/activity/types";
 import type { PlanOperation } from "@/features/events/types";
 import { usePlannerDocument } from "./usePlannerDocument";
 
-const collaboration = vi.hoisted(() => ({ days: [] as DayPlan[], dispatch: vi.fn() }));
+const collaboration = vi.hoisted(() => ({ days: [] as DayPlan[], ideas: [], dispatch: vi.fn() }));
 vi.mock("@/features/events/hooks/usePlanCollaboration", () => ({
   usePlanCollaboration: () => collaboration,
 }));
@@ -15,17 +15,20 @@ const days: DayPlan[] = [
   { id: "2025-01-11", label: "Sat, 11 Jan", activities: [] },
 ];
 
-const renderDocument = () => renderHook(() => usePlannerDocument("plan-1", days)).result.current;
+const renderDocument = () =>
+  renderHook(() => usePlannerDocument("plan-1", { days, ideas: [] })).result.current;
 
 /** The operations that the last edit makes on the given days. */
 const operationsOn = (current: DayPlan[]): PlanOperation[] =>
-  collaboration.dispatch.mock.lastCall?.[0](current);
+  collaboration.dispatch.mock.lastCall?.[0]({ days: current, ideas: [] });
 
 beforeEach(() => {
   collaboration.days = days;
   collaboration.dispatch
     .mockReset()
-    .mockImplementation((build: (current: DayPlan[]) => PlanOperation[]) => build(days).length > 0);
+    .mockImplementation(
+      (build: (current: Itinerary) => PlanOperation[]) => build({ days, ideas: [] }).length > 0
+    );
 });
 
 describe("range", () => {
@@ -73,6 +76,14 @@ describe("activities", () => {
       { type: "activity.created", payload: { dayId: "2025-01-10", activity, position: expect.any(String) } },
     ]);
     expect(createActivity("2030-01-01", activity)).toBe(false);
+  });
+
+  it("creates an idea, and moves an activity to the ideas", () => {
+    const { createActivity, moveActivity } = renderDocument();
+    createActivity(IDEAS_ID, { id: "new", title: "Park" });
+    expect(operationsOn(days)).toMatchObject([{ type: "activity.created", payload: { dayId: IDEAS_ID } }]);
+    moveActivity("activity-1", { toDayId: IDEAS_ID });
+    expect(operationsOn(days)).toMatchObject([{ type: "activity.moved", payload: { toDayId: IDEAS_ID } }]);
   });
 
   it("moves an activity on the latest days", () => {

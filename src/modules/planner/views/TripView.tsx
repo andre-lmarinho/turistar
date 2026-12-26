@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
-import type { DayPlan } from "@/features/activity/types";
+import { IDEAS_ID, type Itinerary } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { IconButton } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
@@ -11,24 +11,33 @@ import { cn } from "@/ui/utils/cn";
 import { ActivityDrag } from "../components/ActivityDrag";
 import { DayNavigation } from "../components/DayNavigation";
 import { DaySection } from "../components/DaySection";
+import { IdeasSection } from "../components/IdeasSection";
 
 /** The map keeps its places clear of this panel. */
 export const ITINERARY_PANEL_ID = "trip-itinerary-panel";
 
 const panelWidth = "md:[--itinerary-width:clamp(18rem,28vw,27rem)]";
 
-interface TripViewProps {
-  days: DayPlan[];
-  /** Shows on top of the days until the trip has an activity. */
+interface TripViewProps extends Itinerary {
+  /** Shows on top until the trip has an activity or an idea. */
   emptyState?: ReactNode;
+  /** `IDEAS_ID` shows the ideas. Null shows every day. */
   selectedDayId: string | null;
   onSelectDay: (dayId: string | null) => void;
   onActivityMove: (activityId: string, destination: ActivityDestination) => void;
 }
 
-export function TripView({ days, emptyState, selectedDayId, onSelectDay, onActivityMove }: TripViewProps) {
+export function TripView({
+  days,
+  ideas,
+  emptyState,
+  selectedDayId,
+  onSelectDay,
+  onActivityMove,
+}: TripViewProps) {
   const t = useTranslations();
-  const start = days.every((day) => !day.activities.length) ? emptyState : null;
+  const isEmpty = !ideas.length && days.every((day) => !day.activities.length);
+  const start = isEmpty ? emptyState : null;
   const [itineraryOpen, setItineraryOpen] = useState(true);
 
   return (
@@ -44,23 +53,32 @@ export function TripView({ days, emptyState, selectedDayId, onSelectDay, onActiv
         <section
           aria-label={t("itinerary")}
           className="flex min-h-0 min-w-0 w-full flex-1 flex-col bg-muted md:bg-card">
-          <DayNavigation days={days} selectedDayId={selectedDayId} onSelectDay={onSelectDay} />
-          <ActivityDrag id="trip-itinerary" days={days} onActivityMove={onActivityMove}>
+          <DayNavigation
+            days={days}
+            ideaCount={ideas.length}
+            selectedDayId={selectedDayId}
+            onSelectDay={onSelectDay}
+          />
+          <ActivityDrag id="trip-itinerary" days={days} ideas={ideas} onActivityMove={onActivityMove}>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-2 scrollbar-thin [scrollbar-color:var(--border)_transparent]">
               {start}
-              <ol aria-label={t("daysLabel")} className="space-y-3">
-                {days.map((day, index) =>
-                  selectedDayId === null || day.id === selectedDayId ? (
-                    <li key={day.id}>
-                      <DaySection
-                        day={day}
-                        dayNumber={index + 1}
-                        single={!start && (days.length === 1 || day.id === selectedDayId)}
-                      />
-                    </li>
-                  ) : null
-                )}
-              </ol>
+              {selectedDayId === IDEAS_ID ? (
+                <IdeasSection days={days} ideas={ideas} single={!start} onActivityMove={onActivityMove} />
+              ) : (
+                <ol aria-label={t("daysLabel")} className="space-y-3">
+                  {days.map((day, index) =>
+                    selectedDayId === null || day.id === selectedDayId ? (
+                      <li key={day.id}>
+                        <DaySection
+                          day={day}
+                          dayNumber={index + 1}
+                          single={!start && (days.length === 1 || day.id === selectedDayId)}
+                        />
+                      </li>
+                    ) : null
+                  )}
+                </ol>
+              )}
             </div>
           </ActivityDrag>
         </section>

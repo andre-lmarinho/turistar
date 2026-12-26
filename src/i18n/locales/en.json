@@ -322,8 +322,8 @@
   "invitePreviewDescription": "You are invited to plan this trip together. See the itinerary and join.",
   "exploreAction": "Explore",
   "exploreTitle": "What to do in {destination}",
-  "exploreIntro": "Pick places from a list and add them to your days.",
-  "exploreDescription": "Suggested places. Add the ones you like to a day of the trip.",
+  "exploreIntro": "Save the places you like. Choose their days later.",
+  "exploreDescription": "Suggested places. Add the ones you like to your ideas or to a day.",
   "exploreFilter": "Type of place",
   "exploreSee": "See",
   "exploreEat": "Eat",
@@ -335,5 +335,12 @@
   "exploreLoading": "Looking for places…",
   "exploreFailed": "Could not load the suggestions.",
   "exploreEmpty": "No suggestions here yet. Search for a place to start.",
-  "exploreSearch": "Search for another place"
+  "exploreSearch": "Search for another place",
+  "ideas": "Ideas",
+  "ideasHint": "Save places here before you choose a day.",
+  "addIdea": "Add idea",
+  "chooseDay": "Choose day",
+  "chooseDayFor": "Choose a day for {title}",
+  "ideaBudgetHint": "This counts in the budget once the idea has a day.",
+  "ideaPlanned": "{title} is now on {day}"
 }

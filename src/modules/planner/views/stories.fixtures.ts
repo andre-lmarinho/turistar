@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import type { Activity, DayPlan } from "@/features/activity/types";
+import { activityGroups } from "@/features/activity/lib/dayOperations";
+import type { Activity, DayPlan, Itinerary } from "@/features/activity/types";
 import { applyEvent } from "@/features/events/lib/eventReducer";
 import { type ActivityDestination, moveActivityOperation } from "@/features/events/lib/planOperations";
 import type { PlanOperation } from "@/features/events/types";
@@ -54,14 +55,25 @@ export const lisbonDays: DayPlan[] = [
   { id: "2026-12-09", label: "Wed, 09 Dec", position: "3000", activities: [] },
 ];
 
+export const lisbonIdeas: Activity[] = [
+  {
+    id: "oceanarium",
+    title: "Lisbon Oceanarium",
+    address: "Esplanada Dom Carlos I, Lisbon",
+    latitude: 38.7635,
+    longitude: -9.0937,
+  },
+  { id: "fado", title: "Fado night in Alfama" },
+];
+
 export const emptyDays: DayPlan[] = lisbonDays.map((day) => ({ ...day, activities: [] }));
 
 /** Keeps the trip in memory, so dragging an activity works as in the planner. */
-export function useStoryDays(initialDays: DayPlan[]) {
-  const [days, setDays] = useState(initialDays);
-  const apply = (operation: PlanOperation) => setDays((current) => applyEvent(current, operation));
+export function useStoryDays(initialDays: DayPlan[], initialIdeas: Activity[] = []) {
+  const [itinerary, setItinerary] = useState<Itinerary>({ days: initialDays, ideas: initialIdeas });
+  const apply = (operation: PlanOperation) => setItinerary((current) => applyEvent(current, operation));
   return {
-    days,
+    ...itinerary,
     createActivity: (dayId: string, activity: Activity) =>
       apply({
         type: "activity.created",
@@ -71,8 +83,8 @@ export function useStoryDays(initialDays: DayPlan[]) {
       apply({ type: "activity.updated", payload: { activityId, patch } }),
     deleteActivity: (activityId: string) => apply({ type: "activity.deleted", payload: { activityId } }),
     moveActivity: (activityId: string, destination: ActivityDestination) =>
-      setDays((current) =>
-        moveActivityOperation(current, activityId, destination).reduce(applyEvent, current)
+      setItinerary((current) =>
+        moveActivityOperation(activityGroups(current), activityId, destination).reduce(applyEvent, current)
       ),
   };
 }

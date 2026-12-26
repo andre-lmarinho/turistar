@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { ActivitySchema, type DayPlan, DayPlanSchema } from "@/features/activity/types";
+import { ActivitySchema, DayPlanSchema, type Itinerary } from "@/features/activity/types";
 
 /**
  * Every change a plan can go through. `validate_plan_event_payload` in the database checks the same
- * shapes, so a change here needs a migration there.
+ * shapes, so a change here needs a migration there. A day ID of an activity can also be `IDEAS_ID`.
  */
 export const PlanOperationSchema = z.discriminatedUnion("type", [
   z.object({
@@ -64,7 +64,4 @@ export type EventInsert = z.infer<typeof EventInsertSchema>;
 export type EventRecord = EventInsert & { version: number };
 
 /** The itinerary after every event up to `version`. */
-export interface Snapshot {
-  version: number;
-  days: DayPlan[];
-}
+export type Snapshot = Itinerary & { version: number };

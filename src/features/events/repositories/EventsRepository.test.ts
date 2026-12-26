@@ -31,6 +31,7 @@ describe("EventsRepository", () => {
     await expect(new EventsRepository(supabase).fetchSnapshot("plan-1")).resolves.toEqual({
       version: 0,
       days: [],
+      ideas: [],
     });
   });
 

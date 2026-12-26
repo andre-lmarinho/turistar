@@ -6,8 +6,9 @@ import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
+import { activityGroups } from "@/features/activity/lib/dayOperations";
 import { getActivityEndTime } from "@/features/activity/lib/schedule";
-import type { Activity, DayPlan } from "@/features/activity/types";
+import { type Activity, type ActivityGroup, IDEAS_ID, type Itinerary } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 import { PlacePhoto } from "@/features/search/components/PlacePhoto";
 import { Button, buttonStyles, IconButton } from "@/ui/components/button";
@@ -28,19 +29,20 @@ const Progress = createContext(NO_PROGRESS);
 export function ActivityDrag({
   id,
   days,
+  ideas,
   onActivityMove,
   children,
-}: {
+}: Itinerary & {
   id: string;
-  days: DayPlan[];
   onActivityMove: (activityId: string, destination: ActivityDestination) => void;
   children: ReactNode;
 }) {
+  const groups = activityGroups({ days, ideas });
   const { activeId, destination, sensors, handleDragStart, handleDragOver, handleDragEnd, handleDragCancel } =
-    useDragHandlers(days, onActivityMove);
+    useDragHandlers(groups, onActivityMove);
   const progress = tripProgress(days, useNow());
   const activeActivity = activeId
-    ? days.flatMap((day) => day.activities).find((activity) => activity.id === activeId)
+    ? groups.flatMap((group) => group.activities).find((activity) => activity.id === activeId)
     : undefined;
 
   return (
@@ -76,36 +78,47 @@ export function ActivityDrag({
   );
 }
 
-export function ActivityList({ day, single }: { day: DayPlan; single: boolean }) {
+type ActivityListProps = {
+  group: ActivityGroup;
+  /** The only list in view, so adding to it is the main action. */
+  single?: boolean;
+  /** What to do with an activity without opening it. */
+  renderAction?: (activity: Activity) => ReactNode;
+};
+
+export function ActivityList({ group, single = false, renderAction }: ActivityListProps) {
   const t = useTranslations();
   const destination = useContext(DropDestination);
   const { next } = useContext(Progress);
   // One main action at a time: the way to the next activity comes before a new one.
-  const addFirst = single && !(next && day.activities.includes(next) && directionsUrl(next));
-  const { setNodeRef } = useDroppable({ id: day.id });
-  const showIndicator = destination?.toDayId === day.id;
+  const addFirst = single && !(next && group.activities.includes(next) && directionsUrl(next));
+  const { setNodeRef } = useDroppable({ id: group.id });
+  const showIndicator = destination?.toDayId === group.id;
 
   return (
     <div data-testid="day-scroll" className="divide-y">
-      <SortableContext id={day.id} items={day.activities.map((activity) => activity.id)}>
-        {day.activities.map((activity) => (
+      <SortableContext id={group.id} items={group.activities.map((activity) => activity.id)}>
+        {group.activities.map((activity) => (
           <ActivityCard
             key={activity.id}
             activity={activity}
             insertBefore={showIndicator && destination.beforeActivityId === activity.id}
+            action={renderAction?.(activity)}
           />
         ))}
       </SortableContext>
       <div ref={setNodeRef} className="relative flex flex-wrap gap-1 p-2">
         {showIndicator && !destination.beforeActivityId && <DropIndicator />}
         <ActivityDialogTrigger
-          payload={{ dayId: day.id }}
+          payload={{ dayId: group.id }}
           render={<Button icon="Plus" variant={addFirst ? "primary" : "ghost"} />}
           data-testid="add-activity"
           className={cn("grow", !addFirst && "justify-start")}>
-          {t("addActivity")}
+          {t(group.id === IDEAS_ID ? "addIdea" : "addActivity")}
         </ActivityDialogTrigger>
-        <ExploreDialogTrigger payload={{ dayId: day.id }} render={<Button icon="Compass" variant="ghost" />}>
+        <ExploreDialogTrigger
+          payload={{ dayId: group.id }}
+          render={<Button icon="Compass" variant="ghost" />}>
           {t("exploreAction")}
         </ExploreDialogTrigger>
       </div>
@@ -113,7 +126,9 @@ export function ActivityList({ day, single }: { day: DayPlan; single: boolean })
   );
 }
 
-function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBefore: boolean }) {
+type ActivityCardProps = { activity: Activity; insertBefore: boolean; action?: ReactNode };
+
+function ActivityCard({ activity, insertBefore, action }: ActivityCardProps) {
   const t = useTranslations();
   const reorder = t("reorderActivity");
   const { past, next } = useContext(Progress);
@@ -164,6 +179,7 @@ function ActivityCard({ activity, insertBefore }: { activity: Activity; insertBe
           {t("directions")}
         </a>
       )}
+      {action}
     </article>
   );
 }

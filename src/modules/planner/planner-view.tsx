@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { startTransition, useCallback, useOptimistic, useState } from "react";
 
+import { IDEAS_ID } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/types";
 import { destinationShortName } from "@/features/search/components/DestinationField";
 import { useDestinationCoordinates } from "@/features/search/hooks/useDestinationCoordinates";
@@ -106,11 +107,12 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
   const router = useRouter();
   const [mode, setMode] = useState<PlannerMode>("overview");
   const today = useToday();
-  // Undefined until the traveler chooses: today during the trip, every day otherwise.
+  // A day, or the ideas. Undefined until the traveler chooses: today during the trip, every day otherwise.
   const [chosenDayId, setChosenDayId] = useState<string | null>();
   const t = useTranslations();
   const {
     days,
+    ideas,
     createActivity,
     updateActivity,
     deleteActivity,
@@ -123,17 +125,17 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
     isLoading,
     range,
     changeRange,
-  } = usePlannerDocument(planId, experience.initialDays);
+  } = usePlannerDocument(planId, experience.initialItinerary);
   const syncing = isPending || isLoading;
   const destinationCoordinates = useDestinationCoordinates(trip.coordinates ? undefined : trip.destination);
   const destCoords = trip.coordinates ?? destinationCoordinates;
   const destination = destinationShortName({ name: trip.destination });
   const dayId = chosenDayId === undefined ? today : chosenDayId;
-  const selectedDayId = days.some((day) => day.id === dayId) ? dayId : null;
-  // A single-day view follows an activity to its new day. Otherwise it would disappear.
+  const selectedDayId = dayId === IDEAS_ID || days.some((day) => day.id === dayId) ? dayId : null;
+  // The view follows an activity to its new place. Otherwise it would disappear. Every day has no ideas.
   const followActivity = useCallback(
     (dayId: string) => {
-      if (selectedDayId !== null) setChosenDayId(dayId);
+      if (selectedDayId !== null || dayId === IDEAS_ID) setChosenDayId(dayId);
     },
     [selectedDayId]
   );
@@ -225,12 +227,13 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
             <>
               <TripView
                 days={days}
+                ideas={ideas}
                 emptyState={
                   days.length > 0 && (
                     <ExploreCard
                       destination={destination}
                       destCoords={destCoords}
-                      dayId={selectedDayId ?? days[0].id}
+                      dayId={selectedDayId ?? IDEAS_ID}
                     />
                   )
                 }
@@ -241,6 +244,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
               <div className="hidden min-w-0 flex-1 md:block">
                 <MapView
                   days={days}
+                  ideas={ideas}
                   destCoords={destCoords}
                   selectedDayId={selectedDayId}
                   coveredById={ITINERARY_PANEL_ID}
@@ -251,12 +255,17 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
           {mode === "kanban" || mode === "map" ? (
             <>
               <div className="hidden min-h-0 min-w-0 flex-1 md:flex">
-                <BoardView days={days} onActivityMove={moveActivity} />
+                <BoardView days={days} ideas={ideas} onActivityMove={moveActivity} />
               </div>
               <div className="flex min-h-0 min-w-0 flex-1 flex-col md:hidden">
-                <DayNavigation days={days} selectedDayId={selectedDayId} onSelectDay={setChosenDayId} />
+                <DayNavigation
+                  days={days}
+                  ideaCount={ideas.length}
+                  selectedDayId={selectedDayId}
+                  onSelectDay={setChosenDayId}
+                />
                 <div className="min-h-0 flex-1">
-                  <MapView days={days} destCoords={destCoords} selectedDayId={selectedDayId} />
+                  <MapView days={days} ideas={ideas} destCoords={destCoords} selectedDayId={selectedDayId} />
                 </div>
               </div>
             </>
@@ -280,6 +289,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
           planId={planId}
           isDemo={experience.isDemo}
           days={days}
+          ideas={ideas}
           createActivity={createActivity}
           updateActivity={updateActivity}
           moveActivity={moveActivity}
@@ -290,6 +300,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
       </TripCurrency>
       <ExploreDialog
         days={days}
+        ideas={ideas}
         destination={destination}
         destCoords={destCoords}
         createActivity={createActivity}

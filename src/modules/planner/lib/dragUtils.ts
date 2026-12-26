@@ -1,19 +1,19 @@
 import type { CollisionDetection, UniqueIdentifier } from "@dnd-kit/core";
 import { closestCenter, pointerWithin } from "@dnd-kit/core";
-import type { DayPlan } from "@/features/activity/types";
+import type { ActivityGroup } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
 
 export function getActivityDestination(
-  days: DayPlan[],
+  groups: ActivityGroup[],
   activityId: string,
   targetId: UniqueIdentifier | undefined,
   keyboard: boolean
 ): ActivityDestination | null {
   if (targetId === undefined || targetId === activityId) return null;
 
-  const source = days.find((day) => day.activities.some((activity) => activity.id === activityId));
-  const destination = days.find(
-    (day) => day.id === targetId || day.activities.some((activity) => activity.id === targetId)
+  const source = groups.find((group) => group.activities.some((activity) => activity.id === activityId));
+  const destination = groups.find(
+    (group) => group.id === targetId || group.activities.some((activity) => activity.id === targetId)
   );
   if (!source || !destination) return null;
 

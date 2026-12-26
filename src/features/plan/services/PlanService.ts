@@ -48,8 +48,10 @@ export class PlanService {
       isDemo: isDemoUser(this.viewer.email),
       isOwner,
       canManageMembers: isAdmin,
-      initialDays:
-        snapshot.days.length > 0 ? snapshot.days : buildDaysFromRange(plan.startDate, plan.endDate),
+      initialItinerary: {
+        days: snapshot.days.length > 0 ? snapshot.days : buildDaysFromRange(plan.startDate, plan.endDate),
+        ideas: snapshot.ideas,
+      },
       initialEntries,
     };
   }

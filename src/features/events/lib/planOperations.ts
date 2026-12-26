@@ -1,21 +1,22 @@
 import { formatDay } from "@/features/activity/lib/dayOperations";
 import { midpoint, POSITION_SCALE } from "@/features/activity/lib/gapOrdering";
-import type { DayPlan } from "@/features/activity/types";
+import type { ActivityGroup, DayPlan } from "@/features/activity/types";
 import type { PlanOperation } from "../types";
 import { applyEvent } from "./eventReducer";
 
 export interface ActivityDestination {
+  /** A day, or `IDEAS_ID`. */
   toDayId: string;
   beforeActivityId?: string;
 }
 
 export function moveActivityOperation(
-  days: DayPlan[],
+  groups: ActivityGroup[],
   activityId: string,
   { toDayId, beforeActivityId }: ActivityDestination
 ): PlanOperation[] {
-  const source = days.find((day) => day.activities.some((activity) => activity.id === activityId));
-  const destination = days.find((day) => day.id === toDayId);
+  const source = groups.find((group) => group.activities.some((activity) => activity.id === activityId));
+  const destination = groups.find((group) => group.id === toDayId);
   if (!source || !destination || beforeActivityId === activityId) return [];
   const remaining = destination.activities.filter((activity) => activity.id !== activityId);
   const beforeIndex = remaining.findIndex((activity) => activity.id === beforeActivityId);
@@ -45,7 +46,7 @@ export function changeDateRangeOperations(days: DayPlan[], dates: Date[]): PlanO
   let projected = days;
   const append = (operation: PlanOperation) => {
     operations.push(operation);
-    projected = applyEvent(projected, operation);
+    projected = applyEvent({ days: projected, ideas: [] }, operation).days;
   };
   for (const [index, target] of targets.entries()) {
     const position = String((index + 1) * POSITION_SCALE);

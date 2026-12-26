@@ -4,8 +4,9 @@ import { eachDayOfInterval, isValid, parseISO } from "date-fns";
 import { useCallback, useMemo } from "react";
 import type { DateRange } from "react-day-picker";
 
+import { activityGroups } from "@/features/activity/lib/dayOperations";
 import { midpoint } from "@/features/activity/lib/gapOrdering";
-import type { Activity, DayPlan } from "@/features/activity/types";
+import type { Activity, Itinerary } from "@/features/activity/types";
 import { usePlanCollaboration } from "@/features/events/hooks/usePlanCollaboration";
 import {
   type ActivityDestination,
@@ -13,16 +14,16 @@ import {
   moveActivityOperation,
 } from "@/features/events/lib/planOperations";
 
-export function usePlannerDocument(planId: string, initialDays: DayPlan[]) {
-  const { dispatch, ...document } = usePlanCollaboration(planId, initialDays);
+export function usePlannerDocument(planId: string, initial: Itinerary) {
+  const { dispatch, ...document } = usePlanCollaboration(planId, initial);
   const { days } = document;
 
   const createActivity = useCallback(
     (dayId: string, activity: Activity) =>
       dispatch((current) => {
-        const day = current.find((candidate) => candidate.id === dayId);
-        if (!day) return [];
-        const position = midpoint(day.activities.at(-1)?.position);
+        const group = activityGroups(current).find((candidate) => candidate.id === dayId);
+        if (!group) return [];
+        const position = midpoint(group.activities.at(-1)?.position);
         return [{ type: "activity.created", payload: { dayId, activity, position } }];
       }),
     [dispatch]
@@ -53,7 +54,7 @@ export function usePlannerDocument(planId: string, initialDays: DayPlan[]) {
   );
   const moveActivity = useCallback(
     (activityId: string, destination: ActivityDestination) => {
-      dispatch((current) => moveActivityOperation(current, activityId, destination));
+      dispatch((current) => moveActivityOperation(activityGroups(current), activityId, destination));
     },
     [dispatch]
   );
@@ -68,7 +69,7 @@ export function usePlannerDocument(planId: string, initialDays: DayPlan[]) {
     ({ from, to = from }: DateRange) =>
       from !== undefined &&
       to !== undefined &&
-      dispatch((current) => changeDateRangeOperations(current, eachDayOfInterval({ start: from, end: to }))),
+      dispatch(({ days }) => changeDateRangeOperations(days, eachDayOfInterval({ start: from, end: to }))),
     [dispatch]
   );
 

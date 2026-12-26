@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { DayPlan } from "@/features/activity/types";
 import type { EventInsert, EventRecord, Snapshot } from "@/features/events/types";
-import {
-  acknowledgeEvents,
-  type CollaborationQueue,
-  catchUp,
-  projectPendingDays,
-} from "./collaborationEngine";
+import { acknowledgeEvents, type CollaborationQueue, catchUp, projectPending } from "./collaborationEngine";
 
 const day: DayPlan = {
   id: "2026-09-10",
@@ -15,7 +10,7 @@ const day: DayPlan = {
   position: "1024",
   activities: [{ id: "a1", title: "Breakfast", position: "1024" }],
 };
-const confirmed: Snapshot = { days: [day], version: 1 };
+const confirmed: Snapshot = { days: [day], ideas: [], version: 1 };
 
 function queue(overrides: Partial<CollaborationQueue> = {}): CollaborationQueue {
   return {
@@ -91,11 +86,11 @@ describe("acknowledgeEvents", () => {
   });
 });
 
-describe("projectPendingDays", () => {
+describe("projectPending", () => {
   it("applies pending edits over confirmed days without mutating them", () => {
-    const projected = projectPendingDays(confirmed, [pendingEdit]);
+    const projected = projectPending(confirmed, [pendingEdit]);
 
-    expect(projected[0].activities[0].title).toBe("Local");
+    expect(projected.days[0].activities[0].title).toBe("Local");
     expect(confirmed.days[0].activities[0].title).toBe("Breakfast");
   });
 });

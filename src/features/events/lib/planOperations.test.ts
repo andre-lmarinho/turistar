@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { DayPlan } from "@/features/activity/types";
-import { applyEvent } from "./eventReducer";
+import type { PlanOperation } from "../types";
+import * as reducer from "./eventReducer";
 import { changeDateRangeOperations, moveActivityOperation } from "./planOperations";
+
+const applyEvent = (current: DayPlan[], operation: PlanOperation) =>
+  reducer.applyEvent({ days: current, ideas: [] }, operation).days;
 
 const days: DayPlan[] = [
   {

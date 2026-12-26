@@ -10,6 +10,28 @@ import { useToday } from "../hooks/useToday";
 import { formatTripDay } from "../lib/tripDay";
 import { ActivityList } from "./ActivityDrag";
 
+type PlanSectionProps = {
+  /** A day number or an icon. */
+  badge: ReactNode;
+  title: string;
+  children: ReactNode;
+};
+
+/** A titled list of the trip: a day, or the ideas. */
+export function PlanSection({ badge, title, children }: PlanSectionProps) {
+  return (
+    <section className={surfaceStyles({ className: "overflow-hidden" })}>
+      <div className="flex min-w-0 items-center gap-2 bg-secondary/50 px-3 py-2">
+        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-card text-xs font-semibold tabular-nums">
+          {badge}
+        </span>
+        <h2 className="min-w-0 wrap-anywhere text-sm/5 font-semibold">{title}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 type DayCardProps = {
   day: DayPlan;
   dayNumber: number;
@@ -24,17 +46,9 @@ export function DayCard({ day, dayNumber, children }: DayCardProps) {
   const date = formatTripDay(format, day.id, { weekday: "short", day: "numeric", month: "short" });
 
   return (
-    <section className={surfaceStyles({ className: "overflow-hidden" })}>
-      <div className="flex min-w-0 items-center gap-2 bg-secondary/50 px-3 py-2">
-        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-card text-xs font-semibold tabular-nums">
-          {dayNumber}
-        </span>
-        <h2 className="min-w-0 wrap-anywhere text-sm/5 font-semibold">
-          {day.id === today ? `${t("today")}, ${date}` : date}
-        </h2>
-      </div>
+    <PlanSection badge={dayNumber} title={day.id === today ? `${t("today")}, ${date}` : date}>
       {children}
-    </section>
+    </PlanSection>
   );
 }
 
@@ -44,10 +58,10 @@ type DaySectionProps = Omit<DayCardProps, "children"> & {
 };
 
 /** A trip day that can be edited. */
-export function DaySection({ day, dayNumber, single = false }: DaySectionProps) {
+export function DaySection({ day, dayNumber, single }: DaySectionProps) {
   return (
     <DayCard day={day} dayNumber={dayNumber}>
-      <ActivityList day={day} single={single} />
+      <ActivityList group={day} single={single} />
     </DayCard>
   );
 }

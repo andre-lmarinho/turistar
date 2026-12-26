@@ -21,12 +21,13 @@ const highlights: Highlights = {
 };
 
 function Story() {
-  const { days, createActivity, deleteActivity } = useStoryDays(emptyDays);
+  const { days, ideas, createActivity, deleteActivity } = useStoryDays(emptyDays);
   return (
     <div className="mx-auto max-w-sm">
       <ExploreCard destination="Lisbon" destCoords={lisbon} dayId={days[0].id} />
       <ExploreDialog
         days={days}
+        ideas={ideas}
         destination="Lisbon"
         destCoords={lisbon}
         createActivity={(dayId, activity) => {

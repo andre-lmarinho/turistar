@@ -5,12 +5,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { PhotoStorage } from "@/lib/storage/photoStorage";
 import type { Database } from "@/supabase/types";
 
-import type { DayPlan } from "../types";
+import { activityGroups } from "../lib/dayOperations";
+import type { Itinerary } from "../types";
 
 const folderOf = (planId: string) => `trips/${planId}`;
 
-const photosIn = (days: DayPlan[]) =>
-  new Set(days.flatMap((day) => day.activities.flatMap(({ photo }) => photo || [])));
+const photosIn = (itinerary: Itinerary) =>
+  new Set(
+    activityGroups(itinerary).flatMap(({ activities }) => activities.flatMap(({ photo }) => photo || []))
+  );
 
 /** Row-level security accepts the file only from someone on the trip. */
 export function uploadTripPhoto(
@@ -25,8 +28,8 @@ export function uploadTripPhoto(
 export async function discardUnusedPhotos(
   client: SupabaseClient<Database>,
   planId: string,
-  before: DayPlan[],
-  after: DayPlan[]
+  before: Itinerary,
+  after: Itinerary
 ): Promise<void> {
   const kept = photosIn(after);
   const unused = [...photosIn(before)].filter(

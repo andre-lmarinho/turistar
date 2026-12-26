@@ -9,6 +9,7 @@ the code differ, the entry says both.
 | **Planner**         | The screen that edits one plan, with the board, trip, map, and budget views.                                   | `modules/planner/planner-view.tsx`           |
 | **Day**             | One date of the trip. Its ID is the ISO date.                                                                  | `DayPlan` in snapshot `state.days`           |
 | **Activity**        | One item on a day, with a start time, duration, address, description, and cost. It keeps its ID when it moves. | `Activity`, `features/activity`              |
+| **Idea**            | An activity that has no day yet. Its cost stays out of the budget until it gets one.                           | `Itinerary.ideas`, `IDEAS_ID`                |
 | **Operation**       | One itinerary change, such as `activity.updated`, before the server stores it.                                 | `PlanOperation`                              |
 | **Event**           | An operation the server stored, with a version.                                                                | `plan_events`, `EventRecord`                 |
 | **Version**         | The count of events stored for a plan. Each event gets the next one.                                           | `version`, `baseVersion`                     |

@@ -34,6 +34,7 @@ function openEditor({
 } = {}) {
   render(
     <ActivityDialog
+      ideas={[]}
       planId="plan-1"
       isDemo={isDemo}
       days={[
@@ -495,6 +496,7 @@ it("closes when someone else deletes the open activity", () => {
   };
   const dialog = (plan: DayPlan[]) => (
     <ActivityDialog
+      ideas={[]}
       planId="plan-1"
       isDemo={false}
       days={plan}
