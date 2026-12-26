@@ -34,9 +34,11 @@ export function moveActivityOperation(
   ];
 }
 
-/** Preserve activities by trip-day when shifting dates, or by calendar date when resizing. */
+/**
+ * Preserve activities by trip-day when shifting dates, or by calendar date when resizing.
+ * `sync_plan_dates_from_snapshot` in the database moves expenses by the same rule.
+ */
 export function changeDateRangeOperations(days: DayPlan[], dates: Date[]): PlanOperation[] {
-  if (!dates.length) return [];
   const targets = dates.map(formatDay);
   const targetIds = new Set(targets.map((day) => day.id));
   const operations: PlanOperation[] = [];
@@ -50,12 +52,10 @@ export function changeDateRangeOperations(days: DayPlan[], dates: Date[]): PlanO
     if (!days.some((day) => day.id === target.id)) {
       append({ type: "day.created", payload: { day: { ...target, position, activities: [] } } });
     } else {
-      append({ type: "day.updated", payload: { dayId: target.id, patch: { label: target.label } } });
       append({ type: "day.reordered", payload: { dayId: target.id, position } });
     }
   }
   // formatDay uses YYYY-MM-DD IDs, whose lexical order matches calendar order.
-  // Capture intentions from the original document; apply them against the evolving projection.
   for (const [index, day] of days.entries()) {
     const target =
       days.length === dates.length

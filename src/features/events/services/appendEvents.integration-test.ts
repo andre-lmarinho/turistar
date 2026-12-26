@@ -57,6 +57,7 @@ it.each([
     await appendEvents(events, planId, 0, [createDay()]);
     const appended = await appendEvents(events, planId, 1, [updateActivity(patch)]);
     expect(appended.version).toBe(2);
+    expect((await events.fetchEvents(planId, 0)).map(({ version }) => version)).toEqual([1, 2]);
     expect((await events.fetchEvents(planId, 1))[0].payload).toEqual({ activityId: "activity-1", patch });
     const snapshot = await events.fetchSnapshot(planId);
     expect(snapshot.version).toBe(2);
