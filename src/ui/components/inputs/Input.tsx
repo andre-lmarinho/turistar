@@ -11,16 +11,24 @@ import { Label } from "./Label";
 import type { InputFieldProps, InputProps } from "./types";
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ className, ...props }, ref) {
-  return <input {...props} ref={ref} data-slot="input" className={cn(inputStyles, className)} />;
+  return <input {...props} ref={ref} className={cn(inputStyles, className)} />;
 });
 
 export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function InputField(props, ref) {
   const generatedId = useId();
   const form = useFormContext();
-  const { id, name, label, className, addOnSuffix, type = "text", readOnly, ...passThrough } = props;
+  const {
+    id: inputId = generatedId,
+    name,
+    label,
+    className,
+    addOnPrefix,
+    addOnSuffix,
+    type = "text",
+    ...passThrough
+  } = props;
   const fieldName = name ?? "";
 
-  const inputId = typeof id === "string" && id.trim().length > 0 ? id : generatedId;
   const error = fieldName ? form?.getFieldState(fieldName, form.formState).error : undefined;
   const errorId = `${inputId}-error`;
   const describedBy =
@@ -30,7 +38,6 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
     id: inputId,
     name: fieldName || undefined,
     type,
-    readOnly,
     "aria-invalid": error ? true : passThrough["aria-invalid"],
     "aria-describedby": describedBy,
   };
@@ -39,7 +46,16 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
     <div>
       {label ? <Label htmlFor={inputId}>{label}</Label> : null}
       <div className="relative">
-        <Input {...sharedInputProps} ref={ref} className={cn(addOnSuffix && "pe-12", className)} />
+        {addOnPrefix ? (
+          <span className="pointer-events-none absolute inset-y-0 inset-s-3 flex items-center text-muted-foreground">
+            {addOnPrefix}
+          </span>
+        ) : null}
+        <Input
+          {...sharedInputProps}
+          ref={ref}
+          className={cn(addOnPrefix && "ps-8", addOnSuffix && "pe-12", className)}
+        />
         {addOnSuffix ? (
           <div className="absolute inset-y-0 inset-e-2 flex items-center">{addOnSuffix}</div>
         ) : null}

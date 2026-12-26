@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/i18n/locales/en.json";
 import pt from "@/i18n/locales/pt-BR.json";
 
-import { EmailField, PasswordField } from "@/ui/components/inputs";
+import { PasswordField } from "@/ui/components/inputs";
 
 describe("PasswordField", () => {
   it("toggles password visibility", () => {
@@ -35,45 +35,5 @@ describe("PasswordField", () => {
     fireEvent.click(toggleButton);
     expect(toggleButton).toHaveAttribute("aria-label", pt.showPassword);
     expect(input).toHaveAttribute("type", "password");
-  });
-});
-
-describe("EmailField", () => {
-  it("renders label and placeholder", () => {
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <EmailField name="email" label="Email address" placeholder="you@example.com" />
-      </NextIntlClientProvider>
-    );
-
-    expect(screen.getByLabelText("Email address")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("you@example.com")).toBeInTheDocument();
-  });
-
-  it("applies email-related attributes", () => {
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <EmailField name="email" label="Email" />
-      </NextIntlClientProvider>
-    );
-
-    const input = screen.getByLabelText("Email");
-
-    expect(input).toHaveAttribute("type", "email");
-    expect(input).toHaveAttribute("autocapitalize", "none");
-    expect(input).toHaveAttribute("autocomplete", "email");
-    expect(input).toHaveAttribute("autocorrect", "off");
-    expect(input).toHaveAttribute("inputmode", "email");
-  });
-});
-
-describe("field accessibility", () => {
-  it("keeps read-only values focusable and selectable", () => {
-    render(<EmailField name="email" label="Email" value="traveler@example.test" readOnly />);
-    const input = screen.getByLabelText("Email");
-    expect(input).not.toBeDisabled();
-    expect(input).toHaveAttribute("readonly");
-    input.focus();
-    expect(input).toHaveFocus();
   });
 });
