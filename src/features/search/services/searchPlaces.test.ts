@@ -87,7 +87,7 @@ it("lists places of a kind, with the well-known ones first", async () => {
   ]);
   mocks.listNearby.mockResolvedValue([place("Musei Capitolini", { kind: "museum" })]);
   expect(await names("Museus")).toEqual(["Museus Vaticanos", "Ara Pacis", "Musei Capitolini"]);
-  expect(mocks.listNearby).toHaveBeenCalledWith("museum", "pt", rome);
+  expect(mocks.listNearby).toHaveBeenCalledWith("entertainment.museum", "pt", rome);
 });
 
 it("searches a kind by name when the trip has no coordinates", async () => {

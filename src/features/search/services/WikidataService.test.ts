@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fetchWikidataImage } from "./WikidataService";
+import { fetchWikidataImage, fetchWikidataNames } from "./WikidataService";
 
 const fetchMock = vi.fn();
 
@@ -35,5 +35,27 @@ describe("fetchWikidataImage", () => {
     await expect(fetchWikidataImage("Q123")).resolves.toBeUndefined();
     fetchMock.mockRejectedValueOnce(new Error("Network error"));
     await expect(fetchWikidataImage("Q123")).resolves.toBeUndefined();
+  });
+});
+
+describe("fetchWikidataNames", () => {
+  it("gives the names that exist in the language", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        entities: { Q7: { labels: { pt: { value: "Praia de Botafogo" } } }, Q8: { labels: {} } },
+      })
+    );
+    await expect(fetchWikidataNames(["Q7", "Q8"], "pt")).resolves.toEqual(
+      new Map([["Q7", "Praia de Botafogo"]])
+    );
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("ids")).toBe("Q7|Q8");
+  });
+
+  it("gives no names during an outage, and asks nothing without entities", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    fetchMock.mockResolvedValue(new Response(null, { status: 429 }));
+    await expect(fetchWikidataNames(["Q7"], "pt")).resolves.toEqual(new Map());
+    await expect(fetchWikidataNames([], "pt")).resolves.toEqual(new Map());
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });

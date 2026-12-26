@@ -33,5 +33,11 @@ export type PlaceDetails = {
 
 export const MIN_SEARCH_LENGTH = 3;
 
+/** What travelers do with a place. */
+export type HighlightGroup = "see" | "do" | "eat";
+
+/** Places to suggest in a destination, with the best known first. */
+export type Highlights = Record<HighlightGroup, AutocompletePlace[]>;
+
 /** How far from the destination a place still belongs to the trip. */
 export const REGION_RADIUS_KM = 40;

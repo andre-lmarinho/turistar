@@ -1,4 +1,4 @@
-import type { AutocompletePlace } from "../types";
+import type { AutocompletePlace, Coordinates } from "../types";
 import { kindOfWord, type PlaceKind } from "./placeKinds";
 
 /** Words too common to tell one place from another. */
@@ -27,6 +27,18 @@ function nameWords(text: string): string[] {
   return name.length ? name : words;
 }
 
+/**
+ * Whether one name is the other with more words: "Christ the Redeemer Statue" and "Christ the Redeemer".
+ * One word is not enough, because "Sushi Leblon" is not the neighborhood of Leblon.
+ */
+export function isSameName(a: string, b: string): boolean {
+  const [shorter, longer] = [nameWords(a), nameWords(b)].sort((x, y) => x.length - y.length);
+  return (
+    (shorter.length > 1 || (shorter.length === 1 && longer.length === 1)) &&
+    shorter.every((word) => longer.includes(word))
+  );
+}
+
 /** The kind of place, when the traveler typed only that, such as "museu". */
 export function searchedKind(text: string): PlaceKind | undefined {
   const words = splitWords(text);
@@ -37,14 +49,19 @@ function share(words: string[], isFound: (word: string, index: number) => boolea
   return words.length ? words.filter(isFound).length / words.length : 0;
 }
 
-function isSamePlace(a: AutocompletePlace, b: AutocompletePlace): boolean {
-  if (splitWords(a.name).join(" ") !== splitWords(b.name).join(" ")) return false;
-  // A long street comes in several pieces, far from each other. Two shops of a chain are two places.
-  if (!a.kind && a.area && a.area === b.area) return true;
+/** Close enough for the distances in one destination. */
+export function metersBetween(a: Coordinates, b: Coordinates): number {
   const metersPerDegree = 111_000;
   const north = (a.latitude - b.latitude) * metersPerDegree;
   const east = (a.longitude - b.longitude) * metersPerDegree * Math.cos((a.latitude * Math.PI) / 180);
-  return Math.hypot(north, east) < SAME_PLACE_METERS;
+  return Math.hypot(north, east);
+}
+
+function isSamePlace(a: AutocompletePlace, b: AutocompletePlace, maxMeters: number): boolean {
+  if (splitWords(a.name).join(" ") !== splitWords(b.name).join(" ")) return false;
+  // A long street comes in several pieces, far from each other. Two shops of a chain are two places.
+  if (!a.kind && a.area && a.area === b.area) return true;
+  return metersBetween(a, b) < maxMeters;
 }
 
 /** Whether the name or the summary says that this is a place of the kind. */
@@ -53,10 +70,10 @@ export function isOfKind(kind: PlaceKind, { name, summary = "" }: AutocompletePl
 }
 
 /** Lists a place once, with what each source knows about it. The first source wins. */
-export function mergePlaces(places: AutocompletePlace[]): AutocompletePlace[] {
+export function mergePlaces(places: AutocompletePlace[], maxMeters = SAME_PLACE_METERS): AutocompletePlace[] {
   const merged: AutocompletePlace[] = [];
   for (const place of places) {
-    const index = merged.findIndex((other) => isSamePlace(other, place));
+    const index = merged.findIndex((other) => isSamePlace(other, place, maxMeters));
     if (index < 0) merged.push(place);
     else merged[index] = { ...place, ...merged[index] };
   }

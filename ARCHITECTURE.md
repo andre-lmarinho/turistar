@@ -122,6 +122,9 @@ exception: a server-only helper uses the privileged client and returns a boolean
   destination, and looks further only when nothing there matches. Wikipedia needs no key, but allows 200 requests a minute
   only to an app that names its address, so the requests carry `NEXT_PUBLIC_SITE_URL`. Without Wikipedia, the search uses
   Geoapify alone. Plan cover lookup can also request an image from Wikidata.
+- **Highlights:** `/api/places/highlights` suggests what to see, do and eat within 15 km of a destination. The guides of the
+  English Wikivoyage choose the places. Wikipedia puts the famous ones first, with a photo and a translated name, and Wikidata
+  translates other names. Geoapify adds the closest places where the guides have few. Each source can fail without the others.
 - **Maps:** Leaflet shows the activities. `/api/tiles/*` requests CARTO tiles with a server-side key.
 - **Analytics:** the optional [PostHog provider](src/app/PostHogProvider.tsx) records page views,
   duration, and signed-in account IDs. Configuration is listed in [Contributing](CONTRIBUTING.md#configuration).
