@@ -100,7 +100,6 @@ export const LedgerBusy: Story = {
     await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveAttribute("readonly");
     await expect(dialog.getByRole("combobox", { name: "Category" })).toBeDisabled();
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
-    await expect(dialog.getByRole("button", { name: "Save entry" })).toBeDisabled();
     await expect(dialog.getByRole("button", { name: "Save entry" })).toHaveAttribute("aria-busy", "true");
   },
 };

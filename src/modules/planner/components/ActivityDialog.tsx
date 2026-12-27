@@ -670,7 +670,6 @@ function ActivityEditor({
         ) : null}
         <div className="ml-auto flex items-center gap-2">
           <Button
-            type="button"
             variant="ghost"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
@@ -679,7 +678,7 @@ function ActivityEditor({
             }}>
             {t("cancel")}
           </Button>
-          <Button type="button" data-testid="activity-submit" onClick={commitAndClose}>
+          <Button data-testid="activity-submit" onClick={commitAndClose}>
             {isNew ? addLabel : t("done")}
           </Button>
         </div>

@@ -40,6 +40,14 @@ describe("LoginView", () => {
     expect(screen.getByRole("link", { name: en.forgotPassword })).toHaveAttribute("href", "/forgot-password");
   });
 
+  it("names the missing fields instead of signing in", async () => {
+    renderLogin();
+    fireEvent.click(screen.getByRole("button", { name: en.signIn }));
+    expect(await screen.findByText(en.emailRequired)).toBeVisible();
+    expect(screen.getByText(en.passwordRequired)).toBeVisible();
+    expect(mocks.signIn).not.toHaveBeenCalled();
+  });
+
   it("keeps sign-in pending through navigation", async () => {
     let finish: () => void = () => {};
     mocks.signIn.mockReturnValue(
@@ -70,7 +78,7 @@ describe("LoginView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: en.signIn }));
     expect(await screen.findByRole("alert")).toHaveTextContent(en.signInError);
-    expect(screen.getByRole("button", { name: en.signIn })).toBeEnabled();
+    expect(screen.getByRole("button", { name: en.signIn })).not.toHaveAttribute("aria-disabled");
 
     fireEvent.click(screen.getByRole("button", { name: en.signIn }));
     await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/u"));

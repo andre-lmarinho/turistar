@@ -55,11 +55,7 @@ export function ForgotPasswordView({ nextPath }: { nextPath: string | null }) {
             {t("resetEmailSent")}
           </output>
         ) : null}
-        <Button
-          type="submit"
-          disabled={formState.isSubmitting}
-          loading={formState.isSubmitting}
-          typography="prominent">
+        <Button type="submit" loading={formState.isSubmitting} typography="prominent">
           {t("sendResetLink")}
         </Button>
       </Form>

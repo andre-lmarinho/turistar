@@ -37,7 +37,6 @@ function ConfirmationDialog({
   const [internalOpen, setInternalOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const pendingRef = useRef(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const open = controlledOpen ?? internalOpen;
   const [wasOpen, setWasOpen] = useState(open);
@@ -51,8 +50,6 @@ function ConfirmationDialog({
     onOpenChange?.(value);
   };
   const handleConfirm = async () => {
-    if (pendingRef.current) return;
-    pendingRef.current = true;
     setPending(true);
     setFailed(false);
     try {
@@ -61,7 +58,6 @@ function ConfirmationDialog({
     } catch {
       setFailed(true);
     } finally {
-      pendingRef.current = false;
       setPending(false);
     }
   };
@@ -70,7 +66,7 @@ function ConfirmationDialog({
     <AlertDialog.Root
       open={open}
       onOpenChange={(value) => {
-        if (!pendingRef.current) setOpen(value);
+        if (!pending) setOpen(value);
       }}>
       {trigger ? <AlertDialog.Trigger render={trigger} /> : null}
       <AlertDialog.Portal className="relative z-50">

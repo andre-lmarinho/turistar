@@ -2,8 +2,7 @@
 
 import { forwardRef } from "react";
 
-import { InputField } from "./Input";
-import type { InputFieldProps } from "./types";
+import { InputField, type InputFieldProps } from "./Input";
 
 export const EmailField = forwardRef<HTMLInputElement, InputFieldProps>(function EmailField(props, ref) {
   return (

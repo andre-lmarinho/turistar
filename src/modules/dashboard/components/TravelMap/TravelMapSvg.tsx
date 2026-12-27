@@ -145,7 +145,6 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
         <IconButton
           icon="Plus"
           position="left"
-          type="button"
           label={t("zoomIn")}
           disabled={zoom >= 4}
           onClick={() => setZoom((value) => Math.min(4, value * 1.4))}
@@ -154,7 +153,6 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
         <IconButton
           icon="Minus"
           position="left"
-          type="button"
           label={t("zoomOut")}
           disabled={zoom <= 1}
           onClick={() => {
@@ -167,7 +165,6 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
         <IconButton
           icon="RotateCcw"
           position="left"
-          type="button"
           label={t("mapReset")}
           onClick={() => {
             setZoom(1);

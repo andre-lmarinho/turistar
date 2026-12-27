@@ -5,8 +5,7 @@ import { forwardRef, useState } from "react";
 import { Eye, EyeOff } from "@/ui/components/display/lucide-icons";
 import { Tooltip } from "../overlays/Tooltip";
 
-import { InputField } from "./Input";
-import type { InputFieldProps } from "./types";
+import { InputField, type InputFieldProps } from "./Input";
 
 export const PasswordField = forwardRef<HTMLInputElement, InputFieldProps>(
   function PasswordField(props, ref) {

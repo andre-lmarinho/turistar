@@ -92,7 +92,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
           <div className="mt-5 flex min-h-40 flex-col items-center justify-center gap-3 p-4 text-center sm:aspect-1000/470">
             <InputError message={t("mapLoadFailed")} />
 
-            <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={() => refetch()}>
+            <Button variant="ghost" loading={isFetching} onClick={() => refetch()}>
               {t("tryAgain")}
             </Button>
           </div>

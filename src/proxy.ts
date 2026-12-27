@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { clientEnv } from "@/lib/env/clientEnv";
-import { buildCsp } from "@/lib/security/securityHeaders";
+import { buildCsp, NONCE_HEADER } from "@/lib/security/securityHeaders";
 
 // It exists for the two jobs that cannot live anywhere else: refreshing the
 // Supabase session cookie on navigation (a Server Component cannot write
@@ -16,7 +16,7 @@ export async function proxy(request: NextRequest) {
   // from to stamp its own script tags, so the strict production policy actually
   // admits the RSC bootstrap instead of blocking hydration.
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set(NONCE_HEADER, nonce);
   requestHeaders.set("Content-Security-Policy", csp);
 
   const createResponse = () => {

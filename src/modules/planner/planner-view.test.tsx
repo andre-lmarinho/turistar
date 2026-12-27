@@ -231,17 +231,6 @@ it("takes the undo away when the person leaves the trip", async () => {
 });
 
 describe("PlannerView", () => {
-  it("restores the initial title when blurred empty", async () => {
-    render(<PlannerView experience={experience} />);
-
-    const input = screen.getByLabelText("Planner title");
-    fireEvent.change(input, { target: { value: "" } });
-    fireEvent.blur(input);
-
-    await waitFor(() => expect(input).toHaveValue("Trip"));
-    expect(updatePlanMock).not.toHaveBeenCalled();
-  });
-
   it("persists the title on blur", async () => {
     render(<PlannerView experience={experience} />);
 

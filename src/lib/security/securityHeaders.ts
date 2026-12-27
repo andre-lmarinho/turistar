@@ -3,6 +3,9 @@ import { IMAGE_ORIGINS } from "./imageHosts";
 
 type Header = { key: string; value: string };
 
+/** Carries the CSP nonce from the proxy to the page. */
+export const NONCE_HEADER = "x-nonce";
+
 // Only local dev relaxes the policy, for HMR. Preview intentionally uses the production posture.
 export function buildCsp({
   isDev,

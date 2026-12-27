@@ -112,7 +112,7 @@ export const DiscardUnsavedChanges: Story = {
     await userEvent.type(dialog.getByRole("textbox", { name: "Description" }), "Unsaved notes");
     await userEvent.keyboard("{Escape}");
     const discard = within(
-      await within(document.body).findByRole("alertdialog", { name: messages.discardSettingsTitle })
+      await within(document.body).findByRole("alertdialog", { name: messages.discardChangesTitle })
     );
     await expect(discard.getByText(messages.discardSettings)).toBeInTheDocument();
     await userEvent.click(discard.getByRole("button", { name: messages.discardAction }));

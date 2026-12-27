@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useId } from "react";
+import { type ComponentProps, forwardRef, type ReactNode, useId } from "react";
 import { useFormContext } from "react-hook-form";
 
 import { cn } from "@/ui/utils/cn";
@@ -8,7 +8,14 @@ import { cn } from "@/ui/utils/cn";
 import { FieldErrorMessage } from "./FieldErrorMessage";
 import { inputStyles } from "./inputStyles";
 import { Label } from "./Label";
-import type { InputFieldProps, InputProps } from "./types";
+
+type InputProps = Omit<ComponentProps<"input">, "size" | "ref">;
+
+export type InputFieldProps = InputProps & {
+  label?: ReactNode;
+  addOnPrefix?: string;
+  addOnSuffix?: ReactNode;
+};
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ className, ...props }, ref) {
   return <input {...props} ref={ref} className={cn(inputStyles, className)} />;

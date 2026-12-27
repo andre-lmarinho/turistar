@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { readResetPasswordParams } from "@/features/auth/lib/readResetPasswordParams";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPassword";
 import { exchangeResetPasswordSession } from "@/features/auth/services/exchangeResetPasswordSession";
 import { updatePassword } from "@/features/auth/services/updatePassword";
@@ -16,12 +15,9 @@ import { Button, buttonStyles } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
 import { Form, InputError, PasswordField } from "@/ui/components/inputs";
 import { focusElement } from "@/ui/utils/focusElement";
-import { useBrowserValue } from "@/ui/utils/useBrowserValue";
-
-const readHash = () => window.location.hash.replace(/^#/, "");
 
 export function ResetPasswordView({ nextPath }: { nextPath: string | null }) {
-  const searchParams = useSearchParams();
+  const code = useSearchParams().get("code");
   const t = useTranslations();
   const [updateFailed, setUpdateFailed] = useState(false);
   const [passwordUpdated, setPasswordUpdated] = useState(false);
@@ -30,15 +26,9 @@ export function ResetPasswordView({ nextPath }: { nextPath: string | null }) {
     defaultValues: { password: "" },
   });
   const { register, formState } = formMethods;
-  // The server never sees the hash, so the link is unknown until the browser renders.
-  const hash = useBrowserValue(readHash);
-  const { code, error } =
-    hash === null
-      ? { code: null, error: null }
-      : readResetPasswordParams(searchParams, new URLSearchParams(hash));
   const exchange = useQuery({
     queryKey: ["reset-password-session", code],
-    enabled: !!code && !error,
+    enabled: !!code,
     queryFn: async () => {
       await exchangeResetPasswordSession(code ?? "");
       return true;
@@ -47,12 +37,8 @@ export function ResetPasswordView({ nextPath }: { nextPath: string | null }) {
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
-  const exchangeState =
-    hash === null || exchange.isFetching
-      ? "validating"
-      : error || !code || exchange.isError
-        ? "error"
-        : "ready";
+  // A link that no longer works comes back without a code.
+  const invalid = !code || exchange.isError;
 
   const handleSubmit = async ({ password }: { password: string }) => {
     setUpdateFailed(false);
@@ -68,18 +54,18 @@ export function ResetPasswordView({ nextPath }: { nextPath: string | null }) {
     <AccessShell
       title={t("resetPasswordTitle")}
       footer={<Link href={buildLoginHref(nextPath)}>{t("backToLogin")}</Link>}>
-      {exchangeState === "validating" ? (
-        <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-          <Spinner className="size-4 shrink-0" />
-          {t("validatingResetLink")}
-        </p>
-      ) : exchangeState === "error" ? (
+      {invalid ? (
         <div className="grid gap-6">
           <InputError message={t("invalidResetLink")} />
           <Link href={buildForgotPasswordHref(nextPath)} className={buttonStyles()}>
             {t("requestNewResetLink")}
           </Link>
         </div>
+      ) : exchange.isPending ? (
+        <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
+          <Spinner className="size-4 shrink-0" />
+          {t("validatingResetLink")}
+        </p>
       ) : passwordUpdated ? (
         <p ref={focusElement} role="status" tabIndex={-1} className="text-muted-foreground text-sm">
           {t("passwordUpdated")}
@@ -104,11 +90,7 @@ export function ResetPasswordView({ nextPath }: { nextPath: string | null }) {
             })}
           />
           {updateFailed ? <InputError message={t("resetPasswordError")} /> : null}
-          <Button
-            type="submit"
-            disabled={formState.isSubmitting}
-            loading={formState.isSubmitting}
-            typography="prominent">
+          <Button type="submit" loading={formState.isSubmitting} typography="prominent">
             {t("updatePassword")}
           </Button>
         </Form>

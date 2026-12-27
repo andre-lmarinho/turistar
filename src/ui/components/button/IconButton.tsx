@@ -1,9 +1,22 @@
 "use client";
 
+import type { ComponentProps } from "react";
+
 import { cn } from "@/ui/utils/cn";
+import type * as icons from "../display/lucide-icons";
 import { Tooltip } from "../overlays/Tooltip";
-import { Button } from "./Button";
-import type { IconButtonProps } from "./types";
+import { Button, type ButtonProps } from "./Button";
+
+type IconButtonProps = Omit<
+  ButtonProps,
+  "aria-label" | "children" | "className" | "typography" | "variant"
+> & {
+  icon: keyof typeof icons;
+  label: string;
+  tooltip?: string;
+  position?: ComponentProps<typeof Tooltip>["position"];
+  className?: string;
+};
 
 export function IconButton({ label, tooltip = label, position, className, ...props }: IconButtonProps) {
   return (

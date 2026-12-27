@@ -241,7 +241,6 @@ function ExploreRow({ place, showPhoto, href, addedTo, onAdd, onRemove }: Explor
                 : t("exploreAdd", { place: place.name })
             }
             onClick={async () => {
-              if (adding) return;
               if (onRemove) return onRemove();
               setAdding(true);
               await onAdd();

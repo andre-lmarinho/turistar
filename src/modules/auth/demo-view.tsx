@@ -64,7 +64,6 @@ export function DemoView({ ownAccount }: { ownAccount: boolean }) {
           variant={ownAccount ? "ghost" : "primary"}
           className={ownAccount ? "border-border" : undefined}
           typography="prominent"
-          disabled={pending}
           loading={pending}
           onClick={openDemo}>
           {t(ownAccount ? "demoSwitchAccount" : failed ? "tryAgain" : "demoOpen")}

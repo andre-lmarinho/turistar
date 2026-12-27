@@ -1,12 +1,12 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useController, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
 import type { DayPlan } from "@/features/activity/types";
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
 import { Button } from "@/ui/components/button";
-import { Form, InputField, Select } from "@/ui/components/inputs";
+import { Form, InputField, SelectField } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   createDialog,
@@ -113,17 +113,8 @@ function ExpenseFormBody({
   const form = useForm<ExpenseDraft>({ defaultValues: initialValues });
   const {
     register,
-    control,
     formState: { isSubmitting },
   } = form;
-  const categoryField = useController({
-    control,
-    name: "category",
-  });
-
-  const dayField = useController({ control, name: "day" });
-
-  const idSuffix = initialValues.id ?? "new-expense";
   const isLocked = disabled || isSubmitting;
   const categoryOptions = CATEGORY_KEYS.map((key) => ({
     value: key,
@@ -154,7 +145,6 @@ function ExpenseFormBody({
         if (!saved) toast.error(t("budgetSaveFailed"));
       }}>
       <InputField
-        id={`description-${idSuffix}`}
         label={t("descriptionLabel")}
         autoComplete="off"
         required
@@ -166,24 +156,14 @@ function ExpenseFormBody({
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <Select
-            name={categoryField.field.name}
-            value={categoryField.field.value}
-            onValueChange={(value) => {
-              if (value !== null) categoryField.field.onChange(value);
-            }}
+          <SelectField
+            name="category"
             disabled={isLocked}
             label={t("categoryLabel")}
             options={categoryOptions}
-            triggerProps={{
-              id: `category-${idSuffix}`,
-              ref: categoryField.field.ref,
-              onBlur: categoryField.field.onBlur,
-            }}
           />
         </div>
         <InputField
-          id={`amount-${idSuffix}`}
           addOnPrefix={symbol}
           label={t("amountLabel")}
           type="text"
@@ -198,19 +178,7 @@ function ExpenseFormBody({
       </div>
 
       <div>
-        <Select
-          name={dayField.field.name}
-          value={dayField.field.value}
-          onValueChange={(value) => dayField.field.onChange(value ?? "")}
-          disabled={isLocked}
-          label={t("day")}
-          options={dayOptions}
-          triggerProps={{
-            id: `day-${idSuffix}`,
-            ref: dayField.field.ref,
-            onBlur: dayField.field.onBlur,
-          }}
-        />
+        <SelectField name="day" disabled={isLocked} label={t("day")} options={dayOptions} />
       </div>
 
       <div className="flex items-center gap-2">
@@ -222,22 +190,17 @@ function ExpenseFormBody({
             errorMessage={t("budgetDeleteFailed")}
             onConfirm={onDelete}
             trigger={
-              <Button
-                type="button"
-                icon="Trash2"
-                variant="ghost"
-                disabled={isLocked}
-                className="text-muted-foreground">
+              <Button icon="Trash2" variant="ghost" disabled={isLocked} className="text-muted-foreground">
                 {t("deleteAction")}
               </Button>
             }
           />
         ) : null}
         <div className="ml-auto flex items-center gap-2">
-          <Button type="button" variant="ghost" disabled={isLocked} onClick={onCancel}>
+          <Button variant="ghost" disabled={isLocked} onClick={onCancel}>
             {t("cancel")}
           </Button>
-          <Button type="submit" disabled={isLocked} loading={isLocked}>
+          <Button type="submit" loading={isLocked}>
             {t("saveEntry")}
           </Button>
         </div>

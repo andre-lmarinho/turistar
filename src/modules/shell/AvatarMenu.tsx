@@ -2,33 +2,27 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { buildLoginHref } from "@/lib/urls/paths";
-import { AccountSettingsDialog } from "@/modules/shell/AccountSettingsDialog/AccountSettingsDialog";
+import {
+  type Account,
+  AccountSettingsDialog,
+} from "@/modules/shell/AccountSettingsDialog/AccountSettingsDialog";
 import { signOut } from "@/modules/shell/signOut";
 import { Button } from "@/ui/components/button";
 import { Avatar } from "@/ui/components/display";
 import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
 
-type AvatarMenuProps = {
-  displayName: string | null;
-  photoUrl: string | null;
-  slug: string;
-  email: string | null;
-};
-
-export function AvatarMenu({ displayName, photoUrl, slug, email }: AvatarMenuProps) {
+export function AvatarMenu(account: Account) {
+  const { displayName, photoUrl } = account;
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const signOutInFlight = useRef(false);
   const router = useRouter();
 
   async function handleSignOut() {
-    if (signOutInFlight.current) return;
-    signOutInFlight.current = true;
     setSigningOut(true);
     try {
       await signOut();
@@ -81,14 +75,7 @@ export function AvatarMenu({ displayName, photoUrl, slug, email }: AvatarMenuPro
         </PopoverContent>
       </Popover>
 
-      <AccountSettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        displayName={displayName}
-        photoUrl={photoUrl}
-        slug={slug}
-        email={email}
-      />
+      <AccountSettingsDialog {...account} open={settingsOpen} onOpenChange={setSettingsOpen} />
     </>
   );
 }

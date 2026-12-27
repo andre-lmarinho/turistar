@@ -94,5 +94,5 @@ it("keeps one confirmation pending and offers a retry after failure", async () =
   expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   await act(async () => rejectAction(new Error("Failed")));
   expect(screen.getByRole("alert")).toHaveTextContent("Could not delete. Try again.");
-  expect(button).toBeEnabled();
+  expect(button).not.toHaveAttribute("aria-disabled");
 });

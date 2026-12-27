@@ -72,7 +72,8 @@ export const SharingAsMember: Story = {
   },
   play: async () => {
     const dialog = await sharingDialog();
-    await expect(dialog.queryByRole("textbox", { name: "Email address…" })).not.toBeInTheDocument();
+    await expect(dialog.queryByRole("button", { name: messages.copyInviteLink })).not.toBeInTheDocument();
+    await expect(dialog.queryByRole("button", { name: messages.inviteByEmail })).not.toBeInTheDocument();
     await expect(dialog.getByText(messages.onlyAdminsInvite)).toBeInTheDocument();
   },
 };
@@ -83,7 +84,8 @@ export const SharingInDemo: Story = {
   },
   play: async () => {
     const dialog = await findDialog();
-    await expect(dialog.queryByRole("textbox", { name: "Email address…" })).not.toBeInTheDocument();
+    await expect(dialog.queryByRole("button", { name: messages.copyInviteLink })).not.toBeInTheDocument();
+    await expect(dialog.queryByRole("button", { name: messages.inviteByEmail })).not.toBeInTheDocument();
     await expect(dialog.getByText(messages.demoInvite)).toBeInTheDocument();
     await expect(await dialog.findByText(/^Alex Morgan/)).toBeInTheDocument();
   },

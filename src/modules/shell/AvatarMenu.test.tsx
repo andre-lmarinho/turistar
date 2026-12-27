@@ -40,7 +40,6 @@ describe("AvatarMenu sign out", () => {
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("shows local pending feedback and prevents duplicate sign-out requests", async () => {

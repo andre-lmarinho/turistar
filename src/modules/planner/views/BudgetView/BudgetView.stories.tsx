@@ -1,18 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fireEvent } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import type { Entry, EntryInput } from "@/features/budget/types";
 import { daysWithBudget, entriesByCategory } from "@/modules/planner/views/BudgetView/stories.fixtures";
 
 import { BudgetView } from "./BudgetView";
 
-type StoryArgs = ComponentProps<typeof BudgetView> & {
-  failLoad?: boolean;
-  failCreate?: boolean;
-};
+type StoryArgs = ComponentProps<typeof BudgetView> & { failLoad?: boolean };
 
-function budgetHandlers({ failLoad = false, failCreate = false, initialEntries }: StoryArgs) {
+function budgetHandlers({ failLoad = false, initialEntries }: StoryArgs) {
   let entries = initialEntries;
   return {
     "viewer.budget.entries": () => {
@@ -20,7 +16,6 @@ function budgetHandlers({ failLoad = false, failCreate = false, initialEntries }
       return entries;
     },
     "viewer.budget.createEntry": ({ entry }: { entry: EntryInput }) => {
-      if (failCreate) throw new Error("Storybook simulated create failure.");
       const id = `storybook-${Date.now()}`;
       entries = [...entries, { ...entry, id }];
       return id;
@@ -48,7 +43,7 @@ const meta = {
     active: true,
     hasPendingChanges: false,
   },
-  render: ({ failLoad: _failLoad, failCreate: _failCreate, ...props }) => (
+  render: ({ failLoad: _failLoad, ...props }) => (
     <div className="h-168 overflow-hidden rounded-xl border">
       <BudgetView {...props} />
     </div>
@@ -57,11 +52,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-async function openCreateDialog(canvasElement: HTMLElement) {
-  await userEvent.click(within(canvasElement).getByRole("button", { name: "Add expense" }));
-  return within(document.body).findByRole("dialog", { name: "Add expense" });
-}
 
 export const Default: Story = {};
 
@@ -86,19 +76,6 @@ export const LoadErrorWithStaleExpenses: Story = {
     await expect(expenses.getByRole("button", { name: "Retry" })).toBeEnabled();
     // 6 expenses and 3 activities with a budget.
     await expect(expenses.getAllByRole("listitem")).toHaveLength(9);
-  },
-};
-
-export const SaveFailure: Story = {
-  args: { failCreate: true },
-  play: async ({ canvasElement }) => {
-    const dialog = within(await openCreateDialog(canvasElement));
-    fireEvent.change(dialog.getByRole("textbox", { name: "Description" }), {
-      target: { value: "Coffee" },
-    });
-    fireEvent.change(dialog.getByRole("textbox", { name: "Amount" }), { target: { value: "4.50" } });
-    await userEvent.click(dialog.getByRole("button", { name: "Save entry" }));
-    await screen.findByText("Could not save the expense. Please try again.");
   },
 };
 

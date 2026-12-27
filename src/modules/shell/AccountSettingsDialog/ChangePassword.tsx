@@ -97,7 +97,7 @@ export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: 
       />
       {errors.root?.submit ? <InputError message={t("passwordChangeFailed")} /> : null}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" disabled={isSubmitting} onClick={onCancel}>
+        <Button variant="ghost" disabled={isSubmitting} onClick={onCancel}>
           {t("cancel")}
         </Button>
         <Button type="submit" loading={isSubmitting}>

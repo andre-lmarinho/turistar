@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +8,6 @@ import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { validEmail } from "@/features/auth/lib/validEmail";
 import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPassword";
 import { registerWithPassword } from "@/features/auth/services/registerWithPassword";
@@ -23,19 +21,7 @@ import { EmailField, Form, InputError, InputField, PasswordField } from "@/ui/co
 import { cn } from "@/ui/utils/cn";
 import styles from "./SignupForm.module.css";
 
-const signupSchema = z.object({
-  username: z.string().min(1, "usernameRequired").refine(validUsername, "usernameInvalid"),
-  email: z.string().min(1, "emailRequired").refine(validEmail, "emailInvalid"),
-  password: z.string().refine(validPassword, "passwordMinLength"),
-});
-
-type SignupValues = z.infer<typeof signupSchema>;
-
-const DEFAULT_VALUES: SignupValues = {
-  username: "",
-  email: "",
-  password: "",
-};
+type SignupValues = { username: string; email: string; password: string };
 
 export function SignupForm({
   nextPath,
@@ -54,24 +40,21 @@ export function SignupForm({
   const [confirmationRequired, setConfirmationRequired] = useState(false);
   const [showForm, setShowForm] = useState(inviteTitle !== null);
   const createButton = useRef<HTMLButtonElement>(null);
-  const [pending, setPending] = useState(false);
-  const authPendingRef = useRef(false);
-  const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking">("idle");
-  const usernameCheckIdRef = useRef(0);
+  const [leaving, setLeaving] = useState(false);
+  const [checkingUsername, setCheckingUsername] = useState(false);
+  const latestCheck = useRef(0);
   const usernameStatusId = useId();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
   const formMethods = useForm<SignupValues>({
-    resolver: zodResolver(signupSchema),
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: { username: "", email: "", password: "" },
   });
 
-  const { register, formState, setError, clearErrors, getValues, setFocus } = formMethods;
+  const { register, formState, setError, clearErrors, getValues, setFocus, trigger } = formMethods;
+  const isPending = formState.isSubmitting || leaving;
 
   function changeStep(open: boolean) {
-    if (authPendingRef.current) return;
-
     flushSync(() => {
       setFailed(false);
       setConfirmationRequired(false);
@@ -81,104 +64,60 @@ export function SignupForm({
     else createButton.current?.focus();
   }
 
-  async function checkUsername(rawUsername: string, focusError = false): Promise<boolean> {
-    const checkId = ++usernameCheckIdRef.current;
-    const normalized = normalizeUsername(rawUsername);
-
-    if (!normalized) {
-      setUsernameStatus("idle");
-      clearErrors("username");
-      return false;
-    }
-
-    if (!validUsername(normalized)) {
-      setUsernameStatus("idle");
-      setError("username", { message: "usernameInvalid" }, { shouldFocus: focusError });
-      return false;
-    }
-
-    setUsernameStatus("checking");
-    clearErrors("username");
-
+  /** Whether the username is free. An answer to an older text or check does not count. */
+  async function checkUsername(username: string, shouldFocus: boolean): Promise<boolean> {
+    const check = ++latestCheck.current;
+    setCheckingUsername(true);
+    let error: "usernameTaken" | "usernameCheckFailed" | null = null;
     try {
       const { available } = await queryClient.fetchQuery(
-        trpc.public.profile.availability.queryOptions({ username: normalized })
+        trpc.public.profile.availability.queryOptions({ username })
       );
-
-      const currentNormalized = normalizeUsername(getValues("username") ?? "");
-
-      if (currentNormalized !== normalized || checkId !== usernameCheckIdRef.current) {
-        return false;
-      }
-
-      if (available) {
-        setUsernameStatus("idle");
-        clearErrors("username");
-        return true;
-      }
-
-      setUsernameStatus("idle");
-      setError("username", { message: "usernameTaken" }, { shouldFocus: focusError });
-      return false;
+      if (!available) error = "usernameTaken";
     } catch {
-      if (checkId !== usernameCheckIdRef.current) return false;
-
-      setUsernameStatus("idle");
-      setError("username", { message: "usernameCheckFailed" }, { shouldFocus: focusError });
-      return false;
+      error = "usernameCheckFailed";
     }
+    if (check !== latestCheck.current) return false;
+    setCheckingUsername(false);
+    if (error) setError("username", { message: error }, { shouldFocus });
+    return error === null;
   }
 
   const handleSubmit: SubmitHandler<SignupValues> = async (values) => {
-    if (authPendingRef.current) return;
-
-    authPendingRef.current = true;
-    setPending(true);
     setFailed(false);
     setConfirmationRequired(false);
 
+    const username = normalizeUsername(values.username);
+    if (!(await checkUsername(username, true))) return;
     try {
-      const isAvailable = await checkUsername(values.username, true);
-
-      if (!isAvailable) {
-        authPendingRef.current = false;
-        setPending(false);
-        return;
-      }
-
       const result = await registerWithPassword({
-        username: normalizeUsername(values.username),
+        username,
         email: values.email,
         password: values.password,
         nextPath,
       });
-
       if (result === "needs-confirmation") {
         setConfirmationRequired(true);
-        authPendingRef.current = false;
-        setPending(false);
         return;
       }
-
+      setLeaving(true);
       router.push(nextPath ?? HOME_PATH);
       router.refresh();
     } catch {
-      authPendingRef.current = false;
-      setPending(false);
       setFailed(true);
     }
   };
 
-  const isPending = pending || formState.isSubmitting;
-
   const usernameField = register("username", {
-    onBlur: () => {
-      if (authPendingRef.current) return;
-      void checkUsername(getValues("username") ?? "");
+    required: "usernameRequired",
+    validate: (username) => validUsername(username) || "usernameInvalid",
+    onBlur: async () => {
+      const username = normalizeUsername(getValues("username"));
+      if (!isPending && username && (await trigger("username"))) await checkUsername(username, false);
     },
     onChange: () => {
-      usernameCheckIdRef.current++;
-      setUsernameStatus("idle");
+      latestCheck.current++;
+      setCheckingUsername(false);
       clearErrors("username");
     },
   });
@@ -244,8 +183,8 @@ export function SignupForm({
               <p
                 id={usernameStatusId}
                 role="status"
-                className={usernameStatus === "checking" ? "mt-1 text-sm text-muted-foreground" : "sr-only"}>
-                {usernameStatus === "checking" ? t("checkingUsername") : ""}
+                className={checkingUsername ? "mt-1 text-sm text-muted-foreground" : "sr-only"}>
+                {checkingUsername ? t("checkingUsername") : ""}
               </p>
             </div>
 
@@ -254,7 +193,10 @@ export function SignupForm({
               placeholder={t("emailPlaceholder")}
               readOnly={isPending}
               required
-              {...register("email")}
+              {...register("email", {
+                required: "emailRequired",
+                validate: (email) => validEmail(email) || "emailInvalid",
+              })}
             />
 
             <PasswordField
@@ -264,7 +206,9 @@ export function SignupForm({
               minLength={MIN_PASSWORD_LENGTH}
               readOnly={isPending}
               required
-              {...register("password")}
+              {...register("password", {
+                validate: (password) => validPassword(password) || "passwordMinLength",
+              })}
             />
 
             {failed && <InputError message={t("signupError")} />}
@@ -275,7 +219,7 @@ export function SignupForm({
               </p>
             )}
 
-            <Button type="submit" disabled={isPending} loading={pending} typography="prominent">
+            <Button type="submit" loading={isPending} typography="prominent">
               {t("createAccount")}
             </Button>
           </Form>
@@ -304,7 +248,7 @@ export function SignupForm({
         )}
 
         <p role="status" className="sr-only">
-          {pending ? t("creatingAccount") : ""}
+          {isPending ? t("creatingAccount") : ""}
         </p>
 
         {isOfficialInstance && (

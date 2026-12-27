@@ -84,7 +84,7 @@ describe("DemoView", () => {
     expect(mocks.refresh).not.toHaveBeenCalled();
 
     const retry = screen.getByRole("button", { name: en.tryAgain });
-    await waitFor(() => expect(retry).toBeEnabled());
+    await waitFor(() => expect(retry).not.toHaveAttribute("aria-disabled"));
     fireEvent.click(retry);
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
   });
