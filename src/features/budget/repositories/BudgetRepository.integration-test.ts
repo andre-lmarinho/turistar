@@ -3,7 +3,6 @@ import { cleanupFixtures, createPlan, signup } from "@tests/integration/supabase
 import { eachDayOfInterval, parseISO } from "date-fns";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { buildInitialDays } from "@/features/activity/lib/dayOperations";
 import { changeDateRangeOperations } from "@/features/events/lib/planOperations";
 import { EventsRepository } from "@/features/events/repositories/EventsRepository";
 import { appendEvents } from "@/features/events/services/appendEvents";
@@ -19,12 +18,7 @@ const datesBetween = (start: string, end: string) =>
 
 async function setTripDates(start: string, end: string) {
   const { days, version } = await new EventsRepository(client).fetchSnapshot(planId);
-  const operations = days.length
-    ? changeDateRangeOperations(days, datesBetween(start, end))
-    : buildInitialDays(datesBetween(start, end)).map((day, index) => ({
-        type: "day.created" as const,
-        payload: { day: { ...day, position: String((index + 1) * 1024) } },
-      }));
+  const operations = changeDateRangeOperations(days, datesBetween(start, end));
   const result = await appendEvents(
     client,
     planId,
@@ -63,6 +57,12 @@ it("lets a member set and clear the day of an expense", async () => {
     await budget.updateEntry({ ...entry, day });
     expect((await budget.fetchEntries(planId)).find(({ id }) => id === entry.id)?.day).toBe(day);
   }
+});
+
+it("refuses an expense of a category that the app does not know", async () => {
+  const [entry] = await budget.fetchEntries(planId);
+  const { error } = await client.from("budget_entries").update({ category: "souvenirs" }).eq("id", entry.id);
+  expect(error?.code).toBe("23514");
 });
 
 it("fails a write that changes no row", async () => {

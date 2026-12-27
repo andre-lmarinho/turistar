@@ -1,8 +1,26 @@
 import { cleanupFixtures, createPlan, signup } from "@tests/integration/supabase";
 import { afterEach, expect, it } from "vitest";
+import { EventsRepository } from "@/features/events/repositories/EventsRepository";
 import { PlanRepository } from "./PlanRepository";
 
 afterEach(cleanupFixtures);
+
+it("creates a trip with its days and with its creator as an admin", async () => {
+  const { client, data } = await signup();
+  const planId = await createPlan(client);
+
+  const { days, ideas, version } = await new EventsRepository(client).fetchSnapshot(planId);
+  expect({ ideas, version }).toEqual({ ideas: [], version: 0 });
+  expect(days).toEqual([
+    { id: "2026-10-01", label: "Thu, 01 Oct", position: "1024", activities: [] },
+    { id: "2026-10-02", label: "Fri, 02 Oct", position: "2048", activities: [] },
+  ]);
+  expect(await new PlanRepository(client).fetchPlan("id", planId)).toMatchObject({
+    startDate: "2026-10-01",
+    endDate: "2026-10-02",
+    members: [{ userId: data.user?.id, tier: "admin" }],
+  });
+});
 
 it("patches settings independently and prevents writes from outside the trip", async () => {
   const owner = await signup();

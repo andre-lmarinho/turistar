@@ -14,7 +14,6 @@ import { MembersRepository } from "./MembersRepository";
 
 afterEach(cleanupFixtures);
 
-// The SQL function has no dedicated code, so the repository depends on its text.
 it("reports an invited email that has no account", async () => {
   const { client } = await signup();
   const planId = await createPlan(client);
@@ -24,16 +23,50 @@ it("reports an invited email that has no account", async () => {
   ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
 });
 
-it("keeps the last admin, and does not tell clients how many admins a plan has", async () => {
-  const { client, data } = await signup();
-  if (!data.user) throw new Error("Fixture signup failed.");
-  const planId = await createPlan(client);
+it("passes the trip to the first admin when the owner leaves, and never leaves it without one", async () => {
+  const owner = await signup();
+  const planId = await createPlan(owner.client);
+  const members = new MembersRepository(owner.client);
+  const guests = [await signup(), await signup(), await signup()];
+  const [member, admin1, admin2] = guests.map(({ data }) => data.user?.id ?? "");
+  await members.addMemberByEmail(planId, guests[0].email, "member");
 
-  const count = await client.rpc("plan_admin_count", { _plan_id: planId });
-  expect(count.error?.code).toBe("42501");
+  await expect(members.leavePlan(planId)).rejects.toThrow("at least one admin");
 
-  const leave = await client.rpc("leave_plan", { _plan_id: planId });
-  expect(leave.error?.message).toContain("at least one admin");
+  await members.addMemberByEmail(planId, guests[1].email, "admin");
+  await members.addMemberByEmail(planId, guests[2].email, "admin");
+  await members.leavePlan(planId);
+
+  const { data: plan } = await admin.from("plans").select("user_id").eq("id", planId).single();
+  expect(plan).toEqual({ user_id: admin1 });
+  const left = await new MembersRepository(guests[1].client).fetchMembers(planId);
+  expect(left.map(({ userId, tier }) => [userId, tier])).toEqual([
+    [member, "member"],
+    [admin1, "admin"],
+    [admin2, "admin"],
+  ]);
+  await expect(members.leavePlan(planId)).rejects.toThrow("member not found");
+});
+
+it("lets an admin change and remove anyone except the owner", async () => {
+  const owner = await signup();
+  const guest = await signup();
+  const planId = await createPlan(owner.client);
+  const ownerId = owner.data.user?.id ?? "";
+  const guestId = guest.data.user?.id ?? "";
+  const members = new MembersRepository(owner.client);
+  const guestMembers = new MembersRepository(guest.client);
+  await members.addMemberByEmail(planId, guest.email, "member");
+
+  await expect(guestMembers.updateMemberTier(planId, guestId, "admin")).rejects.toThrow("not authorized");
+  await expect(guestMembers.removeMember(planId, ownerId)).rejects.toThrow("not authorized");
+
+  await members.updateMemberTier(planId, guestId, "admin");
+  await expect(guestMembers.updateMemberTier(planId, ownerId, "member")).rejects.toThrow("owner tier");
+  await expect(guestMembers.removeMember(planId, ownerId)).rejects.toThrow("owner cannot be removed");
+
+  await members.removeMember(planId, guestId);
+  await expect(members.removeMember(planId, guestId)).rejects.toThrow("member not found");
 });
 
 async function planWithInvite() {

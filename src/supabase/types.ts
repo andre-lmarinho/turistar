@@ -5,27 +5,27 @@ export type Database = {
     Tables: {
       budget_entries: {
         Row: {
-          amount: number | null;
-          category: string | null;
+          amount: number;
+          category: string;
           day: string | null;
-          description: string | null;
+          description: string;
           id: string;
           plan_id: string;
         };
         ComputedFields: never;
         Insert: {
-          amount?: number | null;
-          category?: string | null;
+          amount: number;
+          category: string;
           day?: string | null;
-          description?: string | null;
+          description: string;
           id?: string;
           plan_id: string;
         };
         Update: {
-          amount?: number | null;
-          category?: string | null;
+          amount?: number;
+          category?: string;
           day?: string | null;
-          description?: string | null;
+          description?: string;
           id?: string;
           plan_id?: string;
         };
@@ -213,7 +213,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           plan_id: string;
-          state?: NonNullable<Json>;
+          state: NonNullable<Json>;
           updated_at?: string;
           version?: number;
         };
@@ -241,14 +241,14 @@ export type Database = {
           currency: string;
           description: string | null;
           destination_country: string | null;
-          destination_name: string | null;
-          end_date: string | null;
+          destination_name: string;
+          end_date: string;
           id: string;
           latitude: number | null;
           longitude: number | null;
           public_slug: string;
-          start_date: string | null;
-          title: string | null;
+          start_date: string;
+          title: string;
           user_id: string | null;
         };
         ComputedFields: never;
@@ -259,14 +259,14 @@ export type Database = {
           currency?: string;
           description?: string | null;
           destination_country?: string | null;
-          destination_name?: string | null;
-          end_date?: string | null;
+          destination_name: string;
+          end_date: string;
           id?: string;
           latitude?: number | null;
           longitude?: number | null;
           public_slug?: string;
-          start_date?: string | null;
-          title?: string | null;
+          start_date: string;
+          title: string;
           user_id?: string | null;
         };
         Update: {
@@ -276,14 +276,14 @@ export type Database = {
           currency?: string;
           description?: string | null;
           destination_country?: string | null;
-          destination_name?: string | null;
-          end_date?: string | null;
+          destination_name?: string;
+          end_date?: string;
           id?: string;
           latitude?: number | null;
           longitude?: number | null;
           public_slug?: string;
-          start_date?: string | null;
-          title?: string | null;
+          start_date?: string;
+          title?: string;
           user_id?: string | null;
         };
         Relationships: [
@@ -356,6 +356,7 @@ export type Database = {
           result_public_slug: string;
         }[];
       };
+      empty_trip_days: { Args: { _end_date: string; _start_date: string }; Returns: Json };
       get_plan_invite: {
         Args: { _token: string };
         Returns: {
@@ -380,18 +381,14 @@ export type Database = {
           destination_name: string;
           end_date: string;
           id: string;
-          latitude: number;
-          longitude: number;
           start_date: string;
           title: string;
-          updated_at: string;
         }[];
       };
       is_plan_admin: { Args: { _plan_id: string }; Returns: boolean };
       is_plan_member: { Args: { _plan_id: string }; Returns: boolean };
       leave_plan: { Args: { _plan_id: string }; Returns: undefined };
       maybe_reset_demo: { Args: Record<PropertyKey, never>; Returns: boolean };
-      plan_admin_count: { Args: { _plan_id: string }; Returns: number };
       remove_plan_member: { Args: { _plan_id: string; _user_id: string }; Returns: undefined };
       update_plan_member_tier: {
         Args: { _plan_id: string; _tier: Database["public"]["Enums"]["plan_member_tier"]; _user_id: string };

@@ -22,25 +22,14 @@ beforeEach(async () => {
 });
 afterEach(cleanupFixtures);
 
-function createDay(): EventInsert {
+function createActivity(): EventInsert {
   return {
     id: randomUUID(),
-    type: "day.created",
+    type: "activity.created",
     payload: {
-      day: {
-        id: "2026-10-01",
-        label: "Day 1",
-        position: "1024",
-        activities: [
-          {
-            id: "activity-1",
-            title: "Museum",
-            position: "1024",
-            latitude: 0,
-            longitude: -43.2,
-          },
-        ],
-      },
+      dayId: "2026-10-01",
+      position: "1024",
+      activity: { id: "activity-1", title: "Museum", latitude: 0, longitude: -43.2 },
     },
   };
 }
@@ -55,7 +44,7 @@ it.each([
 ] satisfies ActivityPatch[])(
   "persists coordinates through the real service, event log, and snapshot: %j",
   async (patch) => {
-    await appendEvents(owner.client, planId, 0, [createDay()]);
+    await appendEvents(owner.client, planId, 0, [createActivity()]);
     const appended = await appendEvents(owner.client, planId, 1, [updateActivity(patch)]);
     expect(appended.version).toBe(2);
     expect((await events.fetchEvents(planId, 0)).map(({ version }) => version)).toEqual([1, 2]);
@@ -72,9 +61,19 @@ it.each([
   }
 );
 
+it("refuses to leave a trip without days", async () => {
+  const { error } = await owner.client.rpc("append_plan_events", {
+    plan_id: planId,
+    base_version: 0,
+    events: [],
+    snapshot_state: { days: [] },
+  });
+  expect(error?.code).toBe("23514");
+});
+
 it("stores an idea beside the days, and leaves the dates of the trip alone", async () => {
   const readDates = () => owner.client.from("plans").select("start_date, end_date").eq("id", planId).single();
-  await appendEvents(owner.client, planId, 0, [createDay()]);
+  await appendEvents(owner.client, planId, 0, [createActivity()]);
   const { data: dates } = await readDates();
   await appendEvents(owner.client, planId, 1, [
     {
@@ -90,13 +89,13 @@ it("stores an idea beside the days, and leaves the dates of the trip alone", asy
   ]);
   const snapshot = await events.fetchSnapshot(planId);
   expect(snapshot.ideas.map(({ id }) => id)).toEqual(["idea-1", "activity-1"]);
-  expect(snapshot.days).toMatchObject([{ id: "2026-10-01", activities: [] }]);
-  expect(dates).toEqual({ start_date: "2026-10-01", end_date: "2026-10-01" });
+  expect(snapshot.days.map(({ activities }) => activities)).toEqual([[], []]);
+  expect(dates).toEqual({ start_date: "2026-10-01", end_date: "2026-10-02" });
   expect((await readDates()).data).toEqual(dates);
 });
 
 it("preserves the event log and snapshot when a stale writer appends", async () => {
-  await appendEvents(owner.client, planId, 0, [createDay()]);
+  await appendEvents(owner.client, planId, 0, [createActivity()]);
   const before = await events.fetchSnapshot(planId);
   expect(await appendEvents(owner.client, planId, 0, [updateActivity({ title: "Stale edit" })])).toEqual({
     version: 1,
@@ -111,8 +110,10 @@ it("rolls back an entire RPC batch when its second event violates database valid
   const { error } = await owner.client.rpc("append_plan_events", {
     plan_id: planId,
     base_version: 0,
-    events: [createDay() as unknown as Json, { id: randomUUID(), type: "activity.created", payload: {} }],
-    snapshot_state: { days: [] },
+    events: [
+      createActivity() as unknown as Json,
+      { id: randomUUID(), type: "activity.created", payload: {} },
+    ],
   });
   expect(error?.code).toBe("22023");
   expect(await events.fetchEvents(planId, 0)).toEqual([]);
@@ -120,7 +121,7 @@ it("rolls back an entire RPC batch when its second event violates database valid
 });
 
 it("serializes concurrent writers sharing a base version", async () => {
-  await appendEvents(owner.client, planId, 0, [createDay()]);
+  await appendEvents(owner.client, planId, 0, [createActivity()]);
   const results = await Promise.allSettled([
     appendEvents(owner.client, planId, 1, [updateActivity({ title: "First contender" })]),
     appendEvents(owner.client, planId, 1, [updateActivity({ title: "Second contender" })]),
@@ -148,7 +149,7 @@ it("allows invited members to write while denying outsider and anonymous access"
     _email: member.email,
   });
   expect(inviteError).toBeNull();
-  const spoofed = { ...createDay(), actorId: outsider.data.user.id, actor_id: outsider.data.user.id };
+  const spoofed = { ...createActivity(), actorId: outsider.data.user.id, actor_id: outsider.data.user.id };
   await appendEvents(member.client, planId, 0, [spoofed]);
   const { data: actors } = await owner.client.from("plan_events").select("actor_id").eq("plan_id", planId);
   expect(actors).toEqual([{ actor_id: member.data.user.id }]);
