@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { addDays, format } from "date-fns";
+import { addDays, format, startOfToday } from "date-fns";
 import { Suspense } from "react";
 import { expect, within } from "storybook/test";
 
@@ -34,6 +34,7 @@ const meta = {
   component: DashboardView,
   parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "52rem" } } },
   args: {
+    today: startOfToday(),
     plans,
     destinations: [visited("PT", plans[0]), visited("IT", plans[1]), visited("JP", plans[2])],
   },
