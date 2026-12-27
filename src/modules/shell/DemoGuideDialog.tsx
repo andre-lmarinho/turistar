@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/ui/components/button";
 import { Calendar, Compass, Heart, Map as MapIcon } from "@/ui/components/display";
-import { Dialog, DialogContent, DialogHeader } from "@/ui/components/overlays";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/ui/components/overlays";
 
 const SUGGESTIONS = [
   [Heart, "demoTryVote"],
@@ -21,16 +21,16 @@ export function DemoGuideDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="w-[min(92vw,30rem)] max-h-[min(90vh,40rem)] p-6 sm:p-7">
-        <DialogHeader visuallyHidden title={t("demoTitle")} description={t("demoDescription")} />
-
         <div className="flex items-center gap-2">
           <MapIcon className="text-primary-text size-6 shrink-0" aria-hidden="true" />
-          <h2 className="font-heading min-w-0 wrap-anywhere text-balance text-2xl/8 font-semibold tracking-tight">
+          <DialogTitle className="font-heading min-w-0 wrap-anywhere text-balance text-2xl/8 font-semibold tracking-tight">
             {t("demoWelcome")} <span className="text-primary-text">{t("demoTuristar")}</span>
-          </h2>
+          </DialogTitle>
         </div>
 
-        <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{t("demoDescription")}</p>
+        <DialogDescription className="text-muted-foreground mt-3 text-sm leading-relaxed">
+          {t("demoDescription")}
+        </DialogDescription>
 
         <section className="mt-6">
           <h3 className="text-base/6 font-semibold">{t("demoTryTitle")}</h3>

@@ -19,7 +19,6 @@ lhci-reports/
 .lighthouseci/
 playwright-report/
 test-results/
-tests/e2e/.auth/
 
 # Environment & secrets
 .env*

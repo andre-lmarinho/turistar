@@ -3,7 +3,9 @@ export {
   createDialog,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
+  DialogTitle,
 } from "./Dialog";
 export { DiscardChangesDialog } from "./DiscardChangesDialog";
 export { popupStyles } from "./overlayStyles";

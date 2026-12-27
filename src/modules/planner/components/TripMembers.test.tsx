@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createTRPCWrapper, mockTRPC } from "@tests/utils/trpc";
+import { mockTRPC } from "@tests/utils/trpc";
 import { expect, it, vi } from "vitest";
 
 import { TripMembers } from "./TripMembers";
@@ -12,7 +12,7 @@ function renderMembers(names: string[]) {
   }));
   mockTRPC({ "viewer.members.get": get });
   const onOpen = vi.fn();
-  render(<TripMembers planId="plan-1" onOpen={onOpen} />, { wrapper: createTRPCWrapper().wrapper });
+  render(<TripMembers planId="plan-1" onOpen={onOpen} />);
   return { get, onOpen };
 }
 

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createTRPCWrapper, mockTRPC } from "@tests/utils/trpc";
+import { mockTRPC } from "@tests/utils/trpc";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -30,9 +30,7 @@ const invite: PlanInvite = {
 };
 
 function renderInvite(account: ComponentProps<typeof InviteView>["account"], data = invite) {
-  return render(<InviteView invite={data} token="token-1" account={account} />, {
-    wrapper: createTRPCWrapper().wrapper,
-  });
+  return render(<InviteView invite={data} token="token-1" account={account} />);
 }
 
 const join = () => fireEvent.click(screen.getByRole("button", { name: "Join the trip" }));

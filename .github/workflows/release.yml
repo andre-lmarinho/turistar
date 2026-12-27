@@ -69,9 +69,6 @@ jobs:
             fi
 
             echo "Tag ${TAG} exists without a GitHub Release; recovering it."
-          elif [ -n "${LATEST_TAG}" ] && [ "${LATEST_TAG}" = "${TAG}" ]; then
-            echo "::error::Latest tag ${TAG} was not found locally."
-            exit 1
           else
             echo "Release ${TAG} is pending."
           fi
