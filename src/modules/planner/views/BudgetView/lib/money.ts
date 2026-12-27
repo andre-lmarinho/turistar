@@ -1,4 +1,4 @@
-import { isStay } from "@/features/activity/lib/stays";
+import { type ActivityKind, activityKind } from "@/features/activity/lib/activityKind";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { CategoryKey, Entry } from "@/features/budget/types";
 
@@ -18,11 +18,14 @@ export function parseAmount(input: string): number {
 
 export type CategoryTotals = Record<CategoryKey, number>;
 
+const KIND_CATEGORIES: Record<ActivityKind, CategoryKey> = {
+  activity: "activities",
+  stay: "lodging",
+  transport: "transport",
+};
+
 /** Where the cost of an activity goes. */
-export function activityCategory(activity: Activity): CategoryKey {
-  if (activity.transport) return "transport";
-  return isStay(activity) ? "lodging" : "activities";
-}
+export const activityCategory = (activity: Activity) => KIND_CATEGORIES[activityKind(activity)];
 
 export function sumCategoryTotals(days: DayPlan[], entries: Entry[]): CategoryTotals {
   const totals: CategoryTotals = {

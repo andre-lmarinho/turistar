@@ -1,31 +1,19 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { memo, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { ACTIVITY_KINDS, type ActivityKind, activityKind } from "@/features/activity/lib/activityKind";
 import { activityGroups } from "@/features/activity/lib/dayOperations";
 import { routeOf } from "@/features/activity/lib/route";
-import {
-  firstAfter,
-  getActivityDuration,
-  getActivityEndTime,
-  isInOrder,
-} from "@/features/activity/lib/schedule";
+import { firstAfter, isInOrder } from "@/features/activity/lib/schedule";
 import { isStay, nextStay } from "@/features/activity/lib/stays";
-import { type Activity, IDEAS_ID, TRANSPORT_KINDS, type TransportKind } from "@/features/activity/types";
+import { type Activity, IDEAS_ID, TRANSPORT_KINDS } from "@/features/activity/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import type { AutocompletePlace } from "@/features/search/types";
 import { Button, toggleStyles } from "@/ui/components/button";
-import { ArrowRight, Spinner } from "@/ui/components/display";
-import {
-  Input,
-  InputError,
-  InputField,
-  inputStyles,
-  Label,
-  labelStyles,
-  Select,
-} from "@/ui/components/inputs";
+import { Spinner } from "@/ui/components/display";
+import { InputError, InputField, inputStyles, Label } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   createDialog,
@@ -34,11 +22,18 @@ import {
   DialogHeader,
 } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
-import { useGroupOptions } from "../hooks/useGroupOptions";
 import { useMoney } from "../hooks/useMoney";
 import type { usePlannerDocument } from "../hooks/usePlannerDocument";
-import { formatTripDay } from "../lib/tripDay";
+import {
+  type ActivityDraft,
+  createDraft,
+  draftChanges,
+  draftError,
+  NO_KIND,
+  trimDraft,
+} from "../lib/activityDraft";
 import { ActivityPhoto } from "./ActivityPhoto";
+import { ActivityWhen } from "./ActivityWhen";
 import { StayDates } from "./StayDates";
 import { TransportRoute } from "./TransportRoute";
 
@@ -63,26 +58,9 @@ type ActivityDialogProps = Pick<
 };
 type CloseGuard = (isEscape: boolean) => boolean;
 
-type ActivityDraft = Pick<Activity, "title" | "latitude" | "longitude"> & {
-  description: string;
-  address: string;
-  imageUrl: string;
-  startTime: string;
-  duration: string;
-  budget: string;
-  /** Empty when it is not a stay. */
-  nights: string;
-  checkOutTime: string;
-  bookingCode: string;
-  /** Empty when it is not a transport. */
-  transport: TransportKind | "";
-  destination: string;
-};
-
 const KINDS = {
   activity: {
     icon: "MapPin",
-    label: "activity",
     add: "addActivity",
     edit: "editActivity",
     remove: "deleteActivity",
@@ -93,7 +71,6 @@ const KINDS = {
   },
   stay: {
     icon: "Hotel",
-    label: "stay",
     add: "addStay",
     edit: "editStay",
     remove: "deleteStay",
@@ -104,7 +81,6 @@ const KINDS = {
   },
   transport: {
     icon: "Bus",
-    label: "transport",
     add: "addTransport",
     edit: "editTransport",
     remove: "deleteTransport",
@@ -113,45 +89,7 @@ const KINDS = {
     start: "departureTime",
     end: "arrivalTime",
   },
-} as const;
-
-type Kind = (typeof KINDS)[keyof typeof KINDS];
-
-function kindOf({ transport, nights }: ActivityDraft): Kind {
-  if (transport) return KINDS.transport;
-  return nights ? KINDS.stay : KINDS.activity;
-}
-
-/** What does not carry over when the person changes the kind of a new activity. */
-const NO_KIND = {
-  nights: "",
-  startTime: "",
-  duration: "",
-  checkOutTime: "",
-  bookingCode: "",
-  transport: "",
-  destination: "",
-} as const;
-const NUMBER_FIELDS = ["duration", "budget", "nights"];
-
-function createDraft(activity: Activity | null): ActivityDraft {
-  return {
-    title: activity?.title ?? "",
-    latitude: activity?.latitude,
-    longitude: activity?.longitude,
-    description: activity?.description ?? "",
-    address: activity?.address ?? "",
-    imageUrl: activity?.imageUrl ?? "",
-    startTime: activity?.startTime ?? "",
-    duration: activity?.duration ? String(activity.duration) : "",
-    budget: activity?.budget != null ? String(activity.budget) : "",
-    nights: activity?.nights ? String(activity.nights) : "",
-    checkOutTime: activity?.checkOutTime ?? "",
-    bookingCode: activity?.bookingCode ?? "",
-    transport: activity?.transport ?? "",
-    destination: activity?.destination ?? "",
-  };
-}
+} as const satisfies Record<ActivityKind, unknown>;
 
 export const ActivityDialog = memo(function ActivityDialog(props: ActivityDialogProps) {
   const [open, setOpen] = useState(false);
@@ -173,17 +111,47 @@ export const ActivityDialog = memo(function ActivityDialog(props: ActivityDialog
       }}>
       {({ payload }) =>
         open && payload ? (
-          <ActivityEditor
-            key={"dayId" in payload ? `new:${payload.dayId}` : payload.activityId}
-            {...props}
-            payload={payload}
-            guard={guard}
-          />
+          "dayId" in payload ? (
+            <ActivityEditor
+              key={`new:${payload.dayId}`}
+              {...props}
+              saved={null}
+              openedDay={payload.dayId}
+              guard={guard}
+            />
+          ) : (
+            <SavedActivityEditor
+              key={payload.activityId}
+              {...props}
+              activityId={payload.activityId}
+              guard={guard}
+            />
+          )
         ) : null
       }
     </Dialog>
   );
 });
+
+/** Edits an activity of the trip, and closes when someone else deletes it. */
+function SavedActivityEditor({
+  activityId,
+  ...props
+}: ActivityDialogProps & { activityId: string; guard: Ref<CloseGuard> }) {
+  const group = activityGroups(props).find(({ activities }) =>
+    activities.some(({ id }) => id === activityId)
+  );
+  const activity = group?.activities.find(({ id }) => id === activityId);
+  // Base UI opens with the previous payload for one render, and that activity may be gone.
+  const hadActivity = useRef(false);
+  // biome-ignore lint/plugin/no-use-effect: closes the dialog when someone else deletes the activity.
+  useEffect(() => {
+    if (activity) hadActivity.current = true;
+    else if (hadActivity.current) activityDialogHandle.close();
+  }, [activity]);
+  if (!group || !activity) return null;
+  return <ActivityEditor {...props} saved={activity} openedDay={group.id} />;
+}
 
 function ActivityEditor({
   planId,
@@ -197,35 +165,25 @@ function ActivityEditor({
   deleteActivity,
   moveActivity,
   onActivityDay,
-  payload,
+  saved,
+  openedDay,
   guard,
 }: ActivityDialogProps & {
-  payload: Parameters<typeof activityDialogHandle.openWithPayload>[0];
+  /** Null for a new activity. */
+  saved: Activity | null;
+  /** The day of the activity, or the one that a new activity starts on. It can be `IDEAS_ID`. */
+  openedDay: string;
   guard: Ref<CloseGuard>;
 }) {
-  const isNew = "dayId" in payload;
-  const [blank] = useState<Activity>(() => ({ id: `act-${crypto.randomUUID()}`, title: "" }));
-  const payloadDay = isNew ? payload.dayId : "";
-  const [draftDay, setDraftDay] = useState(payloadDay);
+  const isNew = saved === null;
+  const [blank] = useState<Activity>(() => ({ id: crypto.randomUUID(), title: "" }));
+  const activity = saved ?? blank;
+  const [draftDay, setDraftDay] = useState(openedDay);
+  const dayId = isNew ? draftDay : openedDay;
   const groups = activityGroups({ days, ideas });
-  const currentGroup = isNew
-    ? groups.find((group) => group.id === draftDay)
-    : groups.find((group) => group.activities.some((item) => item.id === payload.activityId));
-  const activity = isNew
-    ? blank
-    : (currentGroup?.activities.find((item) => item.id === payload.activityId) ?? null);
-  // Base UI opens with the previous payload for one render, and that activity may be gone.
-  const hadActivity = useRef(false);
-  // biome-ignore lint/plugin/no-use-effect: closes the dialog when someone else deletes the activity.
-  useEffect(() => {
-    if (activity) hadActivity.current = true;
-    else if (!isNew && hadActivity.current) activityDialogHandle.close();
-  }, [isNew, activity]);
   const onClose = () => activityDialogHandle.close();
   const t = useTranslations();
-  const format = useFormatter();
   const { symbol } = useMoney();
-  const groupOptions = useGroupOptions(days);
   const [draft, setDraft] = useState(() => createDraft(activity));
   const [saveError, setSaveError] = useState<"title" | "number" | "save" | null>(null);
   const [isSelectingPlace, setIsSelectingPlace] = useState(false);
@@ -236,9 +194,9 @@ function ActivityEditor({
   const contentRef = useRef<HTMLDivElement>(null);
   const { selectPlace, cancelSelection } = usePlaceSelection();
 
-  const kind = kindOf(draft);
-  const isTransport = kind === KINDS.transport;
-  const endTime = getActivityEndTime(draft.startTime, draft.duration);
+  const kind = activityKind(draft);
+  const text = KINDS[kind];
+  const isTransport = kind === "transport";
   const stopPlaceSelection = () => {
     cancelSelection();
     setIsSelectingPlace(false);
@@ -253,64 +211,46 @@ function ActivityEditor({
   };
 
   // A stay shows on all its days, so the person can keep looking at the one they were on.
-  const followTo = (dayId: string) => {
-    if (kind !== KINDS.stay) onActivityDay(dayId);
+  const followTo = (day: string) => {
+    if (kind !== "stay") onActivityDay(day);
   };
   // The check-in time of a stay says nothing about the order of the day.
-  const orderOf = (dayId: string) =>
-    groups.find((group) => group.id === dayId)?.activities.filter((item) => !isStay(item)) ?? [];
+  const orderOf = (day: string) =>
+    groups.find((group) => group.id === day)?.activities.filter((item) => !isStay(item)) ?? [];
   /** A transport goes where its time says. Anything else goes last. */
-  const beforeIn = (dayId: string, startTime: string) => {
+  const beforeIn = (day: string, startTime: string) => {
     if (!isTransport || !startTime) return undefined;
     return firstAfter(
-      orderOf(dayId).filter(({ id }) => id !== activity?.id),
+      orderOf(day).filter(({ id }) => id !== activity.id),
       startTime
     )?.id;
   };
-  const changeDay = (dayId: string) => {
-    if (isNew) setDraftDay(dayId);
-    else if (activity && dayId !== currentGroup?.id) {
-      moveActivity(activity.id, { toDayId: dayId, beforeActivityId: beforeIn(dayId, draft.startTime) });
-      followTo(dayId);
+  const changeDay = (day: string) => {
+    if (isNew) setDraftDay(day);
+    else if (day !== dayId) {
+      moveActivity(activity.id, { toDayId: day, beforeActivityId: beforeIn(day, draft.startTime) });
+      followTo(day);
     }
   };
 
   const commit = (next = draft) => {
-    const values = {
-      ...next,
-      title: next.title.trim(),
-      address: next.address.trim(),
-      destination: next.destination.trim(),
-    };
+    const values = trimDraft(next);
     setDraft(values);
-    if (!values.title) {
-      setSaveError("title");
-      return false;
-    }
-    if (
-      [values.duration, values.budget].some((value) => !Number.isFinite(Number(value)) || Number(value) < 0)
-    ) {
-      setSaveError("number");
-      return false;
-    }
-    setSaveError(null);
-    if (JSON.stringify(values) === JSON.stringify(lastSubmitted.current)) return true;
-    const patch: Partial<Activity> = Object.fromEntries(
-      Object.entries(values)
-        .filter(([key, value]) => value !== lastSubmitted.current[key as keyof ActivityDraft])
-        .map(([key, value]) => [key, NUMBER_FIELDS.includes(key) ? Number(value) : value])
-    );
-    if (!activity) return false;
-    if (isNew && !createActivity(draftDay, { ...activity, ...patch }, beforeIn(draftDay, values.startTime))) {
-      setSaveError("save");
-      return false;
-    }
-    if (isNew) followTo(draftDay);
-    else {
-      updateActivity(activity.id, patch);
-      const { startTime } = patch;
-      const dayId = currentGroup?.id;
-      if (isTransport && startTime && dayId && !isInOrder(orderOf(dayId), activity.id, startTime)) {
+    const error = draftError(values);
+    setSaveError(error);
+    if (error) return false;
+    const changes = draftChanges(lastSubmitted.current, values);
+    if (!changes) return true;
+    if (isNew) {
+      if (!createActivity(dayId, { ...activity, ...changes }, beforeIn(dayId, values.startTime))) {
+        setSaveError("save");
+        return false;
+      }
+      followTo(dayId);
+    } else {
+      updateActivity(activity.id, changes);
+      const { startTime } = changes;
+      if (isTransport && startTime && !isInOrder(orderOf(dayId), activity.id, startTime)) {
         moveActivity(activity.id, { toDayId: dayId, beforeActivityId: beforeIn(dayId, startTime) });
       }
     }
@@ -362,7 +302,7 @@ function ActivityEditor({
     stopPlaceSelection();
     if (isNew) return true;
     if (isEscape) {
-      if (JSON.stringify(draft) === JSON.stringify(lastSubmitted.current)) return true;
+      if (!draftChanges(lastSubmitted.current, draft)) return true;
       revert();
       return false;
     }
@@ -370,21 +310,20 @@ function ActivityEditor({
     if (!valid && !draft.title.trim()) titleInputRef.current?.focus();
     return valid;
   });
-  if (!activity) return null;
 
-  const changeKind = (next: Kind) => {
-    const stay = next === KINDS.stay ? nextStay(days) : null;
+  const changeKind = (next: ActivityKind) => {
+    const stay = next === "stay" ? nextStay(days) : null;
     // A stay picks its own day, so leaving it goes back to the one the person opened.
-    const day = stay?.checkIn ?? (kind === KINDS.stay ? payloadDay : draftDay);
+    const day = stay?.checkIn ?? (kind === "stay" ? openedDay : dayId);
     setDraftDay(day);
     const patch: Partial<ActivityDraft> = { ...NO_KIND, nights: stay ? String(stay.nights) : "" };
     // A transport has two places, so the one place of the other kinds does not fit it.
-    if (isTransport || next === KINDS.transport) {
+    if (isTransport || next === "transport") {
       Object.assign(patch, { address: "", latitude: undefined, longitude: undefined, imageUrl: "" });
       if (!keepsTitle) patch.title = "";
       if (!keepsNotes) patch.description = "";
     }
-    if (next === KINDS.transport) {
+    if (next === "transport") {
       patch.transport = TRANSPORT_KINDS[0];
       if (day === days[0]?.id) patch.destination = destination;
       else if (day === days.at(-1)?.id) patch.address = destination;
@@ -403,12 +342,8 @@ function ActivityEditor({
     changeDay(checkIn);
   };
 
-  const isIdea = currentGroup?.id === IDEAS_ID;
-  let dayLabel = t(isIdea ? "ideas" : "changeDay");
-  if (currentGroup && !isIdea) {
-    dayLabel = formatTripDay(format, currentGroup.id, { weekday: "long", day: "numeric", month: "long" });
-  }
-  const addLabel = t(isIdea ? "addIdea" : kind.add);
+  const isIdea = dayId === IDEAS_ID;
+  const addLabel = t(isIdea ? "addIdea" : text.add);
 
   return (
     <DialogContent
@@ -427,7 +362,7 @@ function ActivityEditor({
         }
       }}>
       <DialogHeader
-        title={isNew ? addLabel : t(kind.edit)}
+        title={isNew ? addLabel : t(text.edit)}
         description={t(isNew ? "newActivityDescription" : "editActivityDescription")}>
         <input
           id="title"
@@ -468,17 +403,17 @@ function ActivityEditor({
       ) : null}
 
       <div className="@container grid gap-5 px-4 pt-2 pb-4 sm:px-5">
-        {isNew && payloadDay !== IDEAS_ID && (
+        {isNew && openedDay !== IDEAS_ID && (
           <fieldset aria-label={t("addKind")} className="flex min-w-0 flex-wrap gap-1 max-sm:[&_svg]:hidden">
-            {Object.values(KINDS).map((option) => (
+            {ACTIVITY_KINDS.map((option) => (
               <Button
-                key={option.label}
-                icon={option.icon}
+                key={option}
+                icon={KINDS[option].icon}
                 variant="ghost"
                 aria-pressed={option === kind}
                 onClick={() => option !== kind && changeKind(option)}
                 className={cn(toggleStyles, "text-muted-foreground")}>
-                {t(option.label)}
+                {t(option)}
               </Button>
             ))}
           </fieldset>
@@ -503,7 +438,7 @@ function ActivityEditor({
             <PlaceSearchInput
               id="activity-place"
               name="place"
-              placeholder={t(kind.wherePlaceholder)}
+              placeholder={t(text.wherePlaceholder)}
               value={draft.address}
               onChange={handlePlaceChange}
               onBlur={() => !isSelectingPlace && autosave()}
@@ -520,10 +455,10 @@ function ActivityEditor({
           </section>
         )}
 
-        {kind === KINDS.stay && currentGroup ? (
+        {kind === "stay" ? (
           <StayDates
             days={days}
-            checkIn={currentGroup.id}
+            checkIn={dayId}
             nights={Number(draft.nights)}
             checkInTime={draft.startTime}
             checkOutTime={draft.checkOutTime}
@@ -532,56 +467,20 @@ function ActivityEditor({
             onBlur={autosave}
           />
         ) : (
-          <fieldset className="min-w-0">
-            <legend className={labelStyles}>{t("activityWhen")}</legend>
-            <div className="rounded-md border border-border bg-input-background @md:flex">
-              <Select
-                options={groupOptions}
-                value={currentGroup?.id ?? ""}
-                onValueChange={(dayId) => dayId !== null && changeDay(dayId)}
-                aria-label={`${t("changeDay")}: ${dayLabel}`}
-                className="border-transparent bg-transparent @md:w-auto @md:flex-1"
-                positionerProps={{ align: "start", sideOffset: 8 }}
-              />
-              <div className="flex items-center border-t border-border @md:border-t-0 @md:border-s">
-                <Input
-                  id="start-time"
-                  name="startTime"
-                  aria-label={t(kind.start)}
-                  type="time"
-                  step={60}
-                  value={draft.startTime}
-                  onChange={(event) => {
-                    const startTime = event.target.value;
-                    updateDraft({ startTime, ...(!startTime ? { duration: "" } : {}) });
-                  }}
-                  onBlur={autosave}
-                  className="w-auto border-transparent bg-transparent tabular-nums"
-                />
-                {draft.startTime ? (
-                  <>
-                    <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <Input
-                      id="end-time"
-                      name="endTime"
-                      aria-label={t(kind.end)}
-                      type="time"
-                      step={60}
-                      value={endTime}
-                      onChange={(event) =>
-                        updateDraft({ duration: getActivityDuration(draft.startTime, event.target.value) })
-                      }
-                      onBlur={autosave}
-                      className="w-auto border-transparent bg-transparent tabular-nums"
-                    />
-                  </>
-                ) : null}
-              </div>
-            </div>
-          </fieldset>
+          <ActivityWhen
+            days={days}
+            dayId={dayId}
+            startTime={draft.startTime}
+            startLabel={t(text.start)}
+            endLabel={t(text.end)}
+            duration={draft.duration}
+            onDayChange={changeDay}
+            onTimesChange={updateDraft}
+            onBlur={autosave}
+          />
         )}
 
-        {kind !== KINDS.activity && (
+        {kind !== "activity" && (
           <InputField
             id="booking-code"
             name="bookingCode"
@@ -634,7 +533,7 @@ function ActivityEditor({
           />
         </section>
 
-        {!isNew && kind === KINDS.activity && (
+        {!isNew && kind === "activity" && (
           <ActivityPhoto
             planId={planId}
             activity={activity}
@@ -653,7 +552,7 @@ function ActivityEditor({
         {!isNew ? (
           <ConfirmationDialog
             title={t("deleteAction")}
-            description={t(kind.confirmRemove)}
+            description={t(text.confirmRemove)}
             confirmLabel={t("deleteAction")}
             errorMessage={t("activitySaveFailed")}
             onConfirm={() => deleteActivity(activity.id)}
@@ -663,7 +562,7 @@ function ActivityEditor({
                 data-testid="activity-delete-trigger"
                 variant="ghost"
                 className="text-muted-foreground">
-                {t(kind.remove)}
+                {t(text.remove)}
               </Button>
             }
           />
