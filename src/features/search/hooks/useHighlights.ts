@@ -2,20 +2,18 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import type { Coordinates } from "@/lib/coordinates";
+
+import { fetchPlaces } from "../lib/placesApi";
 import type { Highlights } from "../types";
 
 /** The places to suggest around a point. The browser keeps them until the page reloads. */
-export function useHighlights(near: { lat: number; lng: number } | null) {
+export function useHighlights(near: Coordinates | null) {
   return useQuery({
-    queryKey: ["highlights", near?.lat, near?.lng],
+    queryKey: ["highlights", near],
     enabled: near !== null,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
-    queryFn: async ({ signal }): Promise<Highlights> => {
-      const params = new URLSearchParams({ lat: String(near?.lat), lon: String(near?.lng) });
-      const response = await fetch(`/api/places/highlights?${params}`, { signal });
-      if (!response.ok) throw new Error(`Highlights failed: HTTP ${response.status}`);
-      return response.json();
-    },
+    queryFn: ({ signal }) => fetchPlaces<Highlights>("highlights", { near }, signal),
   });
 }

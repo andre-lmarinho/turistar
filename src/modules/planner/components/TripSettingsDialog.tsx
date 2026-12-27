@@ -7,8 +7,10 @@ import { useMemo, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { useController, useForm, useWatch } from "react-hook-form";
 import { MAX_DESCRIPTION_LENGTH, type PlannerExperience } from "@/features/plan/types";
-import { DestinationField, destinationShortName } from "@/features/search/components/DestinationField";
+import { DestinationField } from "@/features/search/components/DestinationField";
+import { shortPlaceName } from "@/features/search/lib/shortPlaceName";
 import type { Destination } from "@/features/search/types";
+import { coordinatesOf } from "@/lib/coordinates";
 import { HOME_PATH } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
@@ -59,7 +61,7 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
   const currency = useController({ control: form.control, name: "currency" });
   const busy = isSubmitting || remove.isPending;
   const datesValid = dateDraft === null || Boolean(dateDraft.range?.from && dateDraft.range.to && !datesBusy);
-  const valid = Boolean(destinationShortName(destination)) && datesValid;
+  const valid = Boolean(shortPlaceName(destination.name)) && datesValid;
   const dirty = isDirty || dateDraft !== null;
 
   async function saveDetails({
@@ -91,8 +93,7 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
       ...(descriptionChanged && { description: nextDescription }),
       ...(destinationChanged && {
         destination: name,
-        coordinates:
-          latitude !== undefined && longitude !== undefined ? { lat: latitude, lng: longitude } : null,
+        coordinates: coordinatesOf(nextDestination),
       }),
     });
     form.reset({
@@ -103,7 +104,6 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
   }
 
   async function save(values: SettingsValues) {
-    if (busy || !valid || !dirty) return;
     try {
       await saveDetails(values);
     } catch {

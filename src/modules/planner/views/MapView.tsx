@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import { isStay, type Stay, staysOn } from "@/features/activity/lib/stays";
 import type { Activity, DayPlan } from "@/features/activity/types";
+import { type Coordinates, coordinatesOf } from "@/lib/coordinates";
 import { IconButton } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
 
@@ -36,14 +37,12 @@ const stayIcon = drawIcon(
   '<path d="M10 22v-6.57M12 11h.01M12 7h.01M14 15.43V22M15 16a5 5 0 0 0-6 0M16 11h.01M16 7h.01M8 11h.01M8 7h.01"/><rect x="4" y="2" width="16" height="20" rx="2"/>'
 );
 
-const isMapped = ({ latitude, longitude }: Activity) => latitude != null && longitude != null;
-const position = ({ latitude, longitude }: Activity): [number, number] => [
-  Number(latitude),
-  Number(longitude),
-];
+type MappedActivity = Activity & Coordinates;
+const isMapped = (activity: Activity): activity is MappedActivity => coordinatesOf(activity) !== null;
+const position = ({ latitude, longitude }: Coordinates): [number, number] => [latitude, longitude];
 
 type ActivityMarkerProps = {
-  activity: Activity;
+  activity: MappedActivity;
   label: string;
   badge?: string;
   /** Ideas are smaller and stay behind what has a day. */
@@ -129,7 +128,7 @@ interface MapViewProps {
   /** Show on every day, because one can fit near what is planned. */
   ideas?: Activity[];
   stays?: Stay[];
-  destCoords: { lat: number; lng: number } | null;
+  destCoords: Coordinates | null;
   /** `IDEAS_ID` shows only the ideas. Null shows every day. */
   selectedDayId?: string | null;
   /** ID of a panel that covers the start of the map. */
@@ -193,7 +192,7 @@ export const MapView = React.memo(function MapView({
   const allCoords =
     selectedDayId === null || !dayCoords.length ? [...dayCoords, ...mappedIdeas.map(position)] : dayCoords;
   const visibleCoords: LatLngExpression[] =
-    allCoords.length === 0 && destCoords ? [[destCoords.lat, destCoords.lng]] : allCoords;
+    allCoords.length === 0 && destCoords ? [position(destCoords)] : allCoords;
   const center = visibleCoords[0] ?? [0, 0];
 
   return (

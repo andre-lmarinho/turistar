@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { DayPlan } from "@/features/activity/types";
+import type { Coordinates } from "@/lib/coordinates";
 
 export const ShareTierSchema = z.enum(["admin", "member"]);
 
@@ -28,7 +29,7 @@ export type PlanInvite = {
   destination: string | null;
   startDate: string | null;
   endDate: string | null;
-  coordinates: { lat: number; lng: number } | null;
+  coordinates: Coordinates | null;
   coverImage: string | null;
   inviterName: string | null;
   days: DayPlan[];

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { DayPlanSchema } from "@/features/activity/types";
 import { displayTitle } from "@/features/plan/lib/displayTitle";
+import { coordinatesOf } from "@/lib/coordinates";
 import { ApplicationError, SupabaseError } from "@/lib/errors";
 import { photoUrl } from "@/lib/storage/photoUrl";
 import type { Database } from "@/supabase/types";
@@ -140,10 +141,7 @@ export class MembersRepository {
         destination: data.destination_name,
         startDate: data.start_date,
         endDate: data.end_date,
-        coordinates:
-          data.latitude !== null && data.longitude !== null
-            ? { lat: data.latitude, lng: data.longitude }
-            : null,
+        coordinates: coordinatesOf(data),
         coverImage: data.cover_image,
         inviterName: data.inviter_name,
         days: z.array(DayPlanSchema).parse(data.days),

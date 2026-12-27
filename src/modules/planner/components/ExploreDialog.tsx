@@ -8,8 +8,9 @@ import type { Activity } from "@/features/activity/types";
 import { PlacePhoto } from "@/features/search/components/PlacePhoto";
 import { PlaceSummary } from "@/features/search/components/PlaceSearchInput";
 import { useHighlights } from "@/features/search/hooks/useHighlights";
-import { loadPlaceValues } from "@/features/search/hooks/usePlaceSelection";
+import { loadPlaceValues } from "@/features/search/lib/placeValues";
 import type { AutocompletePlace, HighlightGroup } from "@/features/search/types";
+import type { Coordinates } from "@/lib/coordinates";
 import { Button, toggleStyles } from "@/ui/components/button";
 import { Check, ExternalLink, Spinner } from "@/ui/components/display";
 import { InputError, Select } from "@/ui/components/inputs";
@@ -35,7 +36,7 @@ type ExploreDialogProps = Pick<
   "days" | "ideas" | "createActivity" | "deleteActivity"
 > & {
   destination: string;
-  destCoords: { lat: number; lng: number } | null;
+  destCoords: Coordinates | null;
   /** Called with the day, or `IDEAS_ID`, that a place was added to. */
   onActivityDay: (dayId: string) => void;
 };
@@ -81,14 +82,14 @@ function Explore({
 
   const inTrip = (place: AutocompletePlace) => {
     for (const group of activityGroups({ days, ideas })) {
-      const activity = group.activities.find((candidate) => isSamePlace(candidate, place));
+      const activity = group.activities.find((candidate) => isAtPlace(candidate, place));
       if (!activity) continue;
       const dayNumber = days.findIndex(({ id }) => id === group.id) + 1;
       return { activity, day: dayNumber ? `${t("day")} ${dayNumber}` : t("ideas") };
     }
   };
   const add = async (place: AutocompletePlace) => {
-    const id = `act-${crypto.randomUUID()}`;
+    const id = crypto.randomUUID();
     if (!createActivity(dayId, { id, ...(await loadPlaceValues(place)) })) {
       toast.error(t("activitySaveFailed"));
       return;
@@ -256,5 +257,5 @@ function ExploreRow({ place, showPhoto, href, addedTo, onAdd, onRemove }: Explor
 }
 
 /** A name is not enough: a town has two churches of São Francisco, and people rename activities. */
-const isSamePlace = (activity: Activity, place: AutocompletePlace) =>
+const isAtPlace = (activity: Activity, place: AutocompletePlace) =>
   activity.latitude === place.latitude && activity.longitude === place.longitude;

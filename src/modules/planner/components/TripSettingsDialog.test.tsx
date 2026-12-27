@@ -64,7 +64,7 @@ const baseTrip: PlannerExperience = {
   title: "Trip",
   description: "Notes",
   currency: "USD",
-  coordinates: { lat: 38.7, lng: -9.1 },
+  coordinates: { latitude: 38.7, longitude: -9.1 },
   viewerUserId: "owner",
   isDemo: false,
   isOwner: true,
@@ -89,7 +89,10 @@ function renderSettings(overrides: Partial<SettingsProps> = {}) {
   return { ...props, rerender: view.rerender };
 }
 
+const toastError = vi.spyOn(toast, "error");
+
 beforeEach(() => {
+  toastError.mockClear();
   mockTRPC({ "viewer.plan.update": shared.updatePlan, "viewer.plan.delete": shared.deletePlan });
   shared.updatePlan.mockReset().mockResolvedValue(undefined);
   shared.deletePlan.mockReset().mockResolvedValue(undefined);
@@ -148,7 +151,7 @@ describe("TripSettingsDialog general", () => {
     );
     expect(props.onSaved).toHaveBeenCalledWith({
       destination: "Porto, Norte, Portugal",
-      coordinates: { lat: 41.15, lng: -8.61 },
+      coordinates: { latitude: 41.15, longitude: -8.61 },
     });
   });
 
@@ -192,7 +195,6 @@ describe("TripSettingsDialog general", () => {
   });
 
   it("keeps the settings open when a date change cannot be queued", async () => {
-    const toastError = vi.spyOn(toast, "error");
     renderSettings({ onRangeChange: vi.fn().mockReturnValue(false) });
     fireEvent.click(screen.getByRole("button", { name: "Select dates" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -202,7 +204,6 @@ describe("TripSettingsDialog general", () => {
   });
 
   it("does not send saved details again when the dates fail and the traveler retries", async () => {
-    const toastError = vi.spyOn(toast, "error");
     const onRangeChange = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
     const props = renderSettings({ onRangeChange });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Walk the old city" } });
@@ -217,7 +218,6 @@ describe("TripSettingsDialog general", () => {
   });
 
   it("keeps the draft and the dates unsent when the details fail", async () => {
-    const toastError = vi.spyOn(toast, "error");
     shared.updatePlan.mockRejectedValueOnce(new Error("offline"));
     const props = renderSettings();
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Walk the old city" } });

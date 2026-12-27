@@ -2,17 +2,20 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchPlaceSuggestions } from "../lib/placeSuggestions";
+import { type Coordinates, coordinatesOf } from "@/lib/coordinates";
 
-export function useDestinationCoordinates(destination?: string) {
+import { fetchPlaces } from "../lib/placesApi";
+import type { Suggestions } from "../types";
+
+export function useDestinationCoordinates(destination?: string): Coordinates | null {
   const { data } = useQuery({
     queryKey: ["destination-coordinates", destination],
     enabled: !!destination,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
     queryFn: async ({ signal }) => {
-      const [first] = await fetchPlaceSuggestions("city-country", destination ?? "", signal);
-      return first ? { lat: first.latitude, lng: first.longitude } : null;
+      const { results } = await fetchPlaces<Suggestions>("city-country", { text: destination }, signal);
+      return coordinatesOf(results[0] ?? {});
     },
   });
   return data ?? null;

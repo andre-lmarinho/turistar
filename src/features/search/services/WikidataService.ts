@@ -3,42 +3,15 @@ import "server-only";
 import { commonsImageUrl } from "../lib/commonsImage";
 import { queryWikimedia } from "./wikimedia";
 
-type WikidataEntityResponse = {
-  entities?: Record<
-    string,
-    {
-      claims?: {
-        P18?: Array<{
-          mainsnak?: {
-            datavalue?: {
-              value?: string;
-            };
-          };
-        }>;
-      };
-    }
-  >;
-};
-
 export async function fetchWikidataImage(entityId: string): Promise<string | undefined> {
-  if (!/^Q\d+$/.test(entityId)) return undefined;
-
-  const url = `https://www.wikidata.org/wiki/Special:EntityData/${entityId}.json`;
-
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-    const data = (await res.json()) as WikidataEntityResponse;
-    const entity = data.entities?.[entityId];
-    const claims = entity?.claims?.P18 ?? [];
-    const fileName = claims.find((claim) => claim.mainsnak?.datavalue?.value)?.mainsnak?.datavalue?.value;
-
-    if (!fileName) return undefined;
-
-    return commonsImageUrl(fileName);
+    const { claims } = await queryWikimedia<{
+      claims?: { P18?: { mainsnak: { datavalue?: { value: string } } }[] };
+    }>("www.wikidata.org", { action: "wbgetclaims", entity: entityId, property: "P18" });
+    const image = claims?.P18?.find(({ mainsnak }) => mainsnak.datavalue)?.mainsnak.datavalue;
+    return image && commonsImageUrl(image.value);
   } catch (error) {
-    console.error(`Failed to fetch Wikidata image for ${entityId}`, error);
+    console.error("Wikidata image lookup failed", { entityId }, error);
     return undefined;
   }
 }

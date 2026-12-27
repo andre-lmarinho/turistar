@@ -9,8 +9,8 @@ import { splitStays } from "@/features/activity/lib/stays";
 import { IDEAS_ID } from "@/features/activity/types";
 import type { ActivityMove } from "@/features/events/lib/planOperations";
 import type { PlannerExperience } from "@/features/plan/types";
-import { destinationShortName } from "@/features/search/components/DestinationField";
 import { useDestinationCoordinates } from "@/features/search/hooks/useDestinationCoordinates";
+import { shortPlaceName } from "@/features/search/lib/shortPlaceName";
 import { KeepTrip } from "@/modules/shell/KeepTrip";
 import type { ButtonProps } from "@/ui/components/button";
 import { Button, IconButton, toggleStyles } from "@/ui/components/button";
@@ -167,7 +167,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
   const syncing = isPending || isLoading;
   const destinationCoordinates = useDestinationCoordinates(trip.coordinates ? undefined : trip.destination);
   const destCoords = trip.coordinates ?? destinationCoordinates;
-  const destination = destinationShortName({ name: trip.destination });
+  const destination = shortPlaceName(trip.destination);
   const dayId = chosenDayId === undefined ? today : chosenDayId;
   const selectedDayId = dayId === IDEAS_ID || days.some((day) => day.id === dayId) ? dayId : null;
   // The view follows an activity to its new place. Otherwise it would disappear. Every day has no ideas.

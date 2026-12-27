@@ -64,10 +64,4 @@ describe("GET /api/places/details", () => {
     });
     expect(mocks.fetchAddress).toHaveBeenCalledWith({ latitude: 41.9, longitude: 12.48 }, "pt");
   });
-
-  it("reports a failed lookup", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    mocks.fetchGeoapifyPlaceDetails.mockRejectedValue(new Error("failed"));
-    expect((await get("?placeId=pid")).status).toBe(500);
-  });
 });

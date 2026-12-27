@@ -1,8 +1,10 @@
 import "server-only";
 
+import type { Coordinates } from "@/lib/coordinates";
+
 import { commonsImageUrl } from "../lib/commonsImage";
 import { tellingWords } from "../lib/placeRanking";
-import { type AutocompletePlace, type Coordinates, REGION_RADIUS_KM } from "../types";
+import { type AutocompletePlace, REGION_RADIUS_KM } from "../types";
 import { nearPoint, searchPages } from "./wikimedia";
 
 interface Page {

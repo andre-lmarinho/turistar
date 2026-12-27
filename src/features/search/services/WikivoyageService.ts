@@ -1,7 +1,8 @@
 import "server-only";
 
+import type { Coordinates } from "@/lib/coordinates";
+
 import { type GuideListing, parseListings } from "../lib/guideListings";
-import type { Coordinates } from "../types";
 import { nearPoint, searchPages } from "./wikimedia";
 
 interface Guide {
@@ -13,7 +14,7 @@ interface Guide {
  * London in one answer are larger.
  */
 const GUIDES_PER_REQUEST = 15;
-const OFFSETS = [0, 15, 30];
+const OFFSETS = [0, 1, 2].map((page) => page * GUIDES_PER_REQUEST);
 
 /** Lists what the travel guides of the area recommend. Only the English edition covers most destinations. */
 export async function listGuidePlaces(near: Coordinates, radiusKm: number): Promise<GuideListing[]> {

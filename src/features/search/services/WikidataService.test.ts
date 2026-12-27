@@ -10,27 +10,30 @@ beforeEach(() => {
   return () => vi.unstubAllGlobals();
 });
 
-const entityWith = (claims: unknown) => Response.json({ entities: { Q123: { claims } } });
 const imageClaim = (value: string) => ({ mainsnak: { datavalue: { value } } });
 
 describe("fetchWikidataImage", () => {
   it("builds the address of the first image, with its name encoded", async () => {
     fetchMock.mockResolvedValue(
-      entityWith({ P18: [imageClaim("Eiffel Tower.jpg"), imageClaim("Second Image.jpg")] })
+      Response.json({ claims: { P18: [imageClaim("Eiffel Tower.jpg"), imageClaim("Second Image.jpg")] } })
     );
 
     await expect(fetchWikidataImage("Q123")).resolves.toBe(
       "https://commons.wikimedia.org/wiki/Special:FilePath/Eiffel%20Tower.jpg?width=400"
     );
-    expect(fetchMock.mock.calls[0][0]).toBe("https://www.wikidata.org/wiki/Special:EntityData/Q123.json");
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("entity")).toBe("Q123");
   });
 
-  it.each([{}, null, undefined])("finds no image when the claims are %j", async (claims) => {
-    fetchMock.mockResolvedValue(entityWith(claims));
-    await expect(fetchWikidataImage("Q123")).resolves.toBeUndefined();
-  });
+  it.each([{ claims: {} }, { claims: { P18: [{ mainsnak: {} }] } }, { error: { code: "no-such-entity" } }])(
+    "finds no image in %j",
+    async (answer) => {
+      fetchMock.mockResolvedValue(Response.json(answer));
+      await expect(fetchWikidataImage("Q123")).resolves.toBeUndefined();
+    }
+  );
 
   it("goes without an image when Wikidata is unavailable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
     await expect(fetchWikidataImage("Q123")).resolves.toBeUndefined();
     fetchMock.mockRejectedValueOnce(new Error("Network error"));

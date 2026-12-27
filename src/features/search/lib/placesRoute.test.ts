@@ -1,15 +1,15 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { suggestionsResponse } from "./suggestionsResponse";
+import { suggestionsRoute } from "./placesRoute";
 
 const { getViewer } = vi.hoisted(() => ({ getViewer: vi.fn() }));
-vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
+vi.mock("next-intl/server", () => ({ getLocale: async () => "pt-BR" }));
 vi.mock("@/features/auth/lib/session", () => ({ getViewer }));
 
 const search = vi.fn();
 const respond = (query: string) =>
-  suggestionsResponse(new NextRequest(`https://example.com/api/places/search${query}`), search);
+  suggestionsRoute(search)(new NextRequest(`https://example.com/api/places/search${query}`));
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -17,7 +17,7 @@ beforeEach(() => {
   search.mockResolvedValue([]);
 });
 
-describe("suggestionsResponse", () => {
+describe("suggestionsRoute", () => {
   it("searches only for signed-in visitors", async () => {
     getViewer.mockResolvedValue(null);
     expect((await respond("?text=paris")).status).toBe(401);
@@ -33,7 +33,7 @@ describe("suggestionsResponse", () => {
     const results = [{ name: "Paris", latitude: 48.8566, longitude: 2.3522 }];
     search.mockResolvedValue(results);
     const response = await respond("?text=paris&lat=48.8566&lon=0");
-    expect(search).toHaveBeenCalledWith("paris", { latitude: 48.8566, longitude: 0 });
+    expect(search).toHaveBeenCalledWith("paris", "pt", { latitude: 48.8566, longitude: 0 });
     await expect(response.json()).resolves.toEqual({ results });
   });
 
@@ -41,7 +41,7 @@ describe("suggestionsResponse", () => {
     "ignores unusable coordinates: %s",
     async (coordinates) => {
       await respond(`?text=paris${coordinates}`);
-      expect(search).toHaveBeenCalledWith("paris", undefined);
+      expect(search).toHaveBeenCalledWith("paris", "pt", null);
     }
   );
 

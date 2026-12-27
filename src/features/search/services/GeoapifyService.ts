@@ -1,7 +1,9 @@
 import "server-only";
 
+import type { Coordinates } from "@/lib/coordinates";
+
 import { kindOfCategory } from "../lib/placeKinds";
-import { type AutocompletePlace, type Coordinates, REGION_RADIUS_KM } from "../types";
+import { type AutocompletePlace, REGION_RADIUS_KM } from "../types";
 
 interface Place {
   place_id?: string | number;

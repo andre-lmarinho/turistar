@@ -5,18 +5,15 @@ import { useController } from "react-hook-form";
 
 import { FieldErrorMessage, Label } from "@/ui/components/inputs";
 
+import { shortPlaceName } from "../lib/shortPlaceName";
 import type { Destination } from "../types";
 import { PlaceSearchInput } from "./PlaceSearchInput";
-
-export function destinationShortName({ name }: Destination): string {
-  return name.split(",")[0].trim();
-}
 
 export function DestinationField({ id, disabled }: { id: string; disabled: boolean }) {
   const t = useTranslations();
   const { field, fieldState } = useController<{ destination: Destination }, "destination">({
     name: "destination",
-    rules: { validate: (destination) => Boolean(destinationShortName(destination)) || "chooseDestination" },
+    rules: { validate: (destination) => Boolean(shortPlaceName(destination.name)) || "chooseDestination" },
   });
   const errorId = `${id}-error`;
 

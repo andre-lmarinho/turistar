@@ -1,7 +1,7 @@
 import { firstAfter } from "@/features/activity/lib/schedule";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { ActivityMove } from "@/features/events/lib/planOperations";
-import { metersBetween } from "@/features/search/lib/placeRanking";
+import { coordinatesOf, metersBetween } from "@/lib/coordinates";
 
 /** An activity without a duration takes this long. */
 const USUAL_HOURS = 2;
@@ -22,9 +22,6 @@ const totalHours = (activities: Activity[]) =>
   activities.reduce((total, activity) => total + hoursOf(activity), 0);
 const hasRoom = (day: Day, idea: Activity) => day.hours + hoursOf(idea) <= FULL_DAY_HOURS;
 
-function coordinatesOf({ latitude, longitude }: Activity) {
-  return latitude === undefined || longitude === undefined ? null : { latitude, longitude };
-}
 const isSettled = (day: Day) => day.activities.some(coordinatesOf);
 
 /** A free day beats a day that is too far to walk. An idea without a place is as good on any day. */

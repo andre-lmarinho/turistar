@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import { useHighlights } from "@/features/search/hooks/useHighlights";
+import type { Coordinates } from "@/lib/coordinates";
 import { Button } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
 
@@ -13,7 +14,7 @@ const PHOTOS = 3;
 
 type ExploreCardProps = {
   destination: string;
-  destCoords: { lat: number; lng: number } | null;
+  destCoords: Coordinates | null;
   /** The day, or `IDEAS_ID`, that the first places go to. */
   dayId: string;
 };

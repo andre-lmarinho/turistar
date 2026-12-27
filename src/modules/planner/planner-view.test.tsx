@@ -30,7 +30,7 @@ const experience = {
   destination: "Lisbon",
   description: null,
   currency: "BRL",
-  coordinates: { lat: 38.7, lng: -9.1 },
+  coordinates: { latitude: 38.7, longitude: -9.1 },
   viewerUserId: "user-1",
   isDemo: false,
   isOwner: false,
