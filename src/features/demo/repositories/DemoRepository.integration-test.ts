@@ -15,7 +15,7 @@ import { DEMO_EMAIL, DEMO_PASSWORD, DEMO_TRIP_ID } from "../lib/demo";
 import { DemoRepository } from "./DemoRepository";
 
 type Baseline = Database["public"]["Tables"]["demo_baseline"]["Row"];
-type Calendar = { days: { id: string; label: string; activities: Json[] }[]; ideas?: Json[] };
+type Calendar = { days: { id: string; activities: Json[] }[]; ideas?: Json[] };
 const demo = localClient();
 const repository = new DemoRepository(demo);
 let demoId: string;
@@ -132,14 +132,13 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
         description: "Edited",
         currency: "JPY",
         destination_name: "Edited",
-        budget: 999,
       })
       .eq("id", editedId)
   );
   await write(
     admin
       .from("plan_snapshots")
-      .update({ version: 999, state: { days: [{ id: "2020-01-01", label: "", activities: [] }] } })
+      .update({ version: 999, state: { days: [{ id: "2020-01-01", activities: [] }] } })
       .eq("plan_id", editedId)
   );
   await write(admin.from("budget_entries").delete().eq("plan_id", editedId));
@@ -173,7 +172,7 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
     const { data: restored, error } = await admin
       .from("plans")
       .select(
-        "id, title, description, currency, budget, public_slug, cover_image, destination_name, destination_country, latitude, longitude, start_date, end_date"
+        "id, title, description, currency, public_slug, cover_image, destination_name, destination_country, latitude, longitude, start_date, end_date"
       )
       .eq("id", baseline.plan_id)
       .single();
@@ -194,7 +193,6 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
     expect(restored?.end_date).toBe(days.at(-1)?.id);
     days.forEach((day, index) => {
       expect(day.id).toBe(format(addDays(parseISO(days[0].id), index), "yyyy-MM-dd"));
-      expect(day.label).toBe(format(parseISO(day.id), "EEE, dd MMM"));
       expect(day.activities).toEqual(original.state.days[index].activities);
     });
     expect((snapshot.state as Calendar).ideas).toEqual(original.state.ideas);
@@ -223,7 +221,7 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
       { user_id: demoId, tier: "admin" },
       ...(companions as string[]).map((user_id) => ({ user_id, tier: "member" })),
     ]);
-    const events = await admin.from("plan_events").select("id").eq("plan_id", baseline.plan_id);
+    const events = await admin.from("plan_events").select("version").eq("plan_id", baseline.plan_id);
     expect(events.error).toBeNull();
     expect(events.data).toEqual([]);
   }
@@ -324,6 +322,7 @@ it("refuses to overwrite an example transferred to another account", async () =>
   const outsider = await signup();
   if (outsider.error || !outsider.data.user) throw new Error("Demo ownership fixture signup failed.");
   const id = baselines[0].plan_id;
+  await write(admin.from("plan_members").insert({ plan_id: id, user_id: outsider.data.user.id }));
   await write(
     admin.from("plans").update({ user_id: outsider.data.user.id, title: "Transferred trip" }).eq("id", id)
   );

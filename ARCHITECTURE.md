@@ -23,7 +23,6 @@ Snapshots contain days, activities, and ideas. The database functions read only 
 A profile keeps the path of its photo, not an address. An activity does the same for a photo that someone added, which shows instead of the photo of its place.
 `src/lib/storage` is the only code that knows which service holds the files.
 The change that takes a photo out of the itinerary also deletes its file, and a deleted trip deletes its folder.
-The database also retains `plans.budget`. It does not contribute to the totals, which add activity costs to budget entries.
 `plans.currency` only chooses the symbol of every amount in the trip. A new trip takes it from the language of its creator, and a change converts nothing.
 An entry without a day covers the whole trip. When the trip dates change, a database trigger moves entries by the same rule as activities.
 

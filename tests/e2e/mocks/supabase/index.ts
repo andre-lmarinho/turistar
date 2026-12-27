@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AuthSessionMissingError } from "@supabase/supabase-js";
 
-import type { Database } from "@/supabase/types";
+import type { Database, Tables, TablesInsert } from "@/supabase/types";
 
 import planFixture from "../../fixtures/plan.json";
 
@@ -24,48 +24,11 @@ type PlanState = {
   events: EventRow[];
 };
 
-type PlanMemberTier = Database["public"]["Enums"]["plan_member_tier"];
-
-type PlanRow = {
-  currency: string;
-  description: string | null;
-  cover_image: string | null;
-  id: string;
-  public_slug: string;
-  title: string;
-  user_id: string | null;
-  budget: number | null;
-  start_date: string | null;
-  end_date: string | null;
-  is_public: boolean;
-  destination_name: string | null;
-  destination_country: string | null;
-  latitude: number | null;
-  longitude: number | null;
-};
-
-type PlanMemberRow = {
-  plan_id: string;
-  user_id: string;
-  tier: PlanMemberTier;
-  created_at: string;
-};
-
-type ProfileRow = {
-  id: string;
-  slug: string | null;
-  display_name: string | null;
-  avatar_url: string | null;
-};
-
-type BudgetEntryRow = {
-  id: string;
-  plan_id: string;
-  description: string | null;
-  category: string | null;
-  amount: number | null;
-  day: string | null;
-};
+type Functions = Database["public"]["Functions"];
+type PlanRow = Omit<Tables<"plans">, "created_at">;
+type PlanMemberRow = Omit<Tables<"plan_members">, "created_by">;
+type ProfileRow = Pick<Tables<"profiles">, "id" | "slug" | "display_name" | "avatar_url">;
+type BudgetEntryRow = Tables<"budget_entries">;
 
 const DEFAULT_OWNER_ID = "e2e-owner";
 const DEFAULT_MEMBER_ID = "e2e-member";
@@ -76,30 +39,17 @@ type EventInput = {
   id: string;
   type: string;
   payload: unknown;
-  actorId?: string | null;
 };
 
 type RpcParams = {
-  create_full_plan: {
-    _title?: string | null;
-    _dest_name?: string | null;
-    _dest_lat?: number | null;
-    _dest_long?: number | null;
-    _dest_country?: string | null;
-    _start_date?: string | null;
-    _end_date?: string | null;
-  };
+  create_full_plan: Functions["create_full_plan"]["Args"];
   append_plan_events: {
     plan_id: string;
     base_version?: number | string | null;
     events?: EventInput[];
     snapshot_state?: SnapshotRow["state"] | null;
   };
-  add_plan_member_by_email: {
-    _plan_id: string;
-    _email: string;
-    _tier: PlanMemberTier;
-  };
+  add_plan_member_by_email: Functions["add_plan_member_by_email"]["Args"];
   get_user_plan_summaries: Record<string, never>;
 };
 
@@ -162,7 +112,7 @@ class MockQueryBuilder<TTable extends TableName> {
   private eqFilters: EqFilters = {};
   private gtFilters: GtFilters = {};
   private orderFilters: OrderFilter[] = [];
-  private insertData: Record<string, unknown> | Record<string, unknown>[] | null = null;
+  private insertData: TablesInsert<"budget_entries"> | null = null;
   private updateData: Record<string, unknown> | null = null;
   private deleteRequested = false;
 
@@ -175,8 +125,8 @@ class MockQueryBuilder<TTable extends TableName> {
     return this;
   }
 
-  insert(data?: Record<string, unknown> | Record<string, unknown>[]) {
-    this.insertData = data ?? null;
+  insert(data: TablesInsert<"budget_entries">) {
+    this.insertData = data;
     return this;
   }
 
@@ -274,8 +224,8 @@ class MockQueryBuilder<TTable extends TableName> {
   }
 
   private async runMutation() {
-    if (this.insertData !== null && this.table === "budget_entries") {
-      return this.client.insertBudgetEntryRows(this.insertData);
+    if (this.insertData !== null) {
+      return this.client.insertBudgetEntryRow(this.insertData);
     }
 
     if (this.updateData !== null && this.table === "plans") {
@@ -349,10 +299,8 @@ class MockSupabaseClientImpl {
         currency: "USD",
         cover_image: null,
         user_id: DEFAULT_OWNER_ID,
-        budget: null,
         start_date: "2024-01-01",
         end_date: "2024-01-05",
-        is_public: true,
         destination_name: DEFAULT_DESTINATION,
         destination_country: DEFAULT_DESTINATION_COUNTRY,
         latitude: -13.58,
@@ -410,23 +358,10 @@ class MockSupabaseClientImpl {
     return { data: matchingPlans, error: null };
   }
 
-  async insertBudgetEntryRows(data: Record<string, unknown> | Record<string, unknown>[]) {
-    const payloads = Array.isArray(data) ? data : [data];
-    const insertedRows = payloads.map((payload) => {
-      const row: BudgetEntryRow = {
-        id: crypto.randomUUID(),
-        plan_id: typeof payload.plan_id === "string" ? payload.plan_id : this.plan.plan_id,
-        description: typeof payload.description === "string" ? payload.description : null,
-        category: typeof payload.category === "string" ? payload.category : null,
-        amount: typeof payload.amount === "number" ? payload.amount : null,
-        day: typeof payload.day === "string" ? payload.day : null,
-      };
-
-      this.budgetEntries.push(row);
-      return { ...row };
-    });
-
-    return { data: insertedRows, error: null };
+  async insertBudgetEntryRow(entry: TablesInsert<"budget_entries">) {
+    const row = { id: crypto.randomUUID(), day: null, ...entry };
+    this.budgetEntries.push(row);
+    return { data: [{ ...row }], error: null };
   }
 
   async updateBudgetEntryRows(eq: EqFilters, data: Record<string, unknown>) {
@@ -468,14 +403,14 @@ class MockSupabaseClientImpl {
       case "create_full_plan": {
         const rpcParams = params as RpcParams["create_full_plan"];
         this.resetState();
-        this.plan.title = rpcParams._title ?? this.plan.title;
+        this.plan.title = rpcParams._title;
         this.syncPlanRow({
-          start_date: rpcParams._start_date ?? this.plans[0]?.start_date ?? null,
-          end_date: rpcParams._end_date ?? this.plans[0]?.end_date ?? null,
-          destination_name: rpcParams._dest_name ?? this.plans[0]?.destination_name ?? null,
-          destination_country: rpcParams._dest_country ?? this.plans[0]?.destination_country ?? null,
-          latitude: rpcParams._dest_lat ?? this.plans[0]?.latitude ?? null,
-          longitude: rpcParams._dest_long ?? this.plans[0]?.longitude ?? null,
+          start_date: rpcParams._start_date,
+          end_date: rpcParams._end_date,
+          destination_name: rpcParams._dest_name,
+          destination_country: rpcParams._dest_country ?? null,
+          latitude: rpcParams._dest_lat ?? null,
+          longitude: rpcParams._dest_long ?? null,
         });
         const snapshot = this.plan.snapshots[0];
         snapshot.updated_at = new Date().toISOString();
@@ -483,7 +418,6 @@ class MockSupabaseClientImpl {
         return {
           data: {
             result_plan_id: this.plan.plan_id,
-            result_public_slug: this.plan.public_slug,
           },
           error: null,
         };
@@ -516,7 +450,7 @@ class MockSupabaseClientImpl {
             event_type: event.type,
             payload: event.payload,
             created_at: new Date().toISOString(),
-            actor_id: event.actorId ?? null,
+            actor_id: DEFAULT_OWNER_ID,
           };
           this.plan.events.push(stored);
           return stored;
@@ -540,10 +474,7 @@ class MockSupabaseClientImpl {
       case "add_plan_member_by_email": {
         const rpcParams = params as RpcParams["add_plan_member_by_email"];
         const trimmedEmail = rpcParams._email.trim();
-        if (!trimmedEmail.includes("@")) {
-          return { data: null, error: Object.assign(new Error("user not registered"), { code: "P0002" }) };
-        }
-        const slug = trimmedEmail.split("@")[0] || "member";
+        const [slug] = trimmedEmail.split("@");
         const userId = `user-${slug}`;
         if (!this.profiles.some((profile) => profile.id === userId)) {
           this.profiles.push({
@@ -561,7 +492,7 @@ class MockSupabaseClientImpl {
           this.planMembers.push({
             plan_id: rpcParams._plan_id,
             user_id: userId,
-            tier: rpcParams._tier,
+            tier: rpcParams._tier ?? "member",
             created_at: new Date().toISOString(),
           });
         }

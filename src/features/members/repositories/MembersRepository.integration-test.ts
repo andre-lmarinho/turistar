@@ -48,6 +48,16 @@ it("passes the trip to the first admin when the owner leaves, and never leaves i
   await expect(members.leavePlan(planId)).rejects.toThrow("member not found");
 });
 
+it("keeps the owner in the trip, whatever writes to the members", async () => {
+  const { client, data } = await signup();
+  const planId = await createPlan(client);
+  const removal = await admin
+    .from("plan_members")
+    .delete()
+    .match({ plan_id: planId, user_id: data.user?.id });
+  expect(removal.error?.code).toBe("23503");
+});
+
 it("lets an admin change and remove anyone except the owner", async () => {
   const owner = await signup();
   const guest = await signup();
