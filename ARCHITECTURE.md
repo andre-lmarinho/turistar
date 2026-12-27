@@ -16,7 +16,7 @@ choices are in the [decision records](docs/adr/README.md), and the domain words 
 | Event            | An itinerary operation stored in `plan_events`, with an event ID and a version scoped to the plan.                        |
 | Snapshot         | Itinerary state and the version it represents in `plan_snapshots`.                                                        |
 | Expense          | A separate record in `budget_entries`. The budget view also includes activity costs.                                      |
-| Membership       | A user's `admin` or `member` tier in `plan_members`. The `plans.user_id` field identifies the owner.                      |
+| Membership       | A user's `admin` or `member` tier in `plan_members`. The owner, in `plans.user_id`, is always an `admin`.                 |
 | Profile          | Display name, avatar, and unique dashboard slug in `profiles`, associated with an Auth user.                              |
 
 Snapshots contain days, activities, and ideas. The database functions read only the days, so an idea never counts in the trip dates, the budget, the dashboard, or an invite. Budget entries, membership, and profiles use separate tables.
@@ -70,7 +70,8 @@ Server pages can call services directly. The browser sends domain requests throu
    the collaboration hook, which loads current state and subscribes to new events.
 
 The dashboard uses the same service to list the user's trips. The service calls `create_full_plan` for a new trip.
-The database function saves the plan metadata and an empty snapshot. An optional Wikidata lookup can supply a cover image.
+The database function saves the plan, a snapshot with its empty days, and its creator as owner and admin. The columns
+and constraints keep every plan complete: it always has a title, a destination, dates, and at least one day. An optional Wikidata lookup can supply a cover image.
 
 ## Editing an itinerary
 

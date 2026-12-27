@@ -18,7 +18,6 @@ type Baseline = Database["public"]["Tables"]["demo_baseline"]["Row"];
 type Calendar = { days: { id: string; label: string; activities: Json[] }[]; ideas?: Json[] };
 const demo = localClient();
 const repository = new DemoRepository(demo);
-const emptyId = randomUUID();
 let demoId: string;
 let baselines: Baseline[] = [];
 
@@ -69,8 +68,6 @@ afterEach(async () => {
           baselines.map((b) => b.plan_id)
         )
     );
-    await write(admin.from("demo_baseline").delete().eq("plan_id", emptyId));
-    await write(admin.from("plans").delete().eq("id", emptyId));
     await expireReset();
     await repository.resetIfStale();
   } finally {
@@ -142,7 +139,7 @@ it("recreates deleted examples and restores metadata, calendar, expenses and mem
   await write(
     admin
       .from("plan_snapshots")
-      .update({ version: 999, state: { days: [] } })
+      .update({ version: 999, state: { days: [{ id: "2020-01-01", label: "", activities: [] }] } })
       .eq("plan_id", editedId)
   );
   await write(admin.from("budget_entries").delete().eq("plan_id", editedId));
@@ -321,41 +318,6 @@ it("allows only one concurrent reset and skips further calls within an hour", as
   const clock = await resetClock();
   expect(await demo.rpc("maybe_reset_demo")).toMatchObject({ data: false, error: null });
   expect(await resetClock()).toBe(clock);
-});
-
-it("clears edited dates and images when an example has an empty calendar", async () => {
-  await write(
-    admin.from("demo_baseline").insert({
-      plan_id: emptyId,
-      plan: {
-        title: "Empty example",
-        public_slug: `empty-${emptyId}`,
-        start_date: null,
-        end_date: null,
-        cover_image: null,
-      },
-      snapshot: { version: 0, state: { days: [] } },
-      budget: [],
-    })
-  );
-  await write(
-    admin.from("plans").insert({
-      id: emptyId,
-      user_id: demoId,
-      title: "Edited",
-      public_slug: `empty-${emptyId}`,
-      start_date: "2026-10-01",
-      end_date: "2026-10-02",
-      cover_image: "edited",
-    })
-  );
-  await repository.resetIfStale();
-  expect(
-    await admin.from("plans").select("title, start_date, end_date, cover_image").eq("id", emptyId).single()
-  ).toMatchObject({
-    data: { title: "Empty example", start_date: null, end_date: null, cover_image: null },
-    error: null,
-  });
 });
 
 it("refuses to overwrite an example transferred to another account", async () => {

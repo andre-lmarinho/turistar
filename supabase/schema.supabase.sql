@@ -4,9 +4,9 @@
 CREATE TABLE public.budget_entries (
   id uuid NOT NULL DEFAULT uuid_generate_v4(),
   plan_id uuid NOT NULL,
-  description text,
-  category text,
-  amount numeric,
+  description text NOT NULL,
+  category text NOT NULL CHECK (category = ANY (ARRAY['transport'::text, 'lodging'::text, 'food'::text, 'activities'::text, 'shopping'::text, 'documents'::text])),
+  amount numeric NOT NULL,
   day date,
   CONSTRAINT budget_entries_pkey PRIMARY KEY (id),
   CONSTRAINT budget_entries_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES public.plans(id)
@@ -46,7 +46,7 @@ CREATE TABLE public.plan_members (
 CREATE TABLE public.plan_snapshots (
   plan_id uuid NOT NULL,
   version bigint NOT NULL DEFAULT 0,
-  state jsonb NOT NULL DEFAULT jsonb_build_object('days', '[]'::jsonb),
+  state jsonb NOT NULL CHECK (COALESCE(jsonb_array_length(state -> 'days'::text), 0) > 0),
   updated_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT plan_snapshots_pkey PRIMARY KEY (plan_id),
   CONSTRAINT plan_snapshots_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES public.plans(id)
@@ -54,14 +54,14 @@ CREATE TABLE public.plan_snapshots (
 CREATE TABLE public.plans (
   id uuid NOT NULL DEFAULT uuid_generate_v4(),
   user_id uuid,
-  title text,
-  start_date date,
-  end_date date,
+  title text NOT NULL,
+  start_date date NOT NULL,
+  end_date date NOT NULL,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   budget numeric,
   public_slug text NOT NULL DEFAULT translate(encode(gen_random_bytes(9), 'base64'::text), '/+'::text, '_-'::text) UNIQUE,
   cover_image text,
-  destination_name text,
+  destination_name text NOT NULL,
   destination_country text,
   latitude double precision,
   longitude double precision,
