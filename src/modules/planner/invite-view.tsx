@@ -15,8 +15,8 @@ import { Button } from "@/ui/components/button";
 import { Logo } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 
-import { ActivityContent } from "./components/ActivityDrag";
-import { DayCard } from "./components/DaySection";
+import { ActivityContent } from "./components/ActivityContent";
+import { DayCard } from "./components/DayCard";
 import { formatTripDay } from "./lib/tripDay";
 
 const MapView = dynamic(() => import("./views/MapView").then(({ MapView }) => MapView), { ssr: false });

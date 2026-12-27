@@ -14,7 +14,7 @@ import { useNow } from "../hooks/useToday";
 import type { Voting } from "../hooks/useVoting";
 import { planIdeas } from "../lib/planIdeas";
 import { ActivityList } from "./ActivityDrag";
-import { PlanSection } from "./DaySection";
+import { PlanSection } from "./DayCard";
 import { MemberAvatars } from "./MemberAvatars";
 
 type IdeasSectionProps = Itinerary & {
