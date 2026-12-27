@@ -41,7 +41,7 @@ function Trip({ days: initialDays, canSave }: { days: DayPlan[]; canSave: boolea
         days={days}
         ideas={ideas}
         destination="Rome"
-        destCoords={{ lat: 41.9, lng: 12.5 }}
+        destCoords={{ latitude: 41.9, longitude: 12.5 }}
         deleteActivity={deleteActivity}
         onActivityDay={onActivityDay}
         createActivity={(dayId, activity) => {

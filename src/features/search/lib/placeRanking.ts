@@ -1,4 +1,6 @@
-import type { AutocompletePlace, Coordinates } from "../types";
+import { metersBetween } from "@/lib/coordinates";
+
+import type { AutocompletePlace } from "../types";
 import { kindOfWord, type PlaceKind } from "./placeKinds";
 
 /** Words too common to tell one place from another. */
@@ -81,14 +83,6 @@ export function searchedKind(text: string): PlaceKind | undefined {
 
 function share(words: string[], isFound: (word: string, index: number) => boolean): number {
   return words.length ? words.filter(isFound).length / words.length : 0;
-}
-
-/** Close enough for the distances in one destination. */
-export function metersBetween(a: Coordinates, b: Coordinates): number {
-  const metersPerDegree = 111_000;
-  const north = (a.latitude - b.latitude) * metersPerDegree;
-  const east = (a.longitude - b.longitude) * metersPerDegree * Math.cos((a.latitude * Math.PI) / 180);
-  return Math.hypot(north, east);
 }
 
 export function isSamePlace(a: AutocompletePlace, b: AutocompletePlace): boolean {

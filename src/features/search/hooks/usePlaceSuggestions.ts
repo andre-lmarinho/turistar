@@ -1,8 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { fetchPlaceSuggestions } from "../lib/placeSuggestions";
-import type { PlaceSearch } from "../types";
+
+import type { Coordinates } from "@/lib/coordinates";
+
+import { fetchPlaces } from "../lib/placesApi";
+import type { PlaceSearch, Suggestions } from "../types";
 
 const SETTLE_MS = 300;
 
@@ -17,19 +20,14 @@ function settle(signal: AbortSignal) {
   });
 }
 
-export function usePlaceSuggestions(
-  source: PlaceSearch,
-  text: string,
-  latitude?: number,
-  longitude?: number
-) {
+export function usePlaceSuggestions(source: PlaceSearch, text: string, near?: Coordinates | null) {
   return useQuery({
-    queryKey: ["place-suggestions", source, text, latitude, longitude],
+    queryKey: ["place-suggestions", source, text, near],
     enabled: !!text,
     staleTime: 60_000,
     queryFn: async ({ signal }) => {
       await settle(signal);
-      return fetchPlaceSuggestions(source, text, signal, latitude, longitude);
+      return (await fetchPlaces<Suggestions>(source, { text, near }, signal)).results;
     },
   });
 }

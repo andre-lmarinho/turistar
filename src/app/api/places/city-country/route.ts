@@ -1,7 +1,5 @@
-import type { NextRequest } from "next/server";
-
-import { suggestionsResponse } from "@/features/search/lib/suggestionsResponse";
+import { suggestionsRoute } from "@/features/search/lib/placesRoute";
 import { searchDestinations } from "@/features/search/services/GeoapifyService";
 
 export const dynamic = "force-dynamic";
-export const GET = (request: NextRequest) => suggestionsResponse(request, searchDestinations);
+export const GET = suggestionsRoute(searchDestinations);

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { type Coordinates, metersBetween } from "@/lib/coordinates";
+
 import type { GuideListing } from "../lib/guideListings";
 import type { PlaceKind } from "../lib/placeKinds";
 import {
@@ -8,11 +10,10 @@ import {
   isSamePlace,
   isTranslatedName,
   mergePlaces,
-  metersBetween,
   type NameParts,
   splitName,
 } from "../lib/placeRanking";
-import type { AutocompletePlace, Coordinates, HighlightGroup, Highlights } from "../types";
+import type { AutocompletePlace, HighlightGroup, Highlights } from "../types";
 import { listNearby } from "./GeoapifyService";
 import { fetchWikidataNames } from "./WikidataService";
 import { type KnownPlace, listWellKnown } from "./WikipediaService";

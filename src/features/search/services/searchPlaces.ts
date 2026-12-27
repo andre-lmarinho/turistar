@@ -1,8 +1,10 @@
 import "server-only";
 
+import type { Coordinates } from "@/lib/coordinates";
+
 import { categoryOfKind } from "../lib/placeKinds";
 import { isOfKind, mergePlaces, rankPlaces, searchedKind } from "../lib/placeRanking";
-import type { AutocompletePlace, Coordinates } from "../types";
+import type { AutocompletePlace } from "../types";
 import { listNearby, searchNearby, searchWorldwide } from "./GeoapifyService";
 import { searchWikipedia } from "./WikipediaService";
 
@@ -17,7 +19,7 @@ const MAX_KNOWN_OF_KIND = 3;
 export async function searchPlaces(
   text: string,
   language: string,
-  near?: Coordinates
+  near?: Coordinates | null
 ): Promise<AutocompletePlace[]> {
   const kind = searchedKind(text);
   if (kind && near) {

@@ -1,8 +1,8 @@
 import "server-only";
 
-import { SITE_URL } from "@/lib/urls/siteUrl";
+import type { Coordinates } from "@/lib/coordinates";
 
-import type { Coordinates } from "../types";
+import { SITE_URL } from "@/lib/urls/siteUrl";
 
 const TIMEOUT_MS = 4000;
 

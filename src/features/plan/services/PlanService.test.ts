@@ -120,7 +120,7 @@ describe("getPlannerExperience", () => {
   it("starts a new plan with its trip dates and keeps coordinates at zero", async () => {
     const experience = await serviceFor("owner").getPlannerExperience(PLAN_ID);
     expect(experience.initialItinerary.days.map(({ id }) => id)).toEqual(["2026-09-10", "2026-09-11"]);
-    expect(experience.coordinates).toEqual({ lat: 0, lng: 0 });
+    expect(experience.coordinates).toEqual({ latitude: 0, longitude: 0 });
   });
 
   it("opens the saved itinerary of a plan that has one", async () => {

@@ -53,7 +53,7 @@ vi.mock("leaflet", () => ({
   },
 }));
 
-function renderMapView(days: DayPlan[], destCoords: { lat: number; lng: number } | null = null) {
+function renderMapView(days: DayPlan[], destCoords: { latitude: number; longitude: number } | null = null) {
   return render(<MapView days={days} destCoords={destCoords} />);
 }
 
@@ -107,7 +107,7 @@ describe("Map center", () => {
   it("uses provided center coordinates when no activities", () => {
     const days: DayPlan[] = [{ id: "d1", label: "Day 1", activities: [] }];
 
-    renderMapView(days, { lat: 5, lng: 6 });
+    renderMapView(days, { latitude: 5, longitude: 6 });
     expect(shared.containerProps?.center).toEqual([5, 6]);
   });
 });
@@ -151,7 +151,7 @@ describe("map render integration", () => {
   it("fits a destination resolved after the map mounted, without zooming beyond street level", () => {
     const { rerender } = renderMapView([]);
     expect(shared.map.fitBounds).not.toHaveBeenCalled();
-    rerender(<MapView days={[]} destCoords={{ lat: 3, lng: 4 }} />);
+    rerender(<MapView days={[]} destCoords={{ latitude: 3, longitude: 4 }} />);
     expect(shared.map.fitBounds).toHaveBeenCalledWith({}, expect.objectContaining({ maxZoom: 13 }));
   });
 });

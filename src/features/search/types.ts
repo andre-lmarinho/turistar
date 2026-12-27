@@ -1,9 +1,9 @@
+import type { Coordinates } from "@/lib/coordinates";
+
 import type { PlaceKind } from "./lib/placeKinds";
 
-export interface AutocompletePlace {
+export interface AutocompletePlace extends Coordinates {
   name: string;
-  latitude: number;
-  longitude: number;
   placeId?: string;
   formatted?: string;
   description?: string;
@@ -17,13 +17,13 @@ export interface AutocompletePlace {
   country?: string;
 }
 
-export type Coordinates = Pick<AutocompletePlace, "latitude" | "longitude">;
-
 /** A place that the traveler typed or picked. Only a picked one has more than its name. */
 export type Destination = Pick<AutocompletePlace, "name"> & Partial<AutocompletePlace>;
 
 /** Each kind of search has its own route under /api/places. */
 export type PlaceSearch = "city-country" | "search";
+
+export type Suggestions = { results: AutocompletePlace[] };
 
 export type PlaceDetails = {
   address?: string;

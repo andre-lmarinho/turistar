@@ -1,6 +1,8 @@
 import "server-only";
 
-import type { Coordinates, PlaceDetails } from "../types";
+import type { Coordinates } from "@/lib/coordinates";
+
+import type { PlaceDetails } from "../types";
 import { fetchAddress, fetchGeoapifyPlaceDetails } from "./GeoapifyService";
 import { fetchWikidataImage } from "./WikidataService";
 

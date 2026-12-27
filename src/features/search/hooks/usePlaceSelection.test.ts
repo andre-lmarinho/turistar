@@ -1,3 +1,4 @@
+import { useIsFetching } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDestinationCoordinates } from "./useDestinationCoordinates";
@@ -107,19 +108,23 @@ describe("usePlaceSelection", () => {
 });
 
 describe("useDestinationCoordinates", () => {
-  it.each(["network", "http", "json"])("goes without coordinates after a %s failure", async (failure) => {
-    const fetch = vi.fn();
-    if (failure === "network") fetch.mockRejectedValue(new Error("offline"));
-    else
-      fetch.mockResolvedValue(
-        new Response(failure === "http" ? '{"results":[]}' : "invalid json", {
-          status: failure === "http" ? 500 : 200,
-        })
-      );
+  it.each([
+    ["the network fails", () => Promise.reject(new Error("offline"))],
+    [
+      "the route fails",
+      async () => Response.json({ results: [{ latitude: 1, longitude: 2 }] }, { status: 500 }),
+    ],
+    ["the answer is not JSON", async () => new Response("invalid json")],
+  ])("goes without coordinates when %s", async (_, answer) => {
+    const fetch = vi.fn(answer);
     vi.stubGlobal("fetch", fetch);
-    const { result } = renderHook(() => useDestinationCoordinates("Salvador"));
-    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
-    expect(result.current).toBeNull();
+    const { result } = renderHook(() => ({
+      coordinates: useDestinationCoordinates("Salvador"),
+      fetching: useIsFetching(),
+    }));
+    await waitFor(() => expect(result.current.fetching).toBe(0));
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(result.current.coordinates).toBeNull();
   });
 
   it("clears old coordinates when the destination changes or is removed", async () => {
@@ -131,7 +136,7 @@ describe("useDestinationCoordinates", () => {
     const { result, rerender } = renderHook(({ dest }) => useDestinationCoordinates(dest), {
       initialProps: { dest: "First" },
     });
-    await waitFor(() => expect(result.current).toEqual({ lat: 0, lng: 12 }));
+    await waitFor(() => expect(result.current).toEqual({ latitude: 0, longitude: 12 }));
     rerender({ dest: "Second" });
     expect(result.current).toBeNull();
     rerender({ dest: "" });

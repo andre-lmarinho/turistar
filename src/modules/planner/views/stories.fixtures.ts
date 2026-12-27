@@ -12,7 +12,7 @@ import {
 } from "@/features/events/lib/planOperations";
 import type { PlanOperation } from "@/features/events/types";
 
-export const lisbon = { lat: 38.7223, lng: -9.1393 };
+export const lisbon = { latitude: 38.7223, longitude: -9.1393 };
 
 export const lisbonDays: DayPlan[] = [
   {

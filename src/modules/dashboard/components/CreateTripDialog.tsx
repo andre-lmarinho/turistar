@@ -10,7 +10,8 @@ import { useController, useForm, useWatch } from "react-hook-form";
 import { formatDay } from "@/features/activity/lib/dayOperations";
 import { tripNameSuggestion } from "@/features/plan/lib/tripNameSuggestion";
 import type { NewTrip } from "@/features/plan/types";
-import { DestinationField, destinationShortName } from "@/features/search/components/DestinationField";
+import { DestinationField } from "@/features/search/components/DestinationField";
+import { shortPlaceName } from "@/features/search/lib/shortPlaceName";
 import type { Destination } from "@/features/search/types";
 import { planPath } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
@@ -106,7 +107,7 @@ function TripCreationForm({
   });
   const { from, to } = dates.field.value ?? {};
 
-  const name = destinationShortName(place);
+  const name = shortPlaceName(place.name);
   const suggestion = from && to ? tripNameSuggestion(from, to) : null;
   const suggestedTitle =
     name && suggestion

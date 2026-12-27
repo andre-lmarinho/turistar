@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { Entry } from "@/features/budget/types";
 import type { Snapshot } from "@/features/events/types";
+import type { Coordinates } from "@/lib/coordinates";
 
 export const MAX_DESCRIPTION_LENGTH = 5000;
 
@@ -63,7 +64,7 @@ export type PlannerExperience = {
   destination: string;
   description: string | null;
   currency: string;
-  coordinates: { lat: number; lng: number } | null;
+  coordinates: Coordinates | null;
   viewerUserId: string;
   isDemo: boolean;
   isOwner: boolean;

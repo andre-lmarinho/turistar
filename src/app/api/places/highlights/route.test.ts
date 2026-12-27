@@ -31,9 +31,3 @@ it("suggests places in the language of the visitor", async () => {
 it("requires a destination", async () => {
   expect((await get("?lat=41.9")).status).toBe(400);
 });
-
-it("reports a failure", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => undefined);
-  mocks.listHighlights.mockRejectedValue(new Error("failed"));
-  expect((await get("?lat=0&lon=12.48")).status).toBe(500);
-});

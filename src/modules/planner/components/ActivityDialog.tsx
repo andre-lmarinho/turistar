@@ -13,8 +13,10 @@ import {
 import { isStay, nextStay } from "@/features/activity/lib/stays";
 import { type Activity, IDEAS_ID, TRANSPORT_KINDS, type TransportKind } from "@/features/activity/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
-import { getPlaceSelectionValues, usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
+import { usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
+import { type PlaceValues, placeValues } from "@/features/search/lib/placeValues";
 import type { AutocompletePlace } from "@/features/search/types";
+import type { Coordinates } from "@/lib/coordinates";
 import { Button, toggleStyles } from "@/ui/components/button";
 import { ArrowRight, Spinner } from "@/ui/components/display";
 import {
@@ -55,7 +57,7 @@ type ActivityDialogProps = Pick<
   /** Visitors share the demo account, so a photo there would show to strangers. */
   isDemo: boolean;
   /** Places near the destination come first in the search. */
-  destCoords: { lat: number; lng: number } | null;
+  destCoords: Coordinates | null;
   /** The city of the trip. The first transport goes there, and the last one leaves from there. */
   destination: string;
   /** Called with the day, or `IDEAS_ID`, that an activity was added or moved to. */
@@ -335,7 +337,7 @@ function ActivityEditor({
       updateDraft({ address: value, latitude: undefined, longitude: undefined });
       return;
     }
-    const withPlace = (place: ReturnType<typeof getPlaceSelectionValues>): ActivityDraft => {
+    const withPlace = (place: PlaceValues): ActivityDraft => {
       const description = place.description ?? "";
       placeText.current = { title: place.title, description };
       return {
@@ -347,7 +349,7 @@ function ActivityEditor({
         imageUrl: place.imageUrl ?? "",
       };
     };
-    setDraft(withPlace(getPlaceSelectionValues(value)));
+    setDraft(withPlace(placeValues(value)));
     setSaveError(null);
     setIsSelectingPlace(true);
     const place = await selectPlace(value);
@@ -507,8 +509,7 @@ function ActivityEditor({
               value={draft.address}
               onChange={handlePlaceChange}
               onBlur={() => !isSelectingPlace && autosave()}
-              latitude={destCoords?.lat}
-              longitude={destCoords?.lng}
+              near={destCoords}
               source="search"
             />
             {isSelectingPlace ? (

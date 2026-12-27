@@ -8,6 +8,7 @@ import { BudgetRepository } from "@/features/budget/repositories/BudgetRepositor
 import { isDemoUser } from "@/features/demo/lib/demo";
 import { EventsRepository } from "@/features/events/repositories/EventsRepository";
 import { fetchPlaceDetails } from "@/features/search/services/fetchPlaceDetails";
+import { coordinatesOf } from "@/lib/coordinates";
 import { ApplicationError } from "@/lib/errors";
 import { isUuid } from "@/lib/uuid";
 import { createSupabaseServiceRoleClient } from "@/supabase/serviceRole";
@@ -41,10 +42,7 @@ export class PlanService {
       destination: plan.destination ?? "",
       description: plan.description,
       currency: plan.currency,
-      coordinates:
-        plan.latitude !== null && plan.longitude !== null
-          ? { lat: plan.latitude, lng: plan.longitude }
-          : null,
+      coordinates: coordinatesOf(plan),
       viewerUserId: this.viewer.id,
       isDemo,
       isOwner,

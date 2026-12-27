@@ -25,7 +25,7 @@ const meta = {
       destination: "Rome",
       startDate: "2026-10-01",
       endDate: "2026-10-02",
-      coordinates: { lat: 41.9, lng: 12.5 },
+      coordinates: { latitude: 41.9, longitude: 12.5 },
       coverImage: null,
       inviterName: "Sam Rivera",
       days: [

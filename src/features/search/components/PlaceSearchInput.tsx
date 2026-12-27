@@ -4,6 +4,7 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import { useTranslations } from "next-intl";
 import type { ComponentProps } from "react";
 import { useState } from "react";
+import type { Coordinates } from "@/lib/coordinates";
 import { Spinner } from "@/ui/components/display";
 import { inputStyles } from "@/ui/components/inputs";
 import { popupStyles } from "@/ui/components/overlays";
@@ -18,25 +19,17 @@ type Props = Omit<ComponentProps<"input">, "value" | "onChange"> & {
   source: PlaceSearch;
   value: string;
   onChange: (value: string | AutocompletePlace) => void;
-  latitude?: number;
-  longitude?: number;
+  /** Places near this point come first. */
+  near?: Coordinates | null;
 };
 
-export function PlaceSearchInput({
-  source,
-  value,
-  onChange,
-  latitude,
-  longitude,
-  className,
-  ...inputProps
-}: Props) {
+export function PlaceSearchInput({ source, value, onChange, near, className, ...inputProps }: Props) {
   const t = useTranslations();
   const [requested, setRequested] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
   const searchable = query !== null && query.length >= MIN_SEARCH_LENGTH;
   const open = requested && searchable;
-  const { data, isError } = usePlaceSuggestions(source, searchable ? query : "", latitude, longitude);
+  const { data, isError } = usePlaceSuggestions(source, searchable ? query : "", near);
   const busy = open && !data && !isError;
   // A column of equal pins would say nothing.
   const hasPhotos = data?.some(({ imageUrl }) => imageUrl) ?? false;

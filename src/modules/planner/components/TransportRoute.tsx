@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { TRANSPORT_KINDS, type TransportKind } from "@/features/activity/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
+import type { Coordinates } from "@/lib/coordinates";
 import { Button, toggleStyles } from "@/ui/components/button";
 import { Label, labelStyles } from "@/ui/components/inputs";
 import { cn } from "@/ui/utils/cn";
@@ -14,7 +15,7 @@ type TransportRouteProps = {
   kind: TransportKind;
   from: string;
   to: string;
-  destCoords: { lat: number; lng: number } | null;
+  destCoords: Coordinates | null;
   onKindChange: (kind: TransportKind) => void;
   onRouteChange: (route: { address?: string; destination?: string }) => void;
   onBlur: () => void;
@@ -67,8 +68,7 @@ export function TransportRoute({
             value={value}
             onChange={(next) => onRouteChange({ [field]: typeof next === "string" ? next : next.name })}
             onBlur={onBlur}
-            latitude={destCoords?.lat}
-            longitude={destCoords?.lng}
+            near={destCoords}
             source="search"
           />
         </section>
