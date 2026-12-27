@@ -1,7 +1,7 @@
 import { timeToMinutes } from "@/features/activity/lib/schedule";
 import type { Activity, DayPlan } from "@/features/activity/types";
 
-export type TripProgress = {
+type TripProgress = {
   past: ReadonlySet<string>;
   /** The activity to go to now. Only an activity of today with a start time can be next. */
   next: Activity | null;

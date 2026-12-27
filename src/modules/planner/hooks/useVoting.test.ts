@@ -1,5 +1,5 @@
 import { renderHook, waitFor } from "@testing-library/react";
-import { createTRPCWrapper, mockTRPC } from "@tests/utils/trpc";
+import { mockTRPC } from "@tests/utils/trpc";
 import { expect, it, vi } from "vitest";
 
 import type { Activity } from "@/features/activity/types";
@@ -20,9 +20,8 @@ function renderVoting(names: string[]) {
   }));
   mockTRPC({ "viewer.members.get": get });
   const updateActivity = vi.fn();
-  const { result } = renderHook(
-    () => useVoting({ planId: "plan-1", viewerId: "bia", ideas, updateActivity }),
-    { wrapper: createTRPCWrapper().wrapper }
+  const { result } = renderHook(() =>
+    useVoting({ planId: "plan-1", viewerId: "bia", ideas, updateActivity })
   );
   return { get, result, updateActivity };
 }
