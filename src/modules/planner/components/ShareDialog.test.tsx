@@ -11,7 +11,6 @@ type UpdateInput = { planId: string; userId: string; tier: ShareTier };
 type RemoveInput = { planId: string; userId: string };
 
 const shared = vi.hoisted(() => ({
-  cached: (() => undefined) as () => ShareMembersData | undefined,
   data: { ownerId: "owner", members: [], inviteToken: null } as ShareMembersData,
   add: vi.fn<(input: AddInput) => Promise<void>>(),
   update: vi.fn<(input: UpdateInput) => Promise<void>>(),
@@ -43,8 +42,7 @@ function renderSharing({
   const onClose = vi.fn();
   const { wrapper, queryClient, trpc } = createTRPCWrapper();
   const membersKey = trpc.viewer.members.get.queryKey({ planId: "plan-1" });
-  queryClient.setQueryData(membersKey, shared.data);
-  shared.cached = () => queryClient.getQueryData<ShareMembersData>(membersKey);
+  queryClient.setQueryData(membersKey, shared.data, { updatedAt: 0 });
   render(
     <ShareDialog trip={{ planId: "plan-1", canManageMembers, viewerUserId, isDemo }} onClose={onClose} />,
     { wrapper }
@@ -280,7 +278,7 @@ describe("ShareDialog", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Remove member" }));
     await waitFor(() => expect(shared.remove).toHaveBeenCalledOnce());
     expect(await screen.findByRole("alertdialog", { name: "Remove member" })).toBeInTheDocument();
-    expect(shared.cached()?.members).toHaveLength(2);
+    expect(screen.getByRole("combobox", { name: "Role for Member", hidden: true })).toBeInTheDocument();
   });
 
   describe("invite link", () => {
@@ -364,7 +362,9 @@ describe("ShareDialog", () => {
 
       const confirm = within(await screen.findByRole("alertdialog", { name: "Turn off link" }));
       fireEvent.click(confirm.getByRole("button", { name: "Turn off link" }));
-      await waitFor(() => expect(shared.cached()?.inviteToken).toBeNull());
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: "Turn off link", hidden: true })).not.toBeInTheDocument()
+      );
     });
   });
 });

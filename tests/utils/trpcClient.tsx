@@ -1,9 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createTRPCClient, TRPCClientError, type TRPCLink } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import type { ComponentProps, ReactNode } from "react";
 
 import { TRPCProvider } from "@/trpc/client";
+import { createQueryClient } from "@/trpc/query-client";
 import type { AppRouter } from "@/trpc/server/routers/_app";
 
 /** Answers by procedure path, such as "viewer.plan.update". A handler that throws fails the call. */
@@ -43,7 +44,10 @@ export function createFakeTRPCClient(getHandlers: () => TRPCHandlers): TRPCClien
 }
 
 export function createFakeQueryClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = createQueryClient();
+  const { queries, ...others } = client.getDefaultOptions();
+  client.setDefaultOptions({ ...others, queries: { ...queries, retry: false } });
+  return client;
 }
 
 export function FakeTRPCProvider({
