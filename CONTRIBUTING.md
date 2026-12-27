@@ -65,7 +65,7 @@ Do not copy the output of this command into logs, issues, or commits.
 | `SUPABASE_SERVICE_ROLE_KEY`         | Server-only privileged access: username availability, and photos of deleted trips.       |
 | `GEOAPIFY_KEY`                      | Server-side destination search, place details, and geocoding.                            |
 | `CARTO_KEY`                         | Server-side map tile requests.                                                           |
-| `NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN` | Browser analytics token. A blank token disables analytics.                               |
+| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | Browser analytics token. A blank token disables analytics.                               |
 | `NEXT_PUBLIC_SITE_URL`              | Origin of absolute links. `pnpm build` requires it, over HTTPS unless it is `localhost`. |
 | `OFFICIAL_INSTANCE`                 | `true` shows the demo, the terms, and the privacy policy of turistar.me.                 |
 

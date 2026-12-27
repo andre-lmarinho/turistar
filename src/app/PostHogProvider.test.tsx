@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
-  process.env.NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN = "test-token";
+  process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-token";
   const calls: string[] = [];
   const posthog = {
     __loaded: false,

@@ -17,7 +17,7 @@ import {
 } from "@/lib/urls/paths";
 import { supabase } from "@/supabase/client";
 
-const PROJECT_TOKEN = process.env.NEXT_PUBLIC_POSTHUG_PROJECT_TOKEN;
+const PROJECT_TOKEN = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
 
 type PageGroup = "auth_home" | "planner";
 
