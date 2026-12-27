@@ -84,7 +84,7 @@ it("stores an idea beside the days, and leaves the dates of the trip alone", asy
     {
       id: randomUUID(),
       type: "activity.moved",
-      payload: { activityId: "activity-1", fromDayId: "2026-10-01", toDayId: IDEAS_ID, position: "2048" },
+      payload: { activityId: "activity-1", toDayId: IDEAS_ID, position: "2048" },
     },
   ]);
   const snapshot = await events.fetchSnapshot(planId);

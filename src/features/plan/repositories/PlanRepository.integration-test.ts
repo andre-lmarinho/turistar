@@ -12,8 +12,8 @@ it("creates a trip with its days and with its creator as an admin", async () => 
   const { days, ideas, version } = await new EventsRepository(client).fetchSnapshot(planId);
   expect({ ideas, version }).toEqual({ ideas: [], version: 0 });
   expect(days).toEqual([
-    { id: "2026-10-01", label: "Thu, 01 Oct", position: "1024", activities: [] },
-    { id: "2026-10-02", label: "Fri, 02 Oct", position: "2048", activities: [] },
+    { id: "2026-10-01", position: "1024", activities: [] },
+    { id: "2026-10-02", position: "2048", activities: [] },
   ]);
   expect(await new PlanRepository(client).fetchPlan("id", planId)).toMatchObject({
     members: [{ userId: data.user?.id, tier: "admin" }],

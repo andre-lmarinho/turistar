@@ -70,7 +70,6 @@ export function applyEvent(current: Itinerary, { type, payload }: PlanOperation)
     }
     case "activity.moved": {
       const { activityId, toDayId, position } = payload;
-      // A concurrent move can make the recorded source stale. Server order wins.
       const source = findActivity(groups, activityId);
       const target = groups.find((group) => group.id === toDayId);
       if (!source || !target) return { days, ideas };
@@ -85,20 +84,12 @@ export function applyEvent(current: Itinerary, { type, payload }: PlanOperation)
       }
       return { days, ideas };
     }
-    case "day.updated": {
-      return {
-        days: days.map((day) => (day.id === payload.dayId ? { ...day, ...payload.patch } : day)),
-        ideas,
-      };
-    }
     case "day.removed": {
       const { dayId, moveRemainingTo } = payload;
-      if (moveRemainingTo) {
-        const target = days.find((day) => day.id === moveRemainingTo);
-        if (!target || target.id === dayId) return { days, ideas };
-        for (const activity of days.find((day) => day.id === dayId)?.activities ?? []) {
-          target.activities.push({ ...activity, position: midpoint(target.activities.at(-1)?.position) });
-        }
+      const target = days.find((day) => day.id === moveRemainingTo);
+      if (!target || target.id === dayId) return { days, ideas };
+      for (const activity of days.find((day) => day.id === dayId)?.activities ?? []) {
+        target.activities.push({ ...activity, position: midpoint(target.activities.at(-1)?.position) });
       }
       return { days: days.filter((day) => day.id !== dayId), ideas };
     }

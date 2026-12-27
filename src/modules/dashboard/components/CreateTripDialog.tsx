@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import type { DateRange } from "react-day-picker";
 import { useController, useForm, useWatch } from "react-hook-form";
 
-import { formatDay } from "@/features/activity/lib/dayOperations";
+import { toDayId } from "@/features/activity/lib/dayOperations";
 import { tripNameSuggestion } from "@/features/plan/lib/tripNameSuggestion";
 import type { NewTrip } from "@/features/plan/types";
 import { DestinationField } from "@/features/search/components/DestinationField";
@@ -129,8 +129,8 @@ function TripCreationForm({
           country: place.country,
           placeId: place.placeId,
         },
-        startDate: formatDay(from).id,
-        endDate: formatDay(to).id,
+        startDate: toDayId(from),
+        endDate: toDayId(to),
       });
     } catch (err) {
       console.error("Failed to create plan", {

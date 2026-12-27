@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { formatDay } from "@/features/activity/lib/dayOperations";
+import { toDayId } from "@/features/activity/lib/dayOperations";
 import { IDEAS_ID } from "@/features/activity/types";
 
 import { MapView } from "./MapView";
@@ -39,7 +39,7 @@ function TripViewStory(args: ComponentProps<typeof TripView>) {
   );
 }
 
-const today = formatDay(new Date());
+const today = toDayId(new Date());
 
 /** The itinerary over the map, as the planner shows them. */
 const meta = {
@@ -130,10 +130,10 @@ export const NoIdeas: Story = {
 /** The times hold at any hour, so the story does not depend on when it runs. */
 export const DuringTheTrip: Story = {
   args: {
-    selectedDayId: today.id,
+    selectedDayId: today,
     days: [
       {
-        ...today,
+        id: today,
         activities: [
           { id: "breakfast", title: "Breakfast", startTime: "00:00", duration: 0.01 },
           { ...lisbonDays[0].activities[0], startTime: "23:59" },

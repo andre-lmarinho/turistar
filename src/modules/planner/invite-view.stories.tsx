@@ -31,13 +31,12 @@ const meta = {
       days: [
         {
           id: "2026-10-01",
-          label: "Thu, 01 Oct",
           activities: [
             { id: "a-1", title: "Colosseum", startTime: "09:00", latitude: 41.8902, longitude: 12.4922 },
             { id: "a-2", title: "Dinner in Trastevere", startTime: "20:00" },
           ],
         },
-        { id: "2026-10-02", label: "Fri, 02 Oct", activities: [] },
+        { id: "2026-10-02", activities: [] },
       ],
     },
   },

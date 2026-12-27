@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { EventsRepository } from "./EventsRepository";
 
-const payload = { day: { id: "day-1", label: "Day 1", position: "1024", activities: [] } };
+const payload = { day: { id: "day-1", position: "1024", activities: [] } };
 const row = { event_id: "event-1", version: 1, event_type: "day.created", payload };
 const event = { id: "event-1", type: "day.created", payload } as const;
 

@@ -11,8 +11,8 @@ import { TripView } from "./TripView";
 
 const activity: Activity = { id: "activity-1", title: "Museum" };
 const days: DayPlan[] = [
-  { id: "2021-07-05", label: "Mon, Jul 05", activities: [activity] },
-  { id: "2021-07-06", label: "Tue, Jul 06", activities: [] },
+  { id: "2021-07-05", activities: [activity] },
+  { id: "2021-07-06", activities: [] },
 ];
 
 describe("TripView", () => {

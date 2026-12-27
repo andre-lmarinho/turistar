@@ -6,7 +6,6 @@ import { acknowledgeEvents, type CollaborationQueue, catchUp, projectPending } f
 
 const day: DayPlan = {
   id: "2026-09-10",
-  label: "Day 1",
   position: "1024",
   activities: [{ id: "a1", title: "Breakfast", position: "1024" }],
 };

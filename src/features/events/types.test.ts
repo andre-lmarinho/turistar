@@ -27,7 +27,7 @@ describe("EventInsertSchema", () => {
     ["activity.updated", {}],
     ["activity.updated", { activityId: "a1", patch: null }],
     ["activity.created", { dayId: "day-1", activity: {}, position: "1024" }],
-    ["day.created", { day: { id: "day-1", label: "Day 1" } }],
+    ["day.created", { day: { id: "day-1", activities: [] } }],
     ["day.archived", { dayId: "day-1" }],
   ])("rejects a malformed %s: %j", (type, payload) => {
     expect(parse(type, payload).success).toBe(false);

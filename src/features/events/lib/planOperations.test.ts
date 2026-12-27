@@ -15,7 +15,6 @@ const applyEvent = (current: DayPlan[], operation: PlanOperation) =>
 const days: DayPlan[] = [
   {
     id: "2025-01-10",
-    label: "First",
     position: "1024",
     activities: [
       { id: "a", title: "A", position: "1024" },
@@ -24,7 +23,6 @@ const days: DayPlan[] = [
   },
   {
     id: "2025-01-11",
-    label: "Second",
     position: "2048",
     activities: [{ id: "c", title: "C", position: "1024" }],
   },
@@ -76,7 +74,6 @@ describe("date range transitions", () => {
     const currentDays: DayPlan[] = [
       {
         id: "2024-01-01",
-        label: "Day 1",
         position: "a0",
         activities: [{ id: "a1", title: "Activity 1", description: "", duration: 60 }],
       },
@@ -101,13 +98,11 @@ describe("date range transitions", () => {
     const currentDays: DayPlan[] = [
       {
         id: "2024-01-01",
-        label: "Day 1",
         position: "a0",
         activities: [{ id: "a1", title: "Activity 1", description: "", duration: 60 }],
       },
       {
         id: "2024-01-02",
-        label: "Day 2",
         position: "a1",
         activities: [{ id: "a2", title: "Activity 2", description: "", duration: 60 }],
       },
@@ -173,7 +168,6 @@ describe("several moves at once", () => {
 describe("a stay when the trip dates change", () => {
   const trip: DayPlan[] = ["2025-01-10", "2025-01-11", "2025-01-12", "2025-01-13"].map((id, index) => ({
     id,
-    label: id,
     position: String((index + 1) * 1024),
     activities: index === 0 ? [{ id: "hotel", title: "Hotel", position: "1024", nights: 2 }] : [],
   }));

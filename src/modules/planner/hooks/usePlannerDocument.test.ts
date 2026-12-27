@@ -11,8 +11,8 @@ vi.mock("@/features/events/hooks/usePlanCollaboration", () => ({
 }));
 
 const days: DayPlan[] = [
-  { id: "2025-01-10", label: "Fri, 10 Jan", activities: [{ id: "activity-1", title: "Check-in" }] },
-  { id: "2025-01-11", label: "Sat, 11 Jan", activities: [] },
+  { id: "2025-01-10", activities: [{ id: "activity-1", title: "Check-in" }] },
+  { id: "2025-01-11", activities: [] },
 ];
 
 const renderDocument = () =>

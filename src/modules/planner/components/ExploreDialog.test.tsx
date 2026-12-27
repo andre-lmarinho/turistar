@@ -19,8 +19,8 @@ const highlights: Highlights = {
   eat: [{ name: "Sora Lella", ...at(41.88) }],
 };
 const emptyDays: DayPlan[] = [
-  { id: "2024-01-01", label: "", activities: [] },
-  { id: "2024-01-02", label: "", activities: [] },
+  { id: "2024-01-01", activities: [] },
+  { id: "2024-01-02", activities: [] },
 ];
 
 const answer = {

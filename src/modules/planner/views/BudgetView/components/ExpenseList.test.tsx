@@ -45,9 +45,7 @@ it("renders the expense list and its empty state", () => {
 it("does not call the trip empty when only activities have costs", () => {
   render(
     <ExpenseList
-      days={[
-        { id: "2026-12-07", label: "Day 1", activities: [{ id: "museum", title: "Museum", budget: 40 }] },
-      ]}
+      days={[{ id: "2026-12-07", activities: [{ id: "museum", title: "Museum", budget: 40 }] }]}
       entries={[]}
       disabled={false}
       isStale={false}
@@ -63,8 +61,8 @@ it("groups costs by day, after the costs of the whole trip", () => {
   render(
     <ExpenseList
       days={[
-        { id: "2026-12-07", label: "Day 1", activities: [{ id: "museum", title: "Museum", budget: 40 }] },
-        { id: "2026-12-08", label: "Day 2", activities: [{ id: "walk", title: "Free walk" }] },
+        { id: "2026-12-07", activities: [{ id: "museum", title: "Museum", budget: 40 }] },
+        { id: "2026-12-08", activities: [{ id: "walk", title: "Free walk" }] },
       ]}
       entries={[
         { ...entry, id: "outside", description: "Late fee", day: "2026-12-20" },

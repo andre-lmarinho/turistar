@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 
 import { BudgetView } from "./BudgetView";
 
-const daysFrom = (...ids: string[]) => ids.map((id) => ({ id, label: id, activities: [] }));
+const daysFrom = (...ids: string[]) => ids.map((id) => ({ id, activities: [] }));
 
 it("reads expenses again only after a change of trip dates is saved", async () => {
   const readEntries = vi.fn().mockResolvedValue([]);

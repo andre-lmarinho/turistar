@@ -3,10 +3,9 @@ import type { DayPlan } from "@/features/activity/types";
 import { tripProgress } from "./tripProgress";
 
 const days: DayPlan[] = [
-  { id: "2027-04-10", label: "Day 1", activities: [{ id: "arrival", title: "Arrival" }] },
+  { id: "2027-04-10", activities: [{ id: "arrival", title: "Arrival" }] },
   {
     id: "2027-04-11",
-    label: "Day 2",
     // The list keeps the order of the traveler, not the order of the clock.
     activities: [
       { id: "dinner", title: "Dinner", startTime: "20:00", duration: 5 },
@@ -17,7 +16,6 @@ const days: DayPlan[] = [
   },
   {
     id: "2027-04-12",
-    label: "Day 3",
     activities: [{ id: "flight", title: "Flight", startTime: "09:00" }],
   },
 ];

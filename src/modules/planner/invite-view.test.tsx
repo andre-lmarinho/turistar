@@ -24,8 +24,8 @@ const invite: PlanInvite = {
   coverImage: null,
   inviterName: "Marina",
   days: [
-    { id: "2026-10-01", label: "Day", activities: [] },
-    { id: "2026-10-02", label: "Day", activities: [{ id: "a-1", title: "Colosseum" }] },
+    { id: "2026-10-01", activities: [] },
+    { id: "2026-10-02", activities: [{ id: "a-1", title: "Colosseum" }] },
   ],
 };
 

@@ -1,4 +1,4 @@
-import { activityGroups, formatDay } from "@/features/activity/lib/dayOperations";
+import { activityGroups, toDayId } from "@/features/activity/lib/dayOperations";
 import { midpoint, POSITION_SCALE } from "@/features/activity/lib/gapOrdering";
 import { addNights, isStay, nightsBetween } from "@/features/activity/lib/stays";
 import type { Activity, ActivityGroup, DayPlan, Itinerary } from "@/features/activity/types";
@@ -38,7 +38,6 @@ export function moveActivityOperation(
       type: "activity.moved",
       payload: {
         activityId,
-        fromDayId: source.id,
         toDayId,
         position: positionBefore(remaining, beforeActivityId),
       },
@@ -75,7 +74,7 @@ export function undoMovesOperations(
     return [
       {
         type: "activity.moved",
-        payload: { activityId, fromDayId: toDayId, toDayId: source.id, position },
+        payload: { activityId, toDayId: source.id, position },
       },
     ];
   });
@@ -86,8 +85,7 @@ export function undoMovesOperations(
  * `sync_plan_dates_from_snapshot` in the database moves expenses by the same rule.
  */
 export function changeDateRangeOperations(days: DayPlan[], dates: Date[]): PlanOperation[] {
-  const targets = dates.map(formatDay);
-  const targetIds = new Set(targets.map((day) => day.id));
+  const targets = dates.map(toDayId);
   const operations: PlanOperation[] = [];
   let projected = days;
   const append = (operation: PlanOperation) => {
@@ -96,40 +94,35 @@ export function changeDateRangeOperations(days: DayPlan[], dates: Date[]): PlanO
   };
   for (const [index, target] of targets.entries()) {
     const position = String((index + 1) * POSITION_SCALE);
-    if (!days.some((day) => day.id === target.id)) {
-      append({ type: "day.created", payload: { day: { ...target, position, activities: [] } } });
+    if (!days.some((day) => day.id === target)) {
+      append({ type: "day.created", payload: { day: { id: target, position, activities: [] } } });
     } else {
-      append({ type: "day.reordered", payload: { dayId: target.id, position } });
+      append({ type: "day.reordered", payload: { dayId: target, position } });
     }
   }
-  // formatDay uses YYYY-MM-DD IDs, whose lexical order matches calendar order.
   for (const [index, day] of days.entries()) {
-    const target =
-      days.length === dates.length
-        ? targets[index]
-        : (targets.find((candidate) => candidate.id === day.id) ??
-          (day.id < targets[0].id ? targets[0] : targets[targets.length - 1]));
-    if (target.id === day.id) continue;
+    const nearest = day.id < targets[0] ? targets[0] : targets[targets.length - 1];
+    const resized = targets.includes(day.id) ? day.id : nearest;
+    const target = days.length === dates.length ? targets[index] : resized;
+    if (target === day.id) continue;
     const beforeActivityId =
-      day.id < targets[0].id
-        ? days.find((candidate) => candidate.id === target.id)?.activities[0]?.id
-        : undefined;
+      day.id < targets[0] ? days.find((candidate) => candidate.id === target)?.activities[0]?.id : undefined;
     for (const activity of day.activities) {
       for (const operation of moveActivityOperation(projected, activity.id, {
-        toDayId: target.id,
+        toDayId: target,
         beforeActivityId,
       })) {
         append(operation);
       }
       // A shift moves the whole stay. A resize keeps the check-out date.
       if (isStay(activity) && days.length !== dates.length) {
-        const nights = nightsBetween(target.id, addNights(day.id, activity.nights));
+        const nights = nightsBetween(target, addNights(day.id, activity.nights));
         append({ type: "activity.updated", payload: { activityId: activity.id, patch: { nights } } });
       }
     }
     // A collaborator can add an activity between this edit and its replay.
-    if (!targetIds.has(day.id))
-      append({ type: "day.removed", payload: { dayId: day.id, moveRemainingTo: target.id } });
+    if (!targets.includes(day.id))
+      append({ type: "day.removed", payload: { dayId: day.id, moveRemainingTo: target } });
   }
   return operations;
 }
