@@ -3,7 +3,6 @@ import L from "leaflet";
 import type React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type DayPlan, IDEAS_ID } from "@/features/activity/types";
-import { activityDialogHandle } from "../components/ActivityDialog";
 
 import { MapView } from "./MapView";
 
@@ -61,9 +60,6 @@ beforeEach(() => {
   shared.map.fitBounds.mockClear();
   shared.markers.length = 0;
   shared.containerProps = undefined;
-  vi.spyOn(activityDialogHandle, "openWithPayload")
-    .mockImplementation(() => {})
-    .mockClear();
 });
 
 describe("FitAllMarkers effect", () => {
@@ -122,10 +118,11 @@ describe("map render integration", () => {
       },
     ];
 
-    renderMapView(days);
+    const onOpenActivity = vi.fn();
+    render(<MapView days={days} destCoords={null} onOpenActivity={onOpenActivity} />);
     shared.markers[0].eventHandlers?.click?.();
 
-    expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "a1" });
+    expect(onOpenActivity).toHaveBeenCalledWith("a1");
   });
 
   it("keeps the places clear of the panel that covers the map", () => {
@@ -156,7 +153,7 @@ describe("map render integration", () => {
   });
 });
 
-it("loads the map of an invite with its token, and does not open its places", () => {
+it("loads the map of an invite with its token, and does not offer to open its places", () => {
   const activity = { id: "a1", title: "A1", latitude: 1, longitude: 1 };
   render(
     <MapView
@@ -198,9 +195,10 @@ describe("ideas", () => {
   });
 
   it("opens an idea", () => {
-    render(<MapView days={[]} ideas={ideas} destCoords={null} />);
+    const onOpenActivity = vi.fn();
+    render(<MapView days={[]} ideas={ideas} destCoords={null} onOpenActivity={onOpenActivity} />);
     shared.markers[0].eventHandlers?.click();
-    expect(activityDialogHandle.openWithPayload).toHaveBeenCalledWith({ activityId: "i1" });
+    expect(onOpenActivity).toHaveBeenCalledWith("i1");
   });
 });
 

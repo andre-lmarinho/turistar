@@ -122,6 +122,8 @@ function MapUnavailable() {
   );
 }
 
+const openActivity = (activityId: string) => activityDialogHandle.openWithPayload({ activityId });
+
 /** The undo message outlives this page, but only an open trip can take a change back. */
 const closeUndoOnLeave = () => toast.closeUndo;
 
@@ -302,6 +304,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
                   destCoords={destCoords}
                   selectedDayId={selectedDayId}
                   coveredById={ITINERARY_PANEL_ID}
+                  onOpenActivity={openActivity}
                 />
               </div>
             </>
@@ -332,6 +335,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
                     stays={stays}
                     destCoords={destCoords}
                     selectedDayId={selectedDayId}
+                    onOpenActivity={openActivity}
                   />
                 </div>
               </div>

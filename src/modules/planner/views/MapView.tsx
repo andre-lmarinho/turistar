@@ -12,7 +12,6 @@ import { type Coordinates, coordinatesOf } from "@/lib/coordinates";
 import { IconButton } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
 
-import { activityDialogHandle } from "../components/ActivityDialog";
 import { activityImage } from "../lib/activityImage";
 import styles from "./MapView.module.css";
 
@@ -47,11 +46,10 @@ type ActivityMarkerProps = {
   badge?: string;
   /** Ideas are smaller and stay behind what has a day. */
   isIdea?: boolean;
-  /** Whether a click opens the activity. */
-  opens: boolean;
+  onOpen?: (activityId: string) => void;
 };
 
-function ActivityMarker({ activity, label, badge, isIdea = false, opens }: ActivityMarkerProps) {
+function ActivityMarker({ activity, label, badge, isIdea = false, onOpen }: ActivityMarkerProps) {
   // A photo would hide which one is the hotel.
   const src = isStay(activity) ? undefined : activityImage(activity).src;
   const emptyIcon = isStay(activity) ? stayIcon : pinIcon;
@@ -76,9 +74,7 @@ function ActivityMarker({ activity, label, badge, isIdea = false, opens }: Activ
       position={position(activity)}
       icon={icon}
       zIndexOffset={isIdea ? -1000 : 0}
-      eventHandlers={
-        opens ? { click: () => activityDialogHandle.openWithPayload({ activityId: activity.id }) } : undefined
-      }>
+      eventHandlers={onOpen && { click: () => onOpen(activity.id) }}>
       <LeafletTooltip className="font-sans text-xs/4" direction="top" offset={[0, 4 - size / 2]}>
         {label}
       </LeafletTooltip>
@@ -133,8 +129,9 @@ interface MapViewProps {
   selectedDayId?: string | null;
   /** ID of a panel that covers the start of the map. */
   coveredById?: string;
-  /** Lets a visitor without an account load the map of a shared trip. Its places do not open. */
+  /** Lets a visitor without an account load the map of a shared trip. */
   inviteToken?: string;
+  onOpenActivity?: (activityId: string) => void;
 }
 
 export const MapView = React.memo(function MapView({
@@ -145,6 +142,7 @@ export const MapView = React.memo(function MapView({
   selectedDayId = null,
   coveredById,
   inviteToken,
+  onOpenActivity,
 }: MapViewProps) {
   const t = useTranslations();
   const { resolvedTheme } = useTheme();
@@ -229,13 +227,18 @@ export const MapView = React.memo(function MapView({
                 label={`${activity.title} · ${t("day")} ${dayIndex + 1}`}
                 // One day shows when each place comes. All days show which day it belongs to.
                 badge={selectedDayId === null ? String(dayIndex + 1) : activity.startTime}
-                opens={!inviteToken}
+                onOpen={onOpenActivity}
               />
             ))}
           </React.Fragment>
         ))}
         {mappedStays.map((stay) => (
-          <ActivityMarker key={stay.id} activity={stay} label={`${stay.title} · ${t("stay")}`} opens />
+          <ActivityMarker
+            key={stay.id}
+            activity={stay}
+            label={`${stay.title} · ${t("stay")}`}
+            onOpen={onOpenActivity}
+          />
         ))}
         {mappedIdeas.map((idea) => (
           <ActivityMarker
@@ -243,7 +246,7 @@ export const MapView = React.memo(function MapView({
             activity={idea}
             label={`${idea.title} · ${t("ideas")}`}
             isIdea
-            opens
+            onOpen={onOpenActivity}
           />
         ))}
       </MapContainer>

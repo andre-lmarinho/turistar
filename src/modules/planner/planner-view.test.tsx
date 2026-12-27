@@ -65,16 +65,13 @@ vi.mock("@/modules/planner/views/BudgetView/BudgetView", async () => {
   return { BudgetView: () => <p>Budget in {useMoney().symbol}</p> };
 });
 
-vi.mock("@/modules/planner/views/MapView", async () => {
-  const { activityDialogHandle } = await import("./components/ActivityDialog");
-  return {
-    MapView: () => (
-      <button type="button" onClick={() => activityDialogHandle.openWithPayload({ activityId: "a" })}>
-        Map marker
-      </button>
-    ),
-  };
-});
+vi.mock("@/modules/planner/views/MapView", () => ({
+  MapView: ({ onOpenActivity }: { onOpenActivity: (activityId: string) => void }) => (
+    <button type="button" onClick={() => onOpenActivity("a")}>
+      Map marker
+    </button>
+  ),
+}));
 
 beforeEach(() => {
   mockTRPC({ "viewer.plan.update": updatePlanMock });
