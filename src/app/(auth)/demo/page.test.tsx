@@ -1,3 +1,4 @@
+import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEMO_EMAIL, DEMO_TRIP_ID } from "@/features/demo/lib/demo";
@@ -27,7 +28,9 @@ vi.mock("@/features/plan/repositories/PlanRepository", () => ({
   },
 }));
 vi.mock("@/supabase/server", () => ({ createSupabaseServerClient: () => ({}) }));
-vi.mock("@/modules/auth/demo-view", () => ({ DemoView: () => null }));
+vi.mock("@/modules/auth/demo-view", () => ({
+  DemoView: ({ ownAccount }: { ownAccount: boolean }) => <p>{ownAccount ? "own account" : "no account"}</p>,
+}));
 
 describe("DemoRoute", () => {
   beforeEach(() => {
@@ -49,12 +52,14 @@ describe("DemoRoute", () => {
   });
 
   it.each([
-    ["a signed-out visitor", null, false],
-    ["a person signed in to their own account", { id: "user-1", email: "ana@example.test" }, true],
-  ])("leaves the demo account alone for %s", async (_name, viewer, ownAccount) => {
+    ["a signed-out visitor", null, "no account"],
+    ["a person signed in to their own account", { id: "user-1", email: "ana@example.test" }, "own account"],
+  ])("leaves the demo account alone for %s", async (_name, viewer, offer) => {
     mocks.getViewer.mockResolvedValue(viewer);
 
-    expect((await DemoRoute()).props).toEqual({ ownAccount });
+    render(await DemoRoute());
+
+    expect(screen.getByText(offer)).toBeInTheDocument();
     expect(mocks.reset).not.toHaveBeenCalled();
   });
 

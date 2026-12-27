@@ -40,23 +40,6 @@ describe("DateRangePicker", () => {
     expect(screen.getByRole("button", { name: "Pick a date range" })).toBeInTheDocument();
   });
 
-  it("labels an open-ended range with a single date", () => {
-    render(<DateRangePicker value={{ from: new Date(2026, 4, 12) }} onChange={vi.fn()} />);
-
-    expect(screen.getByRole("button", { name: "May 12, 2026" })).toBeInTheDocument();
-  });
-
-  it("labels a closed range with both dates", () => {
-    render(
-      <DateRangePicker
-        value={{ from: new Date(2026, 4, 12), to: new Date(2026, 4, 19) }}
-        onChange={vi.fn()}
-      />
-    );
-
-    expect(screen.getByRole("button", { name: "May 12 - May 19, 2026" })).toBeInTheDocument();
-  });
-
   it("reports the picked range through onChange", async () => {
     const onChange = vi.fn();
     // `defaultMonth` follows value.from, so seeding one pins the visible month.

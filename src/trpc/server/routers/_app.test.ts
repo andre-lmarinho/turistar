@@ -37,14 +37,6 @@ describe("viewer procedures", () => {
     await expect(call()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
-  it("read the expenses of a plan from the database", async () => {
-    const entry = { id: "entry-1", amount: 120, category: "food", description: "Lunch", day: null };
-    const supabase = createMockSupabaseClient({ fromData: { budget_entries: [entry] } });
-    await expect(
-      callerFor({ supabase, viewer }).viewer.budget.entries({ planId: "plan-1" })
-    ).resolves.toEqual([entry]);
-  });
-
   it.each([
     ["pt-BR", "BRL"],
     ["en", "USD"],

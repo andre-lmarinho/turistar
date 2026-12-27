@@ -1,42 +1,15 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderDialogPayload } from "@tests/utils/dialogPayload";
 import { describe, expect, it, vi } from "vitest";
 import type { Activity, DayPlan } from "@/features/activity/types";
-import { Dialog } from "@/ui/components/overlays";
-import { activityDialogHandle } from "../components/ActivityDialog";
 
 import { BoardView } from "./BoardView";
-
-vi.mock("@dnd-kit/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@dnd-kit/core")>()),
-  DragOverlay: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}));
-
-const useDragHandlers = vi.hoisted(() => vi.fn());
-
-vi.mock(import("@/modules/planner/hooks/useDragHandlers"), async (importOriginal) => {
-  const original = await importOriginal();
-  useDragHandlers.mockImplementation(original.useDragHandlers);
-  return { ...original, useDragHandlers };
-});
 
 const activity: Activity = { id: "a1", title: "Museum" };
 const days: DayPlan[] = [
   { id: "2021-07-05", label: "Mon, Jul 05", activities: [activity] },
   { id: "2021-07-06", label: "Tue, Jul 06", activities: [] },
 ];
-
-function renderDialogPayload() {
-  render(
-    <Dialog handle={activityDialogHandle}>
-      {({ payload }) => (
-        <output aria-label="Dialog payload">
-          {payload && ("dayId" in payload ? payload.dayId : payload.activityId)}
-        </output>
-      )}
-    </Dialog>
-  );
-}
 
 describe("BoardView", () => {
   it("renders days and activities", () => {
@@ -57,25 +30,27 @@ describe("BoardView", () => {
   });
 });
 
-it.each(["preview", "removed"])(
-  "renders the current days and resolves the drag overlay by ID (%s)",
-  (activeId) => {
-    const preview = { id: "preview", title: "New remote title" };
-    useDragHandlers.mockReturnValueOnce({ activeId, destination: null, sensors: [] });
-    render(
-      <BoardView
-        ideas={[]}
-        days={[{ ...days[0], activities: [activity, preview] }]}
-        onActivityMove={vi.fn()}
-        onIdeasPlan={vi.fn()}
-        stays={[]}
-      />
-    );
-    expect(screen.getAllByText("New remote title")).toHaveLength(activeId === "preview" ? 2 : 1);
-    expect(screen.getAllByRole("button", { name: "New remote title", hidden: true })).toHaveLength(1);
-    expect(screen.getAllByText("Museum")).toHaveLength(1);
-  }
-);
+it("shows the current text of the activity that is being dragged, and nothing once someone removes it", async () => {
+  const board = (activities: Activity[]) => (
+    <BoardView
+      ideas={[]}
+      days={[{ ...days[0], activities }]}
+      onActivityMove={vi.fn()}
+      onIdeasPlan={vi.fn()}
+      stays={[]}
+    />
+  );
+  const { rerender } = render(board([activity]));
+  fireEvent.keyDown(screen.getByRole("button", { name: "Reorder activity: Museum" }), { code: "Space" });
+  await waitFor(() => expect(screen.getAllByText("Museum")).toHaveLength(2));
+
+  rerender(board([{ ...activity, title: "New remote title" }]));
+  expect(screen.getAllByText("New remote title")).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: "New remote title", hidden: true })).toHaveLength(1);
+
+  rerender(board([]));
+  expect(screen.queryByText("New remote title")).not.toBeInTheDocument();
+});
 
 it("opens the selected activity", () => {
   renderDialogPayload();

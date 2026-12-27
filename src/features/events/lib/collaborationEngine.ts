@@ -2,12 +2,6 @@ import type { Itinerary } from "@/features/activity/types";
 import type { EventInsert, EventRecord, PlanOperation, Snapshot } from "../types";
 import { applyEvent, reduceEvents } from "./eventReducer";
 
-/**
- * Transport-independent collaboration decisions.
- *
- * The React hook owns lifecycle (in-flight promises, generations); this module owns the
- * ordered confirmation path so it can be tested without rendering.
- */
 export type CollaborationQueue = {
   loaded: boolean;
   confirmed: Snapshot;
@@ -15,14 +9,7 @@ export type CollaborationQueue = {
   received: Map<number, EventRecord>;
 };
 
-/**
- * Buffers delivered events and confirms them in version order.
- *
- * HTTP responses and realtime deliveries share one ordered confirmation path: an event
- * confirms only when it is exactly `confirmed.version + 1`; anything ahead is held until
- * the gap fills. Confirmed events remove matching pending edits by ID, so the same event
- * delivered twice (realtime + HTTP) acknowledges once.
- */
+/** The same event can arrive twice, from Realtime and from the HTTP answer, and in any order. */
 export function acknowledgeEvents(
   { loaded, confirmed, pending, received: held }: CollaborationQueue,
   events: EventRecord[]

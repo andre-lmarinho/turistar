@@ -36,7 +36,7 @@ An entry without a day covers the whole trip. When the trip dates change, a data
 | [`src/features`](src/features) | Domain types, operations, hooks, services, and repositories.           |
 | [`src/trpc`](src/trpc)         | API context, routers, and procedures.                                  |
 | [`src/supabase`](src/supabase) | Browser, server, and privileged clients plus generated database types. |
-| [`src/ui`](src/ui)             | Reusable UI components, styling, and media.                            |
+| [`src/ui`](src/ui)             | Reusable UI components and styling.                                    |
 | [`src/lib`](src/lib)           | Shared errors, environment configuration, paths, and security headers. |
 | [`src/i18n`](src/i18n)         | Locale resolution and translation catalogs.                            |
 | [`supabase`](supabase)         | Migrations, local configuration, and the demo account.                 |

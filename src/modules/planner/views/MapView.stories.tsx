@@ -75,11 +75,14 @@ export const ZoomOutToLimit: Story = {
     const canvas = within(canvasElement);
     const zoomOut = await canvas.findByRole("button", { name: "Zoom out" });
     await expect(zoomOut).toBeEnabled();
-    for (let step = 0; step < 12 && !zoomOut.hasAttribute("disabled"); step++) {
-      fireEvent.click(zoomOut, { shiftKey: true });
-      await waitFor(() => expect(canvasElement.querySelector(".leaflet-zoom-anim")).toBeNull());
-    }
-    await waitFor(() => expect(zoomOut).toBeDisabled());
+    await waitFor(
+      () => {
+        // Leaflet ignores a click during the animation of the last one.
+        if (!canvasElement.querySelector(".leaflet-zoom-anim")) fireEvent.click(zoomOut, { shiftKey: true });
+        expect(zoomOut).toBeDisabled();
+      },
+      { timeout: 10_000, interval: 100 }
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Zoom in" }));
     await waitFor(() => expect(zoomOut).toBeEnabled());
   },

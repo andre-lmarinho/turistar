@@ -5,9 +5,7 @@ import type { Database } from "@/supabase/types";
 
 interface QueryChain<T> {
   select: Mock<(...args: unknown[]) => QueryChain<T>>;
-  insert: Mock<(...args: unknown[]) => QueryChain<T>>;
   update: Mock<(...args: unknown[]) => QueryChain<T>>;
-  delete: Mock<() => QueryChain<T>>;
   eq: Mock<(...args: unknown[]) => QueryChain<T>>;
   gt: Mock<(...args: unknown[]) => QueryChain<T>>;
   order: Mock<(...args: unknown[]) => QueryChain<T>>;
@@ -23,9 +21,7 @@ export function createQueryChain<T>(data: T | null, error: Error | null = null):
 
   const chain: QueryChain<T> = {
     select: vi.fn(() => chain),
-    insert: vi.fn(() => chain),
     update: vi.fn(() => chain),
-    delete: vi.fn(() => chain),
     eq: vi.fn(() => chain),
     gt: vi.fn(() => chain),
     order: vi.fn(() => chain),
@@ -38,53 +34,27 @@ export function createQueryChain<T>(data: T | null, error: Error | null = null):
   return chain;
 }
 
-interface MockSupabaseClientOptions {
-  fromData?: Record<string, unknown>;
-}
-
-export function createMockSupabaseClient(options: MockSupabaseClientOptions = {}): SupabaseClient<Database> {
-  const { fromData = {} } = options;
-
-  const from = vi.fn((table: string) => {
-    const data = fromData[table] ?? null;
-    return createQueryChain(data);
-  });
-
+/** Finds no rows, until a test gives `from` or `rpc` another answer. */
+export function createMockSupabaseClient(): SupabaseClient<Database> {
   return {
-    from,
-    rpc: vi.fn(() => Promise.resolve({ data: null, error: null })),
+    from: vi.fn(() => createQueryChain(null)),
+    rpc: vi.fn(() => createQueryChain(null)),
   } as unknown as SupabaseClient<Database>;
 }
 
 export function buildTableMock<T>(table: string, result: { data: T | null; error: Error | null }) {
   const chain = createQueryChain(result.data, result.error);
-  const from = vi.fn((tableName: string) => {
-    if (tableName === table) return chain;
-    return createQueryChain(null, new Error(`Unexpected table: ${tableName}`));
-  });
+  const from = (tableName: string) =>
+    tableName === table ? chain : createQueryChain(null, new Error(`Unexpected table: ${tableName}`));
 
-  const supabase = {
-    from,
-    rpc: vi.fn(() => Promise.resolve({ data: null, error: null })),
-  } as unknown as SupabaseClient<Database>;
-
-  return { supabase, chain };
+  return { supabase: { from } as unknown as SupabaseClient<Database>, chain };
 }
 
 export function buildRpcMock<T>(rpcName: string, result: { data: T | null; error: Error | null }) {
-  const rpc = vi.fn((fn: string, _params?: unknown) => {
-    if (fn === rpcName) {
-      return Promise.resolve(result);
-    }
-    return Promise.resolve({ data: null, error: new Error(`Unexpected RPC: ${fn}`) });
-  });
+  const rpc = async (fn: string) =>
+    fn === rpcName ? result : { data: null, error: new Error(`Unexpected RPC: ${fn}`) };
 
-  const supabase = {
-    from: vi.fn(() => createQueryChain(null)),
-    rpc,
-  } as unknown as SupabaseClient<Database>;
-
-  return { supabase, rpc };
+  return { supabase: { rpc } as unknown as SupabaseClient<Database> };
 }
 
 function createSupabaseError(message: string, code?: string): Error & { code?: string } {

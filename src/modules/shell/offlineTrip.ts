@@ -17,6 +17,11 @@ export async function keepTrip(planId: string): Promise<void> {
 /** Removes every trip from this device, so the next person in this browser does not find them. */
 export async function forgetTrips(): Promise<void> {
   clearLocalCopies();
-  // The name is the one in public/sw.js. Browsers offer the cache only on secure pages.
-  if ("caches" in window) await window.caches.delete("trip").catch(() => false);
+  // Browsers offer the cache only on secure pages, and only the service worker writes to it.
+  if (!("caches" in window)) return;
+  try {
+    for (const name of await caches.keys()) await caches.delete(name);
+  } catch {
+    // Signing out goes on.
+  }
 }

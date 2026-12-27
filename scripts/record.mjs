@@ -9,9 +9,10 @@ import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
+import { DEMO_TRIP_ID } from "../src/features/demo/lib/demo.ts";
+
 const BASE_URL = "http://localhost:3000";
 const OUTPUT_DIR = new URL("../.github/assets/", import.meta.url);
-const ROME_PLAN_ID = "555386c3-df5b-4032-a4bc-03fdfa952105";
 const ACTIVITY = "Rome City Walking Tour";
 const DINNER = "Armando al Pantheon";
 // Tall enough that the drop target stays clear of the edge, where a drag scrolls the list.
@@ -51,7 +52,7 @@ async function signUp(name) {
 /** Copies the seeded Rome trip into a new plan, so the shared demo stays as it was. */
 async function copyRomeTrip(owner, omitted) {
   const { plan, snapshot, budget } = await unwrap(
-    admin.from("demo_baseline").select("plan, snapshot, budget").eq("plan_id", ROME_PLAN_ID).single()
+    admin.from("demo_baseline").select("plan, snapshot, budget").eq("plan_id", DEMO_TRIP_ID).single()
   );
   const { days } = snapshot.state;
   for (const day of days) day.activities = day.activities.filter(({ title }) => !omitted.includes(title));
