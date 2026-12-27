@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getViewer } from "@/features/auth/lib/session";
@@ -9,6 +10,7 @@ import { createProfileService } from "@/features/profile/services/ProfileService
 import { pageTitle } from "@/lib/pageTitle";
 import { buildLoginHref, dashboardPath } from "@/lib/urls/paths";
 import { DashboardView } from "@/modules/dashboard/dashboard-view";
+import { travelerToday } from "@/modules/dashboard/lib/travelerToday";
 import { createSupabaseServerClient } from "@/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,5 +31,7 @@ export default async function UserDashboardPage({ params }: { params: Promise<{ 
 
   const { plans, destinations } = await createPlanService(client, viewer).getUserDashboard();
 
-  return <DashboardView plans={plans} destinations={destinations} />;
+  const timeZone = (await headers()).get("x-vercel-ip-timezone") ?? undefined;
+
+  return <DashboardView plans={plans} destinations={destinations} today={travelerToday(timeZone)} />;
 }

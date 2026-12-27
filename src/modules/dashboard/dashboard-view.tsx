@@ -11,11 +11,12 @@ import { Button } from "@/ui/components/button";
 interface DashboardViewProps {
   plans: UserPlannerSummary[];
   destinations: UserDestination[];
+  today: Date;
 }
 
-export async function DashboardView({ plans, destinations }: DashboardViewProps) {
+export async function DashboardView({ plans, destinations, today }: DashboardViewProps) {
   const t = await getTranslations();
-  const { highlighted, next, previous } = arrangeTrips(plans);
+  const { highlighted, next, previous } = arrangeTrips(plans, today);
 
   return (
     <main
