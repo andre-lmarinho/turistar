@@ -2,8 +2,7 @@ import type { ComponentPropsWithoutRef } from "react";
 
 import { cn } from "@/ui/utils/cn";
 
-// Decorative only: the animation is aria-hidden, and the loading status is
-// announced by the caller (aria-busy on the control, or a sibling live region).
+/** Decorative: the caller announces the loading state. */
 export function Spinner({ className, ...props }: ComponentPropsWithoutRef<"span">) {
   return (
     <span

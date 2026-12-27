@@ -1,9 +1,9 @@
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApplicationError } from "@/lib/errors";
 
 import { joinedPlanPath, planPath } from "@/lib/urls/paths";
-import { JoinedDialog } from "@/modules/planner/components/JoinedDialog";
 
 import PlannerPlanPage from "./page";
 
@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect to ${path}`);
   },
+  useRouter: () => ({}),
 }));
 vi.mock("@/features/auth/lib/session", () => ({ getViewer: mocks.getViewer }));
 vi.mock("@/supabase/server", () => ({ createSupabaseServerClient: () => ({}) }));
@@ -49,9 +50,12 @@ describe("PlannerPlanPage", () => {
 
   it("welcomes a person only when they arrive from an invite", async () => {
     mocks.getPlannerExperience.mockResolvedValue({ planId: "plan-1", title: "Rome" });
-    const welcome = <JoinedDialog planId="plan-1" title="Rome" />;
-    expect((await open()).props.children).not.toContainEqual(welcome);
-    expect((await open(joinedPlanPath("plan-1"))).props.children).toContainEqual(welcome);
+
+    const { rerender } = render(await open());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    rerender(await open(joinedPlanPath("plan-1")));
+    expect(screen.getByRole("dialog", { name: "You are in the trip!" })).toBeInTheDocument();
   });
 
   it("does not present a failure as a missing plan", async () => {

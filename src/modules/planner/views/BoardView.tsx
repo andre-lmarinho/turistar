@@ -39,30 +39,22 @@ export const BoardView = memo(function Board({
   onIdeasPlan,
 }: BoardProps) {
   const t = useTranslations();
-  const boardRef = useRef<HTMLUListElement>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
 
   const today = useToday();
 
   // Ends a drag scroll that is still running when the board unmounts.
-  const attachBoard = useCallback((board: HTMLUListElement) => {
-    boardRef.current = board;
-    return () => {
-      dragCleanupRef.current?.();
-      boardRef.current = null;
-    };
-  }, []);
+  const endScrollOnUnmount = useCallback(() => () => dragCleanupRef.current?.(), []);
 
   const handleMouseDown = (e: ReactMouseEvent<HTMLUListElement>) => {
     if (e.button !== 0 || isInteractiveElement(e.target)) return;
 
+    const board = e.currentTarget;
+    const { scrollLeft } = board;
     const startX = e.clientX;
-    const scrollLeft = boardRef.current?.scrollLeft || 0;
 
     const handleMouseMove = (e: globalThis.MouseEvent) => {
-      if (boardRef.current) {
-        boardRef.current.scrollLeft = scrollLeft + (startX - e.clientX);
-      }
+      board.scrollLeft = scrollLeft + (startX - e.clientX);
     };
 
     const handleMouseUp = () => {
@@ -79,7 +71,7 @@ export const BoardView = memo(function Board({
   return (
     <ActivityDrag id="activity-board" days={days} ideas={ideas} onActivityMove={onActivityMove}>
       <ul
-        ref={attachBoard}
+        ref={endScrollOnUnmount}
         aria-label={t("daysLabel")}
         onMouseDown={handleMouseDown}
         className="bg-muted m-0 flex h-full min-w-0 flex-1 list-none items-start gap-4 overflow-auto p-3 select-none">

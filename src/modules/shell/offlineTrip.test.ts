@@ -10,7 +10,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   register.mockResolvedValue({});
   deleteCache.mockResolvedValue(true);
-  vi.stubGlobal("caches", { delete: deleteCache });
+  vi.stubGlobal("caches", { keys: async () => ["trip"], delete: deleteCache });
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
     value: { register, ready: Promise.resolve({ active: { postMessage } }) },

@@ -117,6 +117,17 @@ describe("TravelMap", () => {
     expect(within(popover).queryByRole("definition")).not.toBeInTheDocument();
   });
 
+  it("opens the country details with the keyboard, but not on focus", async () => {
+    render(<TravelMap destinations={[destination]} />);
+    const country = await screen.findByRole("button", { name: "Brazil" });
+
+    fireEvent.focus(country);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.keyDown(country, { key: "Enter" });
+    expect(await screen.findByRole("dialog", { name: "Brazil" })).toBeVisible();
+  });
+
   it("closes the tooltip and then the country details on Escape, and returns focus", async () => {
     render(<TravelMap destinations={[destination]} />);
 

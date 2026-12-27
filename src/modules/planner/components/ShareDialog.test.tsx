@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { chooseSelectOption } from "@tests/utils/select";
 import { createTRPCWrapper, mockTRPC } from "@tests/utils/trpc";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShareMembersData, ShareTier } from "@/features/members/types";
@@ -52,13 +53,13 @@ function renderSharing({
   return { onClose };
 }
 
-function openEmailInvite() {
-  fireEvent.click(screen.getByRole("button", { name: "Invite by email" }));
+function expectNoInvites() {
+  expect(screen.queryByRole("button", { name: "Copy invite link" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Invite by email" })).not.toBeInTheDocument();
 }
 
-async function chooseSelectOption(trigger: HTMLElement, label: string) {
-  fireEvent.click(trigger);
-  fireEvent.keyDown(await screen.findByRole("option", { name: label }), { key: "Enter" });
+function openEmailInvite() {
+  fireEvent.click(screen.getByRole("button", { name: "Invite by email" }));
 }
 
 beforeEach(() => {
@@ -116,7 +117,7 @@ describe("ShareDialog", () => {
   it("shows who is in the demo trip, and lets nobody change it", async () => {
     renderSharing({ isDemo: true, canManageMembers: false });
     expect(await screen.findByText("Member", { selector: "p" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("Email address…")).not.toBeInTheDocument();
+    expectNoInvites();
     expect(screen.getByText("Create a free account to invite your friends to a trip.")).toBeInTheDocument();
     for (const role of screen.getAllByRole("combobox")) expect(role).toBeDisabled();
   });
@@ -167,7 +168,7 @@ describe("ShareDialog", () => {
 
   it("hides invitations and keeps owner role changes unavailable to ordinary members", () => {
     renderSharing({ canManageMembers: false, viewerUserId: "member" });
-    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
+    expectNoInvites();
     expect(screen.getByRole("combobox", { name: "Role for Owner" })).toBeDisabled();
     const memberRole = screen.getByRole("combobox", { name: "Role for Member" });
     fireEvent.click(memberRole);

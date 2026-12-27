@@ -1,4 +1,3 @@
-/** Gap between activity positions; new activities are inserted into the gap and equal positions keep their arrival order. */
 export const POSITION_SCALE = 1024;
 
 export function parsePosition(position?: string): number | null {

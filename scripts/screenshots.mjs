@@ -9,10 +9,13 @@ const PHONE = { width: 390, height: 740 };
 // The border keeps each image visible against GitHub's page background.
 const BORDERS = { light: "#d0d7de", dark: "#3d444d" };
 
-/** Puts the phone screens side by side on a transparent background. */
-async function toPhoneStrip(page, pngs, borderColor) {
+/**
+ * Puts the screens side by side on a transparent background, with a border and round corners. It encodes WebP in the
+ * browser, which avoids an image library.
+ */
+async function toWebp(page, screens, borderColor, { radius, lineWidth }) {
   const dataUrl = await page.evaluate(
-    async ({ sources, borderColor }) => {
+    async ({ sources, borderColor, radius, lineWidth }) => {
       const gap = 48;
       const images = await Promise.all(
         sources.map(async (source) => {
@@ -28,11 +31,11 @@ async function toPhoneStrip(page, pngs, borderColor) {
       canvas.height = height;
       const context = canvas.getContext("2d");
       context.strokeStyle = borderColor;
-      context.lineWidth = 4;
+      context.lineWidth = lineWidth;
       for (const [index, image] of images.entries()) {
         const x = index * (width + gap);
         context.beginPath();
-        context.roundRect(x + 2, 2, width - 4, height - 4, 56);
+        context.roundRect(x + lineWidth / 2, lineWidth / 2, width - lineWidth, height - lineWidth, radius);
         context.save();
         context.clip();
         context.drawImage(image, x, 0);
@@ -41,37 +44,12 @@ async function toPhoneStrip(page, pngs, borderColor) {
       }
       return canvas.toDataURL("image/webp", 0.88);
     },
-    { sources: pngs.map((png) => `data:image/png;base64,${png.toString("base64")}`), borderColor }
-  );
-
-  return Buffer.from(dataUrl.split(",")[1], "base64");
-}
-
-/** Rounds the corners, adds a border, and encodes WebP in the browser, which avoids an image library. */
-async function toWebp(page, png, borderColor) {
-  const dataUrl = await page.evaluate(
-    async ({ source, borderColor }) => {
-      const image = new Image();
-      image.src = source;
-      await image.decode();
-
-      const canvas = document.createElement("canvas");
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const context = canvas.getContext("2d");
-
-      context.roundRect(1, 1, image.width - 2, image.height - 2, 24);
-      context.save();
-      context.clip();
-      context.drawImage(image, 0, 0);
-      context.restore();
-      context.strokeStyle = borderColor;
-      context.lineWidth = 2;
-      context.stroke();
-
-      return canvas.toDataURL("image/webp", 0.88);
-    },
-    { source: `data:image/png;base64,${png.toString("base64")}`, borderColor }
+    {
+      sources: screens.map((png) => `data:image/png;base64,${png.toString("base64")}`),
+      borderColor,
+      radius,
+      lineWidth,
+    }
   );
 
   return Buffer.from(dataUrl.split(",")[1], "base64");
@@ -117,7 +95,10 @@ try {
       await page.waitForTimeout(1500);
 
       const file = `${view.toLowerCase()}-${colorScheme}.webp`;
-      await writeFile(new URL(file, OUTPUT_DIR), await toWebp(encoder, await page.screenshot(), borderColor));
+      await writeFile(
+        new URL(file, OUTPUT_DIR),
+        await toWebp(encoder, [await page.screenshot()], borderColor, { radius: 24, lineWidth: 2 })
+      );
       console.log(`.github/assets/${file}`);
     }
 
@@ -139,7 +120,7 @@ try {
     failOnMissingTiles();
     await writeFile(
       new URL(`mobile-${colorScheme}.webp`, OUTPUT_DIR),
-      await toPhoneStrip(encoder, phoneScreens, borderColor)
+      await toWebp(encoder, phoneScreens, borderColor, { radius: 56, lineWidth: 4 })
     );
     console.log(`.github/assets/mobile-${colorScheme}.webp`);
 

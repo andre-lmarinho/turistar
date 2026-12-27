@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, spyOn, userEvent, within } from "storybook/test";
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 
+import type { Snapshot } from "@/features/events/types";
 import type { PlannerExperience } from "@/features/plan/types";
 import { supabase } from "@/supabase/client";
 import { PlannerView } from "./planner-view";
@@ -30,7 +31,7 @@ const meta = {
     layout: "fullscreen",
     docs: { story: { inline: false, height: "48rem" } },
     trpc: {
-      "viewer.events.snapshot": () => ({ version: 1, days: lisbonDays }),
+      "viewer.events.snapshot": (): Snapshot => ({ version: 1, days: lisbonDays, ideas: [] }),
       "viewer.events.list": () => [],
       "viewer.budget.entries": () => entriesByCategory,
     },
@@ -66,6 +67,9 @@ export const Itinerary: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.findByText("São Jorge Castle")).resolves.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Itinerary" })).toHaveAttribute("aria-pressed", "true");
+    // The first load of the trip has finished by then, so a failure would show.
+    await waitFor(() => expect(canvas.queryByText("Saving changes…")).not.toBeInTheDocument());
+    await expect(canvas.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   },
 };
 

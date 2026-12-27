@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { renderDialogPayload } from "@tests/utils/dialogPayload";
 import { NextIntlClientProvider } from "next-intl";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Activity, type DayPlan, IDEAS_ID } from "@/features/activity/types";
 import en from "@/i18n/locales/en.json";
 import pt from "@/i18n/locales/pt-BR.json";
-import { Dialog, toast } from "@/ui/components/overlays";
-import { activityDialogHandle } from "../components/ActivityDialog";
+import { toast } from "@/ui/components/overlays";
 import { TripView } from "./TripView";
 
 const activity: Activity = { id: "activity-1", title: "Museum" };
@@ -14,18 +14,6 @@ const days: DayPlan[] = [
   { id: "2021-07-05", label: "Mon, Jul 05", activities: [activity] },
   { id: "2021-07-06", label: "Tue, Jul 06", activities: [] },
 ];
-
-function renderDialogPayload() {
-  render(
-    <Dialog handle={activityDialogHandle}>
-      {({ payload }) => (
-        <output aria-label="Dialog payload">
-          {payload && ("dayId" in payload ? payload.dayId : payload.activityId)}
-        </output>
-      )}
-    </Dialog>
-  );
-}
 
 describe("TripView", () => {
   it("shows the activity time range beside its address", () => {
