@@ -1,17 +1,28 @@
 "use client";
 
 import { Button as BaseButton } from "@base-ui/react/button";
+import type { VariantProps } from "class-variance-authority";
+import type { ComponentProps } from "react";
+
 import { cn } from "@/ui/utils/cn";
 import * as icons from "../display/lucide-icons";
 import { Spinner } from "../display/Spinner";
 import { buttonStyles } from "./buttonStyles";
-import type { ButtonProps } from "./types";
+
+export type ButtonProps = ComponentProps<typeof BaseButton> &
+  VariantProps<typeof buttonStyles> & {
+    icon?: keyof typeof icons;
+    iconClassName?: string;
+    /** Shows progress and ignores clicks, but keeps the focus. */
+    loading?: boolean;
+  };
 
 export function Button({
   children,
   icon,
   iconClassName,
   loading = false,
+  disabled,
   className,
   variant,
   typography,
@@ -24,8 +35,9 @@ export function Button({
     <BaseButton
       {...props}
       type={type}
+      disabled={disabled || loading}
+      focusableWhenDisabled={loading}
       aria-busy={loading}
-      aria-disabled={loading || undefined}
       className={cn(buttonStyles({ variant, typography }), className)}>
       {loading ? (
         <Spinner className="size-4" />
@@ -36,5 +48,3 @@ export function Button({
     </BaseButton>
   );
 }
-
-Button.displayName = "Button";

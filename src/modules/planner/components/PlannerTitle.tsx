@@ -17,24 +17,20 @@ export function PlannerTitle({ planId, initialTitle }: { planId: string; initial
   const { mutateAsync, isPending } = useMutation(trpc.viewer.plan.update.mutationOptions());
   const [title, setTitle] = useState(initialTitle);
   const savedTitle = useRef(initialTitle);
-  // Enter makes the field read-only, and leaving it then would save the same name again.
-  const saving = useRef(false);
 
   async function save() {
-    if (saving.current) return;
-    const nextTitle = title.trim() || savedTitle.current;
+    const previousTitle = savedTitle.current;
+    const nextTitle = title.trim() || previousTitle;
     setTitle(nextTitle);
-    if (nextTitle === savedTitle.current) return;
+    if (nextTitle === previousTitle) return;
 
-    saving.current = true;
+    savedTitle.current = nextTitle;
     try {
       await mutateAsync({ planId, title: nextTitle });
-      savedTitle.current = nextTitle;
       router.refresh();
     } catch {
+      savedTitle.current = previousTitle;
       toast.error(t("plannerTitleSaveFailed"));
-    } finally {
-      saving.current = false;
     }
   }
 

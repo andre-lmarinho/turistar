@@ -22,13 +22,16 @@ import { AccountPreferences } from "./AccountPreferences";
 import { ChangePassword, CURRENT_PASSWORD_ID } from "./ChangePassword";
 import { ProfilePhoto } from "./ProfilePhoto";
 
-type AccountSettingsDialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+export type Account = {
   displayName: string | null;
   photoUrl: string | null;
   slug: string;
   email: string | null;
+};
+
+type AccountSettingsDialogProps = Account & {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
 type Section = "profile" | "password";
@@ -161,7 +164,6 @@ export function AccountSettingsDialog({
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button
-                    type="button"
                     variant="ghost"
                     disabled={isSaving}
                     onClick={() => {

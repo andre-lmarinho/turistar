@@ -1,9 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { flushSync } from "react-dom";
-import { type UseFormReturn, useController, useForm, useWatch } from "react-hook-form";
+import { type UseFormReturn, useForm, useWatch } from "react-hook-form";
 import { validEmail } from "@/features/auth/lib/validEmail";
 import { usePlanMembers } from "@/features/members/hooks/usePlanMembers";
 import { type MemberRowPolicyInput, resolveMemberRowPolicy } from "@/features/members/lib/memberPolicy";
@@ -13,7 +13,7 @@ import { invitePath } from "@/lib/urls/paths";
 import { getErrorCode } from "@/trpc/errorCode";
 import { Button } from "@/ui/components/button";
 import { Avatar, Spinner } from "@/ui/components/display";
-import { EmailField, Form, InputError, InputField, Select } from "@/ui/components/inputs";
+import { EmailField, Form, InputError, InputField, Select, SelectField } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   Dialog,
@@ -194,23 +194,19 @@ function InviteForm({
 }) {
   const t = useTranslations();
   const { addMember, isLoading, isMutating } = members;
-  const emailId = useId();
   const {
     register,
     resetField,
     setError,
     formState: { isSubmitting, isSubmitSuccessful },
   } = form;
-  const tierField = useController({ control: form.control, name: "tier" });
-  const busy = addMember.isPending || isSubmitting;
-  const disabled = isLoading || isMutating || busy;
+  const disabled = isLoading || isMutating || isSubmitting;
   const tierOptions = ShareTierSchema.options.map((value) => ({
     value,
     label: t(MEMBER_ACTION_LABELS[value]),
   }));
 
   const onSubmit = async ({ email, tier }: InviteFormValues) => {
-    if (disabled) return;
     try {
       await addMember.mutateAsync({ planId, email: email.trim(), tier });
       resetField("email");
@@ -230,10 +226,9 @@ function InviteForm({
         onSubmit={onSubmit}
         className="grid grid-cols-[1fr_auto] items-start gap-2 sm:grid-cols-[1fr_auto_auto]"
         noValidate
-        aria-busy={busy}>
+        aria-busy={isSubmitting}>
         <div className="col-span-2 min-w-0 sm:col-span-1">
           <EmailField
-            id={emailId}
             aria-label={t("emailAddressPlaceholder")}
             required
             spellCheck={false}
@@ -247,23 +242,18 @@ function InviteForm({
             })}
           />
         </div>
-        <Select
+        <SelectField
+          name="tier"
           options={tierOptions}
-          name={tierField.field.name}
-          value={tierField.field.value}
-          onValueChange={(value) => {
-            if (value !== null) tierField.field.onChange(value);
-          }}
           disabled={disabled}
           aria-label={t("selectMemberRole")}
           className="w-32 shrink-0"
-          triggerProps={{ ref: tierField.field.ref, onBlur: tierField.field.onBlur }}
         />
-        <Button type="submit" variant="accent" loading={busy} disabled={disabled}>
+        <Button type="submit" variant="accent" loading={isSubmitting} disabled={disabled}>
           {t("shareButton")}
         </Button>
       </Form>
-      {isSubmitSuccessful && addMember.isSuccess && !busy ? (
+      {isSubmitSuccessful && addMember.isSuccess && !isSubmitting ? (
         <output className="text-foreground block text-xs" aria-live="polite">
           {t("memberAdded")}
         </output>
@@ -384,7 +374,7 @@ function MembersSection({
       {error ? (
         <div className="space-y-2">
           <InputError message={t("unableToLoadMembers")} />
-          <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={() => void refetch()}>
+          <Button variant="ghost" loading={isFetching} onClick={() => void refetch()}>
             {t("retry")}
           </Button>
         </div>

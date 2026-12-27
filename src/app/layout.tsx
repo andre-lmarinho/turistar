@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { ClientProviders } from "@/app/providers";
+import { NONCE_HEADER } from "@/lib/security/securityHeaders";
 import { SITE_URL } from "@/lib/urls/siteUrl";
 
 import "@/ui/theme.css";
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   const t = await getTranslations();
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     <html lang={locale} suppressHydrationWarning>
       <body

@@ -1,13 +1,11 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { validEmail } from "@/features/auth/lib/validEmail";
 import { signInWithPassword } from "@/features/auth/services/signInWithPassword";
 import { buildForgotPasswordHref, buildSignupHref, HOME_PATH } from "@/lib/urls/paths";
@@ -15,45 +13,31 @@ import { AccessShell } from "@/modules/auth/components/AccessShell";
 import { Button } from "@/ui/components/button";
 import { EmailField, Form, InputError, Label, PasswordField } from "@/ui/components/inputs";
 
-const loginSchema = z.object({
-  email: z.string().min(1, "emailRequired").refine(validEmail, "emailInvalid"),
-  password: z.string().min(1, "passwordRequired"),
-});
-
-type LoginValues = z.infer<typeof loginSchema>;
-
-const DEFAULT_VALUES: LoginValues = {
-  email: "",
-  password: "",
-};
+type LoginValues = { email: string; password: string };
 
 export function LoginView({ nextPath }: { nextPath: string | null }) {
   const t = useTranslations();
 
   const router = useRouter();
   const [failed, setFailed] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
-  const formMethods = useForm<LoginValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: DEFAULT_VALUES,
-  });
+  const formMethods = useForm<LoginValues>({ defaultValues: { email: "", password: "" } });
   const { register, formState } = formMethods;
   const handleSubmit: SubmitHandler<LoginValues> = async (values) => {
-    setPending(true);
     setFailed(false);
 
     try {
       await signInWithPassword(values);
+      setLeaving(true);
       router.push(nextPath ?? HOME_PATH);
       router.refresh();
     } catch {
-      setPending(false);
       setFailed(true);
     }
   };
 
-  const isPending = pending || formState.isSubmitting;
+  const isPending = formState.isSubmitting || leaving;
 
   return (
     <AccessShell
@@ -70,7 +54,10 @@ export function LoginView({ nextPath }: { nextPath: string | null }) {
           placeholder={t("emailPlaceholder")}
           readOnly={isPending}
           required
-          {...register("email")}
+          {...register("email", {
+            required: "emailRequired",
+            validate: (email) => validEmail(email) || "emailInvalid",
+          })}
         />
         <div>
           <div className="mb-2 flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -89,11 +76,11 @@ export function LoginView({ nextPath }: { nextPath: string | null }) {
             autoComplete="current-password"
             readOnly={isPending}
             required
-            {...register("password")}
+            {...register("password", { required: "passwordRequired" })}
           />
         </div>
         {failed ? <InputError message={t("signInError")} /> : null}
-        <Button type="submit" disabled={isPending} loading={isPending} typography="prominent">
+        <Button type="submit" loading={isPending} typography="prominent">
           {t("signIn")}
         </Button>
       </Form>

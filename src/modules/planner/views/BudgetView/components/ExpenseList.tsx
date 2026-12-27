@@ -68,7 +68,7 @@ export function ExpenseList({ days, entries, disabled, isStale, isFetching, onRe
           role="status"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">
           <span>{t("budgetStaleWarning")}</span>
-          <Button variant="ghost" disabled={isFetching} loading={isFetching} onClick={onRetry}>
+          <Button variant="ghost" loading={isFetching} onClick={onRetry}>
             {t("retry")}
           </Button>
         </div>

@@ -242,18 +242,13 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
       {syncError && !offline ? (
         <div className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm md:px-5">
           <InputError message={hasPendingChanges ? t("unsyncedChanges") : t("syncFailed")} />
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={syncing}
-            loading={syncing}
-            onClick={() => void retryPending()}>
+          <Button variant="ghost" loading={syncing} onClick={() => void retryPending()}>
             {t("retry")}
           </Button>
           {hasPendingChanges ? (
             <ConfirmationDialog
               trigger={
-                <Button type="button" variant="ghost" disabled={syncing} className="underline">
+                <Button variant="ghost" disabled={syncing} className="underline">
                   {t("discardUnsynced")}
                 </Button>
               }

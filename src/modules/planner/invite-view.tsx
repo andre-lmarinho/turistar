@@ -134,12 +134,7 @@ export function InviteView({ invite, token, account }: InviteViewProps) {
 
       <div className="sticky bottom-0 z-10 border-t bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:static md:col-start-1 md:row-start-4">
         {failed && <InputError message={t("joinFailed")} />}
-        <Button
-          typography="prominent"
-          className="min-h-11 w-full"
-          loading={leaving}
-          disabled={leaving}
-          onClick={join}>
+        <Button typography="prominent" className="min-h-11 w-full" loading={leaving} onClick={join}>
           {t("joinTrip")}
         </Button>
         <p className="mt-2 text-pretty text-center text-sm text-muted-foreground">

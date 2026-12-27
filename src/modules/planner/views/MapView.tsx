@@ -268,7 +268,6 @@ export const MapView = React.memo(function MapView({
               icon={icon}
               key={action}
               position="left"
-              type="button"
               label={t(action)}
               disabled={action === "zoomIn" ? zoom >= map.getMaxZoom() : zoom <= map.getMinZoom()}
               onClick={(event) => map[action]((map.options.zoomDelta ?? 1) * (event.shiftKey ? 3 : 1))}

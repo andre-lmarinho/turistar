@@ -111,6 +111,34 @@ describe("SignupForm", () => {
     expect(mocks.register).toHaveBeenCalledTimes(1);
   });
 
+  it("clears a failed username check when the next one succeeds", async () => {
+    mocks.available.mockRejectedValueOnce(new Error("Availability request failed"));
+    renderSignup();
+    fillSignup();
+    const username = screen.getByLabelText(en.username);
+    fireEvent.blur(username);
+    expect(await screen.findByText(en.usernameCheckFailed)).toBeVisible();
+
+    fireEvent.blur(username);
+    await waitFor(() => expect(mocks.available).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText(en.checkingUsername)).not.toBeInTheDocument());
+    expect(username).not.toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("names what is missing or malformed, and registers nothing", async () => {
+    renderSignup();
+    fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
+    fireEvent.click(screen.getByRole("button", { name: en.createAccount }));
+    for (const message of [en.usernameRequired, en.emailRequired, en.passwordMinLength])
+      expect(await screen.findByText(message)).toBeVisible();
+
+    fireEvent.change(screen.getByLabelText(en.username), { target: { value: "two words" } });
+    fireEvent.change(screen.getByLabelText(en.email), { target: { value: "user@domain" } });
+    expect(await screen.findByText(en.usernameInvalid)).toBeVisible();
+    expect(await screen.findByText(en.emailInvalid)).toBeVisible();
+    expect(mocks.register).not.toHaveBeenCalled();
+  });
+
   it("ignores an availability response for an older username", async () => {
     let rejectFirst: (reason: Error) => void = () => {};
     mocks.available.mockReturnValueOnce(

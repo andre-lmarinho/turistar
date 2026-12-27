@@ -13,7 +13,5 @@ type DiscardChangesDialogProps = Pick<
 export function DiscardChangesDialog(props: DiscardChangesDialogProps) {
   const t = useTranslations();
 
-  return (
-    <ConfirmationDialog {...props} title={t("discardSettingsTitle")} confirmLabel={t("discardAction")} />
-  );
+  return <ConfirmationDialog {...props} title={t("discardChangesTitle")} confirmLabel={t("discardAction")} />;
 }

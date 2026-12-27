@@ -61,7 +61,7 @@ export function PhotoPicker({ children, chooseLabel, canRemove, encode, onSave }
           variant="accent"
           className="shrink-0"
           loading={saving}
-          onClick={() => !saving && fileInput.current?.click()}>
+          onClick={() => fileInput.current?.click()}>
           {chooseLabel}
         </Button>
         <input

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { DateRange } from "react-day-picker";
-import { useController, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { MAX_DESCRIPTION_LENGTH, type PlannerExperience } from "@/features/plan/types";
 import { DestinationField } from "@/features/search/components/DestinationField";
 import { shortPlaceName } from "@/features/search/lib/shortPlaceName";
@@ -14,7 +14,7 @@ import { coordinatesOf } from "@/lib/coordinates";
 import { HOME_PATH } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
-import { DateRangePicker, Form, inputStyles, Label, Select } from "@/ui/components/inputs";
+import { DateRangePicker, Form, inputStyles, Label, SelectField } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   Dialog,
@@ -56,9 +56,8 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
       description: trip.description ?? "",
     },
   });
-  const { isDirty, isSubmitting } = form.formState;
+  const { dirtyFields, isDirty, isSubmitting } = form.formState;
   const destination = useWatch({ control: form.control, name: "destination" });
-  const currency = useController({ control: form.control, name: "currency" });
   const busy = isSubmitting || remove.isPending;
   const datesValid = dateDraft === null || Boolean(dateDraft.range?.from && dateDraft.range.to && !datesBusy);
   const valid = Boolean(shortPlaceName(destination.name)) && datesValid;
@@ -148,20 +147,14 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
             ) : null}
           </div>
           <div>
-            <Select
-              name={currency.field.name}
-              value={currency.field.value}
-              onValueChange={(value) => value && currency.field.onChange(value)}
+            <SelectField
+              name="currency"
               disabled={busy}
               label={t("currency")}
               options={currencies}
-              triggerProps={{
-                ref: currency.field.ref,
-                onBlur: currency.field.onBlur,
-                "aria-describedby": currency.fieldState.isDirty ? "currency-change-hint" : undefined,
-              }}
+              triggerProps={{ "aria-describedby": dirtyFields.currency ? "currency-change-hint" : undefined }}
             />
-            {currency.fieldState.isDirty ? (
+            {dirtyFields.currency ? (
               <p id="currency-change-hint" role="status" className="mt-1 text-xs text-muted-foreground">
                 {t("currencyHint")}
               </p>
@@ -181,12 +174,7 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
             {trip.isOwner ? (
               <ConfirmationDialog
                 trigger={
-                  <Button
-                    type="button"
-                    icon="Trash2"
-                    variant="ghost"
-                    disabled={busy}
-                    className="text-muted-foreground">
+                  <Button icon="Trash2" variant="ghost" disabled={busy} className="text-muted-foreground">
                     {t("deletePlanner")}
                   </Button>
                 }
