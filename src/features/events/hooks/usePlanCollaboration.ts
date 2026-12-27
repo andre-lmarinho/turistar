@@ -122,13 +122,17 @@ export function usePlanCollaboration(plan: OpenedPlan) {
     const request = async () => {
       try {
         const { trpc, queryClient } = transport.current;
-        const snapshot = await queryClient.fetchQuery(trpc.viewer.events.snapshot.queryOptions({ planId }));
+        // A cached answer can miss an event saved since then, and that event may never arrive on its own.
+        const fresh = { staleTime: 0 };
+        const snapshot = await queryClient.fetchQuery(
+          trpc.viewer.events.snapshot.queryOptions({ planId }, fresh)
+        );
         // A snapshot alone cannot acknowledge an append whose response was lost.
         const events = await queryClient.fetchQuery(
-          trpc.viewer.events.list.queryOptions({
-            planId,
-            sinceVersion: Math.min(snapshot.version, sinceVersion),
-          })
+          trpc.viewer.events.list.queryOptions(
+            { planId, sinceVersion: Math.min(snapshot.version, sinceVersion) },
+            fresh
+          )
         );
         if (!current()) return false;
         const latest = catchUp(snapshot, events);
