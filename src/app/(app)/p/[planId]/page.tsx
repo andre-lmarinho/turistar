@@ -25,7 +25,7 @@ export default async function PlannerPlanPage({
   const experience = await createPlanService(createSupabaseServerClient(), viewer)
     .getPlannerExperience(planId)
     .catch((error: unknown) => {
-      if (error instanceof ApplicationError && ["NOT_FOUND", "FORBIDDEN"].includes(error.code)) notFound();
+      if (error instanceof ApplicationError && error.code === "NOT_FOUND") notFound();
       throw error;
     });
 

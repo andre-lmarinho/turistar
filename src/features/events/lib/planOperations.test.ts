@@ -89,17 +89,6 @@ describe("date range transitions", () => {
     expect(result[0].activities[0].id).toBe("a1");
   });
 
-  it("creates new days with empty activities", () => {
-    const currentDays: DayPlan[] = [];
-    const tripDates = [new Date("2024-01-01"), new Date("2024-01-02")];
-
-    const result = changeDateRangeOperations(currentDays, tripDates).reduce(applyEvent, currentDays);
-
-    expect(result).toHaveLength(2);
-    expect(result[0].activities).toEqual([]);
-    expect(result[1].activities).toEqual([]);
-  });
-
   it("moves the activities of days removed from the end to the last day that is left", () => {
     const result = changeDateRangeOperations(days, [new Date(2025, 0, 10)]).reduce(applyEvent, days);
 

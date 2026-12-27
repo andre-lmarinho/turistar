@@ -88,7 +88,6 @@ type RpcParams = {
     _dest_country?: string | null;
     _start_date?: string | null;
     _end_date?: string | null;
-    _user_id?: string | null;
   };
   append_plan_events: {
     plan_id: string;
@@ -377,6 +376,12 @@ class MockSupabaseClientImpl {
     this.planMembers = [
       {
         plan_id: planId,
+        user_id: DEFAULT_OWNER_ID,
+        tier: "admin",
+        created_at: "2024-01-01T00:00:00.000Z",
+      },
+      {
+        plan_id: planId,
         user_id: DEFAULT_MEMBER_ID,
         tier: "member",
         created_at: "2024-01-02T00:00:00.000Z",
@@ -471,7 +476,6 @@ class MockSupabaseClientImpl {
           destination_country: rpcParams._dest_country ?? this.plans[0]?.destination_country ?? null,
           latitude: rpcParams._dest_lat ?? this.plans[0]?.latitude ?? null,
           longitude: rpcParams._dest_long ?? this.plans[0]?.longitude ?? null,
-          user_id: rpcParams._user_id ?? this.plans[0]?.user_id ?? null,
         });
         const snapshot = this.plan.snapshots[0];
         snapshot.updated_at = new Date().toISOString();
@@ -537,7 +541,7 @@ class MockSupabaseClientImpl {
         const rpcParams = params as RpcParams["add_plan_member_by_email"];
         const trimmedEmail = rpcParams._email.trim();
         if (!trimmedEmail.includes("@")) {
-          return { data: null, error: new Error("user not registered") };
+          return { data: null, error: Object.assign(new Error("user not registered"), { code: "P0002" }) };
         }
         const slug = trimmedEmail.split("@")[0] || "member";
         const userId = `user-${slug}`;
@@ -564,32 +568,25 @@ class MockSupabaseClientImpl {
         return { data: [{ user_id: userId, tier: rpcParams._tier }], error: null };
       }
       case "get_user_plan_summaries": {
-        const userId = DEFAULT_OWNER_ID;
-
-        const ownedPlans = this.plans.filter((plan) => plan.user_id === userId);
-        const memberPlanIds = this.planMembers
-          .filter((member) => member.user_id === userId)
+        const planIds = this.planMembers
+          .filter((member) => member.user_id === DEFAULT_OWNER_ID)
           .map((member) => member.plan_id);
-        const memberPlans = this.plans.filter((plan) => memberPlanIds.includes(plan.id));
 
-        const allPlans = [...ownedPlans, ...memberPlans];
-        const uniquePlans = Array.from(new Map(allPlans.map((plan) => [plan.id, plan])).values());
-
-        const result = uniquePlans.map((plan) => ({
-          id: plan.id,
-          title: plan.title,
-          start_date: plan.start_date,
-          end_date: plan.end_date,
-          cover_image: plan.cover_image,
-          destination_name: plan.destination_name,
-          destination_country: plan.destination_country,
-          latitude: plan.latitude,
-          longitude: plan.longitude,
-          updated_at: this.plan.snapshots.at(-1)?.updated_at ?? null,
-          activity_count:
-            this.plan.snapshots.at(-1)?.state.days.reduce((total, day) => total + day.activities.length, 0) ??
-            0,
-        }));
+        const result = this.plans
+          .filter(({ id }) => planIds.includes(id))
+          .map((plan) => ({
+            id: plan.id,
+            title: plan.title,
+            start_date: plan.start_date,
+            end_date: plan.end_date,
+            cover_image: plan.cover_image,
+            destination_name: plan.destination_name,
+            destination_country: plan.destination_country,
+            activity_count:
+              this.plan.snapshots
+                .at(-1)
+                ?.state.days.reduce((total, day) => total + day.activities.length, 0) ?? 0,
+          }));
 
         return { data: result, error: null };
       }

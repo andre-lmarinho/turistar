@@ -38,22 +38,16 @@ export type OpenedPlan = {
 };
 
 function createSession({ initialItinerary, loadedAt }: OpenedPlan) {
-  // The first append creates the days, because a new plan has none on the server.
-  const { days: seed, ideas } = normalizeItinerary(initialItinerary);
   const queue: CollaborationQueue = {
     loaded: false,
-    confirmed: { days: seed, ideas, version: 0 },
+    confirmed: { ...normalizeItinerary(initialItinerary), version: initialItinerary.version },
     pending: [],
     received: new Map(),
   };
   return {
-    seed,
     queue,
-    pageVersion: initialItinerary.version,
     /** When the server last confirmed something. */
     syncedAt: Date.parse(loadedAt),
-    seedRequired: false,
-    seedQueued: false,
     active: true,
     generation: 0,
     loading: null as Promise<boolean> | null,
@@ -80,17 +74,17 @@ function acknowledge(session: Session, events: EventRecord[]) {
 /** Continues from the copy on this device when the page is older, or does not have all the edits. */
 function restoreCopy(session: Session, key: string) {
   const copy = readLocalCopy(key);
-  if (!copy || (copy.pending.length === 0 && copy.confirmed.version <= session.pageVersion)) return;
+  if (!copy || (copy.pending.length === 0 && copy.confirmed.version <= session.queue.confirmed.version))
+    return;
   session.queue = { ...session.queue, confirmed: copy.confirmed, pending: copy.pending };
-  session.seedQueued = copy.seedQueued;
   session.syncedAt = copy.syncedAt;
 }
 
 /** Keeps a copy of a trip in progress, to read it without internet, and of edits that are not saved yet. */
-function saveCopy({ queue: { confirmed, pending }, seedQueued, syncedAt }: Session, key: string) {
+function saveCopy({ queue: { confirmed, pending }, syncedAt }: Session, key: string) {
   const today = formatDay(new Date()).id;
   const needsCopy = pending.length > 0 || confirmed.days.some(({ id }) => id === today);
-  writeLocalCopy(key, needsCopy ? { confirmed, pending, seedQueued, syncedAt } : null);
+  writeLocalCopy(key, needsCopy ? { confirmed, pending, syncedAt } : null);
 }
 
 /** Synchronizes one plan. To show another plan, remount the component with a `key`. */
@@ -142,8 +136,7 @@ export function usePlanCollaboration(plan: OpenedPlan) {
           );
         }
         if (latest.version >= session.queue.confirmed.version) {
-          session.seedRequired = latest.version === 0 && latest.days.length === 0;
-          session.queue.confirmed = session.seedRequired ? { ...latest, days: session.seed } : latest;
+          session.queue.confirmed = latest;
         }
         session.queue.loaded = true;
         acknowledge(session, events);
@@ -185,13 +178,6 @@ export function usePlanCollaboration(plan: OpenedPlan) {
         while (current() && session.queue.pending.length) {
           if (session.loading && !(await session.loading)) return;
           if (!current() || !session.queue.pending.length) return;
-          if (session.seedRequired && !session.seedQueued) {
-            const createDays = session.seed.map(
-              (day): PlanOperation => ({ type: "day.created", payload: { day } })
-            );
-            session.queue.pending = [...toEventInserts(createDays), ...session.queue.pending];
-            session.seedQueued = true;
-          }
           const batch = [...session.queue.pending];
           const baseVersion = session.queue.confirmed.version;
           const response = await transport.current.append.mutateAsync({ planId, baseVersion, events: batch });
@@ -291,7 +277,6 @@ export function usePlanCollaboration(plan: OpenedPlan) {
   const discardPending = useCallback(() => {
     if (session.sending) return;
     session.queue.pending = [];
-    session.seedQueued = false;
     session.error = null;
     publish();
     void load();

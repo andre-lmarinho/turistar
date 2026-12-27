@@ -6,8 +6,8 @@ import { arrangeTrips, buildCountrySummaries } from "./dashboardModel";
 
 const today = new Date(2026, 8, 6);
 
-function trip(id: string, startDate: string | null, endDate: string | null): UserPlannerSummary {
-  return { id, title: id, destination: null, startDate, endDate, coverImage: null };
+function trip(id: string, startDate: string, endDate: string): UserPlannerSummary {
+  return { id, destination: id, startDate, endDate, coverImage: null };
 }
 
 const arrange = (...plans: UserPlannerSummary[]) => {
@@ -37,7 +37,7 @@ describe("arrangeTrips", () => {
 
   it("highlights a trip on its last day before one that starts today", () => {
     const lastDay = trip("last-day", "2026-09-01", "2026-09-06");
-    expect(arrange(trip("starts-today", "2026-09-06", null), lastDay).highlighted).toBe("last-day");
+    expect(arrange(trip("starts-today", "2026-09-06", "2026-09-08"), lastDay).highlighted).toBe("last-day");
   });
 
   it("highlights nothing when every trip is over", () => {
@@ -49,24 +49,9 @@ describe("arrangeTrips", () => {
   });
 
   it.each([
-    [null, "2026-09-09"],
-    ["2026-09-05", null],
-    ["invalid", "2026-09-09"],
-    ["2026-09-05", "invalid"],
-    ["2026-09-05", "2026-09-03"],
-  ])("keeps a trip with the dates %s and %s after the dated ones", (start, end) => {
-    expect(arrange(trip("undated", start, end), current, soon)).toEqual({
-      highlighted: "current",
-      next: ["soon", "undated"],
-      previous: [],
-    });
-  });
-
-  it.each([
     ["2026-09-06", "2026-09-06", { dayCount: 1, currentDay: 1, inProgress: true }],
     ["2026-09-05", "2026-09-09", { dayCount: 5, currentDay: 2, inProgress: true }],
     ["2026-09-10", "2026-09-12", { dayCount: 3, currentDay: -3, inProgress: false }],
-    ["2026-09-10", null, { dayCount: null, currentDay: -3, inProgress: false }],
   ])("measures a trip from %s to %s", (start, end, expected) => {
     expect(arrangeTrips([trip("trip", start, end)], today).highlighted).toMatchObject(expected);
   });

@@ -8,7 +8,7 @@ import type { Database } from "@/supabase/types";
 
 import { normalizeUsername, validUsername } from "../lib/validUsername";
 import { ProfileRepository } from "../repositories/ProfileRepository";
-import type { Profile, ProfileUpdate } from "../types";
+import type { Profile } from "../types";
 
 export class ProfileService {
   constructor(
@@ -20,10 +20,6 @@ export class ProfileService {
     const profile = await this.repo.fetchProfile(userId);
     if (!profile) throw new ApplicationError("NOT_FOUND", "Profile not found.");
     return profile;
-  }
-
-  async updateProfile(userId: string, update: ProfileUpdate): Promise<void> {
-    await this.repo.updateProfile(userId, update);
   }
 
   /** Shows the new photo before it deletes the old one, so a failure never leaves the profile without its file. */

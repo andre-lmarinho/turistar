@@ -55,7 +55,7 @@ vi.mock("@/modules/planner/hooks/usePlannerDocument", () => ({
     moveActivity: actions.move,
     moveActivities: actions.moveAll,
     retryPending: actions.retry,
-    range: undefined,
+    range: { from: new Date(2026, 11, 3), to: new Date(2026, 11, 3) },
     changeRange: vi.fn(),
   }),
 }));

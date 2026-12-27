@@ -35,14 +35,12 @@ export const staysOn = (stays: Stay[], dayId: string) =>
   stays.filter(({ checkIn, checkOut }) => checkIn <= dayId && dayId <= checkOut);
 
 /** The dates of the next stay to add: from the first night without a bed to the end of the trip. */
-export function nextStay(days: DayPlan[]): { checkIn: string; nights: number } | null {
-  const first = days[0];
-  const last = days.at(-1);
-  if (!first || !last) return null;
+export function nextStay(days: DayPlan[]): { checkIn: string; nights: number } {
+  const last = days[days.length - 1];
   const { stays } = splitStays(days);
   const free = days.find(
     ({ id }) => id < last.id && staysOn(stays, id).every(({ checkOut }) => checkOut === id)
   );
-  const checkIn = (free ?? first).id;
+  const checkIn = (free ?? days[0]).id;
   return { checkIn, nights: nightsBetween(checkIn, last.id) };
 }

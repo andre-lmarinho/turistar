@@ -283,13 +283,11 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
                 stays={stays}
                 voting={voting}
                 emptyState={
-                  days.length > 0 && (
-                    <ExploreCard
-                      destination={destination}
-                      destCoords={destCoords}
-                      dayId={selectedDayId ?? IDEAS_ID}
-                    />
-                  )
+                  <ExploreCard
+                    destination={destination}
+                    destCoords={destCoords}
+                    dayId={selectedDayId ?? IDEAS_ID}
+                  />
                 }
                 onActivityMove={moveActivity}
                 onIdeasPlan={planIdeas}

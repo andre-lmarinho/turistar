@@ -1,50 +1,30 @@
-import type { ShareMember, ShareTier } from "../types";
+import { type ShareMember, type ShareTier, ShareTierSchema } from "../types";
 
-export type MemberRowPolicyInput = {
-  member: ShareMember;
-  ownerId: string | null;
-  adminCount: number;
-  viewerUserId: string;
-  canManageMembers: boolean;
-};
+export type MemberAction = ShareTier | "leave" | "remove";
 
-type MemberRowPolicy = {
-  isOwner: boolean;
-  canManageMember: boolean;
-  canRemove: boolean;
-  canSelfLeave: boolean;
-  canSelect: boolean;
-  tierOptions: readonly ShareTier[];
-};
-
-/**
- * Role rules for one member row: who may change tiers, who may be removed,
- * and when the last admin or the owner may leave.
- */
-export function resolveMemberRowPolicy({
+/** What the viewer can do with a member. It always has the current role, and nothing else when they can do nothing. */
+export function memberActions({
   member,
   ownerId,
   adminCount,
   viewerUserId,
   canManageMembers,
-}: MemberRowPolicyInput): MemberRowPolicy {
+}: {
+  member: ShareMember;
+  ownerId: string | null;
+  adminCount: number;
+  viewerUserId: string;
+  canManageMembers: boolean;
+}): MemberAction[] {
   const isOwner = ownerId === member.userId;
   const isSelf = viewerUserId === member.userId;
-  const isAdmin = member.tier === "admin" || isOwner;
-  const isLastAdmin = isAdmin && adminCount <= 1;
-  const canManageMember = canManageMembers && !isOwner;
-  const canSelfLeave = isSelf && !isLastAdmin;
+  // The owner is always an admin, and leaves only when another admin can take over the trip.
+  const canManage = canManageMembers && !isOwner;
+  const canLeave = isSelf && !(isOwner && adminCount <= 1);
 
-  let tierOptions: readonly ShareTier[] = ["admin", "member"];
-  if (isOwner || isLastAdmin) tierOptions = ["admin"];
-  else if (!canManageMembers && isSelf) tierOptions = [member.tier];
-
-  return {
-    isOwner,
-    canManageMember,
-    canRemove: canManageMember && !isSelf,
-    canSelfLeave,
-    canSelect: isOwner ? canSelfLeave : canManageMembers || isSelf,
-    tierOptions,
-  };
+  return [
+    ...(canManage ? ShareTierSchema.options : [member.tier]),
+    ...(canLeave ? (["leave"] as const) : []),
+    ...(canManage && !isSelf ? (["remove"] as const) : []),
+  ];
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+/** `budget_entries_category_check` in the database lists the same categories. */
 export const CATEGORY_KEYS = ["transport", "lodging", "food", "activities", "shopping", "documents"] as const;
 
 export type CategoryKey = (typeof CATEGORY_KEYS)[number];

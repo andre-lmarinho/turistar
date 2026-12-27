@@ -84,6 +84,7 @@ export function usePlanMembers(planId: string) {
 
   return {
     ...query,
+    planId,
     isMutating:
       addMutation.isPending ||
       updateMutation.isPending ||

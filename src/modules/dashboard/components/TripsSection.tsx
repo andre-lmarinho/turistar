@@ -25,15 +25,8 @@ export function TripsSection({ id, title, trips }: TripsSectionProps) {
       </h2>
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {trips.map(({ plan, start, end, dayCount, inProgress }) => {
-          const dates =
-            dayCount !== null && start && end
-              ? format.dateTimeRange(start, end, {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })
-              : t("tbd");
+        {trips.map(({ plan, start, end, inProgress }) => {
+          const dates = format.dateTimeRange(start, end, { month: "short", day: "numeric", year: "numeric" });
 
           return (
             <li key={plan.id} className="min-w-0">
@@ -49,9 +42,7 @@ export function TripsSection({ id, title, trips }: TripsSectionProps) {
 
                 <div className="flex min-w-0 flex-1 items-center gap-3 p-3 sm:p-4">
                   <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="wrap-anywhere text-base/6 font-semibold">
-                      {plan.destination ?? plan.title}
-                    </h3>
+                    <h3 className="wrap-anywhere text-base/6 font-semibold">{plan.destination}</h3>
 
                     <p className="text-xs text-muted-foreground">{dates}</p>
 

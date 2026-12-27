@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { type Itinerary, ItinerarySchema } from "@/features/activity/types";
-import { SupabaseError } from "@/lib/errors";
+import { ApplicationError, SupabaseError } from "@/lib/errors";
 import type { Database, Json } from "@/supabase/types";
 
 import type { EventInsert, EventRecord, Snapshot } from "../types";
@@ -37,7 +37,10 @@ export class EventsRepository {
       throw new SupabaseError({ operation: "fetchSnapshot", identifiers: { planId }, error });
     }
 
-    return data ? SnapshotRowSchema.parse(data) : { version: 0, days: [], ideas: [] };
+    // Every plan has a snapshot, so the viewer cannot read this plan, or someone deleted it.
+    if (!data) throw new ApplicationError("NOT_FOUND", "Planner not found.", { cause: { planId } });
+
+    return SnapshotRowSchema.parse(data);
   }
 
   async fetchEvents(planId: string, sinceVersion: number): Promise<EventRecord[]> {

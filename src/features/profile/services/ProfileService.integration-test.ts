@@ -37,7 +37,7 @@ it("keeps account edits across a new login", async () => {
   if (!id) throw new Error("Signup returned no Auth user.");
   const service = createProfileService(client);
   const slug = `edited-${id.slice(0, 8)}`;
-  await service.updateProfile(id, { slug, displayName: "Custom name" });
+  await new ProfileRepository(client).updateProfile(id, { slug, displayName: "Custom name" });
   const { error: signOutError } = await client.auth.signOut();
   expect(signOutError).toBeNull();
   const { error: loginError } = await client.auth.signInWithPassword({ email, password });

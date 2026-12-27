@@ -24,9 +24,7 @@ Each hook session sends one append request at a time. Users can make more edits 
 When the server confirms events, the hook removes their IDs from the queue and reapplies the remaining edits.
 The hook processes HTTP and Realtime events in version order. Older fetch responses do not replace newer confirmed state.
 
-During the initial load, the hook uses the days from the page. After the load, the hook applies local edits to the server state.
-If the server document is empty at version zero, the first edit also sends `day.created` events for all initial days.
-These events keep day labels and empty days. Opening the planner alone does not save the days.
+A session starts from the itinerary and the version that the page brought. The first load fetches only the events after that version.
 
 The planner page remounts the planner for each plan, so a session, the selection, and the forms belong to one plan.
 The hook ignores responses that arrive after it unmounts.
@@ -76,7 +74,7 @@ The page itself comes from the service worker, [sw.js](../../../public/sw.js), w
 
 The reducer applies events in server version order. Edits to different fields combine. For the same field, the later event wins.
 A move uses the activity ID even if the source day changes. The reducer ignores edits and deletes for missing activities and moves to missing days.
-An activity creation event for a missing day also makes that day. This behavior supports older events.
+An activity created for a day that someone removed goes to the ideas, so the trip dates do not change.
 
 Numeric midpoint positions determine order. Positions can be equal, and replay must follow server versions. The ordering scheme is not a CRDT.
 

@@ -5,26 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
-import { CATEGORY_KEYS, type Entry, type EntryInput } from "../types";
-
-type EntryRow = Pick<
-  Database["public"]["Tables"]["budget_entries"]["Row"],
-  "id" | "description" | "category" | "amount" | "day"
->;
-
-function mapEntry(row: EntryRow): Entry {
-  return {
-    id: row.id,
-    description: row.description ?? "",
-    category: CATEGORY_KEYS.find((key) => key === row.category) ?? "transport",
-    amount: row.amount ?? 0,
-    day: row.day,
-  };
-}
-
-function toRow({ description, category, amount, day }: EntryInput) {
-  return { description, category, amount, day };
-}
+import type { Entry, EntryInput } from "../types";
 
 export class BudgetRepository {
   constructor(private readonly client: SupabaseClient<Database>) {}
@@ -37,13 +18,13 @@ export class BudgetRepository {
 
     if (error) throw new SupabaseError({ operation: "fetchEntries", identifiers: { planId }, error });
 
-    return data.map(mapEntry);
+    return data as Entry[];
   }
 
   async createEntry(planId: string, entry: EntryInput): Promise<string> {
     const { data, error } = await this.client
       .from("budget_entries")
-      .insert({ plan_id: planId, ...toRow(entry) })
+      .insert({ plan_id: planId, ...entry })
       .select("id")
       .single();
 
@@ -53,16 +34,16 @@ export class BudgetRepository {
   }
 
   // `single` turns a write that matched no row into an error.
-  async updateEntry(entry: Entry): Promise<void> {
+  async updateEntry({ id, ...changes }: Entry): Promise<void> {
     const { error } = await this.client
       .from("budget_entries")
-      .update(toRow(entry))
-      .eq("id", entry.id)
+      .update(changes)
+      .eq("id", id)
       .select("id")
       .single();
 
     if (error) {
-      throw new SupabaseError({ operation: "updateEntry", identifiers: { entryId: entry.id }, error });
+      throw new SupabaseError({ operation: "updateEntry", identifiers: { entryId: id }, error });
     }
   }
 

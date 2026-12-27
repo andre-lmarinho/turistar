@@ -1,11 +1,5 @@
 import { midpoint, normalizePositions, parsePosition } from "@/features/activity/lib/gapOrdering";
-import {
-  type Activity,
-  type ActivityGroup,
-  type DayPlan,
-  IDEAS_ID,
-  type Itinerary,
-} from "@/features/activity/types";
+import { type Activity, type ActivityGroup, IDEAS_ID, type Itinerary } from "@/features/activity/types";
 import type { PlanOperation } from "../types";
 
 /** Fills missing positions and returns an owned deep copy; transitions below may mutate it. */
@@ -47,13 +41,8 @@ export function applyEvent(current: Itinerary, { type, payload }: PlanOperation)
   switch (type) {
     case "activity.created": {
       const { dayId, activity, position } = payload;
-      let group = groups.find((candidate) => candidate.id === dayId);
-      if (!group) {
-        // A collaborator can remove the day before this event arrives.
-        const day: DayPlan = { id: dayId, label: activity.title, activities: [] };
-        days.push(day);
-        group = day;
-      }
+      // A collaborator can remove the day before this event arrives. The activity then waits in the ideas.
+      const group = groups.find((candidate) => candidate.id === dayId) ?? ideaGroup;
       if (!group.activities.some((existing) => existing.id === activity.id)) {
         insertByPosition(group.activities, { ...trimTitle(activity), position });
       }

@@ -25,13 +25,11 @@ describe("EventsRepository", () => {
     await expect(new EventsRepository(supabase).fetchEvents("plan-1", 0)).rejects.toThrow(/version=1/);
   });
 
-  it("starts a plan without a snapshot at version 0", async () => {
+  it("reports a plan that the viewer cannot read", async () => {
     const { supabase } = buildTableMock("plan_snapshots", { data: null, error: null });
 
-    await expect(new EventsRepository(supabase).fetchSnapshot("plan-1")).resolves.toEqual({
-      version: 0,
-      days: [],
-      ideas: [],
+    await expect(new EventsRepository(supabase).fetchSnapshot("plan-1")).rejects.toMatchObject({
+      code: "NOT_FOUND",
     });
   });
 

@@ -43,8 +43,8 @@ describe("PlannerPlanPage", () => {
     expect(mocks.getPlannerExperience).not.toHaveBeenCalled();
   });
 
-  it.each(["NOT_FOUND", "FORBIDDEN"] as const)("conceals a %s plan as not found", async (code) => {
-    mocks.getPlannerExperience.mockRejectedValue(new ApplicationError(code, "Unavailable"));
+  it("shows a missing plan as not found", async () => {
+    mocks.getPlannerExperience.mockRejectedValue(new ApplicationError("NOT_FOUND", "Unavailable"));
     await expect(open()).rejects.toThrow("not found");
   });
 

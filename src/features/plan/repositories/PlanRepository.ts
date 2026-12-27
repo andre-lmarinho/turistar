@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SupabaseError } from "@/lib/errors";
 import type { Database } from "@/supabase/types";
 
-import type { NewTrip, TripChanges } from "../types";
+import type { NewTrip, TripChanges, UserPlannerSummary } from "../types";
 
 type PlanIdentity = {
   id: string;
@@ -13,25 +13,18 @@ type PlanIdentity = {
 };
 
 type PlanRecord = PlanIdentity & {
-  title: string | null;
-  destination: string | null;
+  title: string;
+  destination: string;
   description: string | null;
   currency: string;
-  startDate: string | null;
-  endDate: string | null;
   latitude: number | null;
   longitude: number | null;
   members: { userId: string; tier: Database["public"]["Enums"]["plan_member_tier"] }[];
 };
 
-type PlanSummaryRecord = {
-  id: string;
-  title: string | null;
-  destination: string | null;
+type PlanSummaryRecord = UserPlannerSummary & {
+  title: string;
   country: string | null;
-  startDate: string | null;
-  endDate: string | null;
-  coverImage: string | null;
   activityCount: number;
 };
 
@@ -56,7 +49,7 @@ export class PlanRepository {
     const { data, error } = await this.client
       .from("plans")
       .select(
-        "id, title, user_id, start_date, end_date, destination_name, description, currency, latitude, longitude, plan_members!left(user_id, tier)"
+        "id, title, user_id, destination_name, description, currency, latitude, longitude, plan_members!plan_members_plan_id_fkey(user_id, tier)"
       )
       .eq(column, value)
       .maybeSingle();
@@ -73,8 +66,6 @@ export class PlanRepository {
         destination: data.destination_name,
         description: data.description,
         currency: data.currency,
-        startDate: data.start_date,
-        endDate: data.end_date,
         latitude: data.latitude,
         longitude: data.longitude,
         members: data.plan_members.map((member) => ({ userId: member.user_id, tier: member.tier })),
@@ -100,7 +91,6 @@ export class PlanRepository {
   }
 
   async createPlan(
-    userId: string,
     { title, destination, startDate, endDate }: NewTrip,
     currency: string,
     coverImage?: string
@@ -114,13 +104,12 @@ export class PlanRepository {
         _dest_country: destination.country,
         _start_date: startDate,
         _end_date: endDate,
-        _user_id: userId,
         _cover_image: coverImage,
         _currency: currency,
       })
       .single();
 
-    if (error) throw new SupabaseError({ operation: "createPlan", identifiers: { userId }, error });
+    if (error) throw new SupabaseError({ operation: "createPlan", error });
 
     return data.result_plan_id;
   }

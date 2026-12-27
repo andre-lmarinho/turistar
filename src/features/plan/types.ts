@@ -43,10 +43,9 @@ export type TripChanges = z.infer<typeof TripChangesSchema>;
 
 export type UserPlannerSummary = {
   id: string;
-  title: string;
-  destination: string | null;
-  startDate: string | null;
-  endDate: string | null;
+  destination: string;
+  startDate: string;
+  endDate: string;
   coverImage: string | null;
 };
 

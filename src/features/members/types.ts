@@ -26,9 +26,9 @@ export type PlanInvite = {
   /** Set when the viewer is already in the trip. */
   joinedPlanId: string | null;
   title: string;
-  destination: string | null;
-  startDate: string | null;
-  endDate: string | null;
+  destination: string;
+  startDate: string;
+  endDate: string;
   coordinates: Coordinates | null;
   coverImage: string | null;
   inviterName: string | null;
