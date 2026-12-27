@@ -11,7 +11,8 @@ import { Button } from "@/ui/components/button";
 interface DashboardViewProps {
   plans: UserPlannerSummary[];
   destinations: UserDestination[];
-  today: Date;
+  /** A day ID, in the time zone of the traveler. */
+  today: string;
 }
 
 export async function DashboardView({ plans, destinations, today }: DashboardViewProps) {

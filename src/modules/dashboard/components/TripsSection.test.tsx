@@ -26,7 +26,7 @@ it("shows the destination, the dates and the state of the trips", () => {
       { ...plan, id: "paris", destination: "Paris", startDate: "2026-09-06", endDate: "2026-09-20" },
       { ...plan, id: "porto", destination: "Porto", startDate: "2026-10-01", endDate: "2026-10-03" },
     ],
-    new Date(2026, 8, 6)
+    "2026-09-06"
   );
   render(<TripsSection id="next" title="Next trips" trips={next} />);
 

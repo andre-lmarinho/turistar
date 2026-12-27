@@ -4,7 +4,7 @@ import type { UserPlannerSummary } from "@/features/plan/types";
 
 import { arrangeTrips, buildCountrySummaries } from "./dashboardModel";
 
-const today = new Date(2026, 8, 6);
+const today = "2026-09-06";
 
 function trip(id: string, startDate: string, endDate: string): UserPlannerSummary {
   return { id, destination: id, startDate, endDate, coverImage: null };

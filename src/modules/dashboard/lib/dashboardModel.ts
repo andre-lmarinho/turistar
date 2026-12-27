@@ -1,11 +1,9 @@
-import { differenceInCalendarDays, parseISO, startOfToday } from "date-fns";
+import { differenceInCalendarDays, parseISO } from "date-fns";
 
 import type { UserDestination, UserPlannerSummary } from "@/features/plan/types";
 
 export type DashboardTrip = {
   plan: UserPlannerSummary;
-  start: Date;
-  end: Date;
   dayCount: number;
   /** Which day of the trip is today. Zero or less before the trip. */
   currentDay: number;
@@ -18,26 +16,28 @@ type DashboardTrips = {
   previous: DashboardTrip[];
 };
 
-function toDashboardTrip(plan: UserPlannerSummary, today: Date): DashboardTrip {
-  const start = parseISO(plan.startDate);
-  const end = parseISO(plan.endDate);
+function toDashboardTrip(plan: UserPlannerSummary, today: string): DashboardTrip {
+  const { startDate, endDate } = plan;
   return {
     plan,
-    start,
-    end,
-    dayCount: differenceInCalendarDays(end, start) + 1,
-    currentDay: differenceInCalendarDays(today, start) + 1,
-    inProgress: start <= today && today <= end,
+    dayCount: differenceInCalendarDays(parseISO(endDate), parseISO(startDate)) + 1,
+    currentDay: differenceInCalendarDays(parseISO(today), parseISO(startDate)) + 1,
+    inProgress: startDate <= today && today <= endDate,
   };
 }
 
-/** Puts each trip in one place: the highlighted card, the next trips or the previous trips. */
-export function arrangeTrips(plans: UserPlannerSummary[], today = startOfToday()): DashboardTrips {
+/**
+ * Puts each trip in one place: the highlighted card, the next trips or the previous trips.
+ * `today` and the dates of a trip are day IDs (YYYY-MM-DD), so their text order is their date order.
+ */
+export function arrangeTrips(plans: UserPlannerSummary[], today: string): DashboardTrips {
   const trips = plans.map((plan) => toDashboardTrip(plan, today));
   const [highlighted = null, ...next] = trips
-    .filter(({ end }) => end >= today)
-    .sort((a, b) => Number(a.start) - Number(b.start));
-  const previous = trips.filter(({ end }) => end < today).sort((a, b) => Number(b.end) - Number(a.end));
+    .filter(({ plan }) => plan.endDate >= today)
+    .sort((a, b) => a.plan.startDate.localeCompare(b.plan.startDate));
+  const previous = trips
+    .filter(({ plan }) => plan.endDate < today)
+    .sort((a, b) => b.plan.endDate.localeCompare(a.plan.endDate));
 
   return { highlighted, next, previous };
 }

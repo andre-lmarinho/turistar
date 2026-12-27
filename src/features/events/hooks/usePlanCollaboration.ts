@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { toDayId } from "@/features/activity/lib/dayOperations";
+import { todayId } from "@/features/activity/lib/dayOperations";
 import type { Itinerary } from "@/features/activity/types";
 import { useTRPC } from "@/trpc/client";
 import {
@@ -82,7 +82,7 @@ function restoreCopy(session: Session, key: string) {
 
 /** Keeps a copy of a trip in progress, to read it without internet, and of edits that are not saved yet. */
 function saveCopy({ queue: { confirmed, pending }, syncedAt }: Session, key: string) {
-  const today = toDayId(new Date());
+  const today = todayId();
   const needsCopy = pending.length > 0 || confirmed.days.some(({ id }) => id === today);
   writeLocalCopy(key, needsCopy ? { confirmed, pending, syncedAt } : null);
 }

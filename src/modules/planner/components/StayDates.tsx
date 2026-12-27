@@ -3,10 +3,9 @@
 import { useFormatter, useTranslations } from "next-intl";
 
 import { addNights, nightsBetween } from "@/features/activity/lib/stays";
+import { formatTripDay } from "@/features/activity/lib/tripDay";
 import type { DayPlan } from "@/features/activity/types";
 import { Input, labelStyles, Select } from "@/ui/components/inputs";
-
-import { formatTripDay } from "../lib/tripDay";
 
 type StayDatesProps = {
   days: DayPlan[];
