@@ -38,7 +38,7 @@ export function Select({
   ...rootProps
 }: SelectProps) {
   return (
-    <BaseSelect.Root {...rootProps} items={options}>
+    <BaseSelect.Root {...rootProps}>
       {label ? <BaseSelect.Label render={<Label />}>{label}</BaseSelect.Label> : null}
       <BaseSelect.Trigger
         {...triggerProps}
@@ -51,9 +51,9 @@ export function Select({
         {leadingIcon}
         <BaseSelect.Value
           className="min-w-0 truncate"
-          placeholder={placeholder}
-          lang={options.find(({ value }) => value === rootProps.value)?.lang}
-        />
+          lang={options.find(({ value }) => value === rootProps.value)?.lang}>
+          {(value) => options.find((option) => option.value === value)?.label ?? placeholder}
+        </BaseSelect.Value>
         <BaseSelect.Icon>{endAdornment ?? <ChevronDown aria-hidden="true" />}</BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>

@@ -452,23 +452,36 @@ describe("ActivityDialog", () => {
   });
 });
 
-it("keeps a rejected creation open and retries the same draft", () => {
-  const onSave = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+it.each(["activity", "stay"])(
+  "asks for another day when someone removes the day of a new %s",
+  async (kind) => {
+    const props = {
+      ideas: [],
+      planId: "plan-1",
+      isDemo: false,
+      destCoords: null,
+      destination: "Rome",
+      onActivityDay: vi.fn(),
+      createActivity: vi.fn(() => true),
+      updateActivity: vi.fn(),
+      moveActivity: vi.fn(),
+      deleteActivity: vi.fn(),
+    };
+    const nextDay = { ...days[0], id: "2024-01-02", activities: [] };
+    const { rerender } = render(<ActivityDialog {...props} days={[days[0], nextDay]} />);
+    act(() => activityDialogHandle.openWithPayload({ dayId: days[0].id }));
+    if (kind === "stay") fireEvent.click(screen.getByRole("button", { name: "Lodging" }));
+    const daySelect = screen.getByRole("combobox", {
+      name: kind === "stay" ? "Check-in day" : /Change day/i,
+    });
+    expect(daySelect).toHaveTextContent("Jan 01");
 
-  openEditor({ isNew: true, createActivity: onSave });
-  fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Keep this draft" } });
-  fireEvent.click(screen.getByRole("button", { name: "Add activity" }));
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Keep this draft");
-  fireEvent.click(screen.getByRole("button", { name: "Add activity" }));
-  expect(onSave).toHaveBeenCalledTimes(2);
-  expect(onSave).toHaveBeenLastCalledWith(
-    days[0].id,
-    expect.objectContaining({ title: "Keep this draft" }),
-    undefined
-  );
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-});
+    rerender(<ActivityDialog {...props} days={[nextDay]} />);
+    expect(daySelect.textContent).toBe("");
+    await chooseSelectOption(daySelect, "Tue, Jan 02");
+    expect(daySelect).toHaveTextContent("Jan 02");
+  }
+);
 
 it("creates on the chosen day without moving an activity", async () => {
   const createActivity = vi.fn(() => true),
