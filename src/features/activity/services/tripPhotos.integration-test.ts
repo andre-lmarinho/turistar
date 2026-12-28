@@ -78,7 +78,7 @@ it("keeps the file of an activity that goes back to the ideas", async () => {
   await addActivity("a", photo);
   await append({
     type: "activity.moved",
-    payload: { activityId: "a", fromDayId: "2026-10-01", toDayId: IDEAS_ID, position: "1024" },
+    payload: { activityId: "a", toDayId: IDEAS_ID, position: "1024" },
   });
   expect(await files()).toEqual([photo]);
   await append({ type: "activity.deleted", payload: { activityId: "a" } });

@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { mockTRPC } from "@tests/utils/trpc";
 import { vi } from "vitest";
 
-import { formatDay } from "@/features/activity/lib/dayOperations";
+import { toDayId } from "@/features/activity/lib/dayOperations";
 import type { DayPlan } from "@/features/activity/types";
 import type { EventInsert, EventRecord, PlanOperation, Snapshot } from "@/features/events/types";
 import { type OpenedPlan, usePlanCollaboration } from "./usePlanCollaboration";
@@ -31,7 +31,6 @@ vi.mock("@/features/events/services/eventsRealtimeClient", () => ({ subscribeToE
 
 const day: DayPlan = {
   id: "2026-09-10",
-  label: "Day 1",
   position: "1024",
   activities: [{ id: "a1", title: "Breakfast", position: "1024" }],
 };
@@ -381,7 +380,7 @@ it("keeps queued edits when fetched history contains a missing version", async (
 });
 
 describe("the copy on this device", () => {
-  const today = formatDay(new Date()).id;
+  const today = toDayId(new Date());
   const tripToday = [{ ...day, id: today }];
   const copies = () => Object.keys(window.localStorage);
 

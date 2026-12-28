@@ -40,7 +40,7 @@ it.each([
 
 it("adds activity budgets and expense entries by category", () => {
   const totals = sumCategoryTotals(
-    [{ id: "day-1", label: "Day 1", activities: [{ id: "activity-1", title: "Museum", budget: 40 }] }],
+    [{ id: "day-1", activities: [{ id: "activity-1", title: "Museum", budget: 40 }] }],
     [{ id: "entry-1", description: "Taxi", category: "transport", amount: 20 }]
   );
 
@@ -54,6 +54,6 @@ it("counts a stay as lodging, and a flight as transport", () => {
     { id: "hotel", title: "Hotel", budget: 300, nights: 2 },
     { id: "flight", title: "Flight", budget: 150, transport: "flight" },
   ];
-  const totals = sumCategoryTotals([{ id: "2027-04-10", label: "", activities }], []);
+  const totals = sumCategoryTotals([{ id: "2027-04-10", activities }], []);
   expect(totals).toMatchObject({ lodging: 300, transport: 150, activities: 0 });
 });

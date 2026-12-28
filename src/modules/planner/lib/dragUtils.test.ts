@@ -3,9 +3,9 @@ import type { DayPlan } from "@/features/activity/types";
 import { getActivityDestination } from "./dragUtils";
 
 const days: DayPlan[] = [
-  { id: "1", label: "Day 1", activities: ["a", "b", "c"].map((id) => ({ id, title: id })) },
-  { id: "2", label: "Day 2", activities: [{ id: "d", title: "d" }] },
-  { id: "3", label: "Day 3", activities: [] },
+  { id: "1", activities: ["a", "b", "c"].map((id) => ({ id, title: id })) },
+  { id: "2", activities: [{ id: "d", title: "d" }] },
+  { id: "3", activities: [] },
 ];
 
 it.each([

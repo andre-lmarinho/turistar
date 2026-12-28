@@ -68,7 +68,6 @@ describe("FitAllMarkers effect", () => {
   const buildDays = ([lat, lng]: [number, number]): DayPlan[] => [
     {
       id: "d1",
-      label: "Day 1",
       activities: [{ ...baseActivity, latitude: lat, longitude: lng }],
     },
   ];
@@ -101,7 +100,7 @@ describe("Map tiles", () => {
 
 describe("Map center", () => {
   it("uses provided center coordinates when no activities", () => {
-    const days: DayPlan[] = [{ id: "d1", label: "Day 1", activities: [] }];
+    const days: DayPlan[] = [{ id: "d1", activities: [] }];
 
     renderMapView(days, { latitude: 5, longitude: 6 });
     expect(shared.containerProps?.center).toEqual([5, 6]);
@@ -113,7 +112,6 @@ describe("map render integration", () => {
     const days: DayPlan[] = [
       {
         id: "d1",
-        label: "Day 1",
         activities: [{ id: "a1", title: "Walk", latitude: 1, longitude: 1 }],
       },
     ];
@@ -130,7 +128,7 @@ describe("map render integration", () => {
     panel.id = "panel";
     Object.defineProperties(panel, { offsetLeft: { value: 12 }, offsetWidth: { value: 300 } });
     document.body.append(panel);
-    const day = { id: "d1", label: "", activities: [{ id: "a1", title: "A", latitude: 1, longitude: 1 }] };
+    const day = { id: "d1", activities: [{ id: "a1", title: "A", latitude: 1, longitude: 1 }] };
     render(<MapView days={[day]} destCoords={null} coveredById="panel" />);
     expect(shared.map.fitBounds).toHaveBeenCalledWith(
       {},
@@ -155,22 +153,14 @@ describe("map render integration", () => {
 
 it("loads the map of an invite with its token, and does not offer to open its places", () => {
   const activity = { id: "a1", title: "A1", latitude: 1, longitude: 1 };
-  render(
-    <MapView
-      days={[{ id: "d1", label: "Day 1", activities: [activity] }]}
-      destCoords={null}
-      inviteToken="token-1"
-    />
-  );
+  render(<MapView days={[{ id: "d1", activities: [activity] }]} destCoords={null} inviteToken="token-1" />);
   expect(shared.tileUrl).toMatch(/\.png\?invite=token-1$/);
   expect(shared.markers).toHaveLength(1);
   expect(shared.markers[0].eventHandlers).toBeUndefined();
 });
 
 describe("ideas", () => {
-  const days = [
-    { id: "d1", label: "", activities: [{ id: "a1", title: "Museum", latitude: 1, longitude: 1 }] },
-  ];
+  const days = [{ id: "d1", activities: [{ id: "a1", title: "Museum", latitude: 1, longitude: 1 }] }];
   const ideas = [
     { id: "i1", title: "Park", latitude: 2, longitude: 2 },
     { id: "i2", title: "Nap" },
@@ -203,7 +193,7 @@ describe("ideas", () => {
 });
 
 it("shows a stay on each of its days, and never as a numbered activity", () => {
-  const days = ["2027-04-10", "2027-04-11", "2027-04-12"].map((id) => ({ id, label: "", activities: [] }));
+  const days = ["2027-04-10", "2027-04-11", "2027-04-12"].map((id) => ({ id, activities: [] }));
   const stays = [
     {
       activity: { id: "hotel", title: "Hotel", latitude: 3, longitude: 3, nights: 1 },

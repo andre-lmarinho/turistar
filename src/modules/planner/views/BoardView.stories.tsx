@@ -44,7 +44,6 @@ export const LongTrip: Story = {
   args: {
     days: Array.from({ length: 10 }, (_, index) => ({
       id: `2026-11-${String(index + 7).padStart(2, "0")}`,
-      label: `Day ${index + 1}`,
       activities: [{ id: `walk-${index}`, title: `City walk ${index + 1}` }],
     })),
   },

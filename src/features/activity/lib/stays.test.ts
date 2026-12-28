@@ -4,7 +4,7 @@ import type { Activity, DayPlan } from "../types";
 import { addNights, nextStay, nightsBetween, splitStays, staysOn } from "./stays";
 
 const trip = (...lists: Activity[][]): DayPlan[] =>
-  lists.map((activities, index) => ({ id: `2027-03-${27 + index}`, label: "", activities }));
+  lists.map((activities, index) => ({ id: `2027-03-${27 + index}`, activities }));
 const stay = (id: string, nights: number): Activity => ({ id, title: id, nights });
 const museum: Activity = { id: "museum", title: "Museum" };
 

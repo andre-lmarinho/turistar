@@ -1,7 +1,8 @@
-import { addDays, differenceInCalendarDays, formatISO, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, parseISO } from "date-fns";
 
 import type { Activity, DayPlan } from "../types";
 import { activityKind } from "./activityKind";
+import { toDayId } from "./dayOperations";
 
 /** Where people sleep. `checkIn` and `checkOut` are days (YYYY-MM-DD), and `checkOut` can be after the trip. */
 export type Stay = { activity: Activity; checkIn: string; checkOut: string };
@@ -10,7 +11,7 @@ export const isStay = (activity: Activity): activity is Activity & { nights: num
   activityKind(activity) === "stay";
 
 export function addNights(checkIn: string, nights: number): string {
-  return formatISO(addDays(parseISO(checkIn), nights), { representation: "date" });
+  return toDayId(addDays(parseISO(checkIn), nights));
 }
 
 /** A stay has at least one night. */

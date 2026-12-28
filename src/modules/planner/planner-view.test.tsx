@@ -3,7 +3,7 @@ import { chooseSelectOption } from "@tests/utils/select";
 import { mockTRPC } from "@tests/utils/trpc";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
-import { formatDay } from "@/features/activity/lib/dayOperations";
+import { toDayId } from "@/features/activity/lib/dayOperations";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/types";
 import { Toaster, toast } from "@/ui/components/overlays";
@@ -79,7 +79,7 @@ beforeEach(() => {
   createActivityMock.mockImplementation((_dayId: string, activity: Activity) =>
     Boolean(activity.title.trim())
   );
-  documentState.days = [{ id: "2026-12-03", label: "Day 1", activities: [] }];
+  documentState.days = [{ id: "2026-12-03", activities: [] }];
   documentState.ideas = [];
   documentState.error = null;
   documentState.hasPendingChanges = false;
@@ -90,8 +90,8 @@ afterEach(() => {
 
 it("keeps the selected itinerary day across view changes when opening a marker from another day", async () => {
   documentState.days = [
-    { id: "2026-12-03", label: "", activities: [{ id: "a", title: "Train" }] },
-    { id: "2026-12-04", label: "", activities: [] },
+    { id: "2026-12-03", activities: [{ id: "a", title: "Train" }] },
+    { id: "2026-12-04", activities: [] },
   ];
   render(<PlannerView experience={experience} />);
   expect(screen.getByTestId("planner-mode-kanban")).toBeInTheDocument();
@@ -111,7 +111,7 @@ it("keeps the selected itinerary day across view changes when opening a marker f
 });
 
 it("shows the budget and the activity costs in the currency of the trip", async () => {
-  documentState.days = [{ id: "2026-12-16", label: "Day", activities: [{ id: "a", title: "Museum" }] }];
+  documentState.days = [{ id: "2026-12-16", activities: [{ id: "a", title: "Museum" }] }];
   render(<PlannerView experience={experience} />);
   expect(screen.getByText("Budget in R$")).toBeInTheDocument();
   act(() => activityDialogHandle.openWithPayload({ activityId: "a" }));
@@ -119,10 +119,10 @@ it("shows the budget and the activity costs in the currency of the trip", async 
 });
 
 it("opens on the current day during the trip until another day is chosen", () => {
-  const today = formatDay(new Date()).id;
+  const today = toDayId(new Date());
   documentState.days = [
-    { id: "2020-01-01", label: "", activities: [{ id: "a", title: "Train" }] },
-    { id: today, label: "", activities: [{ id: "b", title: "Museum" }] },
+    { id: "2020-01-01", activities: [{ id: "a", title: "Train" }] },
+    { id: today, activities: [{ id: "b", title: "Museum" }] },
   ];
   render(<PlannerView experience={experience} />);
   expect(screen.getByRole("button", { name: /^Today,/ })).toHaveAttribute("aria-pressed", "true");
@@ -134,8 +134,8 @@ it("opens on the current day during the trip until another day is chosen", () =>
 
 it.each(["add", "move"])("shows the new day after the dialog puts an activity there (%s)", async (action) => {
   documentState.days = [
-    { id: "2020-01-01", label: "", activities: [{ id: "a", title: "Train" }] },
-    { id: "2020-01-02", label: "", activities: [] },
+    { id: "2020-01-01", activities: [{ id: "a", title: "Train" }] },
+    { id: "2020-01-02", activities: [] },
   ];
   render(<PlannerView experience={experience} />);
   fireEvent.click(screen.getByRole("button", { name: "Day 1, Jan 1" }));
@@ -159,8 +159,8 @@ it.each(["add", "move"])("shows the new day after the dialog puts an activity th
 
 it("follows an activity to the ideas, which the list of every day does not show", async () => {
   documentState.days = [
-    { id: "2020-01-01", label: "", activities: [{ id: "a", title: "Train" }] },
-    { id: "2020-01-02", label: "", activities: [] },
+    { id: "2020-01-01", activities: [{ id: "a", title: "Train" }] },
+    { id: "2020-01-02", activities: [] },
   ];
   documentState.ideas = [{ id: "b", title: "Museum", budget: 30 }];
   render(<PlannerView experience={experience} />);
@@ -178,7 +178,7 @@ it("follows an activity to the ideas, which the list of every day does not show"
 it("gives the ideas a day with one tap, shows the days, and takes it back with another", async () => {
   const putBack = vi.fn();
   actions.moveAll.mockReturnValue(putBack);
-  documentState.days = [{ id: "2099-12-03", label: "", activities: [{ id: "a", title: "Train" }] }];
+  documentState.days = [{ id: "2099-12-03", activities: [{ id: "a", title: "Train" }] }];
   documentState.ideas = [{ id: "b", title: "Museum" }];
   const view = () => (
     <>
@@ -208,7 +208,7 @@ it("gives the ideas a day with one tap, shows the days, and takes it back with a
 
 it("takes the undo away when the person leaves the trip", async () => {
   actions.moveAll.mockReturnValue(vi.fn());
-  documentState.days = [{ id: "2099-12-03", label: "", activities: [] }];
+  documentState.days = [{ id: "2099-12-03", activities: [] }];
   documentState.ideas = [
     { id: "b", title: "Museum" },
     { id: "c", title: "Park" },

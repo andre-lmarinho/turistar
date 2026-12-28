@@ -19,7 +19,6 @@ const activity: Activity = {
 const days: DayPlan[] = [
   {
     id: "2024-01-01",
-    label: "Day 1",
     activities: [activity],
   },
 ];
@@ -41,7 +40,7 @@ function openEditor({
       isDemo={isDemo}
       days={[
         { ...days[0], activities: [existing, ...others] },
-        { id: "2024-01-02", label: "Day 2", activities: [] },
+        { id: "2024-01-02", activities: [] },
       ]}
       destCoords={null}
       destination="Rome"

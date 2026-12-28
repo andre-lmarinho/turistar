@@ -40,8 +40,6 @@ export type Activity = z.infer<typeof ActivitySchema>;
 export const DayPlanSchema = z.object({
   /** ISO date string (YYYY-MM-DD) */
   id: z.string(),
-  /** Human-readable label, e.g. "Mon, 05 Jul" */
-  label: z.string(),
   position: z.string().optional(),
   activities: z.array(ActivitySchema),
 });

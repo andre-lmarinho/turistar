@@ -31,13 +31,11 @@ export const longActivity: Activity = {
 
 export const populatedDay: DayPlan = {
   id: "2026-12-07",
-  label: "Day 1",
   activities: [activityWithDetails, activityWithoutDetails],
 };
 
 const emptyDay: DayPlan = {
   id: "2026-12-08",
-  label: "Day 2",
   activities: [],
 };
 

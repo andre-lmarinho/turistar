@@ -1,12 +1,9 @@
-import { format, formatISO } from "date-fns";
+import { formatISO } from "date-fns";
 
-import { type ActivityGroup, type DayPlan, IDEAS_ID, type Itinerary } from "../types";
+import { type ActivityGroup, IDEAS_ID, type Itinerary } from "../types";
 
-export function formatDay(date: Date): Pick<DayPlan, "id" | "label"> {
-  return {
-    id: formatISO(date, { representation: "date" }),
-    label: format(date, "EEE, dd MMM"),
-  };
+export function toDayId(date: Date): string {
+  return formatISO(date, { representation: "date" });
 }
 
 export function activityGroups({ days, ideas }: Itinerary): ActivityGroup[] {

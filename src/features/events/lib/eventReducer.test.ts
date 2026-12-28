@@ -11,7 +11,6 @@ const applyEvent = (days: DayPlan[], operation: PlanOperation) =>
 
 const baseDay: DayPlan = {
   id: "day-1",
-  label: "Day 1",
   position: "1024",
   activities: [
     { id: "a-1", title: "Breakfast", position: "1024" },
@@ -41,8 +40,8 @@ describe("eventReducer", () => {
 
   it("inserts created days using numeric ordering", () => {
     const existingDays: DayPlan[] = [
-      { id: "day-early", label: "Arrival", position: "512", activities: [] },
-      { id: "day-late", label: "Departure", position: "2048", activities: [] },
+      { id: "day-early", position: "512", activities: [] },
+      { id: "day-late", position: "2048", activities: [] },
     ];
 
     const createdDayEvent: PlanOperation = {
@@ -50,7 +49,6 @@ describe("eventReducer", () => {
       payload: {
         day: {
           id: "day-mid",
-          label: "City tour",
           position: "1024",
           activities: [],
         },
@@ -64,9 +62,9 @@ describe("eventReducer", () => {
 
   it("reorders days numerically when positions have different digit lengths", () => {
     const existingDays: DayPlan[] = [
-      { id: "day-a", label: "Arrival", position: "512", activities: [] },
-      { id: "day-b", label: "Exploration", position: "1024", activities: [] },
-      { id: "day-c", label: "Departure", position: "2048", activities: [] },
+      { id: "day-a", position: "512", activities: [] },
+      { id: "day-b", position: "1024", activities: [] },
+      { id: "day-c", position: "2048", activities: [] },
     ];
 
     const reorderEvent: PlanOperation = {
@@ -83,22 +81,21 @@ describe("eventReducer", () => {
   });
 });
 
-it("replays a history without mutating the input, even when a move names a stale source", () => {
+it("replays a history without mutating the input", () => {
   const original = structuredClone(baseDay);
   const operations: PlanOperation[] = [
     {
       type: "day.created",
-      payload: { day: { id: "day-2", label: "Day 2", position: "2048", activities: [] } },
+      payload: { day: { id: "day-2", position: "2048", activities: [] } },
     },
     { type: "activity.updated", payload: { activityId: "a-1", patch: { description: "Local note" } } },
     {
       type: "activity.moved",
-      payload: { activityId: "a-1", fromDayId: "day-1", toDayId: "day-2", position: "1024" },
+      payload: { activityId: "a-1", toDayId: "day-2", position: "1024" },
     },
-    // A concurrent move has made the recorded source stale.
     {
       type: "activity.moved",
-      payload: { activityId: "a-1", fromDayId: "day-1", toDayId: "day-1", position: "4096" },
+      payload: { activityId: "a-1", toDayId: "day-1", position: "4096" },
     },
     { type: "activity.deleted", payload: { activityId: "a-3" } },
   ];
@@ -126,7 +123,7 @@ it("clears coordinates through JSON-safe patches without erasing unrelated field
 it("does not recreate an activity or remove it from its source when a move target is missing", () => {
   const operation: PlanOperation = {
     type: "activity.moved",
-    payload: { activityId: "a-1", fromDayId: "day-1", toDayId: "deleted-day", position: "1024" },
+    payload: { activityId: "a-1", toDayId: "deleted-day", position: "1024" },
   };
   expect(applyEvent([baseDay], operation)).toEqual([baseDay]);
   expect(applyEvent([], operation)).toEqual([]);
@@ -140,7 +137,7 @@ describe("ideas", () => {
     [ideas, days[0].activities].map((list) => list.map((a) => a.id));
   const move = (activityId: string, toDayId: string, position: string): PlanOperation => ({
     type: "activity.moved",
-    payload: { activityId, fromDayId: "anywhere", toDayId, position },
+    payload: { activityId, toDayId, position },
   });
 
   it("adds, edits and deletes an idea without touching the days", () => {
@@ -172,9 +169,8 @@ describe("ideas", () => {
   it("keeps the ideas when the days change", () => {
     const changed = run(
       start,
-      { type: "day.created", payload: { day: { id: "day-2", label: "", position: "2048", activities: [] } } },
+      { type: "day.created", payload: { day: { id: "day-2", position: "2048", activities: [] } } },
       { type: "day.reordered", payload: { dayId: "day-2", position: "1" } },
-      { type: "day.updated", payload: { dayId: "day-2", patch: { label: "Two" } } },
       { type: "day.removed", payload: { dayId: "day-1", moveRemainingTo: "day-2" } }
     );
     expect(changed.days.map(({ id }) => id)).toEqual(["day-2"]);
@@ -198,7 +194,7 @@ describe("votes", () => {
 
     const { days, ideas } = reducer.applyEvent(voted, {
       type: "activity.moved",
-      payload: { activityId: "park", fromDayId: IDEAS_ID, toDayId: "day-1", position: "4096" },
+      payload: { activityId: "park", toDayId: "day-1", position: "4096" },
     });
     expect(ideas).toEqual([]);
     expect(days[0].activities.at(-1)).toMatchObject({ id: "park", votes: { ana: false, bia: true } });

@@ -17,7 +17,6 @@ export const lisbon = { latitude: 38.7223, longitude: -9.1393 };
 export const lisbonDays: DayPlan[] = [
   {
     id: "2026-12-07",
-    label: "Mon, 07 Dec",
     position: "1000",
     activities: [
       {
@@ -43,7 +42,6 @@ export const lisbonDays: DayPlan[] = [
   },
   {
     id: "2026-12-08",
-    label: "Tue, 08 Dec",
     position: "2000",
     activities: [
       {
@@ -58,7 +56,7 @@ export const lisbonDays: DayPlan[] = [
       },
     ],
   },
-  { id: "2026-12-09", label: "Wed, 09 Dec", position: "3000", activities: [] },
+  { id: "2026-12-09", position: "3000", activities: [] },
 ];
 
 export const lisbonIdeas: Activity[] = [

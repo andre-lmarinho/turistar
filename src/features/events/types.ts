@@ -30,7 +30,6 @@ export const PlanOperationSchema = z.discriminatedUnion("type", [
     type: z.literal("activity.moved"),
     payload: z.object({
       activityId: z.string(),
-      fromDayId: z.string(),
       toDayId: z.string(),
       position: z.string(),
     }),
@@ -40,12 +39,8 @@ export const PlanOperationSchema = z.discriminatedUnion("type", [
     payload: z.object({ day: DayPlanSchema.extend({ position: z.string() }) }),
   }),
   z.object({
-    type: z.literal("day.updated"),
-    payload: z.object({ dayId: z.string(), patch: z.strictObject({ label: z.string().optional() }) }),
-  }),
-  z.object({
     type: z.literal("day.removed"),
-    payload: z.object({ dayId: z.string(), moveRemainingTo: z.string().optional() }),
+    payload: z.object({ dayId: z.string(), moveRemainingTo: z.string() }),
   }),
   z.object({
     type: z.literal("day.reordered"),

@@ -23,7 +23,6 @@ export const entriesByCategory: Entry[] = CATEGORY_KEYS.map((category, index) =>
 export const daysWithBudget: DayPlan[] = [
   {
     id: "2026-12-07",
-    label: "Day 1",
     activities: [
       { id: "activity-1", title: "Guided city walk", budget: 42.5 },
       { id: "activity-2", title: "Gallery visit", budget: 18 },
@@ -31,7 +30,6 @@ export const daysWithBudget: DayPlan[] = [
   },
   {
     id: "2026-12-08",
-    label: "Day 2",
     activities: [{ id: "activity-3", title: "Cooking class", budget: 75 }],
   },
 ];

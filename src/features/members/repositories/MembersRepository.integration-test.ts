@@ -89,7 +89,6 @@ it("shows a visitor the itinerary without costs or notes", async () => {
         days: [
           {
             id: "2026-10-01",
-            label: "Day",
             activities: [{ ...activity, budget: 80, description: "Booking 1234", address: null }],
           },
         ],
@@ -100,7 +99,7 @@ it("shows a visitor the itinerary without costs or notes", async () => {
 
   const invite = await new MembersRepository(anonymous).fetchInvite(token);
   expect(invite).toMatchObject({ joinedPlanId: null, title: "Integration test" });
-  expect(invite?.days).toEqual([{ id: "2026-10-01", label: "Day", activities: [activity] }]);
+  expect(invite?.days).toEqual([{ id: "2026-10-01", activities: [activity] }]);
 
   const plans = await anonymous.from("plans").select("id").eq("id", planId);
   expect(plans.data ?? []).toEqual([]);

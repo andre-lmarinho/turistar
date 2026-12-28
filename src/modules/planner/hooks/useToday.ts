@@ -2,10 +2,10 @@
 
 import { format } from "date-fns";
 
-import { formatDay } from "@/features/activity/lib/dayOperations";
+import { toDayId } from "@/features/activity/lib/dayOperations";
 import { useBrowserValue } from "@/ui/utils/useBrowserValue";
 
-const readToday = () => formatDay(new Date()).id;
+const readToday = () => toDayId(new Date());
 const readNow = () => format(new Date(), "yyyy-MM-dd'T'HH:mm");
 
 // Reads more often than the minute changes, because a phone stops the timer while it is locked.

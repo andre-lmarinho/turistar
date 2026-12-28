@@ -41,7 +41,7 @@ function Harness({
       </ExpenseDialogTrigger>
       <ExpenseDialog
         ledger={ledger}
-        days={["2026-12-07", "2026-12-08"].map((id) => ({ id, label: id, activities: [] }))}
+        days={["2026-12-07", "2026-12-08"].map((id) => ({ id, activities: [] }))}
       />
     </>
   );

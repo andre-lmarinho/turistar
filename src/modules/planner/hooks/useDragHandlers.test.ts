@@ -6,7 +6,6 @@ import { useDragHandlers } from "./useDragHandlers";
 
 const createMockDay = (id: string, activities: string[]): DayPlan => ({
   id,
-  label: `Day ${id}`,
   position: "1024",
   activities: activities.map((aid, index) => ({
     id: aid,
