@@ -4,18 +4,17 @@ import { useTranslations } from "next-intl";
 
 import { type Activity, IDEAS_ID, type Itinerary } from "@/features/activity/types";
 import type { ActivityDestination, ActivityMove } from "@/features/events/lib/planOperations";
+import { ActivityList } from "@/modules/planner/components/ActivityDrag/ActivityDrag";
+import { MemberAvatars } from "@/modules/planner/components/MemberAvatars";
+import { PlanSection } from "@/modules/planner/components/PlanSection";
+import { useGroupOptions } from "@/modules/planner/hooks/useGroupOptions";
+import { useNow } from "@/modules/planner/hooks/useToday";
+import type { Voting } from "@/modules/planner/hooks/useVoting";
 import { Button, IconButton } from "@/ui/components/button";
 import { Lightbulb } from "@/ui/components/display";
 import { Select } from "@/ui/components/inputs";
 import { toast } from "@/ui/components/overlays";
-
-import { useGroupOptions } from "../hooks/useGroupOptions";
-import { useNow } from "../hooks/useToday";
-import type { Voting } from "../hooks/useVoting";
-import { planIdeas } from "../lib/planIdeas";
-import { ActivityList } from "./ActivityDrag";
-import { PlanSection } from "./DayCard";
-import { MemberAvatars } from "./MemberAvatars";
+import { planIdeas } from "./planIdeas";
 
 type IdeasSectionProps = Itinerary & {
   /** The only list in view, so adding to it is the main action. */
@@ -26,7 +25,6 @@ type IdeasSectionProps = Itinerary & {
   onIdeasPlan: (moves: ActivityMove[]) => void;
 };
 
-/** Activities that wait for a day. */
 export function IdeasSection({
   days,
   ideas,

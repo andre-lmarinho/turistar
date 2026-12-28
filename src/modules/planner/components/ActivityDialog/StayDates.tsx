@@ -18,7 +18,6 @@ type StayDatesProps = {
   onBlur: () => void;
 };
 
-/** When a stay starts and ends. Changing one end keeps the other one where it is. */
 export function StayDates({
   days,
   checkIn,

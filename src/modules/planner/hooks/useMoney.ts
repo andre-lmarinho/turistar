@@ -1,7 +1,7 @@
 import { useLocale } from "next-intl";
 import { createContext, useContext, useMemo } from "react";
 
-import { moneyFormat } from "../lib/currency";
+import { moneyFormat } from "@/modules/planner/lib/currency";
 
 export const TripCurrency = createContext("USD");
 

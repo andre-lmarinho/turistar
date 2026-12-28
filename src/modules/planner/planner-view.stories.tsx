@@ -5,8 +5,8 @@ import type { Snapshot } from "@/features/events/types";
 import type { PlannerExperience } from "@/features/plan/types";
 import { supabase } from "@/supabase/client";
 import { PlannerView } from "./planner-view";
+import { lisbon, lisbonDays } from "./stories.fixtures";
 import { entriesByCategory } from "./views/BudgetView/stories.fixtures";
-import { lisbon, lisbonDays } from "./views/stories.fixtures";
 
 const experience: PlannerExperience = {
   planId: "storybook-lisbon",

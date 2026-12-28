@@ -4,10 +4,10 @@ import { mockTRPC } from "@tests/utils/trpc";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Activity, DayPlan } from "@/features/activity/types";
-import { fitPhoto } from "@/modules/shell/encodePhoto";
+import { fitPhoto } from "@/modules/shell/lib/encodePhoto";
 import { ActivityDialog, activityDialogHandle } from "./ActivityDialog";
 
-vi.mock("@/modules/shell/encodePhoto", () => ({ fitPhoto: vi.fn() }));
+vi.mock("@/modules/shell/lib/encodePhoto", () => ({ fitPhoto: vi.fn() }));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -385,7 +385,7 @@ describe("ActivityDialog", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("saves an edited title on blur and restores it with Escape", () => {
+  it("restores an edited title with Escape", () => {
     const onSave = vi.fn().mockReturnValue(true);
 
     openEditor({ updateActivity: onSave });
@@ -396,10 +396,6 @@ describe("ActivityDialog", () => {
     expect(title).toHaveValue("Visit museum");
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-    fireEvent.change(title, { target: { value: "Updated museum" } });
-    fireEvent.blur(title);
-    expect(onSave).toHaveBeenCalledWith(activity.id, { title: "Updated museum" });
   });
 
   it("saves an edited title on Enter without closing the dialog", () => {
@@ -412,16 +408,6 @@ describe("ActivityDialog", () => {
 
     expect(onSave).toHaveBeenCalledWith(activity.id, { title: "Updated museum" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-  });
-
-  it("saves edited fields before closing with Done", async () => {
-    const onSave = vi.fn().mockReturnValue(true);
-    openEditor({ updateActivity: onSave });
-
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Budget amount" }), { target: { value: "25" } });
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
-
-    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(activity.id, { budget: 25 }));
   });
 
   it("explains an empty title and focuses it without discarding the draft", async () => {

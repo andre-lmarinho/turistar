@@ -5,9 +5,15 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { toDayId } from "@/features/activity/lib/dayOperations";
 import { IDEAS_ID } from "@/features/activity/types";
-
+import {
+  emptyDays,
+  lisbon,
+  lisbonDays,
+  lisbonIdeas,
+  lisbonStays,
+  useStoryDays,
+} from "@/modules/planner/stories.fixtures";
 import { MapView } from "./MapView";
-import { emptyDays, lisbon, lisbonDays, lisbonIdeas, lisbonStays, useStoryDays } from "./stories.fixtures";
 import { ITINERARY_PANEL_ID, TripView } from "./TripView";
 
 function TripViewStory(args: ComponentProps<typeof TripView>) {

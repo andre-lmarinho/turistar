@@ -4,12 +4,12 @@ import { useFormatter, useTranslations } from "next-intl";
 import { formatTripDay } from "@/features/activity/lib/tripDay";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { CategoryKey, Entry } from "@/features/budget/types";
-import { ActivityDialogTrigger } from "@/modules/planner/components/ActivityDialog";
+import { ActivityDialogTrigger } from "@/modules/planner/components/ActivityDialog/ActivityDialog";
+import { useMoney } from "@/modules/planner/hooks/useMoney";
+import { CATEGORY_META } from "@/modules/planner/views/BudgetView/lib/categoryPresentation";
+import { activityCategory } from "@/modules/planner/views/BudgetView/lib/money";
 import { Button } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
-import { useMoney } from "../../../hooks/useMoney";
-import { CATEGORY_META } from "../lib/categoryPresentation";
-import { activityCategory } from "../lib/money";
 import { AmountDisplay } from "./AmountDisplay";
 import { ExpenseDialogTrigger } from "./ExpenseDialog";
 

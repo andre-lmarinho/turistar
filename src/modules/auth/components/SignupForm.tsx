@@ -13,7 +13,7 @@ import { MIN_PASSWORD_LENGTH, validPassword } from "@/features/auth/lib/validPas
 import { registerWithPassword } from "@/features/auth/services/registerWithPassword";
 import { normalizeUsername, validUsername } from "@/features/profile/lib/validUsername";
 import { buildLoginHref, DEMO_PATH, HOME_PATH, PRIVACY_PATH, TERMS_PATH } from "@/lib/urls/paths";
-import { LanguageSelect } from "@/modules/shell/LanguageSelect";
+import { LanguageSelect } from "@/modules/shell/components/LanguageSelect";
 import { useTRPC } from "@/trpc/client";
 import { Button, buttonStyles } from "@/ui/components/button";
 import { Logo, Plane } from "@/ui/components/display";

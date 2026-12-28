@@ -1,6 +1,6 @@
 "use client";
 
-import { useMoney } from "../../../hooks/useMoney";
+import { useMoney } from "@/modules/planner/hooks/useMoney";
 
 interface AmountDisplayProps {
   value: number;

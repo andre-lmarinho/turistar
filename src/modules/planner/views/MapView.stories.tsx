@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
-
+import { emptyDays, lisbon, lisbonDays } from "@/modules/planner/stories.fixtures";
 import { MapView } from "./MapView";
-import { emptyDays, lisbon, lisbonDays } from "./stories.fixtures";
 
 /** The map background is plain here: its images come from the app server, which Storybook does not run. */
 const meta = {

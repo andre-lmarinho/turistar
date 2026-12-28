@@ -5,14 +5,11 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { buildLoginHref } from "@/lib/urls/paths";
-import {
-  type Account,
-  AccountSettingsDialog,
-} from "@/modules/shell/AccountSettingsDialog/AccountSettingsDialog";
-import { signOut } from "@/modules/shell/signOut";
+import { signOut } from "@/modules/shell/lib/signOut";
 import { Button } from "@/ui/components/button";
 import { Avatar } from "@/ui/components/display";
 import { Popover, PopoverContent, PopoverTriggerButton, Tooltip } from "@/ui/components/overlays";
+import { type Account, AccountSettingsDialog } from "./AccountSettingsDialog/AccountSettingsDialog";
 
 export function AvatarMenu(account: Account) {
   const { displayName, photoUrl } = account;

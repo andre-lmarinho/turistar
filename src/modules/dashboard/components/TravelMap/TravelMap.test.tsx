@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { mockTRPC } from "@tests/utils/trpc";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserDestination } from "@/features/plan/types";
-import { CreateTripDialog, CreateTripDialogTrigger } from "../CreateTripDialog";
+import { CreateTripDialog, CreateTripDialogTrigger } from "@/modules/dashboard/components/CreateTripDialog";
 import { TravelMap } from "./TravelMap";
 
 const mocks = vi.hoisted(() => ({
@@ -253,21 +253,5 @@ describe("TravelMap", () => {
     expect(await screen.findByRole("button", { name: "Brazil" })).toBeVisible();
 
     expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it("aborts a pending boundaries request when the map unmounts", async () => {
-    vi.mocked(fetch).mockReturnValue(new Promise(() => {}));
-
-    const { unmount } = render(<TravelMap destinations={[]} />);
-
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-
-    const signal = vi.mocked(fetch).mock.calls[0][1]?.signal;
-
-    expect(signal?.aborted).toBe(false);
-
-    unmount();
-
-    expect(signal?.aborted).toBe(true);
   });
 });

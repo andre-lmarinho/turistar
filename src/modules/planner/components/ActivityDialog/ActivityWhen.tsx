@@ -5,9 +5,9 @@ import { useFormatter, useTranslations } from "next-intl";
 import { getActivityDuration, getActivityEndTime } from "@/features/activity/lib/schedule";
 import { formatTripDay } from "@/features/activity/lib/tripDay";
 import { type DayPlan, IDEAS_ID } from "@/features/activity/types";
+import { useGroupOptions } from "@/modules/planner/hooks/useGroupOptions";
 import { ArrowRight } from "@/ui/components/display";
 import { Input, labelStyles, Select } from "@/ui/components/inputs";
-import { useGroupOptions } from "../hooks/useGroupOptions";
 
 type ActivityWhenProps = {
   days: DayPlan[];
@@ -22,7 +22,6 @@ type ActivityWhenProps = {
   onBlur: () => void;
 };
 
-/** The day of an activity, when it starts and when it ends. */
 export function ActivityWhen({
   days,
   dayId,

@@ -1,9 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { ComponentProps } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-
+import {
+  emptyDays,
+  lisbonDays,
+  lisbonIdeas,
+  lisbonStays,
+  useStoryDays,
+} from "@/modules/planner/stories.fixtures";
 import { BoardView } from "./BoardView";
-import { emptyDays, lisbonDays, lisbonIdeas, lisbonStays, useStoryDays } from "./stories.fixtures";
 
 function BoardViewStory({ days: initialDays, ideas: initialIdeas, stays }: ComponentProps<typeof BoardView>) {
   const { days, ideas, moveActivity, moveActivities } = useStoryDays(initialDays, initialIdeas);

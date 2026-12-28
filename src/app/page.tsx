@@ -6,8 +6,7 @@ import { isOfficialInstance } from "@/lib/env/officialInstance";
 import { readInviteToken, resolveNextPath } from "@/lib/urls/paths";
 import { SITE_URL } from "@/lib/urls/siteUrl";
 
-import { SignupForm } from "@/modules/auth/components/SignupForm";
-import { SignupShowcase } from "@/modules/auth/components/SignupShowcase/SignupShowcase";
+import { SignupView } from "@/modules/auth/signup-view";
 import SeoJsonLd from "@/modules/marketing/components/SeoJsonLd";
 import { createSupabaseServerClient } from "@/supabase/server";
 
@@ -41,17 +40,7 @@ export default async function SignupRoute({ searchParams }: { searchParams: Prom
     <>
       <SeoJsonLd />
 
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="grid min-h-dvh outline-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
-        <SignupForm
-          nextPath={nextPath}
-          isOfficialInstance={isOfficialInstance()}
-          inviteTitle={invite?.title}
-        />
-        <SignupShowcase />
-      </main>
+      <SignupView nextPath={nextPath} isOfficialInstance={isOfficialInstance()} inviteTitle={invite?.title} />
     </>
   );
 }

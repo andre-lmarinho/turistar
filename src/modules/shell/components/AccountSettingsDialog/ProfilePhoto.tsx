@@ -4,12 +4,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { startTransition } from "react";
-
+import { PhotoPicker } from "@/modules/shell/components/PhotoPicker";
+import { squarePhoto } from "@/modules/shell/lib/encodePhoto";
 import { useTRPC } from "@/trpc/client";
 import { Avatar } from "@/ui/components/display";
-
-import { squarePhoto } from "../encodePhoto";
-import { PhotoPicker } from "../PhotoPicker";
 
 type ProfilePhotoProps = { displayName: string | null; photoUrl: string | null };
 

@@ -12,6 +12,8 @@ import { shortPlaceName } from "@/features/search/lib/shortPlaceName";
 import type { Destination } from "@/features/search/types";
 import { coordinatesOf } from "@/lib/coordinates";
 import { HOME_PATH } from "@/lib/urls/paths";
+import type { TripRange } from "@/modules/planner/hooks/usePlannerDocument";
+import { currencyOptions } from "@/modules/planner/lib/currency";
 import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { DateRangePicker, Form, inputStyles, Label, SelectField } from "@/ui/components/inputs";
@@ -24,8 +26,6 @@ import {
   toast,
 } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
-import type { TripRange } from "../hooks/usePlannerDocument";
-import { currencyOptions } from "../lib/currency";
 
 type SettingsValues = { destination: Destination; currency: string; description: string };
 

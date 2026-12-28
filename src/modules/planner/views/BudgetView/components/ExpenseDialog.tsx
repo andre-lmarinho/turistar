@@ -5,6 +5,10 @@ import { useForm } from "react-hook-form";
 import { formatTripDay } from "@/features/activity/lib/tripDay";
 import type { DayPlan } from "@/features/activity/types";
 import { CATEGORY_KEYS, type CategoryKey, type Entry } from "@/features/budget/types";
+import { useMoney } from "@/modules/planner/hooks/useMoney";
+import type { BudgetLedger, ExpenseInput } from "@/modules/planner/views/BudgetView/hooks/useBudgetLedger";
+import { CATEGORY_META } from "@/modules/planner/views/BudgetView/lib/categoryPresentation";
+import { parseAmount } from "@/modules/planner/views/BudgetView/lib/money";
 import { Button } from "@/ui/components/button";
 import { Form, InputField, SelectField } from "@/ui/components/inputs";
 import {
@@ -15,10 +19,6 @@ import {
   DialogHeader,
   toast,
 } from "@/ui/components/overlays";
-import { useMoney } from "../../../hooks/useMoney";
-import type { BudgetLedger, ExpenseInput } from "../hooks/useBudgetLedger";
-import { CATEGORY_META } from "../lib/categoryPresentation";
-import { parseAmount } from "../lib/money";
 
 type DialogLedger = Pick<BudgetLedger, "saveEntry" | "removeEntry" | "isBusy">;
 

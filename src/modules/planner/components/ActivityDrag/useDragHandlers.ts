@@ -6,7 +6,7 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useState } from "react";
 import type { ActivityGroup } from "@/features/activity/types";
 import type { ActivityDestination } from "@/features/events/lib/planOperations";
-import { getActivityDestination } from "../lib/dragUtils";
+import { getActivityDestination } from "./dragUtils";
 
 export function useDragHandlers(
   groups: ActivityGroup[],

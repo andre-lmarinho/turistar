@@ -9,10 +9,9 @@ import { Tooltip as LeafletTooltip, MapContainer, Marker, TileLayer, useMap } fr
 import { isStay, type Stay, staysOn } from "@/features/activity/lib/stays";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import { type Coordinates, coordinatesOf } from "@/lib/coordinates";
+import { activityImage } from "@/modules/planner/lib/activityImage";
 import { IconButton } from "@/ui/components/button";
 import { surfaceStyles } from "@/ui/components/display";
-
-import { activityImage } from "../lib/activityImage";
 import styles from "./MapView.module.css";
 
 const tileAttribution =

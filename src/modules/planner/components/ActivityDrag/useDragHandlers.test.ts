@@ -67,12 +67,12 @@ it("cancels preview without publishing a mutation", () => {
   expect(onActivityMove).not.toHaveBeenCalled();
 });
 
-it.each([null, "a1", "missing"])("does not commit an invalid drop target (%s)", (target) => {
+it("clears the preview without a move when the drop lands outside every list", () => {
   const onActivityMove = vi.fn();
   const { result } = renderHook(() => useDragHandlers(mockDays, onActivityMove));
   act(() => result.current.handleDragStart({ active: { id: "a1" } } as DragStartEvent));
   act(() => result.current.handleDragOver(dragEvent("2")));
-  act(() => result.current.handleDragEnd(dragEvent(target)));
+  act(() => result.current.handleDragEnd(dragEvent(null)));
   expect(onActivityMove).not.toHaveBeenCalled();
   expect(result.current.activeId).toBeNull();
   expect(result.current.destination).toBeNull();

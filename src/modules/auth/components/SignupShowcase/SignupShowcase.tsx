@@ -1,10 +1,8 @@
 import Image, { getImageProps } from "next/image";
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
-
+import { WorldMapTexture } from "@/modules/auth/components/WorldMapTexture";
 import { Check, DollarSign, Kanban, LandPlot, Plane } from "@/ui/components/display";
-
-import { WorldMapTexture } from "../WorldMapTexture";
 import alps from "./media/alps.webp";
 import paris from "./media/paris.webp";
 import venice from "./media/venice.webp";

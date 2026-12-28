@@ -6,12 +6,11 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { Activity } from "@/features/activity/types";
-import { fitPhoto } from "@/modules/shell/encodePhoto";
-import { PhotoPicker } from "@/modules/shell/PhotoPicker";
+import { activityImage } from "@/modules/planner/lib/activityImage";
+import { PhotoPicker } from "@/modules/shell/components/PhotoPicker";
+import { fitPhoto } from "@/modules/shell/lib/encodePhoto";
 import { useTRPC } from "@/trpc/client";
 import { labelStyles } from "@/ui/components/inputs";
-
-import { activityImage } from "../lib/activityImage";
 
 type ActivityPhotoProps = {
   planId: string;

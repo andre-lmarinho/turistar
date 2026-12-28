@@ -3,7 +3,7 @@ import { expect, screen, spyOn, userEvent, waitFor, within } from "storybook/tes
 
 import type { Highlights } from "@/features/search/types";
 
-import { emptyDays, lisbon, useStoryDays } from "../views/stories.fixtures";
+import { emptyDays, lisbon, useStoryDays } from "@/modules/planner/stories.fixtures";
 import { ExploreCard } from "./ExploreCard";
 import { ExploreDialog } from "./ExploreDialog";
 

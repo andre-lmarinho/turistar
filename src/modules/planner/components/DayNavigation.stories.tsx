@@ -3,7 +3,7 @@ import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import type { DayPlan } from "@/features/activity/types";
-import { lisbonDays } from "@/modules/planner/views/stories.fixtures";
+import { lisbonDays } from "@/modules/planner/stories.fixtures";
 import { DayNavigation } from "./DayNavigation";
 
 type StoryArgs = { days: DayPlan[]; ideaCount: number };

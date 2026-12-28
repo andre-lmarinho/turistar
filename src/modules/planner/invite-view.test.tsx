@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({ accept: vi.fn(), push: vi.fn(), refresh: vi.fn
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
-vi.mock("@/modules/shell/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/modules/shell/components/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/supabase/client", () => ({ supabase: { auth: { signOut: mocks.signOut } } }));
 
 const invite: PlanInvite = {

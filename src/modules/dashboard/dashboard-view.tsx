@@ -5,7 +5,7 @@ import { HighlightedTrip } from "@/modules/dashboard/components/HighlightedTrip"
 import { TravelMap } from "@/modules/dashboard/components/TravelMap/TravelMap";
 import { TripsSection } from "@/modules/dashboard/components/TripsSection";
 import { arrangeTrips } from "@/modules/dashboard/lib/dashboardModel";
-import { KeepTrip } from "@/modules/shell/KeepTrip";
+import { KeepTrip } from "@/modules/shell/components/KeepTrip";
 import { Button } from "@/ui/components/button";
 
 interface DashboardViewProps {

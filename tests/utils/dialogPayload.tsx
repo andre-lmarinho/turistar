@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 
-import { activityDialogHandle } from "@/modules/planner/components/ActivityDialog";
+import { activityDialogHandle } from "@/modules/planner/components/ActivityDialog/ActivityDialog";
 import { Dialog } from "@/ui/components/overlays";
 
 /** Stands in for the activity dialog, and shows what it was opened with. */

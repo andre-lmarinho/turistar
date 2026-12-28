@@ -4,11 +4,10 @@ import { routeOf } from "@/features/activity/lib/route";
 import { getActivityEndTime } from "@/features/activity/lib/schedule";
 import type { Activity } from "@/features/activity/types";
 import { PlacePhoto } from "@/features/search/components/PlacePhoto";
+import { activityImage } from "@/modules/planner/lib/activityImage";
+import { TRANSPORT_ICONS } from "@/modules/planner/lib/transportKinds";
 import { cn } from "@/ui/utils/cn";
-import { activityImage } from "../lib/activityImage";
-import { TRANSPORT_ICONS } from "../lib/transportKinds";
 
-/** What a list shows of an activity, in the planner and in an invite. */
 export function ActivityContent({
   activity,
   label,

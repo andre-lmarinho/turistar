@@ -4,9 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { type Activity, type DayPlan, IDEAS_ID } from "@/features/activity/types";
 import type { Highlights } from "@/features/search/types";
+import { useStoryDays } from "@/modules/planner/stories.fixtures";
 import { toast } from "@/ui/components/overlays";
-import { useStoryDays } from "../views/stories.fixtures";
-import { activityDialogHandle } from "./ActivityDialog";
+import { activityDialogHandle } from "./ActivityDialog/ActivityDialog";
 import { ExploreDialog, ExploreDialogTrigger } from "./ExploreDialog";
 
 const at = (latitude: number) => ({ latitude, longitude: 12.4 });
