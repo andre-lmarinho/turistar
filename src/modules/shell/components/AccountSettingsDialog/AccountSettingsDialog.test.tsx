@@ -139,21 +139,7 @@ describe("AccountSettingsDialog", () => {
     expect(username).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("keeps entered values on failure and identifies an occupied username", async () => {
-    mocks.mutateAsync.mockRejectedValue({ data: { code: "CONFLICT" }, message: "Database details" });
-    render(dialog());
-    editProfile();
-    const username = screen.getByLabelText("Username");
-    fireEvent.change(username, { target: { value: "occupied" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("Username already taken.");
-    expect(username).toHaveValue("occupied");
-    expect(username).toHaveAttribute("aria-invalid", "true");
-    expect(mocks.replace).not.toHaveBeenCalled();
-  });
-
-  it("announces an occupied username without moving focus after saving", async () => {
+  it("keeps an occupied username, explains it and leaves the focus where it was", async () => {
     let reject: (cause: unknown) => void = () => {};
     mocks.mutateAsync.mockReturnValue(
       new Promise((_, rejectPromise) => {
@@ -173,7 +159,10 @@ describe("AccountSettingsDialog", () => {
     await act(async () => reject({ data: { code: "CONFLICT" } }));
     await waitFor(() => expect(username).not.toHaveAttribute("readonly"));
     expect(submit).toHaveFocus();
+    expect(username).toHaveValue("occupied");
+    expect(username).toHaveAttribute("aria-invalid", "true");
     expect(username).toHaveAccessibleDescription(expect.stringContaining("Username already taken."));
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("prevents repeated submissions and dismissal while saving, preserving the action label", async () => {

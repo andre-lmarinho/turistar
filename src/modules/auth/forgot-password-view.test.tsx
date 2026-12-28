@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   send: vi.fn(),
 }));
 
-vi.mock("@/modules/shell/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/modules/shell/components/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/sendResetPasswordEmail", () => ({ sendResetPasswordEmail: mocks.send }));
 
 beforeEach(() => {

@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
 }));
-vi.mock("@/modules/shell/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/modules/shell/components/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/registerWithPassword", () => ({ registerWithPassword: mocks.register }));
 
 function renderSignup(isOfficialInstance = true) {

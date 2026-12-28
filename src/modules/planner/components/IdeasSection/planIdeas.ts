@@ -32,7 +32,6 @@ function distanceTo(day: Day, idea: Activity): number {
   return others.length ? Math.min(...others.map((other) => metersBetween(place, other))) : WALK_METERS;
 }
 
-/** The first of the items with the lowest score. */
 function lowest<T>(items: T[], score: (item: T) => number): T | undefined {
   const scores = items.map(score);
   return items[scores.indexOf(Math.min(...scores))];
@@ -58,7 +57,6 @@ export function planIdeas(days: DayPlan[], ideas: Activity[], now: string | null
     day.hours += hoursOf(idea);
     waiting.delete(idea);
   };
-  /** On the closest day with room. The emptiest one wins a tie. */
   const placeAlone = (idea: Activity) => {
     const withRoom = open.filter((day) => hasRoom(day, idea)).sort((a, b) => a.hours - b.hours);
     const day = lowest(withRoom, (candidate) => distanceTo(candidate, idea));

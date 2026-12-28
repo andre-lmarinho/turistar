@@ -17,7 +17,6 @@ function encode(image: ImageBitmap, area: Area, width: number, height: number): 
   return canvas.toDataURL("image/jpeg", 0.8).replace(/^.*,/, "");
 }
 
-/** Cuts the largest square from the center. */
 export async function squarePhoto(file: File): Promise<string> {
   const image = await createImageBitmap(file);
   const side = Math.min(image.width, image.height);
@@ -34,7 +33,6 @@ export async function squarePhoto(file: File): Promise<string> {
 // The most detailed photo of this size still fits the limit of the bucket.
 const MAX_SIDE = 800;
 
-/** Keeps the whole photo and makes a large one smaller. */
 export async function fitPhoto(file: File): Promise<string> {
   const image = await createImageBitmap(file);
   const { width, height } = image;

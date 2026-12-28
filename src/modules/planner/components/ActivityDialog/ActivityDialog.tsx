@@ -13,6 +13,8 @@ import { usePlaceSelection } from "@/features/search/hooks/usePlaceSelection";
 import { type PlaceValues, placeValues } from "@/features/search/lib/placeValues";
 import type { AutocompletePlace } from "@/features/search/types";
 import type { Coordinates } from "@/lib/coordinates";
+import { useMoney } from "@/modules/planner/hooks/useMoney";
+import type { usePlannerDocument } from "@/modules/planner/hooks/usePlannerDocument";
 import { Button, toggleStyles } from "@/ui/components/button";
 import { Spinner } from "@/ui/components/display";
 import { InputError, InputField, inputStyles, Label } from "@/ui/components/inputs";
@@ -24,8 +26,8 @@ import {
   DialogHeader,
 } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
-import { useMoney } from "../hooks/useMoney";
-import type { usePlannerDocument } from "../hooks/usePlannerDocument";
+import { ActivityPhoto } from "./ActivityPhoto";
+import { ActivityWhen } from "./ActivityWhen";
 import {
   type ActivityDraft,
   createDraft,
@@ -33,9 +35,7 @@ import {
   draftError,
   NO_KIND,
   trimDraft,
-} from "../lib/activityDraft";
-import { ActivityPhoto } from "./ActivityPhoto";
-import { ActivityWhen } from "./ActivityWhen";
+} from "./activityDraft";
 import { StayDates } from "./StayDates";
 import { TransportRoute } from "./TransportRoute";
 
@@ -135,7 +135,6 @@ export const ActivityDialog = memo(function ActivityDialog(props: ActivityDialog
   );
 });
 
-/** Edits an activity of the trip, and closes when someone else deletes it. */
 function SavedActivityEditor({
   activityId,
   ...props
@@ -219,7 +218,6 @@ function ActivityEditor({
   // The check-in time of a stay says nothing about the order of the day.
   const orderOf = (day: string) =>
     groups.find((group) => group.id === day)?.activities.filter((item) => !isStay(item)) ?? [];
-  /** A transport goes where its time says. Anything else goes last. */
   const beforeIn = (day: string, startTime: string) => {
     if (!isTransport || !startTime) return undefined;
     return firstAfter(

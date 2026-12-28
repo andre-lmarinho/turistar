@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AccessWorldMap } from "@/modules/auth/components/AccessWorldMap/AccessWorldMap";
-import { LanguageSelect } from "@/modules/shell/LanguageSelect";
+import { LanguageSelect } from "@/modules/shell/components/LanguageSelect";
 import { Logo, surfaceStyles } from "@/ui/components/display";
 
 type AccessShellProps = {

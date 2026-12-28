@@ -7,7 +7,6 @@ import { Button } from "@/ui/components/button";
 import { InputError } from "@/ui/components/inputs";
 
 type PhotoPickerProps = {
-  /** Shown before the buttons. */
   children?: ReactNode;
   chooseLabel: string;
   canRemove: boolean;
@@ -16,7 +15,6 @@ type PhotoPickerProps = {
   onSave: (image: string | null) => Promise<void>;
 };
 
-/** Saves as soon as a photo is chosen. */
 export function PhotoPicker({ children, chooseLabel, canRemove, encode, onSave }: PhotoPickerProps) {
   const t = useTranslations();
   const [saving, startSaving] = useTransition();

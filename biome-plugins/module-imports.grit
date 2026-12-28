@@ -1,0 +1,13 @@
+language js
+
+// A module imports its own files and the shell, never another module.
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} where {
+  $filename <: r".*/src/modules/([a-z]+)/.*"($own),
+  $source <: r"[\"']@/modules/([a-z]+)/.*"($other),
+  $other <: not "shell",
+  $other <: not $own,
+  register_diagnostic(span=$source, message="A module can only import another module from shell. Compose modules in src/app.", severity="error")
+}

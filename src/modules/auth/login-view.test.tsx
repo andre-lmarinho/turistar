@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
 }));
-vi.mock("@/modules/shell/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/modules/shell/components/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/signInWithPassword", () => ({ signInWithPassword: mocks.signIn }));
 
 function renderLogin(nextPath: string | null = null) {
@@ -33,11 +33,12 @@ beforeEach(() => {
 });
 
 describe("LoginView", () => {
-  it("keeps password recovery separate from the password field label", () => {
-    renderLogin();
-
-    expect(screen.getByLabelText(en.password, { exact: true })).toHaveAccessibleName(en.password);
-    expect(screen.getByRole("link", { name: en.forgotPassword })).toHaveAttribute("href", "/forgot-password");
+  it("keeps the next page on the way to password recovery", () => {
+    renderLogin("/p/plan-1");
+    expect(screen.getByRole("link", { name: en.forgotPassword })).toHaveAttribute(
+      "href",
+      "/forgot-password?next=%2Fp%2Fplan-1"
+    );
   });
 
   it("names the missing fields instead of signing in", async () => {

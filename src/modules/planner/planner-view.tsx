@@ -11,7 +11,7 @@ import type { ActivityMove } from "@/features/events/lib/planOperations";
 import type { PlannerExperience } from "@/features/plan/types";
 import { useDestinationCoordinates } from "@/features/search/hooks/useDestinationCoordinates";
 import { shortPlaceName } from "@/features/search/lib/shortPlaceName";
-import { KeepTrip } from "@/modules/shell/KeepTrip";
+import { KeepTrip } from "@/modules/shell/components/KeepTrip";
 import type { ButtonProps } from "@/ui/components/button";
 import { Button, IconButton, toggleStyles } from "@/ui/components/button";
 import { Spinner, surfaceStyles } from "@/ui/components/display";
@@ -19,7 +19,7 @@ import { InputError } from "@/ui/components/inputs";
 import { ConfirmationDialog, Tooltip, toast } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
 
-import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog";
+import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog/ActivityDialog";
 import { DayNavigation } from "./components/DayNavigation";
 import { ExploreCard } from "./components/ExploreCard";
 import { ExploreDialog } from "./components/ExploreDialog";

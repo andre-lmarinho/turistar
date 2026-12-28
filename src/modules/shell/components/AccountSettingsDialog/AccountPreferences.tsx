@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useId } from "react";
+import { languages, useLanguage } from "@/modules/shell/hooks/useLanguage";
 import { InputError, labelStyles } from "@/ui/components/inputs";
-import { languages, useLanguage } from "../useLanguage";
 
 /** These choices apply at once, so they need no save button. */
 export function AccountPreferences() {

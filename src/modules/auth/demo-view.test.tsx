@@ -11,7 +11,7 @@ import { DemoView } from "./demo-view";
 const mocks = vi.hoisted(() => ({ signIn: vi.fn(), getUser: vi.fn(), refresh: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
-vi.mock("@/modules/shell/LanguageSelect", () => ({ LanguageSelect: () => null }));
+vi.mock("@/modules/shell/components/LanguageSelect", () => ({ LanguageSelect: () => null }));
 vi.mock("@/features/auth/services/signInWithPassword", () => ({ signInWithPassword: mocks.signIn }));
 vi.mock("@/supabase/client", () => ({ supabase: { auth: { getUser: mocks.getUser } } }));
 

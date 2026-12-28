@@ -8,11 +8,11 @@ import type { Stay } from "@/features/activity/lib/stays";
 import type { Itinerary } from "@/features/activity/types";
 import type { ActivityDestination, ActivityMove } from "@/features/events/lib/planOperations";
 
-import { ActivityDrag } from "../components/ActivityDrag";
-import { DaySection } from "../components/DaySection";
-import { IdeasSection } from "../components/IdeasSection";
-import { useToday } from "../hooks/useToday";
-import type { Voting } from "../hooks/useVoting";
+import { ActivityDrag } from "@/modules/planner/components/ActivityDrag/ActivityDrag";
+import { DaySection } from "@/modules/planner/components/DaySection";
+import { IdeasSection } from "@/modules/planner/components/IdeasSection/IdeasSection";
+import { useToday } from "@/modules/planner/hooks/useToday";
+import type { Voting } from "@/modules/planner/hooks/useVoting";
 
 interface BoardProps extends Itinerary {
   stays: Stay[];
@@ -43,7 +43,6 @@ export const BoardView = memo(function Board({
 
   const today = useToday();
 
-  // Ends a drag scroll that is still running when the board unmounts.
   const endScrollOnUnmount = useCallback(() => () => dragCleanupRef.current?.(), []);
 
   const handleMouseDown = (e: ReactMouseEvent<HTMLUListElement>) => {

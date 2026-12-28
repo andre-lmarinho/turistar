@@ -20,6 +20,11 @@ Files that change together sit together, and every file carries the component's 
    There is no `index.tsx` and no barrel. Imports name the file: `views/BudgetView/BudgetView`.
 4. A folder stays flat up to about 6 to 8 files. Past that, it uses `components/`, `hooks/`, and `lib/`.
 5. CSS Modules carry the component's name, not `styles.module.css`.
+6. A piece that makes sense only inside one component lives in that component's folder. A piece that several
+   use, or a component that stands on its own, such as `AvatarMenu`, lives in the `components/`, `hooks/`,
+   or `lib/` of the module.
+7. A module imports its own files and `shell`, never another module. `src/app` puts modules together.
+8. Imports use `./` inside the folder of the file and `@/` for everything else.
 
 Route screens are the exception. They are `<name>-view.tsx` at the module root, as in Cal.com.
 
@@ -27,4 +32,6 @@ Route screens are the exception. They are `<name>-view.tsx` at the module root, 
 
 - A file's name says what it is, wherever it shows up.
 - Moving a piece from private to shared means moving the file out of the folder and updating its imports.
+- Biome fails lint on `../` in a module and, with [`module-imports.grit`](../../biome-plugins/module-imports.grit),
+  on an import from another module.
 - The rule covers `src/modules`. `src/ui` still exports each group through a barrel, such as `@/ui/components/inputs`.

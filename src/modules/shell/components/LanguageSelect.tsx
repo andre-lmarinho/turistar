@@ -2,12 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useId } from "react";
-
+import { languages, useLanguage } from "@/modules/shell/hooks/useLanguage";
 import { Globe2, Spinner } from "@/ui/components/display";
 import { InputError, Select } from "@/ui/components/inputs";
 import { cn } from "@/ui/utils/cn";
-
-import { languages, useLanguage } from "./useLanguage";
 
 export function LanguageSelect({ className }: { className?: string }) {
   const { locale, pending, failed, changeLanguage } = useLanguage();

@@ -11,15 +11,15 @@ import { useHighlights } from "@/features/search/hooks/useHighlights";
 import { loadPlaceValues } from "@/features/search/lib/placeValues";
 import type { AutocompletePlace, HighlightGroup } from "@/features/search/types";
 import type { Coordinates } from "@/lib/coordinates";
+import { useGroupOptions } from "@/modules/planner/hooks/useGroupOptions";
+import type { usePlannerDocument } from "@/modules/planner/hooks/usePlannerDocument";
+import { placeUrl } from "@/modules/planner/lib/directions";
 import { Button, toggleStyles } from "@/ui/components/button";
 import { Check, ExternalLink, Spinner } from "@/ui/components/display";
 import { InputError, Select } from "@/ui/components/inputs";
 import { createDialog, Dialog, DialogContent, DialogHeader, toast } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
-import { useGroupOptions } from "../hooks/useGroupOptions";
-import type { usePlannerDocument } from "../hooks/usePlannerDocument";
-import { placeUrl } from "../lib/directions";
-import { activityDialogHandle } from "./ActivityDialog";
+import { activityDialogHandle } from "./ActivityDialog/ActivityDialog";
 
 const { handle: exploreDialogHandle, Trigger: ExploreDialogTrigger } = createDialog<{ dayId: string }>();
 
@@ -41,7 +41,6 @@ type ExploreDialogProps = Pick<
   onActivityDay: (dayId: string) => void;
 };
 
-/** Suggests places of the destination, and adds them to the ideas or a day with one tap. */
 export function ExploreDialog(props: ExploreDialogProps) {
   return (
     <Dialog handle={exploreDialogHandle}>

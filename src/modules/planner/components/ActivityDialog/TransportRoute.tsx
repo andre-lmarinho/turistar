@@ -5,11 +5,10 @@ import { useTranslations } from "next-intl";
 import { TRANSPORT_KINDS, type TransportKind } from "@/features/activity/types";
 import { PlaceSearchInput } from "@/features/search/components/PlaceSearchInput";
 import type { Coordinates } from "@/lib/coordinates";
+import { TRANSPORT_ICONS } from "@/modules/planner/lib/transportKinds";
 import { Button, toggleStyles } from "@/ui/components/button";
 import { Label, labelStyles } from "@/ui/components/inputs";
 import { cn } from "@/ui/utils/cn";
-
-import { TRANSPORT_ICONS } from "../lib/transportKinds";
 
 type TransportRouteProps = {
   kind: TransportKind;
@@ -21,7 +20,6 @@ type TransportRouteProps = {
   onBlur: () => void;
 };
 
-/** How people travel, from where and to where. */
 export function TransportRoute({
   kind,
   from,

@@ -6,14 +6,13 @@ import { type ReactNode, useState } from "react";
 import type { Stay } from "@/features/activity/lib/stays";
 import { IDEAS_ID, type Itinerary } from "@/features/activity/types";
 import type { ActivityDestination, ActivityMove } from "@/features/events/lib/planOperations";
+import { ActivityDrag } from "@/modules/planner/components/ActivityDrag/ActivityDrag";
+import { DayNavigation } from "@/modules/planner/components/DayNavigation";
+import { DaySection } from "@/modules/planner/components/DaySection";
+import { IdeasSection } from "@/modules/planner/components/IdeasSection/IdeasSection";
+import type { Voting } from "@/modules/planner/hooks/useVoting";
 import { IconButton } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
-
-import { ActivityDrag } from "../components/ActivityDrag";
-import { DayNavigation } from "../components/DayNavigation";
-import { DaySection } from "../components/DaySection";
-import { IdeasSection } from "../components/IdeasSection";
-import type { Voting } from "../hooks/useVoting";
 
 /** The map keeps its places clear of this panel. */
 export const ITINERARY_PANEL_ID = "trip-itinerary-panel";

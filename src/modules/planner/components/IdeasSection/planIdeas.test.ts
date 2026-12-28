@@ -23,7 +23,6 @@ const noPlace = (id: string): Activity => ({ id, title: id });
 const trip = (...activities: Activity[][]): DayPlan[] =>
   activities.map((list, index) => ({ id: `2027-04-1${index}`, activities: list }));
 
-/** The activities that each day gets, in the order of the plan. */
 function planned(days: DayPlan[], ideas: Activity[], now: string | null = null) {
   const moves = planIdeas(days, ideas, now);
   return days.map(({ id }) =>

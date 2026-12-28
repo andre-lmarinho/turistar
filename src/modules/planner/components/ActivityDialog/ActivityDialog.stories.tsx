@@ -2,9 +2,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import type { DayPlan } from "@/features/activity/types";
+import { useStoryDays } from "@/modules/planner/stories.fixtures";
 import { Button } from "@/ui/components/button";
-
-import { useStoryDays } from "../views/stories.fixtures";
 import { ActivityDialog, ActivityDialogTrigger, activityDialogHandle } from "./ActivityDialog";
 import {
   activityWithDetails,

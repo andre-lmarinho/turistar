@@ -46,7 +46,7 @@
       "trailingCommas": "es5"
     }
   },
-  "plugins": ["./biome-plugins/no-use-effect.grit"],
+  "plugins": ["./biome-plugins/module-imports.grit", "./biome-plugins/no-use-effect.grit"],
   "linter": {
     "enabled": true,
     "domains": {
@@ -80,6 +80,10 @@
                   {
                     "group": ["@/app/**"],
                     "message": "Modules should not import from app to avoid circular dependencies."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Use ./ inside the folder of a file and @/ for everything else."
                   }
                 ]
               }

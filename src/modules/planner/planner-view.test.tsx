@@ -7,7 +7,7 @@ import { toDayId } from "@/features/activity/lib/dayOperations";
 import type { Activity, DayPlan } from "@/features/activity/types";
 import type { PlannerExperience } from "@/features/plan/types";
 import { Toaster, toast } from "@/ui/components/overlays";
-import { activityDialogHandle } from "./components/ActivityDialog";
+import { activityDialogHandle } from "./components/ActivityDialog/ActivityDialog";
 import { PlannerView } from "./planner-view";
 
 const { updatePlanMock, createActivityMock, discardPendingMock, documentState, actions } = vi.hoisted(() => ({
@@ -94,8 +94,6 @@ it("keeps the selected itinerary day across view changes when opening a marker f
     { id: "2026-12-04", activities: [] },
   ];
   render(<PlannerView experience={experience} />);
-  expect(screen.getByTestId("planner-mode-kanban")).toBeInTheDocument();
-  expect(screen.getByTestId("planner-mode-map")).toBeInTheDocument();
   expect(screen.getAllByText("Train").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "Day 2, Dec 4" }));
   fireEvent.click(screen.getByTestId("planner-mode-map"));
@@ -228,17 +226,7 @@ it("takes the undo away when the person leaves the trip", async () => {
 });
 
 describe("PlannerView", () => {
-  it("persists the title on blur", async () => {
-    render(<PlannerView experience={experience} />);
-
-    const input = screen.getByLabelText("Planner title");
-    fireEvent.change(input, { target: { value: "New Title" } });
-    fireEvent.blur(input);
-
-    await waitFor(() => expect(updatePlanMock).toHaveBeenCalledWith({ planId: "p1", title: "New Title" }));
-  });
-
-  it("does not write an unchanged title and restores the last saved title after an empty edit", async () => {
+  it("saves a changed title, and restores it after an empty edit", async () => {
     render(<PlannerView experience={experience} />);
     const input = screen.getByLabelText("Planner title");
     fireEvent.blur(input);
@@ -250,6 +238,7 @@ describe("PlannerView", () => {
     fireEvent.blur(input);
     expect(input).toHaveValue("Saved title");
     expect(updatePlanMock).toHaveBeenCalledOnce();
+    expect(updatePlanMock.mock.calls[0][0]).toEqual({ planId: "p1", title: "Saved title" });
   });
 
   it("keeps a failed title edit and saves it on the next blur", async () => {

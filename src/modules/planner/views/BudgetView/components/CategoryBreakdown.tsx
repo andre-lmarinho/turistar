@@ -3,9 +3,9 @@
 import { useTranslations } from "next-intl";
 
 import { CATEGORY_KEYS } from "@/features/budget/types";
-import { useMoney } from "../../../hooks/useMoney";
-import { CATEGORY_META } from "../lib/categoryPresentation";
-import type { CategoryTotals } from "../lib/money";
+import { useMoney } from "@/modules/planner/hooks/useMoney";
+import { CATEGORY_META } from "@/modules/planner/views/BudgetView/lib/categoryPresentation";
+import type { CategoryTotals } from "@/modules/planner/views/BudgetView/lib/money";
 
 interface Props {
   totals: CategoryTotals;

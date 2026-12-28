@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import type { UserDestination } from "@/features/plan/types";
 
-import { CreateTripDialog } from "../CreateTripDialog";
+import { CreateTripDialog } from "@/modules/dashboard/components/CreateTripDialog";
 import { TravelMap } from "./TravelMap";
 
 const destination: UserDestination = {

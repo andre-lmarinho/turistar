@@ -6,8 +6,8 @@ import type { ComponentProps } from "react";
 import { type Stay, staysOn } from "@/features/activity/lib/stays";
 import { Hotel } from "@/ui/components/display";
 
-import { ActivityDialogTrigger } from "./ActivityDialog";
-import { ActivityList } from "./ActivityDrag";
+import { ActivityDialogTrigger } from "./ActivityDialog/ActivityDialog";
+import { ActivityList } from "./ActivityDrag/ActivityDrag";
 import { DayCard } from "./DayCard";
 
 /** The place where people sleep, on one of its days. */

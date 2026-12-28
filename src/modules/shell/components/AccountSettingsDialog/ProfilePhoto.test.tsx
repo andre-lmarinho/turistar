@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { ProfilePhoto } from "./ProfilePhoto";
 
 const mocks = vi.hoisted(() => ({ squarePhoto: vi.fn(), setPhoto: vi.fn(), refresh: vi.fn() }));
-vi.mock("../encodePhoto", () => ({ squarePhoto: mocks.squarePhoto }));
+vi.mock("@/modules/shell/lib/encodePhoto", () => ({ squarePhoto: mocks.squarePhoto }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 
 const file = new File(["photo"], "beach.jpg", { type: "image/jpeg" });
