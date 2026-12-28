@@ -29,7 +29,6 @@ describe("the dates of a new stay", () => {
   it("covers the whole trip", () => {
     expect(nextStay(trip([], [museum], [], []))).toEqual({ checkIn: "2027-03-27", nights: 3 });
     expect(nextStay(trip([]))).toEqual({ checkIn: "2027-03-27", nights: 1 });
-    expect(nextStay([])).toBeNull();
   });
 
   it("starts where the stays that exist end", () => {

@@ -4,7 +4,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { DayPlanSchema } from "@/features/activity/types";
-import { displayTitle } from "@/features/plan/lib/displayTitle";
 import { coordinatesOf } from "@/lib/coordinates";
 import { ApplicationError, SupabaseError } from "@/lib/errors";
 import { photoUrl } from "@/lib/storage/photoUrl";
@@ -41,7 +40,7 @@ export class MembersRepository {
       _tier: tier,
     });
 
-    if (error?.message.includes("user not registered")) {
+    if (error?.code === "P0002") {
       throw new ApplicationError("PRECONDITION_FAILED", "addMemberByEmail: user not registered");
     }
     if (error) {
@@ -137,7 +136,7 @@ export class MembersRepository {
     return (
       data && {
         joinedPlanId: data.joined_plan_id,
-        title: displayTitle({ title: data.title, destination: data.destination_name }),
+        title: data.title,
         destination: data.destination_name,
         startDate: data.start_date,
         endDate: data.end_date,

@@ -24,15 +24,16 @@ import {
   toast,
 } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
+import type { TripRange } from "../hooks/usePlannerDocument";
 import { currencyOptions } from "../lib/currency";
 
 type SettingsValues = { destination: Destination; currency: string; description: string };
 
 type Props = {
   trip: PlannerExperience;
-  range?: DateRange;
+  range: TripRange;
   datesBusy: boolean;
-  onRangeChange: (range: DateRange) => boolean;
+  onRangeChange: (range: TripRange) => boolean;
   onSaved: (patch: Partial<PlannerExperience>) => void;
   onClose: () => void;
 };
@@ -110,7 +111,8 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
       return;
     }
     // The planner reports a later sync failure, so this dialog only waits for the change to be accepted.
-    if (dateDraft?.range && !onRangeChange(dateDraft.range)) toast.error(t("settingsSaveFailed"));
+    const { from, to } = dateDraft?.range ?? {};
+    if (from && to && !onRangeChange({ from, to })) toast.error(t("settingsSaveFailed"));
     else onClose();
   }
 

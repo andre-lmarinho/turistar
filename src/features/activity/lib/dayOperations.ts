@@ -9,13 +9,6 @@ export function formatDay(date: Date): Pick<DayPlan, "id" | "label"> {
   };
 }
 
-export function buildInitialDays(tripDates: Date[]): DayPlan[] {
-  return tripDates.map((date) => ({
-    ...formatDay(date),
-    activities: [],
-  }));
-}
-
 export function activityGroups({ days, ideas }: Itinerary): ActivityGroup[] {
   return [{ id: IDEAS_ID, activities: ideas }, ...days];
 }

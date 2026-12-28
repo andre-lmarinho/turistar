@@ -43,8 +43,7 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
   }
 
   const { plan, start, end, dayCount, currentDay, inProgress } = trip;
-  const dateLabel = (date: Date | null) =>
-    date ? format.dateTime(date, { month: "short", day: "numeric" }) : t("tbd");
+  const dateLabel = (date: Date) => format.dateTime(date, { month: "short", day: "numeric" });
 
   return (
     <section aria-labelledby="highlighted-trip-heading">
@@ -74,12 +73,11 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
               <h2
                 id="highlighted-trip-heading"
                 className="font-heading wrap-anywhere text-balance text-3xl/tight font-semibold tracking-tight lg:text-4xl/tight">
-                {plan.destination ?? plan.title}
+                {plan.destination}
               </h2>
 
               <p className="text-sm text-muted-foreground">
-                {dateLabel(start)} – {dateLabel(end)}
-                {dayCount !== null ? ` · ${t("dayCount", { count: dayCount })}` : null}
+                {dateLabel(start)} – {dateLabel(end)} · {t("dayCount", { count: dayCount })}
               </p>
             </div>
 
@@ -91,12 +89,12 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
           </div>
 
           <div className="border-t pt-5">
-            {inProgress && currentDay !== null && dayCount !== null ? (
+            {inProgress ? (
               <TripProgress currentDay={currentDay} totalDays={dayCount} />
             ) : (
               <p className="text-2xl font-medium text-muted-foreground tabular-nums">
                 {t.rich("tripCountdownValue", {
-                  count: Math.max(0, 1 - (currentDay ?? 1)),
+                  count: 1 - currentDay,
                   number: bigNumber,
                 })}
               </p>

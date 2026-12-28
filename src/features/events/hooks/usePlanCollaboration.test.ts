@@ -217,35 +217,9 @@ describe("usePlanCollaboration", () => {
     await act(async () => response.resolve(stored(mocks.appendEvents.mock.calls[0][0])));
   });
 
-  test("persists every seeded day on the first mutation of an empty plan", async () => {
-    const seeds = [
-      { ...day, activities: [] },
-      { id: "2026-09-11", label: "Day 2", position: "2048", activities: [] },
-    ];
-    mocks.fetchSnapshot.mockResolvedValue(snapshot(0, []));
-    const { result } = renderHook(() => usePlanCollaboration(opened(seeds)));
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    act(() =>
-      result.current.dispatch(() => [
-        {
-          type: "activity.created",
-          payload: {
-            dayId: day.id,
-            activity: day.activities[0],
-            position: "1024",
-          },
-        },
-      ])
-    );
-    await waitFor(() => expect(result.current.hasPendingChanges).toBe(false));
-    const events = mocks.appendEvents.mock.calls[0][0].events;
-    expect(events.filter((event) => event.type === "day.created").map((event) => event.payload.day)).toEqual(
-      seeds
-    );
-    expect(events.at(-1)?.type).toBe("activity.created");
-    expect(result.current.days.map(({ id, label }) => ({ id, label }))).toEqual(
-      seeds.map(({ id, label }) => ({ id, label }))
-    );
+  test("asks only for the events after the version of the page", async () => {
+    await loaded();
+    expect(mocks.fetchEvents.mock.calls.map(([{ sinceVersion }]) => sinceVersion)).toEqual([1]);
   });
 
   test("catches up missed events after realtime subscribes or reconnects", async () => {
@@ -443,21 +417,6 @@ describe("the copy on this device", () => {
     const { result } = renderHook(() => usePlanCollaboration(opened(saved, 2)));
     await waitFor(() => expect(result.current.hasPendingChanges).toBe(false));
     expect(mocks.appendEvents).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not create the days of a new plan twice", async () => {
-    mocks.fetchSnapshot.mockResolvedValue(snapshot(0, []));
-    mocks.appendEvents.mockRejectedValueOnce(new Error("Network unavailable"));
-    const first = renderHook(() => usePlanCollaboration(opened([day], 0)));
-    await waitFor(() => expect(first.result.current.isLoading).toBe(false));
-    act(() => void first.result.current.dispatch(() => update("First edit")));
-    await waitFor(() => expect(first.result.current.error).toBeTruthy());
-    first.unmount();
-
-    const { result } = renderHook(() => usePlanCollaboration(opened([day], 0)));
-    await waitFor(() => expect(result.current.hasPendingChanges).toBe(false));
-    const types = mocks.appendEvents.mock.calls[1][0].events.map(({ type }) => type);
-    expect(types).toEqual(["day.created", "activity.updated"]);
   });
 
   it("shows a trip in progress as this device last saw it when the page is older", async () => {

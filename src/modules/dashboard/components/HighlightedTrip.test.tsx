@@ -8,7 +8,6 @@ import { HighlightedTrip } from "./HighlightedTrip";
 
 const plan: UserPlannerSummary = {
   id: "trip",
-  title: "Lisbon escape",
   destination: "Lisbon",
   startDate: "2026-09-05",
   endDate: "2026-09-09",
@@ -33,12 +32,6 @@ it("shows the current day of a trip in progress", () => {
   expect(screen.getByText("Trip in progress")).toBeVisible();
   expect(screen.getByText("2").parentElement).toHaveTextContent("Day 2 of 5");
   expect(screen.queryByText(/to go/)).not.toBeInTheDocument();
-});
-
-it("falls back to the title and leaves out an unknown end", () => {
-  renderTrip(new Date(2026, 8, 1), { destination: null, endDate: null });
-  expect(screen.getByRole("heading", { name: plan.title })).toBeVisible();
-  expect(screen.getByText("Sep 5 – TBD")).toBeVisible();
 });
 
 it("invites the traveler to create a trip when there is none to show", () => {

@@ -6,7 +6,6 @@ import { HighlightedTrip } from "./HighlightedTrip";
 
 const plan: UserPlannerSummary = {
   id: "lisbon-escape",
-  title: "Lisbon escape",
   destination: "Lisbon",
   startDate: "2026-09-05",
   endDate: "2026-09-09",
@@ -44,8 +43,4 @@ export const InProgressLongTrip: Story = {
       endDate: "2026-09-20",
     }),
   },
-};
-
-export const MissingEndDate: Story = {
-  args: { trip: tripOn(new Date(2026, 8, 1), { destination: null, endDate: null }) },
 };

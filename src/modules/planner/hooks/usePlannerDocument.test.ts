@@ -43,14 +43,6 @@ describe("range", () => {
     expect(renderDocument().range).toEqual({ from: new Date(2025, 0, 10), to: new Date(2025, 0, 11) });
   });
 
-  it.each([{ current: [] }, { current: [{ ...days[0], id: "invalid-date" }] }])(
-    "is unknown for unusable dates (%j)",
-    ({ current }) => {
-      collaboration.days = current;
-      expect(renderDocument().range).toBeUndefined();
-    }
-  );
-
   it("adds the new days of a longer trip", () => {
     renderDocument().changeRange({ from: new Date(2025, 0, 10), to: new Date(2025, 0, 12) });
     expect(operationsOn(days)).toContainEqual(
@@ -61,12 +53,8 @@ describe("range", () => {
     );
   });
 
-  it("treats a start alone as a one-day trip, and ignores a cleared range", () => {
-    const { changeRange } = renderDocument();
-    expect(changeRange({ from: undefined })).toBe(false);
-    expect(collaboration.dispatch).not.toHaveBeenCalled();
-
-    changeRange({ from: new Date(2025, 0, 10) });
+  it("moves what is on the removed days of a shorter trip", () => {
+    renderDocument().changeRange({ from: new Date(2025, 0, 10), to: new Date(2025, 0, 10) });
     expect(operationsOn(days)).toContainEqual({
       type: "day.removed",
       payload: { dayId: "2025-01-11", moveRemainingTo: "2025-01-10" },

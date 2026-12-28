@@ -48,10 +48,7 @@ export function InviteView({ invite, token, account }: InviteViewProps) {
     .map((day, index) => ({ ...day, number: index + 1 }))
     .filter((day) => day.activities.length > 0);
   // A range formatted in one call gets different spaces on the server and in the browser.
-  const dates =
-    startDate && endDate
-      ? `${formatTripDay(format, startDate, { day: "numeric", month: "short" })} – ${formatTripDay(format, endDate, { day: "numeric", month: "short", year: "numeric" })}`
-      : null;
+  const dates = `${formatTripDay(format, startDate, { day: "numeric", month: "short" })} – ${formatTripDay(format, endDate, { day: "numeric", month: "short", year: "numeric" })}`;
 
   async function join() {
     setLeaving(true);
@@ -100,7 +97,7 @@ export function InviteView({ invite, token, account }: InviteViewProps) {
           {title}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {[destination === title ? null : destination, dates].filter(Boolean).join(" · ")}
+          {destination === title ? dates : `${destination} · ${dates}`}
         </p>
       </div>
 

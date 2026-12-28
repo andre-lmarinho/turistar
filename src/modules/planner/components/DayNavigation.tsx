@@ -27,7 +27,6 @@ export function DayNavigation({ days, ideaCount, selectedDayId, onSelectDay }: D
   const format = useFormatter();
   const today = useToday();
 
-  if (days.length === 0) return null;
   // In a one-day trip, every day is that day.
   const selectedId = selectedDayId ?? (days.length === 1 ? days[0].id : null);
 

@@ -1,8 +1,7 @@
 "use client";
 
-import { eachDayOfInterval, isValid, parseISO } from "date-fns";
+import { eachDayOfInterval, parseISO } from "date-fns";
 import { useCallback, useMemo } from "react";
-import type { DateRange } from "react-day-picker";
 
 import { activityGroups } from "@/features/activity/lib/dayOperations";
 import type { Activity, Itinerary } from "@/features/activity/types";
@@ -16,6 +15,8 @@ import {
   positionBefore,
   undoMovesOperations,
 } from "@/features/events/lib/planOperations";
+
+export type TripRange = { from: Date; to: Date };
 
 export function usePlannerDocument(plan: OpenedPlan) {
   const { dispatch, ...document } = usePlanCollaboration(plan);
@@ -76,16 +77,13 @@ export function usePlannerDocument(plan: OpenedPlan) {
     [dispatch]
   );
 
-  const range = useMemo(() => {
-    const from = parseISO(days[0]?.id ?? "");
-    const to = parseISO(days.at(-1)?.id ?? "");
-    return isValid(from) && isValid(to) ? { from, to } : undefined;
-  }, [days]);
+  const range = useMemo<TripRange>(
+    () => ({ from: parseISO(days[0].id), to: parseISO(days[days.length - 1].id) }),
+    [days]
+  );
 
   const changeRange = useCallback(
-    ({ from, to = from }: DateRange) =>
-      from !== undefined &&
-      to !== undefined &&
+    ({ from, to }: TripRange) =>
       dispatch(({ days }) => changeDateRangeOperations(days, eachDayOfInterval({ start: from, end: to }))),
     [dispatch]
   );

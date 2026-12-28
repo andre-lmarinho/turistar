@@ -6,7 +6,6 @@ import { TripsSection } from "./TripsSection";
 
 const plan = (destination: string, startDate: string, endDate: string): UserPlannerSummary => ({
   id: destination,
-  title: `${destination} escape`,
   destination,
   startDate,
   endDate,

@@ -79,6 +79,7 @@ type SettingsProps = Parameters<typeof TripSettingsDialog>[0];
 function renderSettings(overrides: Partial<SettingsProps> = {}) {
   const props: SettingsProps = {
     trip: baseTrip,
+    range: { from: new Date(2026, 8, 10), to: new Date(2026, 8, 12) },
     datesBusy: false,
     onRangeChange: vi.fn().mockReturnValue(true),
     onSaved: vi.fn(),

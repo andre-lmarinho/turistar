@@ -250,7 +250,6 @@
   "deleteEntry": "Delete entry",
   "ownerSuffix": "(owner)",
   "dayCount": "{count, plural, one {# day} other {# days}}",
-  "tbd": "TBD",
   "failedToLoadSuggestions": "Failed to load suggestions.",
   "noSuggestionsFound": "No suggestions found.",
   "failedToLoadLocations": "Failed to load location suggestions.",

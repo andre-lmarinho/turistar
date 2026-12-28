@@ -35,7 +35,7 @@ const meta = {
     datesBusy: false,
     onSaved: () => {},
     onClose: () => {},
-    onRangeChange: (range) => Boolean(range.from && range.to),
+    onRangeChange: (): boolean => true,
   },
 } satisfies Meta<typeof TripSettingsDialog>;
 

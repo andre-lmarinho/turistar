@@ -62,8 +62,7 @@ Server pages can call services directly. The browser sends domain requests throu
 
 1. The [planner page](src/app/%28app%29/p/%5BplanId%5D/page.tsx) resolves the viewer and calls
    [`PlanService.getPlannerExperience`](src/features/plan/services/PlanService.ts).
-2. The service finds the plan by UUID or slug. It checks ownership or membership before it loads the snapshot and budget entries.
-   If the snapshot has no days, the service builds days from the plan dates.
+2. The service finds the plan by UUID or slug. It checks membership before it loads the snapshot and budget entries.
 3. [`PlannerView`](src/modules/planner/planner-view.tsx) receives the initial data and composes the board,
    trip, map, budget, and editing dialogs.
 4. [`usePlannerDocument`](src/modules/planner/hooks/usePlannerDocument.ts) connects itinerary actions to
@@ -115,7 +114,7 @@ Photos and map tiles come from the browser's own cache, so some can be missing.
 
 - [`proxy.ts`](src/proxy.ts) refreshes session cookies and sets a Content Security Policy nonce.
 - Pages resolve the viewer and enforce route access. The planner page redirects visitors without a session to login.
-  The planner service checks that the viewer owns the plan or belongs to it.
+  The planner service checks that the viewer is a member of the plan.
 - Authenticated tRPC procedures check the viewer. Services, database RPCs, and row-level security
   enforce access to the requested resources.
 - Everyone on a trip can edit its itinerary, expenses, and details. Owners and admins manage membership. Only owners can delete a plan.

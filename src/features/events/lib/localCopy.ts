@@ -9,8 +9,6 @@ const KEY_PREFIX = "turistar.trip.";
 const LocalCopySchema = z.object({
   confirmed: ItinerarySchema.extend({ version: z.number() }),
   pending: z.array(EventInsertSchema),
-  /** The pending edits already create the days of a new plan. */
-  seedQueued: z.boolean(),
   syncedAt: z.number(),
 });
 

@@ -250,7 +250,6 @@
   "deleteEntry": "Excluir lançamento",
   "ownerSuffix": "(criador)",
   "dayCount": "{count, plural, one {# dia} other {# dias}}",
-  "tbd": "A definir",
   "failedToLoadSuggestions": "Não foi possível carregar as sugestões.",
   "noSuggestionsFound": "Nenhuma sugestão encontrada.",
   "failedToLoadLocations": "Não foi possível carregar as sugestões de local.",

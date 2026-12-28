@@ -35,7 +35,7 @@ export function StayDates({
   const checkOut = addNights(checkIn, nights);
   const toOption = (day: string) => ({ value: day, label: formatTripDay(format, day) });
   // People can leave on the morning after the last day of the trip.
-  const longest = Math.max(nights, nightsBetween(checkIn, addNights(days.at(-1)?.id ?? checkIn, 1)));
+  const longest = Math.max(nights, nightsBetween(checkIn, addNights(days[days.length - 1].id, 1)));
   const ends = [
     {
       name: "checkIn",

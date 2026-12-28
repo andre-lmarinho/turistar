@@ -12,7 +12,6 @@ const day = (offset: number) => format(addDays(new Date(), offset), "yyyy-MM-dd"
 function trip(destination: string, start: number, end: number): UserPlannerSummary {
   return {
     id: destination.toLowerCase(),
-    title: `${destination} trip`,
     destination,
     startDate: day(start),
     endDate: day(end),
@@ -24,7 +23,7 @@ const plans = [trip("Lisbon", 12, 16), trip("Rome", 40, 45), trip("Tokyo", -60, 
 
 const visited = (country: string, plan: UserPlannerSummary): UserDestination => ({
   planId: plan.id,
-  planTitle: plan.title,
+  planTitle: `${plan.destination} trip`,
   country,
   activityCount: 8,
 });

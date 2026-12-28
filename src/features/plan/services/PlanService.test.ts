@@ -21,11 +21,10 @@ const plan = {
   destination: "Rome",
   description: null,
   currency: "BRL",
-  startDate: "2026-09-10",
-  endDate: "2026-09-11",
   latitude: 0,
   longitude: 0,
   members: [
+    { userId: "owner", tier: "admin" },
     { userId: "admin", tier: "admin" },
     { userId: "member", tier: "member" },
   ],
@@ -67,10 +66,10 @@ describe("access to a plan", () => {
 
   it("refuses everything to a stranger", async () => {
     const service = serviceFor("stranger");
-    const forbidden = { code: "FORBIDDEN" };
-    await expect(service.getPlannerExperience(PLAN_ID)).rejects.toMatchObject(forbidden);
-    await expect(service.updatePlan(PLAN_ID, { title: "Mine" })).rejects.toMatchObject(forbidden);
-    await expect(service.deletePlan(PLAN_ID)).rejects.toMatchObject(forbidden);
+    const notFound = { code: "NOT_FOUND" };
+    await expect(service.getPlannerExperience(PLAN_ID)).rejects.toMatchObject(notFound);
+    await expect(service.updatePlan(PLAN_ID, { title: "Mine" })).rejects.toMatchObject(notFound);
+    await expect(service.deletePlan(PLAN_ID)).rejects.toMatchObject(notFound);
     expect(repo.updatePlan).not.toHaveBeenCalled();
     expect(repo.deletePlan).not.toHaveBeenCalled();
   });
@@ -117,18 +116,9 @@ describe("getPlannerExperience", () => {
     expect(repo.fetchPlan).toHaveBeenCalledWith(column, identifier);
   });
 
-  it("starts a new plan with its trip dates and keeps coordinates at zero", async () => {
+  it("keeps coordinates at zero", async () => {
     const experience = await serviceFor("owner").getPlannerExperience(PLAN_ID);
-    expect(experience.initialItinerary.days.map(({ id }) => id)).toEqual(["2026-09-10", "2026-09-11"]);
     expect(experience.coordinates).toEqual({ latitude: 0, longitude: 0 });
-  });
-
-  it("opens the saved itinerary of a plan that has one", async () => {
-    const days = [{ id: "2026-10-01", label: "Day 1", position: "1024", activities: [] }];
-    const ideas = [{ id: "idea", title: "Museum" }];
-    fetchSnapshot.mockResolvedValue({ version: 3, days, ideas });
-    const experience = await serviceFor("owner").getPlannerExperience(PLAN_ID);
-    expect(experience.initialItinerary).toEqual({ days, ideas, version: 3 });
   });
 });
 
@@ -156,19 +146,14 @@ describe("createPlan", () => {
       imageUrl: "https://upload.wikimedia.org/image.jpg",
     });
     await expect(serviceFor("owner").createPlan(trip, "BRL")).resolves.toEqual({ planId: PLAN_ID });
-    expect(repo.createPlan).toHaveBeenCalledWith(
-      "owner",
-      trip,
-      "BRL",
-      "https://upload.wikimedia.org/image.jpg"
-    );
+    expect(repo.createPlan).toHaveBeenCalledWith(trip, "BRL", "https://upload.wikimedia.org/image.jpg");
   });
 
   it("creates the plan without a cover when the lookup fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.mocked(fetchPlaceDetails).mockRejectedValue(new Error("provider unavailable"));
     await expect(serviceFor("owner").createPlan(trip, "BRL")).resolves.toEqual({ planId: PLAN_ID });
-    expect(repo.createPlan).toHaveBeenCalledWith("owner", trip, "BRL", undefined);
+    expect(repo.createPlan).toHaveBeenCalledWith(trip, "BRL", undefined);
   });
 });
 
@@ -196,25 +181,5 @@ describe("getUserDashboard", () => {
       country: "PT",
       activityCount: 0,
     });
-  });
-
-  it("keeps cards without a destination but leaves them off the map", async () => {
-    repo.fetchPlanSummaries.mockResolvedValue([
-      { ...summary, destination: null },
-      { ...summary, id: "blank", destination: "  " },
-    ]);
-    const { plans, destinations } = await serviceFor("owner").getUserDashboard();
-    expect(plans).toHaveLength(2);
-    expect(destinations).toEqual([]);
-  });
-
-  it.each([
-    [" Trip ", "Lisbon", "Trip"],
-    ["  ", "Lisbon", "Lisbon"],
-    [null, null, "Untitled plan"],
-  ])("names a plan with title %j and destination %j %j", async (title, destination, expected) => {
-    repo.fetchPlanSummaries.mockResolvedValue([{ ...summary, title, destination }]);
-    const { plans } = await serviceFor("owner").getUserDashboard();
-    expect(plans[0].title).toBe(expected);
   });
 });

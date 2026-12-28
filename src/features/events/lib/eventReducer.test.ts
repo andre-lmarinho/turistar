@@ -102,11 +102,10 @@ it("replays a history without mutating the input, even when a move names a stale
     },
     { type: "activity.deleted", payload: { activityId: "a-3" } },
   ];
-  const local = operations.reduce(applyEvent, [baseDay]);
-  expect(reducer.reduceEvents({ days: [baseDay], ideas: [] }, operations).days).toEqual(local);
-  expect(local[0].activities).toHaveLength(1);
-  expect(local[0].activities[0]).toMatchObject({ id: "a-1", description: "Local note" });
-  expect(local[1].activities).toEqual([]);
+  const { days } = reducer.reduceEvents({ days: [baseDay], ideas: [] }, operations);
+  expect(days[0].activities).toHaveLength(1);
+  expect(days[0].activities[0]).toMatchObject({ id: "a-1", description: "Local note" });
+  expect(days[1].activities).toEqual([]);
   expect(baseDay).toEqual(original);
 });
 
@@ -213,4 +212,16 @@ describe("votes", () => {
     });
     expect(renamed.ideas[0]).toMatchObject({ title: "Garden", votes: { ana: true } });
   });
+});
+
+it("keeps an activity for a day that someone removed as an idea", () => {
+  const { days, ideas } = reducer.applyEvent(
+    { days: [baseDay], ideas: [] },
+    {
+      type: "activity.created",
+      payload: { dayId: "removed-day", activity: { id: "late", title: "Lunch" }, position: "1024" },
+    }
+  );
+  expect(days).toEqual([baseDay]);
+  expect(ideas).toMatchObject([{ id: "late", title: "Lunch" }]);
 });

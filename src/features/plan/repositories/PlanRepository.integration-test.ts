@@ -1,4 +1,4 @@
-import { cleanupFixtures, createPlan, signup } from "@tests/integration/supabase";
+import { admin, cleanupFixtures, createPlan, signup } from "@tests/integration/supabase";
 import { afterEach, expect, it } from "vitest";
 import { EventsRepository } from "@/features/events/repositories/EventsRepository";
 import { PlanRepository } from "./PlanRepository";
@@ -16,9 +16,17 @@ it("creates a trip with its days and with its creator as an admin", async () => 
     { id: "2026-10-02", label: "Fri, 02 Oct", position: "2048", activities: [] },
   ]);
   expect(await new PlanRepository(client).fetchPlan("id", planId)).toMatchObject({
-    startDate: "2026-10-01",
-    endDate: "2026-10-02",
     members: [{ userId: data.user?.id, tier: "admin" }],
+  });
+});
+
+it("still opens a trip by the slug that old links have", async () => {
+  const { client } = await signup();
+  const planId = await createPlan(client);
+  const { data } = await admin.from("plans").select("public_slug").eq("id", planId).single();
+
+  expect(await new PlanRepository(client).fetchPlan("public_slug", data?.public_slug ?? "")).toMatchObject({
+    id: planId,
   });
 });
 
