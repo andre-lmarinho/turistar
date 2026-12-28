@@ -83,7 +83,6 @@ export type Database = {
           created_at: string;
           event_id: string;
           event_type: string;
-          id: string;
           payload: NonNullable<Json>;
           plan_id: string;
           version: number;
@@ -94,7 +93,6 @@ export type Database = {
           created_at?: string;
           event_id?: string;
           event_type: string;
-          id?: string;
           payload: NonNullable<Json>;
           plan_id: string;
           version: number;
@@ -104,7 +102,6 @@ export type Database = {
           created_at?: string;
           event_id?: string;
           event_type?: string;
-          id?: string;
           payload?: NonNullable<Json>;
           plan_id?: string;
           version?: number;
@@ -235,7 +232,6 @@ export type Database = {
       };
       plans: {
         Row: {
-          budget: number | null;
           cover_image: string | null;
           created_at: string;
           currency: string;
@@ -253,7 +249,6 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          budget?: number | null;
           cover_image?: string | null;
           created_at?: string;
           currency?: string;
@@ -270,7 +265,6 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
-          budget?: number | null;
           cover_image?: string | null;
           created_at?: string;
           currency?: string;
@@ -287,6 +281,13 @@ export type Database = {
           user_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "plans_owner_is_member";
+            columns: ["id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "plan_members";
+            referencedColumns: ["plan_id", "user_id"];
+          },
           {
             foreignKeyName: "plans_user_id_fkey";
             columns: ["user_id"];
@@ -346,14 +347,12 @@ export type Database = {
           _dest_lat?: number;
           _dest_long?: number;
           _dest_name: string;
-          _end_date?: string;
-          _start_date?: string;
+          _end_date: string;
+          _start_date: string;
           _title: string;
-          _user_id?: string;
         };
         Returns: {
           result_plan_id: string;
-          result_public_slug: string;
         }[];
       };
       empty_trip_days: { Args: { _end_date: string; _start_date: string }; Returns: Json };
