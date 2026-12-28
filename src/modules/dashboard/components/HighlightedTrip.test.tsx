@@ -14,12 +14,12 @@ const plan: UserPlannerSummary = {
   coverImage: null,
 };
 
-function renderTrip(today: Date, changes: Partial<UserPlannerSummary> = {}) {
+function renderTrip(today: string, changes: Partial<UserPlannerSummary> = {}) {
   render(<HighlightedTrip trip={arrangeTrips([{ ...plan, ...changes }], today).highlighted} />);
 }
 
 it("counts the days to an upcoming trip", () => {
-  renderTrip(new Date(2026, 8, 1));
+  renderTrip("2026-09-01");
   expect(screen.getByRole("heading", { name: "Lisbon" })).toBeVisible();
   expect(screen.getByRole("link")).toHaveAttribute("href", "/p/trip");
   expect(screen.getByText("Next trip")).toBeVisible();
@@ -28,7 +28,7 @@ it("counts the days to an upcoming trip", () => {
 });
 
 it("shows the current day of a trip in progress", () => {
-  renderTrip(new Date(2026, 8, 6));
+  renderTrip("2026-09-06");
   expect(screen.getByText("Trip in progress")).toBeVisible();
   expect(screen.getByText("2").parentElement).toHaveTextContent("Day 2 of 5");
   expect(screen.queryByText(/to go/)).not.toBeInTheDocument();

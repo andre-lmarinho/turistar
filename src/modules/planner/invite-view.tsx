@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-
+import { formatTripDay } from "@/features/activity/lib/tripDay";
 import type { PlanInvite } from "@/features/members/types";
 import { buildSignupHref, invitePath, joinedPlanPath } from "@/lib/urls/paths";
 import { LanguageSelect } from "@/modules/shell/LanguageSelect";
@@ -14,10 +14,8 @@ import { useTRPC } from "@/trpc/client";
 import { Button } from "@/ui/components/button";
 import { Logo } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
-
 import { ActivityContent } from "./components/ActivityContent";
 import { DayCard } from "./components/DayCard";
-import { formatTripDay } from "./lib/tripDay";
 
 const MapView = dynamic(() => import("./views/MapView").then(({ MapView }) => MapView), { ssr: false });
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { formatTripDay } from "@/features/activity/lib/tripDay";
 import { planPath } from "@/lib/urls/paths";
 import type { DashboardTrip } from "@/modules/dashboard/lib/dashboardModel";
 import { Button } from "@/ui/components/button";
@@ -42,8 +43,8 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
     );
   }
 
-  const { plan, start, end, dayCount, currentDay, inProgress } = trip;
-  const dateLabel = (date: Date) => format.dateTime(date, { month: "short", day: "numeric" });
+  const { plan, dayCount, currentDay, inProgress } = trip;
+  const dateLabel = (day: string) => formatTripDay(format, day, { month: "short", day: "numeric" });
 
   return (
     <section aria-labelledby="highlighted-trip-heading">
@@ -77,7 +78,7 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
               </h2>
 
               <p className="text-sm text-muted-foreground">
-                {dateLabel(start)} – {dateLabel(end)} · {t("dayCount", { count: dayCount })}
+                {dateLabel(plan.startDate)} – {dateLabel(plan.endDate)} · {t("dayCount", { count: dayCount })}
               </p>
             </div>
 

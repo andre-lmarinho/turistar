@@ -3,12 +3,11 @@
 import { useFormatter, useTranslations } from "next-intl";
 
 import { getActivityDuration, getActivityEndTime } from "@/features/activity/lib/schedule";
+import { formatTripDay } from "@/features/activity/lib/tripDay";
 import { type DayPlan, IDEAS_ID } from "@/features/activity/types";
 import { ArrowRight } from "@/ui/components/display";
 import { Input, labelStyles, Select } from "@/ui/components/inputs";
-
 import { useGroupOptions } from "../hooks/useGroupOptions";
-import { formatTripDay } from "../lib/tripDay";
 
 type ActivityWhenProps = {
   days: DayPlan[];

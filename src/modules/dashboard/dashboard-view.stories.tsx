@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { addDays, format, startOfToday } from "date-fns";
+import { addDays } from "date-fns";
 import { Suspense } from "react";
 import { expect, within } from "storybook/test";
 
+import { toDayId } from "@/features/activity/lib/dayOperations";
 import type { UserDestination, UserPlannerSummary } from "@/features/plan/types";
 import { DashboardView } from "./dashboard-view";
 
 /** The dashboard compares trips with the real date, so the dates move with it. */
-const day = (offset: number) => format(addDays(new Date(), offset), "yyyy-MM-dd");
+const day = (offset: number) => toDayId(addDays(new Date(), offset));
 
 function trip(destination: string, start: number, end: number): UserPlannerSummary {
   return {
@@ -33,7 +34,7 @@ const meta = {
   component: DashboardView,
   parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "52rem" } } },
   args: {
-    today: startOfToday(),
+    today: day(0),
     plans,
     destinations: [visited("PT", plans[0]), visited("IT", plans[1]), visited("JP", plans[2])],
   },

@@ -1,13 +1,11 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-
+import { formatTripDay } from "@/features/activity/lib/tripDay";
 import { type DayPlan, IDEAS_ID } from "@/features/activity/types";
 import { Button, toggleStyles } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
-
 import { useToday } from "../hooks/useToday";
-import { formatTripDay } from "../lib/tripDay";
 import styles from "./DayNavigation.module.css";
 
 type DayNavigationProps = {

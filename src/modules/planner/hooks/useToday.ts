@@ -2,10 +2,9 @@
 
 import { format } from "date-fns";
 
-import { toDayId } from "@/features/activity/lib/dayOperations";
+import { todayId } from "@/features/activity/lib/dayOperations";
 import { useBrowserValue } from "@/ui/utils/useBrowserValue";
 
-const readToday = () => toDayId(new Date());
 const readNow = () => format(new Date(), "yyyy-MM-dd'T'HH:mm");
 
 // Reads more often than the minute changes, because a phone stops the timer while it is locked.
@@ -16,7 +15,7 @@ const watchClock = (onChange: () => void) => {
 
 /** Today as a trip day ID in the traveler's time zone. */
 export function useToday(): string | null {
-  return useBrowserValue(readToday, watchClock);
+  return useBrowserValue(todayId, watchClock);
 }
 
 /** The current minute in the traveler's time zone, as YYYY-MM-DDTHH:mm. */

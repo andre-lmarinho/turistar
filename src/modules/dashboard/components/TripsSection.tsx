@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 
+import { formatTripDays } from "@/features/activity/lib/tripDay";
 import { planPath } from "@/lib/urls/paths";
 import type { DashboardTrip } from "@/modules/dashboard/lib/dashboardModel";
 import { ChevronRight, surfaceStyles } from "@/ui/components/display";
@@ -25,8 +26,8 @@ export function TripsSection({ id, title, trips }: TripsSectionProps) {
       </h2>
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {trips.map(({ plan, start, end, inProgress }) => {
-          const dates = format.dateTimeRange(start, end, { month: "short", day: "numeric", year: "numeric" });
+        {trips.map(({ plan, inProgress }) => {
+          const dates = formatTripDays(format, plan.startDate, plan.endDate);
 
           return (
             <li key={plan.id} className="min-w-0">

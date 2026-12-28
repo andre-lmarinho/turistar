@@ -12,13 +12,13 @@ const plan: UserPlannerSummary = {
   coverImage: null,
 };
 
-const tripOn = (today: Date, changes: Partial<UserPlannerSummary> = {}) =>
+const tripOn = (today: string, changes: Partial<UserPlannerSummary> = {}) =>
   arrangeTrips([{ ...plan, ...changes }], today).highlighted;
 
 const meta = {
   title: "App/Dashboard/HighlightedTrip",
   component: HighlightedTrip,
-  args: { trip: tripOn(new Date(2026, 8, 1)) },
+  args: { trip: tripOn("2026-09-01") },
 } satisfies Meta<typeof HighlightedTrip>;
 
 export default meta;
@@ -32,12 +32,12 @@ export const NoTrips: Story = {
 export const Upcoming: Story = {};
 
 export const InProgress: Story = {
-  args: { trip: tripOn(new Date(2026, 8, 6)) },
+  args: { trip: tripOn("2026-09-06") },
 };
 
 export const InProgressLongTrip: Story = {
   args: {
-    trip: tripOn(new Date(2026, 8, 12), {
+    trip: tripOn("2026-09-12", {
       destination: "Portugal",
       startDate: "2026-09-01",
       endDate: "2026-09-20",

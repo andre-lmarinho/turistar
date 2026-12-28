@@ -2,12 +2,10 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-
+import { formatTripDay } from "@/features/activity/lib/tripDay";
 import type { DayPlan } from "@/features/activity/types";
 import { surfaceStyles } from "@/ui/components/display";
-
 import { useToday } from "../hooks/useToday";
-import { formatTripDay } from "../lib/tripDay";
 
 type PlanSectionProps = {
   /** A day number or an icon. */

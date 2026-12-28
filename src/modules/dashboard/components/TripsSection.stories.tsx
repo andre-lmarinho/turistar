@@ -12,7 +12,7 @@ const plan = (destination: string, startDate: string, endDate: string): UserPlan
   coverImage: null,
 });
 
-const today = new Date(2026, 8, 6);
+const today = "2026-09-06";
 const highlighted = plan("Lisbon", "2026-09-05", "2026-09-09");
 const nextTrips = (...plans: UserPlannerSummary[]) => arrangeTrips([highlighted, ...plans], today).next;
 
