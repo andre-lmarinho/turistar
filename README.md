@@ -8,7 +8,7 @@
 
 Turistar is an open-source travel planner for people who travel together. The itinerary, the map, and the budget all read from the same trip. Add dinner to Tuesday with an address and a price, and it appears on the map and in the total.
 
-[Try the demo](https://turistar.me/demo) without an account, or [run it locally](#run-it-locally). The demo is shared, so other visitors can see your edits until it resets.
+[Try the demo](https://turistar.me/demo) without an account, [host it yourself](#host-it-yourself), or [run it locally](#run-it-locally). The demo is shared, so other visitors can see your edits until it resets.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/itinerary-dark.webp">
@@ -65,6 +65,12 @@ Two accounts, each in its own browser session, have the same trip open. Ana move
 
 [Try the demo](https://turistar.me/demo) · [How sync works](src/features/events/README.md) · [Read the write-up on drag and drop with realtime](https://andremarinho.me/posts/drag-and-drop-with-realtime)
 
+## Host it yourself
+
+Turistar runs on your own server with Docker Compose, connected to a Supabase project that you host or keep on supabase.com. You also need a domain with HTTPS, an SMTP account, and Geoapify and CARTO keys.
+
+The [self-hosting guide](docs/self-hosting.md) covers the setup, updates, and backups.
+
 ## Run it locally
 
 You need Node.js 24, pnpm 10, and a running Docker-compatible container runtime.
@@ -83,6 +89,7 @@ Creating an account needs the local service-role key. Place search needs a Geoap
 
 ## Documentation
 
+- [Self-hosting](docs/self-hosting.md): run Turistar on your own domain.
 - [Contributing](CONTRIBUTING.md): setup, configuration, tests, and database changes.
 - [Architecture](ARCHITECTURE.md): where the code lives, how data moves, and who can access it.
 - [Itinerary sync](src/features/events/README.md): conflicts, retries, and recovery after a lost connection.
