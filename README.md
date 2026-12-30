@@ -103,3 +103,5 @@ Bug reports and pull requests are welcome. Start with the [contributing guide](C
 ## License
 
 [AGPL-3.0](LICENSE). Made by [André Marinho](https://andremarinho.me/).
+
+[![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
