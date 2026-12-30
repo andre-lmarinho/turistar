@@ -11,4 +11,13 @@ describe("DemoGuideDialog", () => {
 
     expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
   });
+
+  it("links to the source code", () => {
+    render(<DemoGuideDialog />);
+
+    expect(screen.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+      "href",
+      "https://github.com/andre-lmarinho/turistar"
+    );
+  });
 });

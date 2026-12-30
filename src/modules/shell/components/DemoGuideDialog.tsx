@@ -49,6 +49,14 @@ export function DemoGuideDialog() {
         <Button onClick={() => setOpen(false)} typography="prominent" className="mt-7 w-full">
           {t("demoGotIt")}
         </Button>
+
+        <a
+          href="https://github.com/andre-lmarinho/turistar"
+          className="text-muted-foreground hover:text-primary-text mt-4 block text-center text-sm underline underline-offset-2"
+          target="_blank"
+          rel="noopener noreferrer">
+          {t("demoSourceCode")}
+        </a>
       </DialogContent>
     </Dialog>
   );
