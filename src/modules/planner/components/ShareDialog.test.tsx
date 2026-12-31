@@ -261,9 +261,17 @@ describe("ShareDialog", () => {
         tier: "admin",
       });
       expect(email).toHaveValue("");
-      expect(role).toHaveTextContent("Admin");
+      expect(role).toHaveTextContent("Member");
       fireEvent.change(email, { target: { value: "another@example.com" } });
       await waitFor(() => expect(screen.queryByText("Member added.")).not.toBeInTheDocument());
+      fireEvent.click(submit);
+      await waitFor(() =>
+        expect(shared.add).toHaveBeenLastCalledWith({
+          planId: "plan-1",
+          email: "another@example.com",
+          tier: "member",
+        })
+      );
     }
   );
 

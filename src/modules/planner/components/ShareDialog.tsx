@@ -199,6 +199,7 @@ function InviteForm({ members, form }: { members: PlanMembers; form: UseFormRetu
     try {
       await addMember.mutateAsync({ planId, email: email.trim(), tier });
       resetField("email");
+      resetField("tier");
     } catch (error) {
       if (getErrorCode(error) === "PRECONDITION_FAILED") {
         setError("email", { message: "userNotRegistered" });
