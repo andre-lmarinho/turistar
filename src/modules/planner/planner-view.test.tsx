@@ -74,6 +74,7 @@ vi.mock("@/modules/planner/views/MapView", () => ({
 }));
 
 beforeEach(() => {
+  sessionStorage.clear();
   mockTRPC({ "viewer.plan.update": updatePlanMock });
   vi.clearAllMocks();
   createActivityMock.mockImplementation((_dayId: string, activity: Activity) =>
@@ -86,6 +87,26 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+it("restores the selected day and view after reopening the trip", () => {
+  documentState.days = [
+    { id: "2020-01-01", activities: [{ id: "a", title: "Walk" }] },
+    { id: "2020-01-02", activities: [] },
+  ];
+  const trip = {
+    ...experience,
+    initialItinerary: { ...experience.initialItinerary, days: documentState.days },
+  };
+  const first = render(<PlannerView experience={trip} />);
+  expect(screen.getAllByRole("button", { name: "Explore" })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Day 2, Jan 2" }));
+  fireEvent.click(screen.getByTestId("planner-mode-budget"));
+  first.unmount();
+  render(<PlannerView experience={trip} />);
+  expect(screen.getByTestId("planner-mode-budget")).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByTestId("planner-mode-overview"));
+  expect(screen.getByRole("button", { name: "Day 2, Jan 2" })).toHaveAttribute("aria-pressed", "true");
 });
 
 it("keeps the selected itinerary day across view changes when opening a marker from another day", async () => {

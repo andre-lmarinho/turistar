@@ -56,6 +56,7 @@ export function IdeasSection({
       <ActivityList
         group={{ id: IDEAS_ID, activities: ideas }}
         single={single}
+        showExplore={single !== false}
         renderAction={(idea) => (
           // It lines up with the title. Without the handler, a press on it would start to drag the card.
           <div

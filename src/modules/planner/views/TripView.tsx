@@ -9,9 +9,10 @@ import type { ActivityDestination, ActivityMove } from "@/features/events/lib/pl
 import { ActivityDrag } from "@/modules/planner/components/ActivityDrag/ActivityDrag";
 import { DayNavigation } from "@/modules/planner/components/DayNavigation";
 import { DaySection } from "@/modules/planner/components/DaySection";
+import { ExploreDialogTrigger } from "@/modules/planner/components/ExploreDialog";
 import { IdeasSection } from "@/modules/planner/components/IdeasSection/IdeasSection";
 import type { Voting } from "@/modules/planner/hooks/useVoting";
-import { IconButton } from "@/ui/components/button";
+import { Button, IconButton } from "@/ui/components/button";
 import { cn } from "@/ui/utils/cn";
 
 /** The map keeps its places clear of this panel. */
@@ -45,6 +46,7 @@ export function TripView({
   const t = useTranslations();
   const isEmpty = !ideas.length && days.every((day) => !day.activities.length);
   const start = isEmpty ? emptyState : null;
+  const allDays = selectedDayId === null && days.length > 1;
   const [itineraryOpen, setItineraryOpen] = useState(true);
 
   return (
@@ -69,6 +71,14 @@ export function TripView({
           <ActivityDrag id="trip-itinerary" days={days} ideas={ideas} onActivityMove={onActivityMove}>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-2 scrollbar-thin [scrollbar-color:var(--border)_transparent]">
               {start}
+              {allDays && !start && (
+                <ExploreDialogTrigger
+                  payload={{ dayId: IDEAS_ID }}
+                  render={<Button variant="ghost" icon="Compass" />}
+                  className="w-full">
+                  {t("exploreAction")}
+                </ExploreDialogTrigger>
+              )}
               {selectedDayId === IDEAS_ID ? (
                 <IdeasSection
                   days={days}
@@ -87,6 +97,7 @@ export function TripView({
                           day={day}
                           dayNumber={index + 1}
                           stays={stays}
+                          showExplore={!start && !allDays}
                           single={!start && (days.length === 1 || day.id === selectedDayId)}
                         />
                       </li>

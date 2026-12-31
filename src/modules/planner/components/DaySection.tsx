@@ -35,16 +35,17 @@ type DaySectionProps = Omit<ComponentProps<typeof DayCard>, "children"> & {
   stays: Stay[];
   /** The only day in view, so adding to it is the main action. */
   single?: boolean;
+  showExplore?: boolean;
 };
 
 /** A trip day that can be edited. */
-export function DaySection({ day, dayNumber, stays, single }: DaySectionProps) {
+export function DaySection({ day, dayNumber, stays, single, showExplore }: DaySectionProps) {
   return (
     <DayCard day={day} dayNumber={dayNumber}>
       {staysOn(stays, day.id).map((stay) => (
         <StayRow key={stay.activity.id} stay={stay} dayId={day.id} />
       ))}
-      <ActivityList group={day} single={single} />
+      <ActivityList group={day} single={single} showExplore={showExplore} />
     </DayCard>
   );
 }

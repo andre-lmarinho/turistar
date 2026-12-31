@@ -78,13 +78,14 @@ export function ActivityDrag({
 
 type ActivityListProps = {
   group: ActivityGroup;
+  showExplore?: boolean;
   /** The only list in view, so adding to it is the main action. */
   single?: boolean;
   /** What to do with an activity without opening it. */
   renderAction?: (activity: Activity) => ReactNode;
 };
 
-export function ActivityList({ group, single = false, renderAction }: ActivityListProps) {
+export function ActivityList({ group, single = false, renderAction, showExplore = true }: ActivityListProps) {
   const t = useTranslations();
   const destination = useContext(DropDestination);
   const { next } = useContext(Progress);
@@ -114,11 +115,13 @@ export function ActivityList({ group, single = false, renderAction }: ActivityLi
           className={cn("grow", !addFirst && "justify-start")}>
           {t(group.id === IDEAS_ID ? "addIdea" : "addActivity")}
         </ActivityDialogTrigger>
-        <ExploreDialogTrigger
-          payload={{ dayId: group.id }}
-          render={<Button icon="Compass" variant="ghost" />}>
-          {t("exploreAction")}
-        </ExploreDialogTrigger>
+        {showExplore && (
+          <ExploreDialogTrigger
+            payload={{ dayId: group.id }}
+            render={<Button icon="Compass" variant="ghost" />}>
+            {t("exploreAction")}
+          </ExploreDialogTrigger>
+        )}
       </div>
     </div>
   );

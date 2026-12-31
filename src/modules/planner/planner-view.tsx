@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { startTransition, useCallback, useMemo, useOptimistic, useState } from "react";
-
+import { todayId } from "@/features/activity/lib/dayOperations";
 import { splitStays } from "@/features/activity/lib/stays";
 import { IDEAS_ID } from "@/features/activity/types";
 import type { ActivityMove } from "@/features/events/lib/planOperations";
@@ -18,7 +18,6 @@ import { Spinner, surfaceStyles } from "@/ui/components/display";
 import { InputError } from "@/ui/components/inputs";
 import { ConfirmationDialog, Tooltip, toast } from "@/ui/components/overlays";
 import { cn } from "@/ui/utils/cn";
-
 import { ActivityDialog, activityDialogHandle } from "./components/ActivityDialog/ActivityDialog";
 import { DayNavigation } from "./components/DayNavigation";
 import { ExploreCard } from "./components/ExploreCard";
@@ -124,9 +123,6 @@ function MapUnavailable() {
 
 const openActivity = (activityId: string) => activityDialogHandle.openWithPayload({ activityId });
 
-/** The undo message outlives this page, but only an open trip can take a change back. */
-const closeUndoOnLeave = () => toast.closeUndo;
-
 export function PlannerView({ experience }: { experience: PlannerExperience }) {
   const { planId } = experience;
   const [trip, applyMetadata] = useOptimistic(experience, (current, patch: Partial<PlannerExperience>) => ({
@@ -135,10 +131,49 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
   }));
   const [openDialog, setOpenDialog] = useState<"settings" | "sharing" | null>(null);
   const router = useRouter();
-  const [mode, setMode] = useState<PlannerMode>("overview");
+  const [mode, changeMode] = useState<PlannerMode>("overview");
   const today = useToday();
   // A day, or the ideas. Undefined until the traveler chooses: today during the trip, every day otherwise.
-  const [chosenDayId, setChosenDayId] = useState<string | null>();
+  const [chosenDayId, chooseDay] = useState<string | null>();
+  const storageKey = `planner:${experience.viewerUserId}:${planId}`;
+  const remember = useCallback(
+    (key: "mode" | "day", value: string) => {
+      try {
+        sessionStorage.setItem(`${storageKey}:${key}`, value);
+      } catch {
+        // Navigation still works when browser storage is blocked.
+      }
+    },
+    [storageKey]
+  );
+  const setChosenDayId = useCallback(
+    (day: string | null) => {
+      chooseDay(day);
+      remember("day", day ?? "all");
+    },
+    [remember]
+  );
+  function setMode(next: PlannerMode) {
+    changeMode(next);
+    remember("mode", next);
+  }
+  const initialDays = experience.initialItinerary.days;
+  const restoreView = useCallback(() => {
+    // During travel always start with today's itinerary.
+    const current = todayId();
+    if (initialDays.some((day) => day.id === current)) return toast.closeUndo;
+    try {
+      const day = sessionStorage.getItem(`${storageKey}:day`);
+      if (day === IDEAS_ID || initialDays.some((item) => item.id === day)) chooseDay(day);
+      const view = sessionStorage.getItem(`${storageKey}:mode`);
+      if (view === "budget") changeMode(view);
+      const desktop = window.matchMedia("(min-width: 48rem)").matches;
+      if ((view === "map" && !desktop) || (view === "kanban" && desktop)) changeMode(view);
+    } catch {
+      // Start on the itinerary when browser storage is blocked.
+    }
+    return toast.closeUndo;
+  }, [initialDays, storageKey]);
   const t = useTranslations();
   const {
     days: savedDays,
@@ -177,7 +212,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
     (dayId: string) => {
       if (selectedDayId !== null || dayId === IDEAS_ID) setChosenDayId(dayId);
     },
-    [selectedDayId]
+    [selectedDayId, setChosenDayId]
   );
 
   const planIdeas = useCallback(
@@ -191,12 +226,12 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
         setChosenDayId(IDEAS_ID);
       });
     },
-    [moveActivities, t]
+    [moveActivities, t, setChosenDayId]
   );
 
   return (
     <main
-      ref={closeUndoOnLeave}
+      ref={restoreView}
       id="main-content"
       tabIndex={-1}
       className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background outline-none">
