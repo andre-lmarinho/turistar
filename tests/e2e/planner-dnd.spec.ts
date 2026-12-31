@@ -18,7 +18,6 @@ test.describe("Planner drag and drop", () => {
       for (const title of [firstTitle, secondTitle]) {
         const input = await openInlineActivity(page);
         await input.fill(title);
-        await page.getByTestId("activity-notes").click();
         await page.getByTestId("activity-submit").click();
         await expect(page.getByRole("dialog")).toHaveCount(0);
       }

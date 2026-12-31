@@ -194,6 +194,7 @@ async function addDinner(ana) {
   await page.mouse.click(ana.at.x, ana.at.y);
   await page.keyboard.type("1930", { delay: 130 });
   await expect(startTime).toHaveValue("19:30");
+  if (!(await page.locator("#budget").isVisible())) await click(ana, page.getByTestId("activity-details"));
   await click(ana, page.locator("#budget"), 400);
   await page.keyboard.type("90", { delay: 200 });
   await page.waitForTimeout(500);

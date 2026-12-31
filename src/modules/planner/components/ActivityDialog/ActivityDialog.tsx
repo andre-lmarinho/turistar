@@ -186,6 +186,7 @@ function ActivityEditor({
   const t = useTranslations();
   const { symbol } = useMoney();
   const [draft, setDraft] = useState(() => createDraft(activity));
+  const [detailsOpen, setDetailsOpen] = useState(Boolean(draft.budget || draft.description));
   const [saveError, setSaveError] = useState<"title" | "number" | "save" | null>(null);
   const [isSelectingPlace, setIsSelectingPlace] = useState(false);
   // Text a place filled in. Anything else in those fields was written by the traveler and is kept.
@@ -294,6 +295,7 @@ function ActivityEditor({
     if (!place) return;
     setIsSelectingPlace(false);
     const next = withPlace(place);
+    if (next.description) setDetailsOpen(true);
     if (isNew) setDraft(next);
     else commit(next);
   };
@@ -349,7 +351,7 @@ function ActivityEditor({
     <DialogContent
       ref={contentRef}
       initialFocus={isNew ? titleInputRef : contentRef}
-      className="scrollbar-thin [scrollbar-color:var(--border)_transparent] flex max-w-xl flex-col max-md:w-[calc(100%-1rem)]"
+      className="scrollbar-thin [scrollbar-color:var(--border)_transparent] flex max-w-xl flex-col scroll-pb-20 max-md:w-[calc(100%-1rem)]"
       onKeyDown={(event) => {
         if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "Enter") return;
         const target = event.target;
@@ -388,7 +390,7 @@ function ActivityEditor({
               setDraft((previous) => ({ ...previous, title: lastSubmitted.current.title }));
             }
           }}
-          placeholder={t("activityTitle")}
+          placeholder={t(isNew && kind === "activity" ? "activityTitleHint" : "activityTitle")}
           required
           aria-invalid={saveError === "title" || undefined}
           aria-describedby={saveError === "title" ? "activity-save-error" : undefined}
@@ -491,46 +493,58 @@ function ActivityEditor({
           />
         )}
 
-        <section>
-          <InputField
-            id="budget"
-            name="budget"
-            label={t("budgetLabel")}
-            addOnPrefix={symbol}
-            type="number"
-            value={draft.budget}
-            onChange={(event) => updateDraft({ budget: event.target.value })}
-            onBlur={autosave}
-            aria-label={t("budgetAmount")}
-            aria-invalid={saveError === "number" || undefined}
-            aria-describedby={saveError === "number" ? "activity-budget-error" : undefined}
-            min={0}
-            step="any"
-            inputMode="decimal"
-            className="tabular-nums"
-          />
-          {saveError === "number" ? (
-            <InputError id="activity-budget-error" message={t("activityNumberInvalid")} />
-          ) : null}
-          {isIdea && Number(draft.budget) > 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">{t("ideaBudgetHint")}</p>
-          ) : null}
-        </section>
+        <details
+          open={detailsOpen || saveError === "number"}
+          onToggle={(event) => setDetailsOpen(event.currentTarget.open)}
+          className="group">
+          <summary
+            data-testid="activity-details"
+            className="cursor-pointer rounded-md py-1 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+            {t("activityDetails")}
+          </summary>
+          <div className="mt-3 grid gap-4">
+            <section>
+              <InputField
+                id="budget"
+                name="budget"
+                label={t("budgetLabel")}
+                addOnPrefix={symbol}
+                type="number"
+                value={draft.budget}
+                onChange={(event) => updateDraft({ budget: event.target.value })}
+                onBlur={autosave}
+                aria-label={t("budgetAmount")}
+                aria-invalid={saveError === "number" || undefined}
+                aria-describedby={saveError === "number" ? "activity-budget-error" : undefined}
+                min={0}
+                step="any"
+                inputMode="decimal"
+                className="tabular-nums"
+              />
+              {saveError === "number" ? (
+                <InputError id="activity-budget-error" message={t("activityNumberInvalid")} />
+              ) : null}
+              {isIdea && Number(draft.budget) > 0 ? (
+                <p className="mt-2 text-sm text-muted-foreground">{t("ideaBudgetHint")}</p>
+              ) : null}
+            </section>
 
-        <section>
-          <Label htmlFor="activity-notes">{t("activityNotes")}</Label>
-          <textarea
-            id="activity-notes"
-            data-testid="activity-notes"
-            name="notes"
-            value={draft.description}
-            onChange={(event) => updateDraft({ description: event.target.value })}
-            onBlur={autosave}
-            placeholder={t("addNotesPlaceholder")}
-            rows={3}
-            className={cn(inputStyles, "min-h-20 resize-y py-2")}
-          />
-        </section>
+            <section>
+              <Label htmlFor="activity-notes">{t("activityNotes")}</Label>
+              <textarea
+                id="activity-notes"
+                data-testid="activity-notes"
+                name="notes"
+                value={draft.description}
+                onChange={(event) => updateDraft({ description: event.target.value })}
+                onBlur={autosave}
+                placeholder={t("addNotesPlaceholder")}
+                rows={3}
+                className={cn(inputStyles, "min-h-20 resize-y py-2")}
+              />
+            </section>
+          </div>
+        </details>
 
         {!isNew && kind === "activity" && (
           <ActivityPhoto
@@ -547,7 +561,7 @@ function ActivityEditor({
           <InputError id="activity-save-error" message={t("activitySaveFailed")} />
         </div>
       ) : null}
-      <div className="flex shrink-0 items-center gap-2 p-4">
+      <div className="sticky bottom-0 z-10 flex shrink-0 items-center gap-2 border-t bg-popover p-4">
         {!isNew ? (
           <ConfirmationDialog
             title={t("deleteAction")}

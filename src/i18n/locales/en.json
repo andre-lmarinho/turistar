@@ -135,6 +135,8 @@
   "changeDay": "Change Day",
   "day": "Day",
   "activityTitle": "Title",
+  "activityTitleHint": "Title or pick a place below",
+  "activityDetails": "Budget and notes",
   "activityWhere": "Where",
   "activityWherePlaceholder": "Search for a place or address",
   "budgetLabel": "Budget",

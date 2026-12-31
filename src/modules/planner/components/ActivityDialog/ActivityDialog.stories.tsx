@@ -73,6 +73,11 @@ export const Create: Story = {
     await expect(dialog.getByRole("textbox", { name: "Title" })).toHaveValue("");
     await expect(dialog.queryByRole("button", { name: "Delete activity" })).not.toBeInTheDocument();
     await expect(dialog.getByRole("button", { name: "Add activity" })).toBeInTheDocument();
+    await expect(dialog.getByLabelText("Budget amount")).not.toBeVisible();
+    await userEvent.click(dialog.getByText("Budget and notes"));
+    await expect(dialog.getByLabelText("Budget amount")).toBeVisible();
+    await userEvent.click(dialog.getByText("Budget and notes"));
+    await userEvent.click(dialog.getByRole("textbox", { name: "Title" }));
   },
 };
 

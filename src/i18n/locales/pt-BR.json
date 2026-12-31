@@ -135,6 +135,8 @@
   "changeDay": "Trocar dia",
   "day": "Dia",
   "activityTitle": "Título",
+  "activityTitleHint": "Título ou escolha um local",
+  "activityDetails": "Orçamento e notas",
   "activityWhere": "Onde",
   "activityWherePlaceholder": "Buscar lugar ou endereço",
   "budgetLabel": "Orçamento",

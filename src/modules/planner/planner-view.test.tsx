@@ -286,6 +286,7 @@ it("keeps the draft after rejection and returns focus to Add after a successful 
   trigger.focus();
   fireEvent.click(trigger);
   const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(dialog.getByTestId("activity-details"));
   fireEvent.change(dialog.getByRole("spinbutton", { name: "Budget amount" }), { target: { value: "25" } });
   fireEvent.change(dialog.getByRole("textbox", { name: "Title" }), { target: { value: "New museum" } });
   expect(createActivityMock).not.toHaveBeenCalled();
