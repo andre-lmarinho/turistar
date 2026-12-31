@@ -38,7 +38,8 @@ export function SignupForm({
 
   const [failed, setFailed] = useState(false);
   const [confirmationRequired, setConfirmationRequired] = useState(false);
-  const [showForm, setShowForm] = useState(inviteTitle !== null);
+  const hasChoice = isOfficialInstance && inviteTitle === null;
+  const [showForm, setShowForm] = useState(!hasChoice);
   const createButton = useRef<HTMLButtonElement>(null);
   const [leaving, setLeaving] = useState(false);
   const [checkingUsername, setCheckingUsername] = useState(false);
@@ -140,7 +141,7 @@ export function SignupForm({
       </header>
 
       <div className="mx-auto my-auto flex w-full max-w-lg flex-col px-6 py-10 sm:px-10">
-        {showForm && inviteTitle === null && (
+        {showForm && hasChoice && (
           <Button
             variant="ghost"
             className="-ms-2 mb-4 min-h-9 self-start gap-1.5 ps-1.75 pe-3 leading-none"
@@ -225,22 +226,20 @@ export function SignupForm({
           </Form>
         ) : (
           <div className={`${styles.stepContent} mt-8 grid gap-3`}>
-            {isOfficialInstance && (
-              <Link
-                href={DEMO_PATH}
-                className={cn(
-                  buttonStyles({ variant: "accent", typography: "prominent" }),
-                  "bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200"
-                )}>
-                <Plane className="size-4" aria-hidden="true" />
-                {t("exploreDemo")}
-              </Link>
-            )}
+            <Link
+              href={DEMO_PATH}
+              className={cn(
+                buttonStyles({ variant: "accent", typography: "prominent" }),
+                "bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200"
+              )}>
+              <Plane className="size-4" aria-hidden="true" />
+              {t("exploreDemo")}
+            </Link>
 
             <Button
               ref={createButton}
-              variant={isOfficialInstance ? "ghost" : "primary"}
-              className={isOfficialInstance ? "border-border" : undefined}
+              variant="ghost"
+              className="border-border"
               onClick={() => changeStep(true)}>
               {t("createAccount")}
             </Button>

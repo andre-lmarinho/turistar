@@ -66,4 +66,9 @@ export const PastTripsOnly: Story = {
 
 export const NoTrips: Story = {
   args: { plans: [], destinations: [] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.findByText("Choose a country on the map to start a trip.")).resolves.toBeVisible();
+    await expect(canvas.queryByText("On your map")).not.toBeInTheDocument();
+  },
 };

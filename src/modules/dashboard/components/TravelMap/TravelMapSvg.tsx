@@ -126,16 +126,20 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
         </g>
       </svg>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-        <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-2.5 rounded-sm bg-primary" />
-          {t("mapOnYourMap")}
-        </span>
-        <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-2.5 rounded-sm border bg-muted" />
-          {t("mapYetToExplore")}
-        </span>
-      </div>
+      {recorded.size === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">{t("mapStartTrip")}</p>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="size-2.5 rounded-sm bg-primary" />
+            {t("mapOnYourMap")}
+          </span>
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="size-2.5 rounded-sm border bg-muted" />
+            {t("mapYetToExplore")}
+          </span>
+        </div>
+      )}
 
       <div
         className={surfaceStyles({
@@ -150,29 +154,33 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
           onClick={() => setZoom((value) => Math.min(4, value * 1.4))}
           className="rounded-none"
         />
-        <IconButton
-          icon="Minus"
-          position="left"
-          label={t("zoomOut")}
-          disabled={zoom <= 1}
-          onClick={() => {
-            const nextZoom = Math.max(1, zoom / 1.4);
-            setZoom(nextZoom);
-            if (nextZoom === 1) setPan({ x: 0, y: 0 });
-          }}
-          className="rounded-none"
-        />
-        <IconButton
-          icon="RotateCcw"
-          position="left"
-          label={t("mapReset")}
-          onClick={() => {
-            setZoom(1);
-            setPan({ x: 0, y: 0 });
-            onCountrySelect(null);
-          }}
-          className="rounded-none"
-        />
+        {(recorded.size > 0 || zoom > 1) && (
+          <>
+            <IconButton
+              icon="Minus"
+              position="left"
+              label={t("zoomOut")}
+              disabled={zoom <= 1}
+              onClick={() => {
+                const nextZoom = Math.max(1, zoom / 1.4);
+                setZoom(nextZoom);
+                if (nextZoom === 1) setPan({ x: 0, y: 0 });
+              }}
+              className="rounded-none"
+            />
+            <IconButton
+              icon="RotateCcw"
+              position="left"
+              label={t("mapReset")}
+              onClick={() => {
+                setZoom(1);
+                setPan({ x: 0, y: 0 });
+                onCountrySelect(null);
+              }}
+              className="rounded-none"
+            />
+          </>
+        )}
       </div>
     </div>
   );

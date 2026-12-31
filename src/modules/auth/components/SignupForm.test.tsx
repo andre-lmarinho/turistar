@@ -73,6 +73,8 @@ describe("SignupForm", () => {
 
   it("offers only registration on a self-hosted instance", () => {
     renderSignup(false);
+    expect(screen.getByLabelText(en.username)).toBeVisible();
+    expect(screen.queryByRole("button", { name: en.back })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: en.createAccount })).toBeVisible();
     const targets = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(targets).toEqual(["/", "/login"]);

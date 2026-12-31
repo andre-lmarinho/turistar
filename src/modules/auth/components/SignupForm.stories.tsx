@@ -31,6 +31,8 @@ async function openForm(canvasElement: HTMLElement) {
   return canvas;
 }
 
+export const SelfHosted: Story = { args: { isOfficialInstance: false } };
+
 export const Choice: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
