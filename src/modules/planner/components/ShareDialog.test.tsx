@@ -219,7 +219,7 @@ describe("ShareDialog", () => {
     fireEvent.click(submit);
     await waitFor(() => expect(shared.add).toHaveBeenCalledOnce());
     expect(email).toBeDisabled();
-    expect(screen.getByRole("combobox", { name: "Select member role" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /^Admin/ })).toBeDisabled();
     expect(submit).toHaveAttribute("aria-busy", "true");
     await act(async () => resolve());
     expect(await screen.findByText("Member added.")).toBeInTheDocument();
@@ -240,9 +240,9 @@ describe("ShareDialog", () => {
       renderSharing();
       openEmailInvite();
       const email = screen.getByRole("textbox", { name: "Email address…" });
-      const role = screen.getByRole("combobox", { name: "Select member role" });
+      const role = screen.getByRole("radio", { name: /^Admin/ });
       const submit = screen.getByRole("button", { name: "Share" });
-      await chooseSelectOption(role, "Admin");
+      fireEvent.click(role);
       fireEvent.change(email, { target: { value: "first@example.com" } });
       fireEvent.click(submit);
       if (error instanceof Error) await waitFor(() => expect(toastError).toHaveBeenCalledWith(message));
@@ -261,7 +261,8 @@ describe("ShareDialog", () => {
         tier: "admin",
       });
       expect(email).toHaveValue("");
-      expect(role).toHaveTextContent("Member");
+      expect(screen.getByRole("radio", { name: /^Member/ })).toBeChecked();
+      expect(screen.getByText("next@example.com · Admin")).toBeVisible();
       fireEvent.change(email, { target: { value: "another@example.com" } });
       await waitFor(() => expect(screen.queryByText("Member added.")).not.toBeInTheDocument());
       fireEvent.click(submit);

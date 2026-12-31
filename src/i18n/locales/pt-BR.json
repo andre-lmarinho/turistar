@@ -212,6 +212,8 @@
   "reorderActivity": "Reordenar atividade",
   "itineraryMap": "Mapa do itinerário",
   "selectMemberRole": "Selecionar função do membro",
+  "memberAccess": "Pode editar o roteiro e o orçamento.",
+  "adminAccess": "Também pode convidar pessoas e gerenciar o acesso.",
   "logIn": "Entrar",
   "getStarted": "Começar",
   "accountSettings": "Configurações da conta",

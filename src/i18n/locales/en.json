@@ -212,6 +212,8 @@
   "reorderActivity": "Reorder activity",
   "itineraryMap": "Itinerary map",
   "selectMemberRole": "Select member role",
+  "memberAccess": "Can edit the itinerary and budget.",
+  "adminAccess": "Can also invite people and manage access.",
   "logIn": "Log in",
   "getStarted": "Get started",
   "accountSettings": "Account settings",

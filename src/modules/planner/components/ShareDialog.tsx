@@ -13,7 +13,7 @@ import { invitePath } from "@/lib/urls/paths";
 import { getErrorCode } from "@/trpc/errorCode";
 import { Button } from "@/ui/components/button";
 import { Avatar, Spinner } from "@/ui/components/display";
-import { EmailField, Form, InputError, InputField, Select, SelectField } from "@/ui/components/inputs";
+import { EmailField, Form, InputError, InputField, Select } from "@/ui/components/inputs";
 import {
   ConfirmationDialog,
   Dialog,
@@ -69,7 +69,7 @@ export function ShareDialog({ trip, onClose }: ShareDialogProps) {
             <p className="text-sm text-muted-foreground">{t(isDemo ? "demoInvite" : "onlyAdminsInvite")}</p>
           ) : (
             <div className="space-y-4">
-              <InviteLink members={members} />
+              <InviteLink members={members} secondary={emailOpen} />
               {emailOpen ? (
                 <InviteForm members={members} form={inviteForm} />
               ) : (
@@ -102,7 +102,7 @@ function inviteUrl(token: string): string {
   return `${window.location.origin}${invitePath(token)}`;
 }
 
-function InviteLink({ members }: { members: PlanMembers }) {
+function InviteLink({ members, secondary }: { members: PlanMembers; secondary: boolean }) {
   const t = useTranslations();
   const { planId, data, isMutating, createInviteLink, deleteInviteLink } = members;
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -136,7 +136,8 @@ function InviteLink({ members }: { members: PlanMembers }) {
     <div className="space-y-2">
       <Button
         icon={copy?.copied ? "Check" : "Link2"}
-        typography="prominent"
+        variant={secondary ? "ghost" : "primary"}
+        typography={secondary ? undefined : "prominent"}
         className="w-full"
         loading={createInviteLink.isPending}
         disabled={!data || isMutating}
@@ -190,10 +191,7 @@ function InviteForm({ members, form }: { members: PlanMembers; form: UseFormRetu
     formState: { isSubmitting, isSubmitSuccessful },
   } = form;
   const disabled = isLoading || isMutating || isSubmitting;
-  const tierOptions = ShareTierSchema.options.map((value) => ({
-    value,
-    label: t(MEMBER_ACTION_LABELS[value]),
-  }));
+  const added = addMember.variables;
 
   const onSubmit = async ({ email, tier }: InviteFormValues) => {
     try {
@@ -211,14 +209,10 @@ function InviteForm({ members, form }: { members: PlanMembers; form: UseFormRetu
 
   return (
     <div className="space-y-2">
-      <Form
-        form={form}
-        onSubmit={onSubmit}
-        className="grid grid-cols-[1fr_auto] items-start gap-2 sm:grid-cols-[1fr_auto_auto]"
-        noValidate
-        aria-busy={isSubmitting}>
-        <div className="col-span-2 min-w-0 sm:col-span-1">
+      <Form form={form} onSubmit={onSubmit} className="grid gap-3" noValidate aria-busy={isSubmitting}>
+        <div className="min-w-0">
           <EmailField
+            label={t("inviteByEmail")}
             aria-label={t("emailAddressPlaceholder")}
             required
             spellCheck={false}
@@ -232,20 +226,37 @@ function InviteForm({ members, form }: { members: PlanMembers; form: UseFormRetu
             })}
           />
         </div>
-        <SelectField
-          name="tier"
-          options={tierOptions}
-          disabled={disabled}
-          aria-label={t("selectMemberRole")}
-          className="w-32 shrink-0"
-        />
-        <Button type="submit" variant="accent" loading={isSubmitting} disabled={disabled}>
+        <fieldset disabled={disabled} className="grid gap-2">
+          <legend className="sr-only">{t("selectMemberRole")}</legend>
+          {(["member", "admin"] as const).map((tier) => (
+            <label key={tier} className="flex cursor-pointer items-start gap-2 text-sm">
+              <input
+                type="radio"
+                value={tier}
+                {...register("tier")}
+                className="mt-1 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-ring"
+              />
+              <span>
+                <span className="font-medium">{t(MEMBER_ACTION_LABELS[tier])}</span>
+                <span className="block text-muted-foreground">
+                  {t(tier === "admin" ? "adminAccess" : "memberAccess")}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <Button type="submit" loading={isSubmitting} disabled={disabled}>
           {t("shareButton")}
         </Button>
       </Form>
       {isSubmitSuccessful && addMember.isSuccess && !isSubmitting ? (
         <output className="text-foreground block text-xs" aria-live="polite">
-          {t("memberAdded")}
+          <span>{t("memberAdded")}</span>{" "}
+          {added && (
+            <span className="wrap-anywhere">
+              {added.email} · {t(MEMBER_ACTION_LABELS[added.tier])}
+            </span>
+          )}
         </output>
       ) : null}
     </div>
