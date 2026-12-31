@@ -45,6 +45,7 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
   const currencies = useMemo(() => currencyOptions(locale), [locale]);
   const router = useRouter();
   const [dateDraft, setDateDraft] = useState<{ range: DateRange | null } | null>(null);
+  const [dateError, setDateError] = useState<"datesFailed" | "onlyDatesFailed" | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const trpc = useTRPC();
   const update = useMutation(trpc.viewer.plan.update.mutationOptions());
@@ -80,7 +81,7 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
     const currencyChanged = nextCurrency !== saved?.currency;
     const descriptionChanged = description !== saved?.description;
     const nextDescription = description.trim() || null;
-    if (!destinationChanged && !currencyChanged && !descriptionChanged) return;
+    if (!destinationChanged && !currencyChanged && !descriptionChanged) return false;
 
     await update.mutateAsync({
       planId: trip.planId,
@@ -101,18 +102,21 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
       currency: nextCurrency,
       description: nextDescription ?? "",
     });
+    return true;
   }
 
   async function save(values: SettingsValues) {
+    let detailsSaved: boolean;
     try {
-      await saveDetails(values);
+      detailsSaved = await saveDetails(values);
     } catch {
       toast.error(t("settingsSaveFailed"));
       return;
     }
     // The planner reports a later sync failure, so this dialog only waits for the change to be accepted.
     const { from, to } = dateDraft?.range ?? {};
-    if (from && to && !onRangeChange({ from, to })) toast.error(t("settingsSaveFailed"));
+    if (from && to && !onRangeChange({ from, to }))
+      setDateError(detailsSaved ? "onlyDatesFailed" : "datesFailed");
     else onClose();
   }
 
@@ -127,26 +131,34 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
       <DialogContent className="max-w-xl">
         <DialogHeader title={t("tripSettings")} description={t("tripSettingsHint")} closeDisabled={busy} />
         <Form form={form} noValidate className="grid gap-5 p-4 sm:p-5" onSubmit={save}>
-          <DestinationField id="trip-destination" disabled={busy} />
-          <div>
-            <Label id="trip-dates-label" htmlFor="trip-dates">
-              {t("travelDatesLabel")}
-            </Label>
-            <DateRangePicker
-              id="trip-dates"
-              value={dateDraft === null ? range : (dateDraft.range ?? undefined)}
-              disabled={busy || datesBusy}
-              aria-labelledby="trip-dates-label trip-dates"
-              aria-describedby={dateDraft ? "date-change-hint" : undefined}
-              onChange={(value) => {
-                setDateDraft({ range: value ?? null });
-              }}
-            />
-            {dateDraft ? (
-              <p id="date-change-hint" role="status" className="mt-1 text-xs text-muted-foreground">
-                {t("tripDatesHint")}
-              </p>
-            ) : null}
+          <div className="grid gap-3">
+            <DestinationField id="trip-destination" disabled={busy} />
+            <div>
+              <Label id="trip-dates-label" htmlFor="trip-dates">
+                {t("travelDatesLabel")}
+              </Label>
+              <DateRangePicker
+                id="trip-dates"
+                value={dateDraft === null ? range : (dateDraft.range ?? undefined)}
+                disabled={busy || datesBusy}
+                aria-labelledby="trip-dates-label trip-dates"
+                aria-describedby={dateDraft ? "date-change-hint" : undefined}
+                onChange={(value) => {
+                  setDateError(null);
+                  setDateDraft({ range: value ?? null });
+                }}
+              />
+              {dateDraft ? (
+                <p id="date-change-hint" role="status" className="mt-1 text-xs text-muted-foreground">
+                  {t("tripDatesHint")}
+                </p>
+              ) : null}
+              {dateError && (
+                <p role="alert" className="mt-1 text-sm text-destructive-text">
+                  {t(dateError)}
+                </p>
+              )}
+            </div>
           </div>
           <div>
             <SelectField
@@ -172,11 +184,22 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
               {...form.register("description")}
             />
           </div>
-          <div className="flex items-center gap-2">
-            {trip.isOwner ? (
+          <Button
+            type="submit"
+            className="justify-self-end"
+            disabled={busy || !valid || !dirty}
+            loading={isSubmitting}>
+            {t("saveChanges")}
+          </Button>
+          {trip.isOwner ? (
+            <div className="border-t pt-4">
               <ConfirmationDialog
                 trigger={
-                  <Button icon="Trash2" variant="ghost" disabled={busy} className="text-muted-foreground">
+                  <Button
+                    icon="Trash2"
+                    variant="ghost"
+                    disabled={busy}
+                    className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text">
                     {t("deletePlanner")}
                   </Button>
                 }
@@ -190,15 +213,8 @@ export function TripSettingsDialog({ trip, range, datesBusy, onRangeChange, onSa
                   router.refresh();
                 }}
               />
-            ) : null}
-            <Button
-              type="submit"
-              className="ml-auto"
-              disabled={busy || !valid || !dirty}
-              loading={isSubmitting}>
-              {t("saveChanges")}
-            </Button>
-          </div>
+            </div>
+          ) : null}
         </Form>
       </DialogContent>
       <DiscardChangesDialog

@@ -234,6 +234,8 @@
   "saving": "Salvando...",
   "saveChanges": "Salvar alterações",
   "settingsSaveFailed": "Não foi possível salvar suas configurações.",
+  "datesFailed": "Não foi possível salvar as datas. Tente de novo.",
+  "onlyDatesFailed": "As outras alterações foram salvas. Tente salvar as datas de novo.",
   "accountMenu": "Menu da conta",
   "travelerFallback": "Viajante",
   "settings": "Configurações",

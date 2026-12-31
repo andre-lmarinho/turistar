@@ -92,7 +92,7 @@ export const TravelDatesRejected: Story = {
     await userEvent.click(secondDate);
     await userEvent.keyboard("{Escape}");
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
-    await screen.findByText(messages.settingsSaveFailed);
+    await screen.findByText(messages.datesFailed);
   },
 };
 

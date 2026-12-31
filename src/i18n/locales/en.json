@@ -234,6 +234,8 @@
   "saving": "Saving...",
   "saveChanges": "Save changes",
   "settingsSaveFailed": "Unable to save your settings.",
+  "datesFailed": "Could not save the dates. Try again.",
+  "onlyDatesFailed": "Other changes saved. Try saving the dates again.",
   "accountMenu": "Account menu",
   "travelerFallback": "Traveler",
   "settings": "Settings",

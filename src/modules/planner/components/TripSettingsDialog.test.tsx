@@ -200,7 +200,7 @@ describe("TripSettingsDialog general", () => {
     fireEvent.click(screen.getByRole("button", { name: "Select dates" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Unable to save your settings."));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the dates. Try again.");
     expect(screen.getByRole("dialog", { name: "Trip settings" })).toBeInTheDocument();
   });
 
@@ -210,7 +210,9 @@ describe("TripSettingsDialog general", () => {
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Walk the old city" } });
     fireEvent.click(screen.getByRole("button", { name: "Select dates" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Unable to save your settings."));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Other changes saved. Try saving the dates again."
+    );
     expect(props.onClose).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
