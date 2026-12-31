@@ -279,6 +279,7 @@
   "dashboardHeading": "Your travels",
   "plannerTitleSaveFailed": "Could not save the trip title. Please try again.",
   "activityTitleRequired": "Enter an activity title.",
+  "transportRouteRequired": "Enter both stops or give this trip a title.",
   "activityNumberInvalid": "Enter zero or more.",
   "activitySaveFailed": "Could not save the activity. Please try again.",
   "deleteActivityConfirm": "Delete this activity? This cannot be undone.",

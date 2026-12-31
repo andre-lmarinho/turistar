@@ -613,6 +613,17 @@ describe("a transport", () => {
     startTime: "09:00",
   };
 
+  it("requires both stops for automatic titles but accepts a manual title", () => {
+    const createActivity = vi.fn(() => true);
+    openEditor({ isNew: true, createActivity });
+    pick("Transport");
+    pick("Add transport");
+    expect(createActivity).not.toHaveBeenCalled();
+    type("Title", "Airport shuttle");
+    pick("Add transport");
+    expect(createActivity).toHaveBeenCalledOnce();
+  });
+
   it("goes to the trip on the first day, takes its title from the route, and lands before what is later", () => {
     const createActivity = vi.fn(() => true);
     openEditor({ isNew: true, existing: museum, createActivity });
@@ -672,6 +683,9 @@ describe("a transport", () => {
     pick("Transport");
     expect(screen.getByRole("combobox", { name: /Change day/i })).toHaveTextContent("Tue, Jan 02");
     expect(screen.getByLabelText("From")).toHaveValue("Rome");
+    expect(screen.getByLabelText("Title")).toHaveValue("");
+    type("To", "Porto");
+    expect(screen.getByLabelText("Title")).toHaveValue("Rome → Porto");
   });
 
   it("keeps a title that the person wrote", () => {

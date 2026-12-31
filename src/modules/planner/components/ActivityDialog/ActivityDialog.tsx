@@ -398,7 +398,10 @@ function ActivityEditor({
 
       {saveError === "title" ? (
         <div className="px-4 sm:px-5">
-          <InputError id="activity-save-error" message={t("activityTitleRequired")} />
+          <InputError
+            id="activity-save-error"
+            message={t(isTransport ? "transportRouteRequired" : "activityTitleRequired")}
+          />
         </div>
       ) : null}
 

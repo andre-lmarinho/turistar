@@ -279,6 +279,7 @@
   "dashboardHeading": "Painel de viagens",
   "plannerTitleSaveFailed": "Não foi possível salvar o título da viagem. Tente novamente.",
   "activityTitleRequired": "Digite um título para a atividade.",
+  "transportRouteRequired": "Informe a origem e o destino ou dê um título ao trajeto.",
   "activityNumberInvalid": "Digite zero ou mais.",
   "activitySaveFailed": "Não foi possível salvar a atividade. Tente novamente.",
   "deleteActivityConfirm": "Excluir esta atividade? Essa ação não pode ser desfeita.",

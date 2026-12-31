@@ -96,7 +96,9 @@ export const CreateTransport: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Train" }));
     await expect(dialog.getByRole("button", { name: "Train" })).toHaveAttribute("aria-pressed", "true");
     await expect(dialog.getByRole("combobox", { name: "To" })).toHaveValue("Lisbon");
-    await expect(dialog.getByRole("textbox", { name: "Title" })).toHaveValue("→ Lisbon");
+    await expect(dialog.getByRole("textbox", { name: "Title" })).toHaveValue("");
+    await userEvent.click(dialog.getByRole("button", { name: "Add transport" }));
+    await expect(dialog.getByRole("alert")).toHaveTextContent("Enter both stops or give this trip a title.");
   },
 };
 

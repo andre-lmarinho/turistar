@@ -7,5 +7,5 @@ export function routeOf({
 }: Pick<Activity, "address" | "destination">): string {
   const from = address.trim();
   const to = destination.trim();
-  return from || to ? `${from} → ${to}`.trim() : "";
+  return from && to ? `${from} → ${to}` : "";
 }
