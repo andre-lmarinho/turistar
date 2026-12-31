@@ -274,7 +274,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
         <div className="order-last shrink-0 px-3 pt-2 pb-[max(.75rem,env(safe-area-inset-bottom))] md:order-0 md:border-e md:bg-muted md:p-1.5">
           <PlannerNavigation value={mode} onChange={setMode} />
         </div>
-        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-clip">
           {mode === "overview" ? (
             <>
               <TripView
