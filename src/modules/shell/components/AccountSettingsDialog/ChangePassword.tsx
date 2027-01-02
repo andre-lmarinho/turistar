@@ -62,6 +62,7 @@ export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: 
       <div>
         <PasswordField
           id={CURRENT_PASSWORD_ID}
+          className="h-11 ps-3"
           label={t("currentPassword")}
           autoComplete="current-password"
           readOnly={isSubmitting}
@@ -84,6 +85,7 @@ export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: 
       </div>
       <PasswordField
         id="account-new-password"
+        className="h-11 ps-3"
         label={t("newPassword")}
         autoComplete="new-password"
         minLength={MIN_PASSWORD_LENGTH}
@@ -97,10 +99,10 @@ export function ChangePassword({ email, onPendingChange, onChanged, onCancel }: 
       />
       {errors.root?.submit ? <InputError message={t("passwordChangeFailed")} /> : null}
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" disabled={isSubmitting} onClick={onCancel}>
+        <Button variant="ghost" className="min-h-11 px-4" disabled={isSubmitting} onClick={onCancel}>
           {t("cancel")}
         </Button>
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" className="min-h-11 px-4" loading={isSubmitting}>
           {t("updatePassword")}
         </Button>
       </div>

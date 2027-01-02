@@ -40,11 +40,20 @@ export function PhotoPicker({ children, chooseLabel, canRemove, encode, onSave }
 
   return (
     <div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {children}
+        <Button
+          ref={chooseButton}
+          variant="accent"
+          className="min-h-11 shrink-0 border-border px-3"
+          loading={saving}
+          onClick={() => fileInput.current?.click()}>
+          {chooseLabel}
+        </Button>
         {canRemove && (
           <Button
             variant="ghost"
+            className="min-h-11"
             disabled={saving}
             onClick={() => {
               // This button goes away with the photo, so the focus moves first.
@@ -54,14 +63,6 @@ export function PhotoPicker({ children, chooseLabel, canRemove, encode, onSave }
             {t("removePhoto")}
           </Button>
         )}
-        <Button
-          ref={chooseButton}
-          variant="accent"
-          className="shrink-0"
-          loading={saving}
-          onClick={() => fileInput.current?.click()}>
-          {chooseLabel}
-        </Button>
         <input
           ref={fileInput}
           type="file"
