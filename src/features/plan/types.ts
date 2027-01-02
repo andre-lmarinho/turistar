@@ -59,6 +59,12 @@ export type UserDestination = {
 
 export type TripRange = { from: Date; to: Date };
 
+/** What the settings of a trip show and change, besides its dates. */
+export type TripSettings = Pick<
+  PlannerExperience,
+  "planId" | "title" | "destination" | "description" | "currency" | "isOwner"
+>;
+
 export type PlannerExperience = {
   planId: string;
   title: string;

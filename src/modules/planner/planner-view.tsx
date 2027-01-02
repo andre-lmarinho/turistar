@@ -11,6 +11,7 @@ import type { ActivityMove } from "@/features/events/lib/planOperations";
 import type { PlannerExperience } from "@/features/plan/types";
 import { useDestinationCoordinates } from "@/features/search/hooks/useDestinationCoordinates";
 import { shortPlaceName } from "@/features/search/lib/shortPlaceName";
+import { HOME_PATH } from "@/lib/urls/paths";
 import { KeepTrip } from "@/modules/shell/components/KeepTrip";
 import { TripSettingsDialog } from "@/modules/shell/components/TripSettingsDialog";
 import type { ButtonProps } from "@/ui/components/button";
@@ -201,7 +202,7 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
       tabIndex={-1}
       className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background outline-none">
       <div className="mx-2 mb-2 flex min-w-0 shrink-0 items-center gap-2 px-1 pt-1 md:mx-3 md:px-2">
-        <PlannerTitle planId={planId} initialTitle={experience.title} />
+        <PlannerTitle planId={planId} initialTitle={trip.title} />
         <div className="flex shrink-0 items-center gap-1">
           <TripMembers planId={planId} onOpen={() => setOpenDialog("sharing")} />
           <Tooltip content={t("sharePlanner")} className="md:hidden">
@@ -231,6 +232,10 @@ export function PlannerView({ experience }: { experience: PlannerExperience }) {
                   applyMetadata(patch);
                   router.refresh();
                 });
+              }}
+              onDeleted={() => {
+                router.push(HOME_PATH);
+                router.refresh();
               }}
               onClose={() => setOpenDialog(null)}
             />

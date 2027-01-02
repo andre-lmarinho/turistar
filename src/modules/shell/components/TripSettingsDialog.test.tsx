@@ -1,21 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { mockTRPC } from "@tests/utils/trpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlannerExperience, TripChanges } from "@/features/plan/types";
+import type { TripChanges, TripSettings } from "@/features/plan/types";
 import { toast } from "@/ui/components/overlays";
 import { TripSettingsDialog } from "./TripSettingsDialog";
 
 const shared = vi.hoisted(() => ({
   updatePlan: vi.fn<(input: TripChanges & { planId: string }) => Promise<void>>(),
   deletePlan: vi.fn<(input: { planId: string }) => Promise<void>>(),
-  push: vi.fn(),
-  refresh: vi.fn(),
-}));
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: shared.push, refresh: shared.refresh }),
-  usePathname: () => "/p/plan-1",
-  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/features/search/components/PlaceSearchInput", () => ({
@@ -58,20 +50,13 @@ vi.mock("@/ui/components/inputs", async (importOriginal) => ({
   ),
 }));
 
-const baseTrip: PlannerExperience = {
+const baseTrip: TripSettings = {
   planId: "plan-1",
   destination: "Lisbon",
   title: "Trip",
   description: "Notes",
   currency: "USD",
-  coordinates: { latitude: 38.7, longitude: -9.1 },
-  viewerUserId: "owner",
-  isDemo: false,
   isOwner: true,
-  canManageMembers: true,
-  initialItinerary: { days: [], ideas: [], version: 0 },
-  initialEntries: [],
-  loadedAt: "2026-09-10T12:00:00.000Z",
 };
 
 type SettingsProps = Parameters<typeof TripSettingsDialog>[0];
@@ -83,6 +68,7 @@ function renderSettings(overrides: Partial<SettingsProps> = {}) {
     datesBusy: false,
     onRangeChange: vi.fn().mockReturnValue(true),
     onSaved: vi.fn(),
+    onDeleted: vi.fn(),
     onClose: vi.fn(),
     ...overrides,
   };
@@ -97,8 +83,6 @@ beforeEach(() => {
   mockTRPC({ "viewer.plan.update": shared.updatePlan, "viewer.plan.delete": shared.deletePlan });
   shared.updatePlan.mockReset().mockResolvedValue(undefined);
   shared.deletePlan.mockReset().mockResolvedValue(undefined);
-  shared.push.mockClear();
-  shared.refresh.mockClear();
 });
 
 describe("TripSettingsDialog general", () => {
@@ -169,6 +153,21 @@ describe("TripSettingsDialog general", () => {
       expect(shared.updatePlan).toHaveBeenCalledWith({ planId: "plan-1", currency: "BRL" })
     );
     expect(props.onSaved).toHaveBeenCalledWith({ currency: "BRL" });
+  });
+
+  it("changes the name, and requires one", async () => {
+    const props = renderSettings();
+    const name = screen.getByLabelText("Trip name");
+    fireEvent.change(name, { target: { value: " " } });
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    expect(await screen.findByText("Enter a name for your trip.")).toBeInTheDocument();
+
+    fireEvent.change(name, { target: { value: " Lisbon with friends " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(shared.updatePlan).toHaveBeenCalledWith({ planId: "plan-1", title: "Lisbon with friends" })
+    );
+    expect(props.onSaved).toHaveBeenCalledWith({ title: "Lisbon with friends" });
   });
 
   it("requires a destination before saving", async () => {
@@ -267,19 +266,18 @@ describe("TripSettingsDialog closing and deletion", () => {
     expect(props.onClose).toHaveBeenCalledOnce();
   });
 
-  it("hides deletion from planners the viewer does not own", () => {
+  it("hides deletion from trips the viewer does not own", () => {
     renderSettings({ trip: { ...baseTrip, isOwner: false } });
-    expect(screen.queryByRole("button", { name: "Delete planner" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete trip" })).not.toBeInTheDocument();
   });
 
-  it("deletes the planner after confirmation", async () => {
-    renderSettings();
-    fireEvent.click(screen.getByRole("button", { name: "Delete planner" }));
-    const confirm = await screen.findByRole("alertdialog", { name: "Delete planner" });
+  it("deletes the trip after confirmation", async () => {
+    const props = renderSettings();
+    fireEvent.click(screen.getByRole("button", { name: "Delete trip" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Delete trip" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(shared.deletePlan).toHaveBeenCalledWith({ planId: "plan-1" }));
-    await waitFor(() => expect(shared.push).toHaveBeenCalledWith("/u"));
-    expect(shared.refresh).toHaveBeenCalledOnce();
+    await waitFor(() => expect(props.onDeleted).toHaveBeenCalledOnce());
   });
 });

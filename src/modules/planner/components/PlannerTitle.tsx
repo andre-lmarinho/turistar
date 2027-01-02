@@ -3,33 +3,39 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { pageTitle } from "@/lib/pageTitle";
 import { useTRPC } from "@/trpc/client";
 import { toast } from "@/ui/components/overlays";
 
-/** The trip name. It is saved when the traveler presses Enter or leaves the field. */
+/** The trip name. It is saved when the traveler presses Enter or leaves the field. Trip settings change it too. */
 export function PlannerTitle({ planId, initialTitle }: { planId: string; initialTitle: string }) {
   const t = useTranslations();
   const router = useRouter();
   const trpc = useTRPC();
   const { mutateAsync, isPending } = useMutation(trpc.viewer.plan.update.mutationOptions());
   const [title, setTitle] = useState(initialTitle);
-  const savedTitle = useRef(initialTitle);
+  const [savedTitle, setSavedTitle] = useState(initialTitle);
+  const [receivedTitle, setReceivedTitle] = useState(initialTitle);
+  if (receivedTitle !== initialTitle) {
+    setReceivedTitle(initialTitle);
+    setSavedTitle(initialTitle);
+    setTitle(initialTitle);
+  }
 
   async function save() {
-    const previousTitle = savedTitle.current;
+    const previousTitle = savedTitle;
     const nextTitle = title.trim() || previousTitle;
     setTitle(nextTitle);
     if (nextTitle === previousTitle) return;
 
-    savedTitle.current = nextTitle;
+    setSavedTitle(nextTitle);
     try {
       await mutateAsync({ planId, title: nextTitle });
       router.refresh();
     } catch {
-      savedTitle.current = previousTitle;
+      setSavedTitle(previousTitle);
       toast.error(t("plannerTitleSaveFailed"));
     }
   }
@@ -50,7 +56,7 @@ export function PlannerTitle({ planId, initialTitle }: { planId: string; initial
           if (event.key === "Enter" && !event.nativeEvent.isComposing) void save();
           if (event.key === "Escape") {
             event.preventDefault();
-            setTitle(savedTitle.current);
+            setTitle(savedTitle);
           }
         }}
         readOnly={isPending}
