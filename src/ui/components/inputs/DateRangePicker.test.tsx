@@ -20,6 +20,20 @@ describe("DateRangePicker", () => {
     expect(screen.getByRole("button", { name: label })).toHaveTextContent(label);
   });
 
+  it("splits the first and the last day and keeps the whole range as its name", () => {
+    render(
+      <NextIntlClientProvider locale="pt-BR" messages={pt}>
+        <DateRangePicker
+          split
+          value={{ from: new Date(2027, 0, 2), to: new Date(2027, 0, 9) }}
+          onChange={vi.fn()}
+        />
+      </NextIntlClientProvider>
+    );
+    const trigger = screen.getByRole("button", { name: "02 jan - 09 jan 2027" });
+    expect(trigger.textContent).toMatch(/Ida · sáb.*02 jan 2027.*Volta · sáb.*09 jan 2027/);
+  });
+
   it("returns the picked days in pt-BR", async () => {
     const onChange = vi.fn();
     render(

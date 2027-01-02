@@ -10,7 +10,13 @@ const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/ui/components/inputs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/ui/components/inputs")>()),
-  DateRangePicker: ({ ref, onChange, value: _value, ...props }: ComponentProps<typeof DateRangePicker>) => (
+  DateRangePicker: ({
+    ref,
+    onChange,
+    value: _value,
+    split: _split,
+    ...props
+  }: ComponentProps<typeof DateRangePicker>) => (
     <>
       <button {...props} type="button" ref={ref} onClick={() => onChange(undefined)}>
         Travel dates
@@ -76,6 +82,11 @@ async function openDialog() {
 }
 
 describe("CreateTripDialog", () => {
+  it("starts on the destination", async () => {
+    await openDialog();
+    await waitFor(() => expect(screen.getByLabelText("Destination")).toHaveFocus());
+  });
+
   it("focuses the missing destination and connects its inline error", async () => {
     await openDialog();
     fireEvent.click(screen.getByRole("button", { name: "Create a trip" }));

@@ -22,10 +22,12 @@ interface Props extends Omit<React.ComponentPropsWithoutRef<"button">, "value" |
   value: DateRange | undefined;
   onChange: (range: DateRange | undefined) => void;
   disabled?: boolean;
+  /** Shows the first and the last day side by side, each with its weekday. */
+  split?: boolean;
 }
 
 export const DateRangePicker = React.forwardRef<HTMLButtonElement, Props>(function DateRangePicker(
-  { className, value, onChange, disabled = false, ...props },
+  { className, value, onChange, disabled = false, split = false, ...props },
   ref
 ) {
   const [open, setOpen] = React.useState(false);
@@ -47,11 +49,30 @@ export const DateRangePicker = React.forwardRef<HTMLButtonElement, Props>(functi
         className={cn(
           inputStyles,
           "inline-flex cursor-pointer items-center justify-between gap-4 text-sm font-normal",
+          split && "h-auto min-h-16 px-3 py-2",
           !value?.from && "text-muted-foreground",
           className
         )}
         disabled={disabled}>
-        <span className="min-w-0 flex-1 truncate text-start">{label}</span>
+        {split && value?.from ? (
+          <span className="grid min-w-0 flex-1 grid-cols-2 divide-x text-start">
+            {[
+              { title: t("travelStartLabel"), day: value.from },
+              { title: t("travelEndLabel"), day: value.to },
+            ].map(({ title, day }) => (
+              <span key={title} className="min-w-0 not-first:ps-3">
+                <span className="block text-xs text-muted-foreground">
+                  {day ? `${title} · ${format(day, "EEE", { locale })}` : title}
+                </span>
+                <span className="block text-base font-semibold tracking-tight tabular-nums max-[22rem]:text-sm sm:text-lg">
+                  {day ? format(day, dateWithYearPattern, { locale }) : "–"}
+                </span>
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-start">{label}</span>
+        )}
         <CalendarIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
       </PopoverTriggerButton>
       <PopoverContent aria-label={t("pickDateRange")} align="start">

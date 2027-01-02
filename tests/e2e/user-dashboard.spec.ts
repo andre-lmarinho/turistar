@@ -17,7 +17,7 @@ test.describe("User dashboard", () => {
 
     await openPlannerCreationPopover(page);
 
-    await page.getByPlaceholder("Destination").fill("Paris");
+    await page.getByPlaceholder("City or country").fill("Paris");
     await page.getByTestId("create-trip-submit").click();
 
     await expect(page).toHaveURL(/\/p\/plan-e2e-001/);
