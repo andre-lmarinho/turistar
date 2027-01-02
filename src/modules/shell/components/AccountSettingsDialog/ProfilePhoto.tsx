@@ -3,15 +3,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { startTransition } from "react";
+import { type ReactNode, startTransition } from "react";
 import { PhotoPicker } from "@/modules/shell/components/PhotoPicker";
 import { squarePhoto } from "@/modules/shell/lib/encodePhoto";
 import { useTRPC } from "@/trpc/client";
-import { Avatar } from "@/ui/components/display";
 
-type ProfilePhotoProps = { displayName: string | null; photoUrl: string | null };
+type ProfilePhotoProps = {
+  photoUrl: string | null;
+  /** Another action on the profile, on the same row. */
+  children?: ReactNode;
+};
 
-export function ProfilePhoto({ displayName, photoUrl }: ProfilePhotoProps) {
+export function ProfilePhoto({ photoUrl, children }: ProfilePhotoProps) {
   const t = useTranslations();
   const trpc = useTRPC();
   const router = useRouter();
@@ -28,8 +31,7 @@ export function ProfilePhoto({ displayName, photoUrl }: ProfilePhotoProps) {
         void queryClient.invalidateQueries(trpc.viewer.members.pathFilter());
         startTransition(() => router.refresh());
       }}>
-      <Avatar displayName={displayName} photoUrl={photoUrl} />
-      <p className="min-w-0 flex-1 text-sm/5 font-medium text-foreground">{t("photo")}</p>
+      {children}
     </PhotoPicker>
   );
 }

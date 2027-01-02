@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 it("saves the photo as soon as it is chosen", async () => {
-  render(<ProfilePhoto displayName="Ana" photoUrl={null} />);
+  render(<ProfilePhoto photoUrl={null} />);
   expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
   choose();
   await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
@@ -33,7 +33,7 @@ it("saves the photo as soon as it is chosen", async () => {
 });
 
 it("removes the photo and keeps the focus in the row", async () => {
-  render(<ProfilePhoto displayName="Ana" photoUrl="https://photos.example.test/ana.jpg" />);
+  render(<ProfilePhoto photoUrl="https://photos.example.test/ana.jpg" />);
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
   expect(screen.getByRole("button", { name: "Change photo" })).toHaveFocus();
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Photo removed."));
@@ -53,7 +53,7 @@ it.each([
   ],
 ])("says when the file %s", async (_name, fail, message) => {
   fail();
-  render(<ProfilePhoto displayName="Ana" photoUrl={null} />);
+  render(<ProfilePhoto photoUrl={null} />);
   choose();
   expect(await screen.findByRole("alert")).toHaveTextContent(message);
   expect(mocks.refresh).not.toHaveBeenCalled();

@@ -14,6 +14,7 @@ import { dashboardPath } from "@/lib/urls/paths";
 import { useTRPC } from "@/trpc/client";
 import { getErrorCode } from "@/trpc/errorCode";
 import { Button } from "@/ui/components/button";
+import { Avatar } from "@/ui/components/display";
 import { Form, InputField } from "@/ui/components/inputs";
 import { Dialog, DialogContent, DialogHeader, DiscardChangesDialog, toast } from "@/ui/components/overlays";
 import { focusElement } from "@/ui/utils/focusElement";
@@ -35,6 +36,8 @@ type AccountSettingsDialogProps = Account & {
 };
 
 type Section = "profile" | "password";
+
+const actionStyles = "min-h-11 shrink-0 border-border px-3";
 
 export function AccountSettingsDialog({
   open,
@@ -83,6 +86,18 @@ export function AccountSettingsDialog({
     onOpenChange(false);
   }
 
+  const savedName = form.formState.defaultValues?.displayName || null;
+  const editButton =
+    editing === "profile" ? null : (
+      <Button
+        ref={lastEdited?.section === "profile" ? focusElement : undefined}
+        variant="accent"
+        className={actionStyles}
+        disabled={editing !== null}
+        onClick={() => edit("profile")}>
+        {t("editProfile")}
+      </Button>
+    );
   const savedSection = lastEdited?.saved ? lastEdited.section : null;
 
   return (
@@ -99,18 +114,26 @@ export function AccountSettingsDialog({
           description={t("accountSettingsDescription")}
           closeDisabled={busy}
         />
-        <div className="grid gap-8 p-4 sm:p-5">
-          <AccountPreferences />
-
-          {/* Visitors share the demo account, so a photo there would show to strangers. */}
-          {!isDemoUser(email) && <ProfilePhoto displayName={displayName} photoUrl={photoUrl} />}
-
-          <div>
+        <div className="divide-y px-4 *:py-5 sm:px-5">
+          <section aria-label={t("profile")} className="pt-1!">
+            <div className="flex flex-wrap items-center gap-4">
+              <Avatar displayName={savedName} photoUrl={photoUrl} size="lg" />
+              <div className="min-w-0 flex-1 basis-40 wrap-anywhere">
+                <p className="font-heading text-lg/6.5 font-semibold tracking-tight">
+                  {savedName || t("travelerFallback")}
+                </p>
+                {email ? <p className="text-sm text-muted-foreground">{email}</p> : null}
+              </div>
+            </div>
+            <div className="mt-4">
+              {/* Visitors share the demo account, so a photo there would show to strangers. */}
+              {isDemoUser(email) ? editButton : <ProfilePhoto photoUrl={photoUrl}>{editButton}</ProfilePhoto>}
+            </div>
             {editing === "profile" ? (
               <Form
                 form={form}
                 noValidate
-                className="grid gap-4"
+                className="mt-5 grid gap-4"
                 aria-label={t("profile")}
                 onSubmit={async (profile) => {
                   try {
@@ -131,6 +154,7 @@ export function AccountSettingsDialog({
                 }}>
                 <InputField
                   id="account-display-name"
+                  className="h-11 px-3"
                   label={t("nameLabel")}
                   autoComplete="name"
                   placeholder={t("namePlaceholder")}
@@ -145,6 +169,7 @@ export function AccountSettingsDialog({
                 <div>
                   <InputField
                     id="account-username"
+                    className="h-11 px-3"
                     label={t("username")}
                     autoComplete="off"
                     spellCheck={false}
@@ -165,6 +190,7 @@ export function AccountSettingsDialog({
                 <div className="flex justify-end gap-2">
                   <Button
                     variant="ghost"
+                    className="min-h-11 px-4"
                     disabled={isSaving}
                     onClick={() => {
                       form.reset();
@@ -172,7 +198,7 @@ export function AccountSettingsDialog({
                     }}>
                     {t("cancel")}
                   </Button>
-                  <Button type="submit" disabled={!isDirty} loading={isSaving}>
+                  <Button type="submit" className="min-h-11 px-4" disabled={!isDirty} loading={isSaving}>
                     {t("saveChanges")}
                   </Button>
                 </div>
@@ -180,19 +206,14 @@ export function AccountSettingsDialog({
                   {isSaving ? t("saving") : ""}
                 </p>
               </Form>
-            ) : (
-              <SettingRow
-                label={t("profile")}
-                value={form.getValues("displayName")}
-                action={t("editProfile")}
-                disabled={editing !== null}
-                focusOnMount={lastEdited?.section === "profile"}
-                onEdit={() => edit("profile")}
-              />
-            )}
+            ) : null}
             <p role="status" className="mt-2 text-sm text-muted-foreground empty:hidden">
               {savedSection === "profile" ? t("profileSaved") : ""}
             </p>
+          </section>
+
+          <div className="grid gap-5">
+            <AccountPreferences />
           </div>
 
           {/* Visitors share the demo account, so nobody can change its password. */}
@@ -233,7 +254,6 @@ export function AccountSettingsDialog({
 
 type SettingRowProps = {
   label: string;
-  value?: string;
   action: string;
   disabled: boolean;
   /** Returns the focus here when the form that replaced this row closes. */
@@ -241,17 +261,14 @@ type SettingRowProps = {
   onEdit: () => void;
 };
 
-function SettingRow({ label, value, action, disabled, focusOnMount, onEdit }: SettingRowProps) {
+function SettingRow({ label, action, disabled, focusOnMount, onEdit }: SettingRowProps) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="min-w-0 text-sm/5">
-        <p className="font-medium text-foreground">{label}</p>
-        {value ? <p className="truncate text-muted-foreground">{value}</p> : null}
-      </div>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <p className="text-sm/5 font-medium text-foreground">{label}</p>
       <Button
         ref={focusOnMount ? focusElement : undefined}
         variant="accent"
-        className="shrink-0"
+        className={actionStyles}
         disabled={disabled}
         onClick={onEdit}>
         {action}
