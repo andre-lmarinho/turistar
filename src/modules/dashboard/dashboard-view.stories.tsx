@@ -60,6 +60,30 @@ export const CurrentTrip: Story = {
   args: { plans: [trip("Lisbon", -2, 3), ...plans.slice(1)] },
 };
 
+/** What a frequent traveler sees: one trip ahead and years of past trips. */
+export const YearsOfTrips: Story = {
+  args: {
+    plans: [
+      trip("Lisbon", -2, 3),
+      trip("Rome", 40, 45),
+      ...[
+        "Tokyo",
+        "Paris",
+        "Cairo",
+        "Lima",
+        "Oslo",
+        "Hanoi",
+        "Dublin",
+        "Bogotá",
+        "Athens",
+        "Seoul",
+        "Quito",
+        "Vienna",
+      ].map((destination, index) => trip(destination, -60 - index * 150, -52 - index * 150)),
+    ],
+  },
+};
+
 export const PastTripsOnly: Story = {
   args: { plans: plans.slice(2), destinations: [visited("JP", plans[2])] },
 };

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import type { UserPlannerSummary } from "@/features/plan/types";
 import { arrangeTrips } from "@/modules/dashboard/lib/dashboardModel";
-import { TripsSection } from "./TripsSection";
+import { PreviousTrips as PreviousTripsSection, TripsSection } from "./TripsSection";
 
 const plan = (destination: string, startDate: string, endDate: string): UserPlannerSummary => ({
   id: destination,
@@ -36,12 +36,20 @@ type Story = StoryObj<typeof meta>;
 
 export const MultipleTrips: Story = {};
 
+/** Past trips pile up over the years. Only the latest stay in view. */
 export const PreviousTrips: Story = {
-  args: {
-    id: "previous-trips",
-    title: "Previous trips",
-    trips: arrangeTrips([plan("Rome", "2026-06-10", "2026-06-13")], today).previous,
-  },
+  render: () => (
+    <PreviousTripsSection
+      trips={
+        arrangeTrips(
+          ["Rome", "Oslo", "Cairo", "Lima", "Kyoto", "Hanoi", "Dublin", "Bogotá"].map((destination, index) =>
+            plan(destination, `${2025 - index}-06-10`, `${2025 - index}-06-13`)
+          ),
+          today
+        ).previous
+      }
+    />
+  ),
 };
 
 export const ManyTrips: Story = {

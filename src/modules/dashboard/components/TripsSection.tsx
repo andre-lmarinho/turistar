@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { formatTripDays } from "@/features/activity/lib/tripDay";
 import { planPath } from "@/lib/urls/paths";
 import type { DashboardTrip } from "@/modules/dashboard/lib/dashboardModel";
-import { ChevronRight, surfaceStyles } from "@/ui/components/display";
+import { ghostStyles, interactionStyles } from "@/ui/components/button/buttonStyles";
+import { ChevronDown, surfaceStyles } from "@/ui/components/display";
+import { cn } from "@/ui/utils/cn";
 
 import { TripCover } from "./TripCover";
 
@@ -12,56 +15,162 @@ interface TripsSectionProps {
   id: string;
   title: string;
   trips: DashboardTrip[];
+  /** Keeps the section on the page when there are no trips. */
+  action?: ReactNode;
+  className?: string;
 }
 
-export function TripsSection({ id, title, trips }: TripsSectionProps) {
+export function TripsSection({ id, title, trips, action, className }: TripsSectionProps) {
   const t = useTranslations();
   const format = useFormatter();
-  if (trips.length === 0) return null;
+  if (trips.length === 0 && !action) return null;
+  const alone = trips.length === 1;
 
   return (
-    <section aria-labelledby={id} className="min-w-0 space-y-4">
-      <h2 id={id} className="heading-section">
-        {title}
-      </h2>
+    <section
+      aria-labelledby={id}
+      className={surfaceStyles({ className: cn("flex min-w-0 flex-col gap-3 p-4 sm:p-5", className) })}>
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
+        <h2 id={id} className="heading-section">
+          {title}
+        </h2>
+        {action}
+      </div>
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {trips.map(({ plan, inProgress }) => {
-          const dates = formatTripDays(format, plan.startDate, plan.endDate);
-
-          return (
-            <li key={plan.id} className="min-w-0">
+      {trips.length === 0 ? (
+        <p className="grid flex-1 place-items-center py-4 text-center text-sm text-muted-foreground">
+          {t("noNextTrips")}
+        </p>
+      ) : (
+        <ul
+          className={cn(
+            "-mx-2 -mb-2 grid flex-1 grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-1",
+            !alone && "content-start"
+          )}>
+          {trips.map(({ plan, currentDay, inProgress }) => (
+            <li key={plan.id} className="@container min-w-0">
               <Link
                 href={planPath(plan.id)}
-                className={surfaceStyles({
-                  interactive: true,
-                  className: "group flex h-full overflow-hidden sm:flex-col",
-                })}>
-                <div className="relative w-24 shrink-0 overflow-hidden bg-muted sm:aspect-video sm:w-full">
+                className={cn(
+                  interactionStyles,
+                  ghostStyles,
+                  "group flex h-full flex-col gap-3 rounded-lg p-2",
+                  alone ? "max-lg:@3xs:flex-row max-lg:@3xs:items-center" : "@3xs:flex-row @3xs:items-center"
+                )}>
+                <div
+                  className={cn(
+                    "relative h-24 shrink-0 overflow-hidden rounded-md bg-muted",
+                    alone ? "max-lg:@3xs:size-20 lg:h-auto lg:min-h-36 lg:flex-1" : "@3xs:size-20"
+                  )}>
                   <TripCover image={plan.coverImage} />
                 </div>
 
-                <div className="flex min-w-0 flex-1 items-center gap-3 p-3 sm:p-4">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="wrap-anywhere text-base/6 font-semibold">{plan.destination}</h3>
+                <div
+                  className={cn(
+                    "min-w-0",
+                    alone
+                      ? "max-lg:@3xs:flex-1 lg:flex lg:items-end lg:justify-between lg:gap-3"
+                      : "@3xs:flex-1"
+                  )}>
+                  <div className="min-w-0">
+                    <h3 className="font-heading wrap-anywhere text-lg/6.5 font-semibold tracking-tight">
+                      {plan.destination}
+                    </h3>
 
-                    <p className="text-xs text-muted-foreground">{dates}</p>
-
-                    {inProgress ? (
-                      <p className="text-xs font-medium text-success-text">{t("currentTrip")}</p>
-                    ) : null}
+                    <p className="text-sm text-muted-foreground">
+                      {formatTripDays(format, plan.startDate, plan.endDate)}
+                    </p>
                   </div>
 
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-                  />
+                  {inProgress ? (
+                    <p className="text-sm font-medium text-success-text">{t("currentTrip")}</p>
+                  ) : currentDay <= 0 ? (
+                    <p className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                      {t.rich("tripCountdownValue", {
+                        count: 1 - currentDay,
+                        number: (chunks) => (
+                          <span
+                            className={cn(
+                              "font-semibold tracking-tight text-foreground",
+                              alone && "lg:text-2xl/none"
+                            )}>
+                            {chunks}
+                          </span>
+                        ),
+                      })}
+                    </p>
+                  ) : null}
                 </div>
               </Link>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
     </section>
+  );
+}
+
+/** How many past trips stay in view. The rest fold away, so the section keeps its size over the years. */
+const RECENT_TRIPS = 3;
+
+export function PreviousTrips({ trips }: { trips: DashboardTrip[] }) {
+  const t = useTranslations();
+  if (trips.length === 0) return null;
+  // One trip left over takes no more room than the control that would hide it.
+  const inView = trips.length === RECENT_TRIPS + 1 ? trips.length : RECENT_TRIPS;
+  const older = trips.slice(inView);
+
+  return (
+    <section aria-labelledby="previous-trips" className="min-w-0 space-y-3">
+      <h2 id="previous-trips" className="text-sm font-medium text-muted-foreground">
+        {t("previousTrips")}
+      </h2>
+
+      <PreviousTripsList trips={trips.slice(0, inView)} />
+
+      {older.length > 0 ? (
+        <details className="group/more">
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-1 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            {t("morePreviousTrips", { count: older.length })}
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 group-open/more:rotate-180 motion-safe:transition-transform"
+            />
+          </summary>
+          <div className="pt-2">
+            <PreviousTripsList trips={older} />
+          </div>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
+function PreviousTripsList({ trips }: { trips: DashboardTrip[] }) {
+  const format = useFormatter();
+
+  return (
+    <ul className="grid gap-2 md:grid-cols-3">
+      {trips.map(({ plan }) => (
+        <li key={plan.id} className="min-w-0">
+          <Link
+            href={planPath(plan.id)}
+            className={surfaceStyles({
+              interactive: true,
+              className: "group flex h-full min-h-14 items-center gap-3 p-2",
+            })}>
+            <div className="relative size-10 shrink-0 overflow-hidden rounded-md bg-muted">
+              <TripCover image={plan.coverImage} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="wrap-anywhere text-sm font-medium">{plan.destination}</h3>
+              <p className="text-xs text-muted-foreground">
+                {formatTripDays(format, plan.startDate, plan.endDate)}
+              </p>
+            </div>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
