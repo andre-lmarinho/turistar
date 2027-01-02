@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, within } from "storybook/test";
 
-import { MAX_DESCRIPTION_LENGTH, type PlannerExperience } from "@/features/plan/types";
+import { MAX_DESCRIPTION_LENGTH, type TripSettings } from "@/features/plan/types";
 import messages from "@/i18n/locales/en.json";
 import { TripSettingsDialog } from "./TripSettingsDialog";
 
@@ -9,20 +9,13 @@ async function findDialog() {
   return within(await within(document.body).findByRole("dialog", { name: "Trip settings" }));
 }
 
-const trip: PlannerExperience = {
+const trip: TripSettings = {
   planId: "storybook",
-  canManageMembers: true,
-  viewerUserId: "owner",
   isOwner: true,
-  isDemo: false,
   title: "Rome with friends",
   destination: "Rome",
   description: null,
   currency: "USD",
-  coordinates: null,
-  initialItinerary: { days: [], ideas: [], version: 0 },
-  initialEntries: [],
-  loadedAt: "2026-09-10T12:00:00.000Z",
 };
 
 const meta = {
@@ -34,6 +27,7 @@ const meta = {
     range: { from: new Date(2026, 11, 2), to: new Date(2026, 11, 5) },
     datesBusy: false,
     onSaved: () => {},
+    onDeleted: () => {},
     onClose: () => {},
     onRangeChange: (): boolean => true,
   },
