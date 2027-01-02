@@ -47,7 +47,7 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
   const dateLabel = (day: string) => formatTripDay(format, day, { month: "short", day: "numeric" });
 
   return (
-    <section aria-labelledby="highlighted-trip-heading">
+    <section aria-labelledby="highlighted-trip-heading" className="grid min-w-0">
       <Link
         href={planPath(plan.id)}
         className={surfaceStyles({
