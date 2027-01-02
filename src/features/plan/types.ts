@@ -57,6 +57,8 @@ export type UserDestination = {
   activityCount: number;
 };
 
+export type TripRange = { from: Date; to: Date };
+
 export type PlannerExperience = {
   planId: string;
   title: string;
