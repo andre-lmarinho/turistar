@@ -26,7 +26,7 @@ const trip: PlannerExperience = {
 };
 
 const meta = {
-  title: "App/Planner/TripSettingsDialog",
+  title: "App/Shell/TripSettingsDialog",
   component: TripSettingsDialog,
   parameters: { docs: { story: { inline: false, height: "36rem" } } },
   args: {

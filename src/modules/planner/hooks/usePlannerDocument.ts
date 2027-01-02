@@ -15,8 +15,7 @@ import {
   positionBefore,
   undoMovesOperations,
 } from "@/features/events/lib/planOperations";
-
-export type TripRange = { from: Date; to: Date };
+import type { TripRange } from "@/features/plan/types";
 
 export function usePlannerDocument(plan: OpenedPlan) {
   const { dispatch, ...document } = usePlanCollaboration(plan);
