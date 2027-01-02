@@ -51,11 +51,11 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
   }
 
   return (
-    <div ref={containerRef} className="relative isolate mt-5">
+    <div ref={containerRef} className="relative isolate mt-5 lg:mt-0">
       <svg
         role="group"
         aria-label={t("worldTravelMap")}
-        viewBox="0 -5 1000 470"
+        viewBox="0 -5 1000 425"
         preserveAspectRatio="xMidYMid meet"
         className={cn("mx-auto block h-auto w-full max-w-240", zoom > 1 && "touch-none")}
         onPointerDown={(event) => {
@@ -76,7 +76,7 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
           drag.current.y = event.clientY;
           setPan((current) => ({
             x: Math.max(-450, Math.min(450, current.x + (dx * 1000) / bounds.width)),
-            y: Math.max(-220, Math.min(220, current.y + (dy * 470) / bounds.height)),
+            y: Math.max(-220, Math.min(220, current.y + (dy * 425) / bounds.height)),
           }));
         }}
         onPointerUp={(event) => {
@@ -99,8 +99,8 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
             <path
               key={`${country.code}-${country.name}`}
               d={country.path}
-              fill={recorded.has(country.code) ? "var(--primary)" : "var(--muted)"}
-              stroke="var(--border)"
+              fill={recorded.has(country.code) ? "var(--primary)" : "var(--interactive-hover)"}
+              stroke="var(--interactive-active)"
               strokeWidth="0.7"
               vectorEffect="non-scaling-stroke"
               tabIndex={0}
@@ -132,7 +132,10 @@ export function TravelMapSvg({ boundaries, countryCodes, onCountrySelect }: Trav
           {t("mapOnYourMap")}
         </span>
         <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-2.5 rounded-sm border bg-muted" />
+          <span
+            aria-hidden="true"
+            className="size-2.5 rounded-sm border border-muted-foreground bg-interactive-hover"
+          />
           {t("mapYetToExplore")}
         </span>
       </div>

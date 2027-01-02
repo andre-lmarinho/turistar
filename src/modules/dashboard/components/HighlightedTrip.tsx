@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { formatTripDay } from "@/features/activity/lib/tripDay";
 import { planPath } from "@/lib/urls/paths";
 import type { DashboardTrip } from "@/modules/dashboard/lib/dashboardModel";
-import { Button } from "@/ui/components/button";
+import { Button, buttonStyles } from "@/ui/components/button";
 import { Calendar, ChevronRight, surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 
@@ -54,8 +54,10 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
           interactive: true,
           className: "group grid overflow-hidden md:grid-cols-2",
         })}>
-        <div className="relative aspect-16/10 overflow-hidden bg-muted md:aspect-auto md:min-h-72">
-          <TripCover image={plan.coverImage} />
+        <div className="relative aspect-16/10 md:-me-6 md:aspect-auto md:min-h-80">
+          <div className="absolute inset-0 overflow-hidden max-md:mask-b-from-65% md:mask-r-from-72%">
+            <TripCover image={plan.coverImage} />
+          </div>
 
           <p className="absolute inset-s-4 top-4 flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-full bg-backdrop px-3 py-1.5 text-sm font-medium text-white">
             {inProgress ? (
@@ -68,39 +70,34 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
           </p>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-center gap-5 p-5 sm:p-6 lg:p-8">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0 space-y-1">
-              <h2
-                id="highlighted-trip-heading"
-                className="font-heading wrap-anywhere text-balance text-3xl/tight font-semibold tracking-tight lg:text-4xl/tight">
-                {plan.destination}
-              </h2>
+        <div className="relative flex min-w-0 flex-col justify-between gap-6 p-5 sm:p-6 lg:p-8">
+          <div className="min-w-0 space-y-1">
+            <h2
+              id="highlighted-trip-heading"
+              className="font-heading wrap-anywhere text-balance text-3xl/tight font-semibold tracking-tight lg:text-4xl/tight">
+              {plan.destination}
+            </h2>
 
-              <p className="text-sm text-muted-foreground">
-                {dateLabel(plan.startDate)} – {dateLabel(plan.endDate)} · {t("dayCount", { count: dayCount })}
-              </p>
-            </div>
-
-            <span
-              aria-hidden="true"
-              className="grid size-8.5 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground motion-reduce:transition-none">
-              <ChevronRight className="size-5" />
-            </span>
+            <p className="text-sm text-muted-foreground">
+              {dateLabel(plan.startDate)} – {dateLabel(plan.endDate)} · {t("dayCount", { count: dayCount })}
+            </p>
           </div>
 
-          <div className="border-t pt-5">
-            {inProgress ? (
-              <TripProgress currentDay={currentDay} totalDays={dayCount} />
-            ) : (
-              <p className="text-2xl font-medium text-muted-foreground tabular-nums">
-                {t.rich("tripCountdownValue", {
-                  count: 1 - currentDay,
-                  number: bigNumber,
-                })}
-              </p>
-            )}
-          </div>
+          {inProgress ? (
+            <TripProgress currentDay={currentDay} totalDays={dayCount} />
+          ) : (
+            <p className="text-2xl font-medium text-muted-foreground tabular-nums">
+              {t.rich("tripCountdownValue", {
+                count: 1 - currentDay,
+                number: bigNumber,
+              })}
+            </p>
+          )}
+
+          <span className={cn(buttonStyles(), "min-h-11 px-4 group-hover:bg-primary-hover md:self-start")}>
+            {t("openItinerary")}
+            <ChevronRight aria-hidden="true" className="size-4" />
+          </span>
         </div>
       </Link>
     </section>
@@ -108,7 +105,11 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
 }
 
 function bigNumber(chunks: ReactNode) {
-  return <span className="text-5xl font-semibold tracking-tight text-foreground lg:text-6xl">{chunks}</span>;
+  return (
+    <span className="text-7xl/none font-semibold tracking-tight text-foreground lg:text-8xl/none">
+      {chunks}
+    </span>
+  );
 }
 
 interface TripProgressProps {

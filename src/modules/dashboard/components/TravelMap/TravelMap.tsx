@@ -74,9 +74,15 @@ export function TravelMap({ destinations }: TravelMapProps) {
         {t("yourTravelMap")}
       </h2>
 
-      <div className={surfaceStyles({ className: "p-4 sm:p-5" })}>
+      <div
+        className={surfaceStyles({
+          className: cn(
+            "p-4 sm:p-5",
+            destinations.length > 0 && "lg:grid lg:grid-cols-[10rem_minmax(0,1fr)]"
+          ),
+        })}>
         {destinations.length > 0 ? (
-          <dl className="grid grid-cols-3 gap-3 border-b pb-5">
+          <dl className="grid grid-cols-3 gap-3 lg:grid-cols-1 lg:content-start lg:gap-7 lg:p-2">
             {metrics.map(({ label, value }) => (
               <div key={label} className="flex min-w-0 flex-col-reverse gap-1">
                 <dt className="wrap-anywhere text-sm/5 text-muted-foreground">{label}</dt>
@@ -89,7 +95,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
         ) : null}
 
         {isError ? (
-          <div className="mt-5 flex min-h-40 flex-col items-center justify-center gap-3 p-4 text-center sm:aspect-1000/470">
+          <div className="mt-5 lg:mt-0 flex min-h-40 flex-col items-center justify-center gap-3 p-4 text-center sm:aspect-1000/425">
             <InputError message={t("mapLoadFailed")} />
 
             <Button variant="ghost" loading={isFetching} onClick={() => refetch()}>
@@ -97,11 +103,13 @@ export function TravelMap({ destinations }: TravelMapProps) {
             </Button>
           </div>
         ) : !boundaries ? (
-          <div className="mt-5 aspect-1000/470 rounded-xl bg-muted motion-safe:animate-pulse" role="status">
+          <div
+            className="mt-5 lg:mt-0 aspect-1000/425 rounded-xl bg-muted motion-safe:animate-pulse"
+            role="status">
             <span className="sr-only">{t("loadingMap")}</span>
           </div>
         ) : (
-          <>
+          <div className="min-w-0">
             <TravelMapSvg
               boundaries={boundaries}
               countryCodes={countryCodes}
@@ -183,7 +191,7 @@ export function TravelMap({ destinations }: TravelMapProps) {
                 </PopoverContent>
               )}
             </Popover>
-          </>
+          </div>
         )}
       </div>
     </section>

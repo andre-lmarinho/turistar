@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { formatTripDays } from "@/features/activity/lib/tripDay";
 import { planPath } from "@/lib/urls/paths";
 import type { DashboardTrip } from "@/modules/dashboard/lib/dashboardModel";
 import { ChevronRight, surfaceStyles } from "@/ui/components/display";
+import { cn } from "@/ui/utils/cn";
 
 import { TripCover } from "./TripCover";
 
@@ -12,56 +14,79 @@ interface TripsSectionProps {
   id: string;
   title: string;
   trips: DashboardTrip[];
+  /** Keeps the section on the page when there are no trips. */
+  action?: ReactNode;
 }
 
-export function TripsSection({ id, title, trips }: TripsSectionProps) {
+export function TripsSection({ id, title, trips, action }: TripsSectionProps) {
   const t = useTranslations();
   const format = useFormatter();
-  if (trips.length === 0) return null;
+  if (trips.length === 0 && !action) return null;
 
   return (
-    <section aria-labelledby={id} className="min-w-0 space-y-4">
-      <h2 id={id} className="heading-section">
-        {title}
-      </h2>
+    // Two short sections share a row. A longer one, or one alone, takes the full width.
+    <section
+      aria-labelledby={id}
+      className={cn("min-w-0 space-y-3 lg:only:col-span-2", trips.length > 2 && "lg:col-span-2")}>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h2 id={id} className="heading-section">
+          {title}
+        </h2>
+        {action}
+      </div>
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {trips.map(({ plan, inProgress }) => {
-          const dates = formatTripDays(format, plan.startDate, plan.endDate);
-
-          return (
-            <li key={plan.id} className="min-w-0">
+      {trips.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("noNextTrips")}</p>
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-3">
+          {trips.map(({ plan, currentDay, inProgress }) => (
+            <li key={plan.id} className="@container min-w-0">
               <Link
                 href={planPath(plan.id)}
                 className={surfaceStyles({
                   interactive: true,
-                  className: "group flex h-full overflow-hidden sm:flex-col",
+                  className: "group flex h-full min-h-24 overflow-hidden @md:min-h-28",
                 })}>
-                <div className="relative w-24 shrink-0 overflow-hidden bg-muted sm:aspect-video sm:w-full">
+                <div className="relative w-24 shrink-0 overflow-hidden bg-muted @md:w-42">
                   <TripCover image={plan.coverImage} />
                 </div>
 
-                <div className="flex min-w-0 flex-1 items-center gap-3 p-3 sm:p-4">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="wrap-anywhere text-base/6 font-semibold">{plan.destination}</h3>
+                <div className="flex min-w-0 flex-1 flex-col justify-center gap-x-4 px-4 py-3 @md:flex-row @md:items-center @md:px-5">
+                  <div className="min-w-0 @md:flex-1">
+                    <h3 className="font-heading wrap-anywhere text-lg/6.5 font-semibold tracking-tight">
+                      {plan.destination}
+                    </h3>
 
-                    <p className="text-xs text-muted-foreground">{dates}</p>
-
-                    {inProgress ? (
-                      <p className="text-xs font-medium text-success-text">{t("currentTrip")}</p>
-                    ) : null}
+                    <p className="text-sm text-muted-foreground">
+                      {formatTripDays(format, plan.startDate, plan.endDate)}
+                    </p>
                   </div>
 
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-                  />
+                  {inProgress ? (
+                    <p className="text-sm font-medium text-success-text">{t("currentTrip")}</p>
+                  ) : currentDay <= 0 ? (
+                    <p className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                      {t.rich("tripCountdownValue", {
+                        count: 1 - currentDay,
+                        number: (chunks) => (
+                          <span className="text-lg font-semibold tracking-tight text-foreground @md:text-2xl">
+                            {chunks}
+                          </span>
+                        ),
+                      })}
+                    </p>
+                  ) : null}
                 </div>
+
+                <ChevronRight
+                  aria-hidden="true"
+                  className="me-4 size-4 shrink-0 self-center text-muted-foreground group-hover:text-foreground"
+                />
               </Link>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

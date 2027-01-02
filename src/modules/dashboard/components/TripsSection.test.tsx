@@ -19,6 +19,14 @@ it("renders nothing without trips", () => {
   expect(container).toBeEmptyDOMElement();
 });
 
+it("keeps the action on the page when there are no trips", () => {
+  render(
+    <TripsSection id="next" title="Next trips" trips={[]} action={<button type="button">Create</button>} />
+  );
+  expect(screen.getByRole("region", { name: "Next trips" })).toHaveTextContent("No other trips planned.");
+  expect(screen.getByRole("button", { name: "Create" })).toBeVisible();
+});
+
 it("shows the destination, the dates and the state of the trips", () => {
   const { next } = arrangeTrips(
     [
@@ -35,5 +43,6 @@ it("shows the destination, the dates and the state of the trips", () => {
   expect(paris).toHaveAttribute("href", "/p/paris");
   expect(paris.textContent).toMatch(/Paris.*Sep 6.*20, 2026.*Trip in progress/);
   expect(porto).toHaveTextContent("Porto");
+  expect(porto).toHaveTextContent("25 days to go");
   expect(porto).not.toHaveTextContent("Trip in progress");
 });

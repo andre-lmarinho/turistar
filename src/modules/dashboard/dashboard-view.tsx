@@ -23,25 +23,32 @@ export async function DashboardView({ plans, destinations, today }: DashboardVie
     <main
       id="main-content"
       tabIndex={-1}
-      className="outline-none mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 pt-8 pb-24 sm:px-8 sm:pt-10">
+      className="outline-none mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 pt-8 pb-16 sm:px-8 sm:pt-10">
       <h1 className="sr-only">{t("dashboardHeading")}</h1>
 
       <HighlightedTrip trip={highlighted} />
       {highlighted?.inProgress ? <KeepTrip planId={highlighted.plan.id} /> : null}
-      <TripsSection id="next-trips" title={t("nextTrips")} trips={next} />
-      <TripsSection id="previous-trips" title={t("previousTrips")} trips={previous} />
+      <div className="grid gap-x-4 gap-y-8 lg:grid-cols-2">
+        <TripsSection
+          id="next-trips"
+          title={t("nextTrips")}
+          trips={next}
+          // Without a highlighted trip, the first card already offers this action.
+          action={
+            highlighted ? (
+              <CreateTripDialogTrigger
+                render={<Button icon="Plus" variant="accent" />}
+                id="create-trip-next-trigger"
+                data-testid="create-trip-trigger"
+                className="min-h-11 shrink-0 px-4">
+                {t("createTrip")}
+              </CreateTripDialogTrigger>
+            ) : null
+          }
+        />
+        <TripsSection id="previous-trips" title={t("previousTrips")} trips={previous} />
+      </div>
       <TravelMap destinations={destinations} />
-
-      {/* Without a highlighted trip, the first card already offers this action. */}
-      {highlighted ? (
-        <CreateTripDialogTrigger
-          render={<Button icon="Plus" />}
-          id="create-trip-floating-trigger"
-          data-testid="create-trip-trigger"
-          className="fixed right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:right-8">
-          {t("createTrip")}
-        </CreateTripDialogTrigger>
-      ) : null}
 
       <CreateTripDialog />
     </main>
