@@ -17,12 +17,12 @@ test.describe("Search & Autocomplete", () => {
 
     await openPlannerCreationPopover(page);
 
-    const destinationInput = page.getByPlaceholder("Destination");
+    const destinationInput = page.getByPlaceholder("City or country");
     await destinationInput.fill("Tokyo");
     await expect(page.getByRole("option", { name: "Tokyo, Japan" })).toBeVisible();
     await destinationInput.press("ArrowDown");
     await destinationInput.press("Tab");
-    await expect(page.locator("#trip-name")).toBeFocused();
+    await expect(page.locator("#travel-dates")).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(destinationInput).toBeFocused();
     await expect(destinationInput).toHaveAttribute("aria-expanded", "false");
