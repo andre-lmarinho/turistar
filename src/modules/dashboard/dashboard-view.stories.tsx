@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { addDays } from "date-fns";
 import { Suspense } from "react";
-import { expect, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 
 import { toDayId } from "@/features/activity/lib/dayOperations";
 import type { UserDestination, UserPlannerSummary } from "@/features/plan/types";
@@ -81,6 +81,27 @@ export const YearsOfTrips: Story = {
         "Vienna",
       ].map((destination, index) => trip(destination, -60 - index * 150, -52 - index * 150)),
     ],
+  },
+};
+
+export const SettingsFromCard: Story = {
+  parameters: {
+    trpc: {
+      "viewer.plan.settings": () => ({
+        planId: "rome",
+        title: "Rome with friends",
+        destination: "Rome",
+        description: null,
+        currency: "EUR",
+        isOwner: true,
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Trip settings: Rome" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Trip settings" }));
+    await expect(dialog.getByLabelText("Trip name")).toHaveValue("Rome with friends");
   },
 };
 

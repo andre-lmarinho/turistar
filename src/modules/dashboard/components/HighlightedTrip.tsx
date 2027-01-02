@@ -11,6 +11,7 @@ import { cn } from "@/ui/utils/cn";
 
 import { CreateTripDialogTrigger } from "./CreateTripDialog";
 import { TripCover } from "./TripCover";
+import { TripSettingsButton } from "./TripSettingsButton";
 
 export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
   const t = useTranslations();
@@ -47,7 +48,7 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
   const dateLabel = (day: string) => formatTripDay(format, day, { month: "short", day: "numeric" });
 
   return (
-    <section aria-labelledby="highlighted-trip-heading" className="grid min-w-0">
+    <section aria-labelledby="highlighted-trip-heading" className="relative grid min-w-0">
       <Link
         href={planPath(plan.id)}
         className={surfaceStyles({
@@ -74,7 +75,7 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
           <div className="min-w-0 space-y-1">
             <h2
               id="highlighted-trip-heading"
-              className="font-heading wrap-anywhere text-balance text-3xl/tight font-semibold tracking-tight lg:text-4xl/tight">
+              className="font-heading wrap-anywhere text-balance text-3xl/tight font-semibold tracking-tight md:pe-10 lg:text-4xl/tight">
               {plan.destination}
             </h2>
 
@@ -100,6 +101,11 @@ export function HighlightedTrip({ trip }: { trip: DashboardTrip | null }) {
           </span>
         </div>
       </Link>
+
+      <TripSettingsButton
+        plan={plan}
+        className="absolute inset-e-3 top-3 size-11 rounded-full max-md:bg-backdrop max-md:text-white max-md:hover:bg-backdrop md:text-muted-foreground lg:inset-e-5 lg:top-6"
+      />
     </section>
   );
 }

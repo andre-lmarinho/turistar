@@ -17,6 +17,9 @@ export const planRouter = router({
     .mutation(async ({ ctx, input }) =>
       createPlanService(ctx.supabase, ctx.viewer).createPlan(input, DEFAULT_CURRENCY[await getLocale()])
     ),
+  settings: planProcedure.query(({ ctx, input }) =>
+    createPlanService(ctx.supabase, ctx.viewer).getTripSettings(input.planId)
+  ),
   update: planProcedure
     .input(TripChangesSchema)
     .mutation(({ ctx, input: { planId, ...changes } }) =>
