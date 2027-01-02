@@ -68,6 +68,7 @@ describe("access to a plan", () => {
     const service = serviceFor("stranger");
     const notFound = { code: "NOT_FOUND" };
     await expect(service.getPlannerExperience(PLAN_ID)).rejects.toMatchObject(notFound);
+    await expect(service.getTripSettings(PLAN_ID)).rejects.toMatchObject(notFound);
     await expect(service.updatePlan(PLAN_ID, { title: "Mine" })).rejects.toMatchObject(notFound);
     await expect(service.deletePlan(PLAN_ID)).rejects.toMatchObject(notFound);
     expect(repo.updatePlan).not.toHaveBeenCalled();
@@ -119,6 +120,21 @@ describe("getPlannerExperience", () => {
   it("keeps coordinates at zero", async () => {
     const experience = await serviceFor("owner").getPlannerExperience(PLAN_ID);
     expect(experience.coordinates).toEqual({ latitude: 0, longitude: 0 });
+  });
+});
+
+it("gives the trip settings, and tells whether the person can delete the trip", async () => {
+  const settings = {
+    planId: PLAN_ID,
+    title: "Trip",
+    destination: "Rome",
+    description: null,
+    currency: "BRL",
+  };
+  await expect(serviceFor("owner").getTripSettings(PLAN_ID)).resolves.toEqual({ ...settings, isOwner: true });
+  await expect(serviceFor("member").getTripSettings(PLAN_ID)).resolves.toEqual({
+    ...settings,
+    isOwner: false,
   });
 });
 

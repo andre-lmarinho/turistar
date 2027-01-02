@@ -10,6 +10,7 @@ import { ChevronDown, surfaceStyles } from "@/ui/components/display";
 import { cn } from "@/ui/utils/cn";
 
 import { TripCover } from "./TripCover";
+import { TripSettingsButton } from "./TripSettingsButton";
 
 interface TripsSectionProps {
   id: string;
@@ -44,18 +45,20 @@ export function TripsSection({ id, title, trips, action, className }: TripsSecti
       ) : (
         <ul
           className={cn(
-            "-mx-2 -mb-2 grid flex-1 grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-1",
-            !alone && "content-start"
+            "-mx-2 -mb-2 grid flex-1 gap-1",
+            alone ? "grid-cols-1" : "content-start grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]"
           )}>
           {trips.map(({ plan, currentDay, inProgress }) => (
-            <li key={plan.id} className="@container min-w-0">
+            <li key={plan.id} className="@container relative min-w-0">
               <Link
                 href={planPath(plan.id)}
                 className={cn(
                   interactionStyles,
                   ghostStyles,
                   "group flex h-full flex-col gap-3 rounded-lg p-2",
-                  alone ? "max-lg:@3xs:flex-row max-lg:@3xs:items-center" : "@3xs:flex-row @3xs:items-center"
+                  alone
+                    ? "max-lg:@3xs:flex-row max-lg:@3xs:items-center max-lg:@3xs:pe-14"
+                    : "@3xs:flex-row @3xs:items-center @3xs:pe-14"
                 )}>
                 <div
                   className={cn(
@@ -102,6 +105,17 @@ export function TripsSection({ id, title, trips, action, className }: TripsSecti
                   ) : null}
                 </div>
               </Link>
+
+              {/* Over the photo when it is on top, and at the end of the row when it is beside the text. */}
+              <TripSettingsButton
+                plan={plan}
+                className={cn(
+                  "absolute inset-e-3 top-3 size-11 rounded-full bg-backdrop text-white hover:bg-backdrop",
+                  alone
+                    ? "max-lg:@3xs:inset-e-1 max-lg:@3xs:top-1/2 max-lg:@3xs:-translate-y-1/2 max-lg:@3xs:bg-transparent max-lg:@3xs:text-muted-foreground max-lg:@3xs:hover:bg-interactive-hover"
+                    : "@3xs:inset-e-1 @3xs:top-1/2 @3xs:-translate-y-1/2 @3xs:bg-transparent @3xs:text-muted-foreground @3xs:hover:bg-interactive-hover"
+                )}
+              />
             </li>
           ))}
         </ul>
@@ -152,12 +166,12 @@ function PreviousTripsList({ trips }: { trips: DashboardTrip[] }) {
   return (
     <ul className="grid gap-2 md:grid-cols-3">
       {trips.map(({ plan }) => (
-        <li key={plan.id} className="min-w-0">
+        <li key={plan.id} className="relative min-w-0">
           <Link
             href={planPath(plan.id)}
             className={surfaceStyles({
               interactive: true,
-              className: "group flex h-full min-h-14 items-center gap-3 p-2",
+              className: "group flex h-full min-h-14 items-center gap-3 p-2 pe-14",
             })}>
             <div className="relative size-10 shrink-0 overflow-hidden rounded-md bg-muted">
               <TripCover image={plan.coverImage} />
@@ -169,6 +183,10 @@ function PreviousTripsList({ trips }: { trips: DashboardTrip[] }) {
               </p>
             </div>
           </Link>
+          <TripSettingsButton
+            plan={plan}
+            className="absolute inset-e-1.5 top-1/2 size-11 -translate-y-1/2 rounded-full text-muted-foreground"
+          />
         </li>
       ))}
     </ul>

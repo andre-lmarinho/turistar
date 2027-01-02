@@ -15,7 +15,14 @@ import { createSupabaseServiceRoleClient } from "@/supabase/serviceRole";
 import type { Database } from "@/supabase/types";
 
 import { PlanRepository } from "../repositories/PlanRepository";
-import type { NewTrip, PlannerExperience, TripChanges, UserDestination, UserPlannerSummary } from "../types";
+import type {
+  NewTrip,
+  PlannerExperience,
+  TripChanges,
+  TripSettings,
+  UserDestination,
+  UserPlannerSummary,
+} from "../types";
 
 export class PlanService {
   constructor(
@@ -50,6 +57,12 @@ export class PlanService {
       initialEntries,
       loadedAt: new Date().toISOString(),
     };
+  }
+
+  async getTripSettings(planId: string): Promise<TripSettings> {
+    const { plan, isOwner } = await this.requireAccess(planId);
+    const { id, title, destination, description, currency } = plan;
+    return { planId: id, title, destination, description, currency, isOwner };
   }
 
   async getUserDashboard(): Promise<{ plans: UserPlannerSummary[]; destinations: UserDestination[] }> {
